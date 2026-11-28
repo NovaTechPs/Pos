@@ -1,0 +1,132 @@
+<?php
+
+use App\Models\Branch;
+use App\Models\Order;
+use App\Models\Party;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\Tenant;
+use App\Models\TenantSetting;
+use App\Models\User;
+use App\Services\PrintPaper;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+
+/**
+ * @return array{0: float, 1: float} The first page's width and height in points.
+ */
+function thermalPageSize(string $pdf): array
+{
+    preg_match_all('/\/Type \/Page\b[^>]*?\/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/s', $pdf, $match, PREG_SET_ORDER);
+    [, $left, $bottom, $right, $top] = array_map('floatval', $match[0] ?? [0, 0, 0, 0, 0]);
+
+    return [round($right - $left, 2), round($top - $bottom, 2)];
+}
+
+beforeEach(function (): void {
+    $this->tenant = Tenant::create(['name' => 'متجر الحرارية']);
+    $this->branch = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'الفرع الرئيسي']);
+    $this->user = User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'type' => 'tenant_user', 'is_owner' => true]);
+    $this->actingAs($this->user)->withSession(['active_tenant_id' => $this->tenant->id, 'active_branch_id' => $this->branch->id]);
+    $this->product = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'مكنسة ارض جامبو تركي', 'product_number' => 'I00000832']);
+    $this->customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون الحرارية', 'type' => 'customer']);
+    $this->supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'مورد الحرارية', 'type' => 'supplier']);
+    $this->saleUrl = function (int $lines = 1): string {
+        $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $this->customer->id, 'customer_name' => $this->customer->name,
+            'invoice_number' => 'SAL-THERMAL-'.$lines, 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 8 * $lines, 'discount' => 0, 'total' => 8 * $lines, 'paid_amount' => 0]);
+        foreach (range(1, $lines) as $line) {
+            $order->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 1, 'unit_price' => 8, 'total_price' => 8, 'cost_price' => 0, 'total_cost' => 0]);
+        }
+
+        return route('tenant.sale-invoices.pdf', ['orderId' => $order->id]);
+    };
+});
+
+test('the store chooses A4 or a thermal roll for printed documents', function (): void {
+    expect(PrintPaper::forTenant($this->tenant->id))->toBe('a4');
+
+    Livewire::test('pages::settings.store')
+        ->assertSee('data-print-paper', false)
+        ->assertSet('printPaper', 'a4')
+        ->set('printPaper', '80mm')
+        ->call('save')
+        ->assertHasNoErrors();
+    expect(PrintPaper::forTenant($this->tenant->id))->toBe('80mm');
+
+    Livewire::test('pages::settings.store')
+        ->assertSet('printPaper', '80mm')
+        ->set('printPaper', 'letter')
+        ->call('save')
+        ->assertHasErrors(['printPaper' => 'in']);
+});
+
+test('sales invoices stay A4 by default and print receipt-width on an 80mm or 58mm roll', function (): void {
+    $url = ($this->saleUrl)();
+
+    [$width, $height] = thermalPageSize($this->get($url.'?inline=1')->assertOk()->streamedContent());
+    expect($width)->toBe(595.28)->and($height)->toBe(841.89);
+
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '80mm');
+    $response = $this->get($url.'?inline=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    [$width, $height] = thermalPageSize($response->streamedContent());
+    expect($response->headers->get('Content-Disposition'))->toStartWith('inline;')
+        ->and($width)->toBe(226.77)
+        ->and($height)->toBeGreaterThan(150.0)->toBeLessThan(841.89);
+
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '58mm');
+    expect(thermalPageSize($this->get($url)->streamedContent())[0])->toBe(164.41);
+});
+
+test('long thermal invoices grow with their content instead of using a fixed page', function (): void {
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '80mm');
+
+    $short = thermalPageSize($this->get(($this->saleUrl)(1))->streamedContent())[1];
+    $long = thermalPageSize($this->get(($this->saleUrl)(30))->streamedContent())[1];
+
+    expect($long)->toBeGreaterThan($short + 500);
+});
+
+test('the thermal layout lists the document details, items and totals', function (): void {
+    $html = view('pages.tenant.pos.partials.thermal-document-pdf', [
+        'paper' => '80mm', 'lineCharacters' => PrintPaper::lineCharacters('80mm'),
+        'title' => 'فاتورة مبيعات', 'storeName' => 'الفرع الرئيسي', 'meta' => [['رقم الفاتورة', 'SAL-THERMAL']],
+        'lineHeaders' => ['الكمية', 'السعر', 'المجموع'], 'lines' => [['name' => 'صنف', 'values' => ['3', '8.00', '24.00']]],
+        'totals' => [['label' => 'المجموع', 'value' => '24.00', 'final' => true]], 'notes' => null,
+    ])->render();
+
+    expect($html)->toContain('SAL-THERMAL')->toContain('24.00')->toContain('data-thermal-lines')->toContain('data-thermal-totals');
+});
+
+test('purchase invoices and returns print on the thermal roll', function (): void {
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '80mm');
+    $purchaseId = DB::table('purchases')->insertGetId(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id,
+        'reference_number' => 'PUR-THERMAL', 'total' => 20, 'paid_amount' => 5, 'payment_status' => 'partial', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('purchase_items')->insert(['purchase_id' => $purchaseId, 'product_id' => $this->product->id, 'quantity' => 2, 'bonus_quantity' => 1, 'unit_cost' => 10, 'subtotal' => 20, 'created_at' => now(), 'updated_at' => now()]);
+    $returnId = DB::table('purchase_returns')->insertGetId(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id,
+        'reference_number' => 'PR-THERMAL', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('purchase_return_items')->insert(['tenant_id' => $this->tenant->id, 'purchase_return_id' => $returnId, 'product_id' => $this->product->id, 'quantity' => 1, 'unit_cost' => 10, 'subtotal' => 10, 'created_at' => now(), 'updated_at' => now()]);
+
+    expect(thermalPageSize($this->get(route('tenant.purchase-invoices.pdf', ['purchaseId' => $purchaseId]))->assertOk()->streamedContent())[0])->toBe(226.77)
+        ->and(thermalPageSize($this->get(route('tenant.returns.pdf', ['kind' => 'purchase', 'returnId' => $returnId]))->assertOk()->streamedContent())[0])->toBe(226.77);
+});
+
+test('the account statement prints and exports on the thermal roll while other reports stay A4', function (): void {
+    Payment::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'party_id' => $this->customer->id,
+        'type' => 'receipt', 'voucher_number' => 'V-THERMAL', 'amount' => 50, 'payment_method' => 'cash', 'payment_date' => now()]);
+    $filters = ['report' => 'statement', 'party_id' => $this->customer->id, 'from' => now()->subDay()->toDateString(), 'to' => now()->addDay()->toDateString(),
+        'search' => '', 'party_type' => 'all', 'balance_side' => 'all', 'stock_filter' => 'all'];
+
+    $this->get(route('tenant.reports.print', $filters))->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '80mm');
+    $print = $this->get(route('tenant.reports.print', $filters))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($print->headers->get('Content-Disposition'))->toStartWith('inline;')
+        ->and(thermalPageSize($print->streamedContent())[0])->toBe(226.77);
+
+    $export = $this->get(route('tenant.reports.print', $filters + ['format' => 'pdf']))->assertOk();
+    expect($export->headers->get('Content-Disposition'))->toStartWith('attachment;')
+        ->and(thermalPageSize($export->streamedContent())[0])->toBe(226.77);
+
+    $this->get(route('tenant.reports.print', ['report' => 'product-sales', 'party_id' => null] + $filters))
+        ->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+});

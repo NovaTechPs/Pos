@@ -3,6 +3,7 @@
 use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Services\MovingAverageCost;
+use App\Services\PrintPaper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -20,6 +21,8 @@ new class extends Component
     public string $currency = 'ILS';
 
     public string $receiptFooter = 'شكراً لتعاملكم معنا';
+
+    public string $printPaper = PrintPaper::A4;
 
     public string $uiTheme = 'blue';
 
@@ -63,6 +66,7 @@ new class extends Component
         $this->currency = (string) TenantSetting::get($tenant->id, 'currency', 'ILS');
         $this->receiptFooter = (string) TenantSetting::get($tenant->id, 'receipt_footer', 'شكراً لتعاملكم معنا');
         $this->uiTheme = (string) TenantSetting::get($tenant->id, 'ui_theme', 'blue');
+        $this->printPaper = PrintPaper::forTenant($tenant->id);
         $this->unifiedStock = TenantSetting::getBool($tenant->id, 'unified_stock');
         $this->allowNegativeStock = TenantSetting::getBool($tenant->id, 'allow_negative_stock');
         $this->mergeSimilarProducts = TenantSetting::getBool($tenant->id, 'merge_similar_products');
@@ -83,6 +87,7 @@ new class extends Component
             'storeAddress' => ['nullable', 'string', 'max:500'],
             'currency' => ['required', 'in:ILS,USD,JOD'],
             'receiptFooter' => ['nullable', 'string', 'max:255'],
+            'printPaper' => ['required', 'in:'.implode(',', array_keys(PrintPaper::OPTIONS))],
             'uiTheme' => ['required', 'in:blue,orange,green'],
             'unifiedStock' => ['boolean'],
             'allowNegativeStock' => ['boolean'],
@@ -105,6 +110,7 @@ new class extends Component
             TenantSetting::set($this->tenantId, 'store_address', $validated['storeAddress'] ?: null);
             TenantSetting::set($this->tenantId, 'currency', $validated['currency']);
             TenantSetting::set($this->tenantId, 'receipt_footer', $validated['receiptFooter'] ?: null);
+            TenantSetting::set($this->tenantId, PrintPaper::SETTING, $validated['printPaper']);
             TenantSetting::set($this->tenantId, 'ui_theme', $validated['uiTheme']);
             TenantSetting::setBool($this->tenantId, 'unified_stock', $validated['unifiedStock']);
             TenantSetting::setBool($this->tenantId, 'allow_negative_stock', $validated['allowNegativeStock']);
@@ -246,6 +252,15 @@ new class extends Component
                 <label class="space-y-1 text-sm font-bold">رسالة أسفل الإيصال / Receipt footer
                     <input wire:model="receiptFooter" maxlength="255" class="w-full rounded-xl border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-800">
                     @error('receiptFooter') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                </label>
+                <label class="space-y-1 text-sm font-bold md:col-span-2">ورق طباعة الفواتير والكشوفات / Print paper
+                    <select wire:model="printPaper" data-print-paper class="w-full rounded-xl border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                        @foreach (PrintPaper::OPTIONS as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <span class="block text-xs font-normal text-zinc-500">اختر الحرارية إذا لم تتوفر طابعة A4: تُطبع فواتير المبيعات والمشتريات والمرتجعات وكشوفات الحساب بعرض الإيصال.</span>
+                    @error('printPaper') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </label>
             </div>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
