@@ -38,3 +38,22 @@ test('mobile point of sale exposes search and accepts a camera barcode through t
     expect($component->get('cart'))->toHaveCount(1)
         ->and(collect($component->get('cart'))->first()['id'])->toBe($product->id);
 });
+
+test('mobile search results give the product name its own dark text color so it stays readable in dark mode', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'Dark mode store']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'Main']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id]);
+    Shift::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'opened_by' => $user->id, 'opening_cash' => 0, 'status' => 'open', 'opened_at' => now()]);
+    $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'مكنسة ارض جامبو', 'cost_price' => 4]);
+    BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'product_id' => $product->id, 'retail_price' => 8, 'stock_quantity' => 0]);
+
+    $html = Livewire::test('pages::tenant.pos.sales')->set('productSearchQuery', 'مكنسة')->html();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $name = (new DOMXPath($dom))->query('//*[@data-pos-mobile-result-name]');
+
+    expect($name->length)->toBe(1)
+        ->and(trim($name->item(0)->textContent))->toBe('مكنسة ارض جامبو')
+        ->and($name->item(0)->getAttribute('class'))->toContain('text-slate-900');
+});

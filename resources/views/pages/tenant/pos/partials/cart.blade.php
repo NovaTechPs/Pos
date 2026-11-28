@@ -70,12 +70,12 @@
         <div data-pos-mobile-search-results class="pos-mobile-search mt-2">
             @error('productPriceSearch')<p role="alert" class="text-xs text-rose-600">{{ $message }}</p>@enderror
             @if(trim($productSearchQuery) !== '' || trim($productPriceSearch) !== '')
-                <div class="mt-2 flex items-center justify-between text-xs"><strong>نتائج البحث</strong><button type="button" wire:click="clearMobileProductSearch" class="p-2 text-indigo-600">مسح البحث</button></div>
+                <div class="mt-2 flex items-center justify-between text-xs"><strong class="text-slate-900">نتائج البحث</strong><button type="button" wire:click="clearMobileProductSearch" class="p-2 text-indigo-600">مسح البحث</button></div>
                 <div class="max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white" aria-label="نتائج بحث الأصناف">
                     @forelse($quickProducts as $product)
                         <button type="button" wire:key="mobile-result-{{ $product['id'] }}" wire:click="selectInlineProduct({{ $product['id'] }})" @disabled($invoiceLocked)
                             class="flex min-h-14 w-full items-center justify-between gap-3 border-b border-slate-100 p-3 text-right hover:bg-indigo-50">
-                            <span class="min-w-0"><strong class="block break-words text-xs">{{ $product['name'] }}</strong><small class="text-slate-500">{{ $product['barcode_value'] ?: $product['product_number'] }} · المتوفر {{ $product['stock_quantity'] + 0 }}</small></span>
+                            <span class="min-w-0"><strong data-pos-mobile-result-name class="block break-words text-xs text-slate-900">{{ $product['name'] }}</strong><small class="text-slate-500">{{ $product['barcode_value'] ?: $product['product_number'] }} · المتوفر {{ $product['stock_quantity'] + 0 }}</small></span>
                             <b class="shrink-0 text-sm text-indigo-700">{{ number_format($product['retail_price'], 2) }}</b>
                         </button>
                     @empty<p class="p-4 text-center text-xs text-slate-500">لم نجد صنفاً مطابقاً</p>@endforelse
