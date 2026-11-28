@@ -350,3 +350,16 @@ test('the report center drops empty bands around its title, tabs and panels', fu
         ->and($compact)->toContain('.reports-redesign .reports-statement-placeholder { min-height: 140px;')
         ->and($compact)->toContain('max-height: max(360px, calc(100dvh - 250px));');
 });
+
+test('column searches read the whole value as text on every database, not just its first letter', function (): void {
+    expect(ReportingService::castToText('"party_name"', 'pgsql'))->toBe('CAST("party_name" AS TEXT)')
+        ->and(ReportingService::castToText('"party_name"', 'sqlite'))->toBe('CAST("party_name" AS TEXT)')
+        ->and(ReportingService::castToText('`party_name`', 'mysql'))->toBe('CAST(`party_name` AS CHAR)')
+        ->and(ReportingService::castToText('`party_name`', 'mariadb'))->toBe('CAST(`party_name` AS CHAR)');
+
+    ($this->makeOrder)(['invoice_number' => 'CTR-LONG-SEARCH']);
+    Livewire::test('pages::tenant.reports.center')
+        ->set('report', 'pos-invoices')->set('from', '2026-10-01')->set('to', '2026-10-30')
+        ->set('columnFilters.reference', 'LONG-SEARCH')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1);
+});

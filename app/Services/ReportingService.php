@@ -241,6 +241,17 @@ class ReportingService
      */
     private const ARABIC_SEARCH_LETTERS = ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ـ' => ''];
 
+    /**
+     * SQL that reads a column as full text for a column search. PostgreSQL treats CAST(... AS CHAR) as a
+     * single character, so a search of two letters or more never matched there; it takes TEXT instead.
+     */
+    public static function castToText(string $wrappedColumn, string $driver): string
+    {
+        return in_array($driver, ['mysql', 'mariadb'], true)
+            ? "CAST({$wrappedColumn} AS CHAR)"
+            : "CAST({$wrappedColumn} AS TEXT)";
+    }
+
     /** @param array<string, string> $columns */
     private function filterColumns(Builder $query, array $columns): Builder
     {
@@ -266,7 +277,7 @@ class ReportingService
             $term = trim($value);
             $wrapped = $result->getGrammar()->wrap($column);
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], strtr($term, self::ARABIC_SEARCH_LETTERS)).'%';
-            $normalized = "LOWER(CAST({$wrapped} AS CHAR))";
+            $normalized = 'LOWER('.self::castToText($wrapped, $result->getConnection()->getDriverName()).')';
             foreach (self::ARABIC_SEARCH_LETTERS as $from => $to) {
                 $normalized = "REPLACE({$normalized}, '{$from}', '{$to}')";
             }
