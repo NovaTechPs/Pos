@@ -234,6 +234,13 @@ class ReportingService
         return $definition;
     }
 
+    /**
+     * Arabic letter variants treated as the same letter in column searches (e.g. "فاطمة" finds "فاطمه").
+     *
+     * @var array<string, string>
+     */
+    private const ARABIC_SEARCH_LETTERS = ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ـ' => ''];
+
     /** @param array<string, string> $columns */
     private function filterColumns(Builder $query, array $columns): Builder
     {
@@ -258,9 +265,13 @@ class ReportingService
         foreach ($filters as $column => $value) {
             $term = trim($value);
             $wrapped = $result->getGrammar()->wrap($column);
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
-            $result->where(function (Builder $match) use ($column, $wrapped, $pattern, $term): void {
-                $match->whereRaw("LOWER(CAST({$wrapped} AS CHAR)) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], strtr($term, self::ARABIC_SEARCH_LETTERS)).'%';
+            $normalized = "LOWER(CAST({$wrapped} AS CHAR))";
+            foreach (self::ARABIC_SEARCH_LETTERS as $from => $to) {
+                $normalized = "REPLACE({$normalized}, '{$from}', '{$to}')";
+            }
+            $result->where(function (Builder $match) use ($column, $wrapped, $normalized, $pattern, $term): void {
+                $match->whereRaw("{$normalized} LIKE LOWER(?) ESCAPE '!'", [$pattern]);
                 if (is_numeric($term) && self::formatCell($column, 1) !== '1') {
                     $match->orWhereRaw("CAST({$wrapped} AS DECIMAL(24, 6)) = CAST(? AS DECIMAL(24, 6))", [$term]);
                 }

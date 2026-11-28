@@ -262,6 +262,25 @@ test('column searches treat wildcards literally and ignore unknown column names'
         ->assertSet('columnFilters', []);
 });
 
+test('column searches match arabic letter variants like taa marbuta and hamza', function (): void {
+    ($this->makeOrder)(['notes' => 'فاطمه ريفي / 0524819844 / يافا تل ابيب']);
+    ($this->makeOrder)(['notes' => 'ابو عامر / عناتا']);
+    ($this->makeOrder)(['notes' => 'مصطفى']);
+
+    Livewire::test('pages::tenant.reports.center')
+        ->call('showStatementParty', $this->customer->id)
+        ->set('columnFilters.notes', 'فاطمة')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1)
+        ->set('columnFilters.notes', 'يافا')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1)
+        ->set('columnFilters.notes', '0524819844')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1)
+        ->set('columnFilters.notes', 'أبو عامر')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1)
+        ->set('columnFilters.notes', 'مصطفي')
+        ->assertViewHas('rows', fn ($rows): bool => $rows->total() === 1);
+});
+
 test('every report supports column searches on its result query', function (string $report): void {
     ($this->makeOrder)();
     $component = Livewire::test('pages::tenant.reports.center')->call('selectReport', $report);
