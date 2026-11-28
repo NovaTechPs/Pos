@@ -206,3 +206,9 @@ test('stock voucher history filters past vouchers and opens one for editing', fu
         ->assertSet('editingVoucherNumber', 'SOUT-HISTORY-001')
         ->assertSet('lines.0.quantity', 1.0);
 });
+
+test('stock voucher line validation errors name the row in Arabic', function (): void {
+    $validator = validator(['lines' => [['quantity' => 1], ['quantity' => '']]], ['lines.*.quantity' => ['required']]);
+
+    expect($validator->errors()->first('lines.1.quantity'))->toBe('حقل كمية الصنف في السطر 2 مطلوب.');
+});

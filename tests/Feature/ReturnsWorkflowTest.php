@@ -424,3 +424,13 @@ test('the returns page keeps its product history and price history windows under
     extract(editableReturnFixture('sale'));
     $component->set('kind', 'purchase')->assertOk()->set('kind', 'sale')->assertOk();
 });
+
+test('return line validation errors are in Arabic and name the product and row', function (string $kind): void {
+    extract(editableReturnFixture($kind));
+
+    $component->set('lines.0.quantity', '')
+        ->call('saveReturn')
+        ->assertHasErrors(['lines.0.quantity' => 'required']);
+
+    expect($component->errors()->first('lines.0.quantity'))->toBe('حقل كمية الصنف «Return product» (السطر 1) مطلوب.');
+})->with(['sale', 'purchase']);

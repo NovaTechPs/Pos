@@ -833,6 +833,25 @@ new class extends Component
         return true;
     }
 
+    /**
+     * Readable Arabic names for each line's fields, so a validation error names the product and row.
+     *
+     * @return array<string, string>
+     */
+    protected function lineAttributeNames(): array
+    {
+        $names = [];
+        foreach (array_values($this->lines) as $index => $line) {
+            $label = '«'.($line['name'] ?? '').'» (السطر '.($index + 1).')';
+            $names["lines.{$index}.id"] = 'الصنف '.$label;
+            $names["lines.{$index}.quantity"] = 'كمية الصنف '.$label;
+            $names["lines.{$index}.bonus"] = 'بونص الصنف '.$label;
+            $names["lines.{$index}.price"] = 'سعر الصنف '.$label;
+        }
+
+        return $names;
+    }
+
     public function saveReturn(bool $print = false): void
     {
         if ($this->currentReturnId && ! $this->editing && $print) {
@@ -859,7 +878,7 @@ new class extends Component
             'discountType' => ['required', 'in:fixed,percentage'], 'discountRate' => ['required', 'numeric', 'min:0'],
             'taxPercent' => ['required', 'numeric', 'min:0'], 'paidAmount' => ['required', 'numeric', 'min:0'],
             'paymentMethod' => ['required', 'in:cash,card,bank_transfer,cheque'],
-        ], [], ['invoiceNumber' => 'رقم الفاتورة', 'selectedPartyId' => 'الزبون / المورد']);
+        ], [], ['invoiceNumber' => 'رقم الفاتورة', 'selectedPartyId' => 'الزبون / المورد'] + $this->lineAttributeNames());
         foreach ($this->lines as &$line) {
             $line['quantity'] = round((float) $line['quantity'], 2);
             $line['bonus'] = round(max(0, (float) ($line['bonus'] ?? 0)), 2);
