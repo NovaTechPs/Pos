@@ -215,3 +215,49 @@ test('delivery notes are saved on the invoice while the delivery fee stays out o
 
     expect((int) $payment->shift_id)->toBe($shift->id);
 });
+
+test('a customer picked by mistake can be removed from the payment prompt and the sale saved as cash', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر إزالة الزبون']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $customer = Party::query()->create(['tenant_id' => $tenant->id, 'name' => 'زبون بالخطأ', 'type' => 'customer', 'is_active' => true]);
+    Shift::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'opening_cash' => 0, 'status' => 'open', 'opened_at' => now(), 'opened_by' => $user->id]);
+    $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'صنف نقدي', 'cost_price' => 4]);
+    BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'product_id' => $product->id, 'stock_quantity' => 5, 'retail_price' => 10]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    Livewire::test('pages::tenant.pos.sales')
+        ->call('selectInlineProduct', $product->id)
+        ->call('selectCustomer', $customer->id)
+        ->assertSee('إزالة الزبون')
+        ->set('paid_amount', 3)
+        ->call('checkout')
+        ->assertSet('showCustomerPaymentModal', true)
+        ->assertSee('إزالة الزبون وحفظ كفاتورة نقدية')
+        ->call('removeCustomerAndCheckout')
+        ->assertSet('errorMessage', null)
+        ->assertSet('showCustomerPaymentModal', false)
+        ->assertSet('selectedCustomerId', null)
+        ->assertSet('cart', []);
+
+    $order = Order::query()->sole();
+    expect($order->customer_id)->toBeNull()
+        ->and((float) $order->paid_amount)->toBe(10.0)
+        ->and($order->payment_status)->toBe('paid')
+        ->and((float) $customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('the remove button clears the customer before checkout', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر مسح الزبون']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $customer = Party::query()->create(['tenant_id' => $tenant->id, 'name' => 'زبون مؤقت', 'type' => 'customer', 'is_active' => true]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    Livewire::test('pages::tenant.pos.sales')
+        ->call('selectCustomer', $customer->id)
+        ->assertSet('selectedCustomerId', $customer->id)
+        ->call('clearCustomer')
+        ->assertSet('selectedCustomerId', null)
+        ->assertDontSee('إزالة الزبون');
+});

@@ -3485,6 +3485,30 @@ new class extends Component {
         $this->customerPaymentAmount = $this->roundMoney(max(0, min($amountDue, $amount)));
     }
 
+    /**
+     * The cashier picked a customer by mistake: drop them and save the invoice as a fully paid cash sale.
+     */
+    public function removeCustomerAndCheckout(): ?Order
+    {
+        if (! $this->ensureInvoiceEditable()) {
+            return null;
+        }
+
+        $mode = $this->pendingCustomerPaymentMode;
+        $this->clearCustomer();
+        $this->showCustomerPaymentModal = false;
+        $this->customerPaymentConfirmed = false;
+        $this->paid_amount = $this->roundMoney($this->amountDue);
+
+        if ($mode === 'checkoutAndPrint') {
+            $this->checkoutAndPrint();
+
+            return null;
+        }
+
+        return $this->checkout();
+    }
+
     public function confirmCustomerPayment(): ?Order
     {
         if ($this->preventUnauthorizedBelowCostSale()) {
@@ -5805,6 +5829,12 @@ new class extends Component {
                                     تأكيد وحفظ الفاتورة
                                 </button>
                             </div>
+
+                            <button type="button" data-remove-customer-checkout wire:click="removeCustomerAndCheckout"
+                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-100">
+                                <flux:icon.user-minus class="size-4" />
+                                إزالة الزبون وحفظ كفاتورة نقدية
+                            </button>
                         </div>
                     </div>
                 </div>

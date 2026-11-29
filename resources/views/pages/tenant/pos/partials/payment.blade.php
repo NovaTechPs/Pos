@@ -571,10 +571,14 @@
 
                     <button
                         type="button"
+                        data-pos-remove-customer
                         wire:click="clearCustomer" @disabled($invoiceLocked)
-                        class="text-[9px] font-black text-rose-600 hover:text-rose-700"
+                        title="إزالة الزبون وجعل الفاتورة نقدية"
+                        class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                     >
-                        إزالة
+                        <flux:icon.x-mark class="size-3.5" />
+                        <span class="md:hidden">إزالة</span>
+                        <span class="hidden md:inline">إزالة الزبون</span>
                     </button>
 
                 @endif
