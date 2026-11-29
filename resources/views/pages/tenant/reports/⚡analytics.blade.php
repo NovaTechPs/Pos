@@ -936,7 +936,7 @@ new class extends Component {
          Primary KPIs
     ============================================================= --}}
     @php
-        $reportLink = fn (string $report): ?string => auth()->user()->can(\App\Services\ReportingService::REPORTS[$report][1])
+        $reportLink = fn (string $report): ?string => \App\Services\ReportingService::canSeeReport(auth()->user(), $report)
             ? route('tenant.reports', ['report' => $report, 'from' => $date_from, 'to' => $date_to] + ($selectedBranchId ? ['branch_id' => $selectedBranchId] : []))
             : null;
         $kpiLinks = ['sales' => $reportLink('branches'), 'net' => $reportLink('product-sales'), 'receivable' => $reportLink('balances'), 'profit' => $reportLink('profit')];

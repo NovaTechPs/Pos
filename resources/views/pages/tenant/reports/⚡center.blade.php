@@ -478,6 +478,8 @@ new class extends Component {
         }
         if ($this->report === 'statement') {
             $statementPartyTypes = $this->statementPartyType === 'supplier' ? ['supplier', 'both'] : ($this->statementPartyType === 'all' ? ['customer', 'supplier', 'both'] : ['customer', 'both']);
+            // Only the parties whose statement the user may open: customers, suppliers, or both.
+            $statementPartyTypes = array_values(array_intersect($statementPartyTypes, ReportingService::statementPartyTypes(auth()->user())));
             $statementParties = Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
                 ->when($service->branchId, fn ($q) => $q->where(fn ($q) => $q->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
                 ->whereIn('type', $statementPartyTypes)
@@ -572,7 +574,7 @@ new class extends Component {
         <h2><flux:icon.user-group variant="outline" />قائمة الزباين</h2>
         <flux:input icon="magnifying-glass" aria-label="بحث في الحسابات" data-statement-party-search wire:model.live.debounce.300ms="partySearch" x-on:keydown.arrow-down.prevent="($wire.partySearch === $event.target.value ? Promise.resolve() : ($wire.partySearch = $event.target.value, $wire.$commit())).then(() => $nextTick(() => { const party = parties()[0]; if (party) { party.focus(); party.scrollIntoView({ block: 'nearest' }) } }))" placeholder="بحث بالاسم أو رقم الحساب أو الهاتف…" />
         <div class="reports-directory-tools"><div class="reports-account-types" role="group" aria-label="نوع الحساب">
-            @foreach (['all' => 'الكل', 'customer' => 'الزبائن', 'supplier' => 'الموردون'] as $type => $label)
+            @foreach (array_filter(['all' => 'الكل', 'customer' => 'الزبائن', 'supplier' => 'الموردون'], fn (string $type): bool => $type === 'all' || in_array($type, ReportingService::statementPartyTypes(auth()->user()), true), ARRAY_FILTER_USE_KEY) as $type => $label)
                 <button type="button" wire:key="statement-party-type-{{ $type }}" wire:click="$set('statementPartyType', '{{ $type }}')" aria-pressed="{{ $statementPartyType === $type ? 'true' : 'false' }}" class="{{ $statementPartyType === $type ? 'is-active' : '' }}">{{ $label }}</button>
             @endforeach
         </div>

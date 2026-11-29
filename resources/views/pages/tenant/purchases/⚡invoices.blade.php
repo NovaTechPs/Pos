@@ -2412,7 +2412,7 @@ new class extends Component {
                                 </button>
                             @endif
 
-                            @if ($selectedSupplierId && auth()->user()->can('reports.analytics') && auth()->user()->can('customers.view'))
+                            @if ($selectedSupplierId && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'supplier'))
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedSupplierId, 'party_type' => 'supplier']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
                                     <flux:icon.document-text class="size-4" /> كشف حساب المورد

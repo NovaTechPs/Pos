@@ -1164,7 +1164,7 @@ new class extends Component
                                     <flux:icon.document-duplicate class="size-4 text-slate-500" /> نسخ لفاتورة جديدة
                                 </button>
                             @endif
-                            @if ($selectedPartyId && auth()->user()->can('reports.analytics') && auth()->user()->can('customers.view'))
+                            @if ($selectedPartyId && \App\Services\ReportingService::canSeeStatement(auth()->user(), $isSale ? 'customer' : 'supplier'))
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedPartyId, 'party_type' => $isSale ? 'customer' : 'supplier']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
                                     <flux:icon.arrow-top-right-on-square class="size-4" /> كشف حساب {{ $partyLabel }}

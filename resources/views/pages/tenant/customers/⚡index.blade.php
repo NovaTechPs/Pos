@@ -466,6 +466,10 @@ new class extends Component {
             abort(403);
         }
 
+        $partyType = Party::query()->where('tenant_id', $tenantId)->whereKey($partyId)->value('type');
+        abort_if($partyType === null, 404);
+        abort_unless($this->canOpenStatement($partyType), 403);
+
         return Party::query()
             ->where('tenant_id', $tenantId)
             ->with([
@@ -1096,6 +1100,12 @@ new class extends Component {
     |--------------------------------------------------------------------------
     */
 
+    /** Whether the user may open the account statement of a party of this type. */
+    public function canOpenStatement(?string $type): bool
+    {
+        return in_array($type, \App\Services\ReportingService::statementPartyTypes(auth()->user()), true);
+    }
+
     /**
      * ترجمة نوع الطرف.
      */
@@ -1461,7 +1471,7 @@ new class extends Component {
 
                         <tr
                             wire:key="party-{{ $party->id }}"
-                            tabindex="0" data-nav-row data-party-row="{{ $party->id }}" x-on:keydown.enter.self.prevent="$wire.openStatementModal({{ $party->id }})" x-on:click="if (! $event.target.closest('button, a, input, select')) $wire.openStatementModal({{ $party->id }})" @if ($showStatementModal && $selectedPartyForStatement?->id === $party->id) data-statement-party-active @endif
+                            tabindex="0" data-nav-row data-party-row="{{ $party->id }}" @if ($this->canOpenStatement($party->type)) x-on:keydown.enter.self.prevent="$wire.openStatementModal({{ $party->id }})" x-on:click="if (! $event.target.closest('button, a, input, select')) $wire.openStatementModal({{ $party->id }})" @endif @if ($showStatementModal && $selectedPartyForStatement?->id === $party->id) data-statement-party-active @endif
                             class="group hover:bg-gray-50/50 transition focus:bg-[#123b86]! focus:shadow-[inset_0_0_0_2px_#0c2f70] focus:outline-none focus:[&>td]:text-white! focus:[&>td_*:not([data-party-type-badge])]:text-white! dark:hover:bg-gray-700/50"
                         >
 

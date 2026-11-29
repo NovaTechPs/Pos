@@ -46,7 +46,7 @@ new class extends Component
     /** Opens a report on the dashboard's period and branch, for users who may see it. */
     public function reportUrl(string $report, string $from, string $to, array $extra = []): ?string
     {
-        if (! auth()->user()->can(ReportingService::REPORTS[$report][1])) {
+        if (! ReportingService::canSeeReport(auth()->user(), $report)) {
             return null;
         }
 

@@ -555,7 +555,7 @@ new class extends Component {
 
     public function openCustomerStatement(): void
     {
-        abort_unless(auth()->user()?->can('reports.analytics') && auth()->user()?->can('customers.view'), 403);
+        abort_unless(\App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'), 403);
 
         $tenantId = $this->tenantId();
         abort_unless($tenantId && $this->selectedCustomerId, 404);
@@ -2526,7 +2526,7 @@ new class extends Component {
                                 </button>
                             @endif
 
-                            @if ($selectedCustomer && auth()->user()->can('reports.analytics') && auth()->user()->can('customers.view'))
+                            @if ($selectedCustomer && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'))
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <button type="button" role="menuitem" wire:click="openCustomerStatement" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
                                     <flux:icon.document-text class="size-4" /> كشف الحساب

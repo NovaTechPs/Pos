@@ -125,6 +125,7 @@ test('purchase return is supplier-based, uses last supplier cost, updates stock 
     $tenant = Tenant::query()->create(['name' => 'متجر مرتجعات المشتريات']);
     $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
     $user = returnsTestUser($tenant);
+    $user->role->permissions()->attach(Permission::query()->firstOrCreate(['name' => 'suppliers.statement'], ['display_name' => 'suppliers.statement', 'group' => 'suppliers'])->id);
     $supplier = Party::query()->create(['tenant_id' => $tenant->id, 'name' => 'مورد المرتجع', 'type' => 'supplier', 'current_balance' => 30]);
     $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'منتج مشتريات', 'cost_price' => 8]);
     $stock = BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id,
