@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
@@ -7,16 +8,18 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseReturn;
 use App\Services\BackfillLegacySalesReceipts;
-use App\Services\ReportingService;
+use App\Services\DataScope;
 use App\Services\PosProductSearch;
+use App\Services\ReportingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new class extends Component {
+new class extends Component
+{
     use WithPagination;
 
     private const NAVIGATION_GROUPS = ReportingService::NAVIGATION_GROUPS;
@@ -44,6 +47,8 @@ new class extends Component {
      */
     /** Reports whose rows are invoices and can show their delivery details. */
     private const DELIVERY_DETAIL_REPORTS = ['statement', 'pos-invoices', 'product-history'];
+
+    private const STATEMENT_PARTIES_CHUNK = 40;
 
     /**
      * Delivery details of the sales invoices among the rows, keyed by order id.
@@ -94,45 +99,71 @@ new class extends Component {
     {
         $this->reset('columnFilters', 'partyId', 'productId', 'search', 'partyType', 'balanceSide', 'stockFilter', 'source', 'saleKind', 'invoiceScope', 'costMethod', 'productView', 'voucherType', 'paymentMethod', 'partySearch', 'statementPartyType', 'statementBalanceFilter', 'showInvoicePaid', 'showDeliveryDetails', 'appliedStatementSignature', 'productSearch');
         $this->setPeriod('month');
-        $this->resetPage('statementPartiesPage');
+        $this->resetStatementPartiesLimit();
         $this->resetErrorBag();
     }
 
     #[Url]
     public string $report = 'statement';
+
     public ?int $branchId = null;
+
     public string $from = '';
+
     public string $to = '';
+
     public ?int $partyId = null;
+
     public ?int $productId = null;
+
     public string $search = '';
+
     /** @var array<string, string> */
     public array $columnFilters = [];
+
     public string $partyType = 'all';
+
     public string $balanceSide = 'all';
+
     public string $stockFilter = 'all';
+
     public string $source = '';
+
     public string $saleKind = '';
 
     /** Daily sales summary: walk-in POS invoices (default), invoices linked to a customer, or all. */
     public string $invoiceScope = '';
+
     public string $costMethod = 'recorded';
+
     #[Url(as: 'product_view')]
     public string $productView = 'summary';
+
     public string $voucherType = '';
+
     public string $paymentMethod = '';
+
     public string $partySearch = '';
+
     public string $statementPartyType = 'all';
+
     public string $statementBalanceFilter = 'all';
+
+    /** How many parties the statement directory shows; grows as the list is scrolled to its end. */
+    public int $statementPartiesLimit = self::STATEMENT_PARTIES_CHUNK;
+
     /** Shows how much of each invoice in the statement has been paid. */
     public bool $showInvoicePaid = false;
+
     /** Shows the recipient, phone, address, company and fee of delivery invoices in the statement and invoice reports. */
     public bool $showDeliveryDetails = false;
+
     #[Locked]
     public ?string $appliedStatementSignature = null;
-    public string $productSearch = '';
-    /** @var array{title: string, reference: string, date: string, party: string, amount: float, status: string, notes: string}|null */
 
+    public string $productSearch = '';
+
+    /** @var array{title: string, reference: string, date: string, party: string, amount: float, status: string, notes: string}|null */
     public function mount(): void
     {
         $this->from = today()->startOfMonth()->toDateString();
@@ -153,9 +184,11 @@ new class extends Component {
         }
         $allowed = $this->service()->availableReports();
         abort_if($allowed === [], 403);
-        if (!isset($allowed[$this->report])) { $this->report = array_key_first($allowed); }
+        if (! isset($allowed[$this->report])) {
+            $this->report = array_key_first($allowed);
+        }
         // The branch follows the scope of the report actually opened (an employee may see different branches per report).
-        if (! \App\Services\DataScope::unrestricted(auth()->user()) && request()->integer('branch_id') <= 0) {
+        if (! DataScope::unrestricted(auth()->user()) && request()->integer('branch_id') <= 0) {
             $this->branchId = $this->defaultBranchId();
         }
         if ($this->report === 'expiring' && ! request()->query('to')) {
@@ -194,6 +227,7 @@ new class extends Component {
         $user = auth()->user();
         if (! $user || ! ReportingService::choosesBranch($user, $this->report)) {
             $this->branchId = $this->defaultBranchId();
+
             return;
         }
 
@@ -206,8 +240,9 @@ new class extends Component {
 
             return;
         }
-        if ($branchId && ! \App\Models\Branch::query()->where('tenant_id', $this->service()->tenantId)->whereKey($branchId)->exists()) {
+        if ($branchId && ! Branch::query()->where('tenant_id', $this->service()->tenantId)->whereKey($branchId)->exists()) {
             $this->branchId = null;
+
             return;
         }
 
@@ -353,7 +388,7 @@ new class extends Component {
         if ($this->report !== 'statement') {
             $this->partyId = null;
         }
-        $this->resetPage('statementPartiesPage');
+        $this->resetStatementPartiesLimit();
     }
 
     /** Picks a party from the report's single party search field and shows its name there. */
@@ -370,20 +405,31 @@ new class extends Component {
         $this->partySearch = '';
     }
 
+    /** Shows the next chunk of parties when the directory is scrolled to its end. */
+    public function loadMoreStatementParties(): void
+    {
+        $this->statementPartiesLimit = min($this->statementPartiesLimit + self::STATEMENT_PARTIES_CHUNK, 5000);
+    }
+
+    private function resetStatementPartiesLimit(): void
+    {
+        $this->statementPartiesLimit = self::STATEMENT_PARTIES_CHUNK;
+    }
+
     public function updatedStatementBalanceFilter(): void
     {
-        $this->resetPage('statementPartiesPage');
+        $this->resetStatementPartiesLimit();
     }
 
     public function updatedStatementPartyType(): void
     {
-        $this->resetPage('statementPartiesPage');
+        $this->resetStatementPartiesLimit();
     }
 
     public function updatedReport(): void
     {
         // Each report follows the employee's data scope: the account statement and the other reports have their own.
-        if (! \App\Services\DataScope::unrestricted(auth()->user())) {
+        if (! DataScope::unrestricted(auth()->user())) {
             $this->branchId = $this->defaultBranchId();
         }
         $this->columnFilters = [];
@@ -432,16 +478,23 @@ new class extends Component {
         $service = $this->service();
         $definition = $service->prepare($this->report, $this->filters());
         $title = ReportingService::REPORTS[$this->report][0];
+
         return response()->streamDownload(function () use ($definition, $title, $service): void {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, [$title, $this->from, $this->to, 'الفرع', $service->branchId ?? 'كل الفروع'], ',', '"', '');
-            foreach ($definition['summary'] as $label => $value) { fputcsv($output, [$label, $value], ',', '"', ''); }
-            foreach ($definition['notes'] as $note) { fputcsv($output, [ReportingService::csvValue('note', $note)], ',', '"', ''); }
+            foreach ($definition['summary'] as $label => $value) {
+                fputcsv($output, [$label, $value], ',', '"', '');
+            }
+            foreach ($definition['notes'] as $note) {
+                fputcsv($output, [ReportingService::csvValue('note', $note)], ',', '"', '');
+            }
             fputcsv($output, array_values($definition['columns']), ',', '"', '');
             foreach ($definition['query']->cursor() as $row) {
                 $values = [];
-                foreach ($definition['columns'] as $key => $label) { $values[] = ReportingService::csvValue($key, $row->{$key} ?? null); }
+                foreach ($definition['columns'] as $key => $label) {
+                    $values[] = ReportingService::csvValue($key, $row->{$key} ?? null);
+                }
                 fputcsv($output, $values, ',', '"', '');
             }
             fclose($output);
@@ -456,14 +509,18 @@ new class extends Component {
         $statementReady = $this->report === 'statement' && $this->statementIsReady();
         $valid = $this->report !== 'statement' || $statementReady;
         $definition = ['query' => DB::table('orders')->whereRaw('1 = 0'), 'columns' => [], 'summary' => [], 'notes' => []];
-        try { if ($valid) { $definition = $service->prepare($this->report, $this->filters()); } }
-        catch (ValidationException $error) {
+        try {
+            if ($valid) {
+                $definition = $service->prepare($this->report, $this->filters());
+            }
+        } catch (ValidationException $error) {
             $this->setErrorBag($error->validator->errors());
             $valid = false;
             $definition = ['query' => DB::table('orders')->whereRaw('1 = 0'), 'columns' => [], 'summary' => [], 'notes' => []];
         }
         $parties = collect();
         $statementParties = null;
+        $hasMoreStatementParties = false;
         $products = collect();
         if (in_array($this->report, ['statement', 'balances', 'aging', 'cashflow', 'customer-invoice-profit'], true)) {
             $parties = Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
@@ -477,6 +534,7 @@ new class extends Component {
             }
         }
         if ($this->report === 'statement') {
+            $this->statementPartiesLimit = max(self::STATEMENT_PARTIES_CHUNK, min($this->statementPartiesLimit, 5000));
             $statementPartyTypes = $this->statementPartyType === 'supplier' ? ['supplier', 'both'] : ($this->statementPartyType === 'all' ? ['customer', 'supplier', 'both'] : ['customer', 'both']);
             // Only the parties whose statement the user may open: customers, suppliers, or both.
             $statementPartyTypes = array_values(array_intersect($statementPartyTypes, ReportingService::statementPartyTypes(auth()->user())));
@@ -485,7 +543,9 @@ new class extends Component {
                 ->whereIn('type', $statementPartyTypes)
                 ->when($this->statementBalanceFilter === 'nonzero', fn ($query) => $query->where('current_balance', '<>', 0))
                 ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->partySearch.'%')->orWhere('code', 'like', '%'.$this->partySearch.'%')->orWhere('phone', 'like', '%'.$this->partySearch.'%')))
-                ->orderBy('name')->orderBy('id')->simplePaginate(40, ['id', 'name', 'code', 'phone', 'type', 'current_balance'], 'statementPartiesPage');
+                ->orderBy('name')->orderBy('id')->limit($this->statementPartiesLimit + 1)->get(['id', 'name', 'code', 'phone', 'type', 'current_balance']);
+            $hasMoreStatementParties = $statementParties->count() > $this->statementPartiesLimit;
+            $statementParties = $statementParties->take($this->statementPartiesLimit);
         }
         if (in_array($this->report, ['product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'], true) && trim($this->productSearch) !== '') {
             $products = Product::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
@@ -495,7 +555,7 @@ new class extends Component {
                 ->with(['barcodes' => fn ($query) => $query->where('tenant_id', $service->tenantId)])
                 ->orderBy('name')->limit(30)->get(['id', 'name', 'product_number']);
         }
-        $branches = \App\Models\Branch::query()->where('tenant_id', $service->tenantId)->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::query()->where('tenant_id', $service->tenantId)->orderBy('name')->get(['id', 'name']);
         // Only the branches this report is allowed for; «كل الفروع» only when all of them are.
         $allowedBranchIds = ReportingService::allowedBranchIds(auth()->user(), $this->report);
         if ($allowedBranchIds !== null) {
@@ -509,7 +569,9 @@ new class extends Component {
             $entries = array_intersect_key($allowed, array_flip($keys));
             if ($entries !== []) {
                 $navigationGroups[$group] = $entries;
-                if (isset($entries[$this->report])) { $activeGroup = $group; }
+                if (isset($entries[$this->report])) {
+                    $activeGroup = $group;
+                }
             }
         }
         $periodRanges = $this->periodRanges();
@@ -523,7 +585,8 @@ new class extends Component {
                 $row->delivery_details = ($row->invoice_type ?? '') !== 'purchase' ? ($invoiceDelivery[(int) ($row->invoice_id ?? 0)] ?? null) : null;
             }
         }
-        return $this->view(['invoiceDelivery' => $invoiceDelivery, 'invoicePaid' => $invoicePaid, 'statementReady' => $statementReady, 'statementParty' => $statementParty, 'periodRanges' => $periodRanges, 'activeRange' => $activeRange, 'navigationGroups' => $navigationGroups, 'activeGroup' => $activeGroup,'definition' => $definition, 'rows' => $rows, 'allowed' => $allowed, 'parties' => $parties, 'statementParties' => $statementParties, 'products' => $products, 'branches' => $branches, 'allBranches' => $allowedBranchIds === null, 'choosesBranch' => $allowedBranchIds === null || count($allowedBranchIds) > 1, 'printUrl' => $printUrl, 'valid' => $valid])->layout('layouts::tenant');
+
+        return $this->view(['invoiceDelivery' => $invoiceDelivery, 'invoicePaid' => $invoicePaid, 'statementReady' => $statementReady, 'statementParty' => $statementParty, 'periodRanges' => $periodRanges, 'activeRange' => $activeRange, 'navigationGroups' => $navigationGroups, 'activeGroup' => $activeGroup, 'definition' => $definition, 'rows' => $rows, 'allowed' => $allowed, 'parties' => $parties, 'statementParties' => $statementParties, 'hasMoreStatementParties' => $hasMoreStatementParties, 'products' => $products, 'branches' => $branches, 'allBranches' => $allowedBranchIds === null, 'choosesBranch' => $allowedBranchIds === null || count($allowedBranchIds) > 1, 'printUrl' => $printUrl, 'valid' => $valid])->layout('layouts::tenant');
     }
 };
 ?>
@@ -589,9 +652,11 @@ new class extends Component {
             @empty
                 <p class="reports-empty">لا توجد حسابات مطابقة.</p>
             @endforelse
+            @if ($hasMoreStatementParties)
+                <p class="reports-account-more" data-statement-parties-more wire:key="statement-parties-more-{{ $statementPartiesLimit }}" x-intersect.margin.200px="$wire.loadMoreStatementParties()" wire:loading.class="is-loading" wire:target="loadMoreStatementParties">جارٍ تحميل المزيد…</p>
+            @endif
         </div>
-        @if ($statementParties->hasPages())<div class="reports-account-pagination">{{ $statementParties->links() }}</div>@endif
-        <footer class="reports-account-end" data-statement-directory-end>نهاية قائمة الحسابات</footer>
+        @unless ($hasMoreStatementParties)<footer class="reports-account-end" data-statement-directory-end>نهاية قائمة الحسابات</footer>@endunless
         </div>
     </aside>
     @endif

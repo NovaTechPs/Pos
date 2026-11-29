@@ -3,17 +3,16 @@
 namespace App\Services;
 
 use App\Models\Branch;
-use App\Models\RoleDataScope;
 use App\Models\User;
-use App\Models\UserBranchScope;
 use Illuminate\Contracts\Database\Query\Builder;
 
 /**
  * Which records an employee may see and change, per area and per branch.
  *
- * A job (role) says what the employee may do (create, edit, delete…); the data scope says where:
- * for each area a job sets one level for the employee's own branch and one for the other branches,
- * and an employee may override any single branch. The store owner always has every branch.
+ * By default an employee works on the sales, POS invoices and vouchers they created, on every return and
+ * purchase of the branches they work in, sees reports of those branches and statements of every branch.
+ * Two permissions widen this: «records.view_other_employees» opens every record of the branches they work
+ * in, «records.view_other_branches» opens the other branches too. The store owner always has everything.
  *
  * Levels: «none» sees nothing, «view» sees and prints everything, «own» works only on the records
  * the employee created, «full» works on every record of the branch.
@@ -28,33 +27,24 @@ class DataScope
 
     public const FULL = 'full';
 
-    public const LEVELS = [
-        self::NONE => 'لا شيء',
-        self::VIEW => 'عرض فقط',
-        self::OWN => 'ما أنشأه فقط',
-        self::FULL => 'كامل',
-    ];
+    public const VIEW_OTHER_EMPLOYEES = 'records.view_other_employees';
 
-    /**
-     * Areas, their label and the levels they accept. Reports only show data, so they are seen or not.
-     *
-     * @var array<string, array{0: string, 1: list<string>}>
-     */
+    public const VIEW_OTHER_BRANCHES = 'records.view_other_branches';
+
+    /** @var array<string, string> area => label */
     public const AREAS = [
-        'sales' => ['فواتير المبيعات', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'pos' => ['فواتير نقطة البيع', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'returns' => ['المردودات', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'purchases' => ['فواتير المشتريات', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'receipts' => ['سندات القبض', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'payments' => ['سندات الصرف', [self::NONE, self::VIEW, self::OWN, self::FULL]],
-        'reports' => ['التقارير', [self::NONE, self::VIEW]],
-        'statement' => ['كشف حساب الزبائن والموردين', [self::NONE, self::VIEW]],
+        'sales' => 'فواتير المبيعات',
+        'pos' => 'فواتير نقطة البيع',
+        'returns' => 'المردودات',
+        'purchases' => 'فواتير المشتريات',
+        'receipts' => 'سندات القبض',
+        'payments' => 'سندات الصرف',
+        'reports' => 'التقارير',
+        'statement' => 'كشف حساب الزبائن والموردين',
     ];
 
     /**
-     * Without a saved scope, a job keeps the behaviour from before scopes existed: an employee works on
-     * the sales and POS invoices they created, on every return and purchase of their branch, on the vouchers
-     * they wrote, sees reports of their branch and statements of every branch.
+     * Levels without the two permissions, in the branches the employee works in («own») and elsewhere.
      *
      * @var array<string, array{own: string, other: string}>
      */
@@ -72,23 +62,7 @@ class DataScope
 
     public static function unrestricted(?User $user): bool
     {
-        return ! $user || $user->isTenantOwner() || $user->isSaaSAdmin();
-    }
-
-    /**
-     * The job's default for an area.
-     *
-     * @return array{own: string, other: string}
-     */
-    public function roleDefault(?int $roleId, string $area): array
-    {
-        $saved = $roleId
-            ? RoleDataScope::query()->where('role_id', $roleId)->where('area', $area)->first()
-            : null;
-
-        return $saved
-            ? ['own' => $saved->own_branch, 'other' => $saved->other_branches]
-            : self::DEFAULTS[$area];
+        return ! $user || $user->isTenantOwner() || $user->isSaaSAdmin() || $user->hasOpenPermissions();
     }
 
     /**
@@ -103,30 +77,41 @@ class DataScope
             return $branchIds->mapWithKeys(fn ($id): array => [(int) $id => self::FULL])->all();
         }
 
-        $default = $this->roleDefault($user->role_id ? (int) $user->role_id : null, $area);
-        $overrides = UserBranchScope::query()->where('user_id', $user->id)->where('area', $area)
-            ->pluck('level', 'branch_id');
+        $default = self::DEFAULTS[$area];
+        $isRecordArea = ! in_array($area, ['reports', 'statement'], true);
+        $seesOtherBranches = $user->hasPermission(self::VIEW_OTHER_BRANCHES);
+        $seesOthersHere = $user->hasPermission(self::VIEW_OTHER_EMPLOYEES);
         $levels = [];
         foreach ($branchIds as $branchId) {
-            $levels[(int) $branchId] = $overrides[(int) $branchId]
-                ?? ($this->isOwnBranch($user, (int) $branchId) ? $default['own'] : $default['other']);
+            $branchId = (int) $branchId;
+            if ($this->isOwnBranch($user, $branchId)) {
+                $levels[$branchId] = $isRecordArea && $user->hasPermission(self::VIEW_OTHER_EMPLOYEES, $branchId) ? self::FULL : $default['own'];
+            } elseif (! $seesOtherBranches) {
+                $levels[$branchId] = $default['other'];
+            } else {
+                $levels[$branchId] = ! $isRecordArea ? self::VIEW : ($seesOthersHere ? self::FULL : self::OWN);
+            }
         }
 
         return $levels;
     }
 
-    /** An employee without an assigned branch is not tied to one: every branch counts as theirs. */
-    private function isOwnBranch(User $user, ?int $branchId): bool
+    /** A branch the employee works in; one not tied to a branch works in every branch. */
+    private function isOwnBranch(User $user, int $branchId): bool
     {
-        return ! $user->homeBranchId() || ($branchId !== null && $branchId === $user->homeBranchId());
+        return ! $user->homeBranchId() || $user->canWorkInBranch($branchId);
     }
 
-    /** The level for records that have no branch: they follow the employee's own branch. */
+    /**
+     * The level for records that have no branch: they follow the employee's own branch.
+     *
+     * @param  array<int, string>  $levels
+     */
     private function ownBranchLevel(User $user, string $area, array $levels): string
     {
         return $user->homeBranchId()
             ? ($levels[$user->homeBranchId()] ?? self::NONE)
-            : $this->roleDefault($user->role_id ? (int) $user->role_id : null, $area)['own'];
+            : self::DEFAULTS[$area]['own'];
     }
 
     public function level(User $user, string $area, ?int $branchId): string
@@ -159,7 +144,11 @@ class DataScope
             : $visible;
     }
 
-    /** Branches where the employee may create records in this area (own or full). @return list<int> */
+    /**
+     * Branches where the employee may create records in this area (own or full).
+     *
+     * @return list<int>
+     */
     public function creatableBranchIds(User $user, string $area): array
     {
         return array_keys(array_filter(
@@ -224,6 +213,6 @@ class DataScope
     /** A short reason to show when the scope refuses a record. */
     public static function refusal(string $area): string
     {
-        return 'لا تملك صلاحية على '.self::AREAS[$area][0].' في هذا الفرع أو لهذه الفاتورة.';
+        return 'لا تملك صلاحية على '.self::AREAS[$area].' في هذا الفرع أو لهذه الفاتورة.';
     }
 }

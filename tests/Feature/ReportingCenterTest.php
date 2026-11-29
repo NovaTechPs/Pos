@@ -1070,3 +1070,22 @@ test('a customer balance includes a voucher another employee saved in another br
         ->and((new ReportingService($this->user, $this->otherBranch->id, false))->prepare('balances', $this->filters)['query']->pluck('id')->all())
         ->not->toContain($this->customer->id);
 });
+
+test('statement directory loads more parties on scroll instead of previous and next pages', function (): void {
+    for ($index = 1; $index <= 45; $index++) {
+        Party::create(['tenant_id' => $this->tenant->id, 'name' => sprintf('زبون متتابع %02d', $index), 'type' => 'customer']);
+    }
+
+    $component = Livewire::test('pages::tenant.reports.center')->set('report', 'statement')->set('statementPartyType', 'customer')
+        ->assertSee('زبون متتابع 39')->assertDontSee('زبون متتابع 40')
+        ->assertSeeHtml('data-statement-parties-more')->assertSeeHtml('x-intersect')
+        ->assertDontSeeHtml('data-statement-directory-end')->assertDontSee('السابق');
+
+    $component->call('loadMoreStatementParties')
+        ->assertSee('زبون متتابع 45')->assertSee($this->customer->name)
+        ->assertDontSeeHtml('data-statement-parties-more')->assertSeeHtml('data-statement-directory-end');
+
+    $component->set('partySearch', 'متتابع')->assertSet('statementPartiesLimit', 40)
+        ->set('statementPartiesLimit', 1000000)->assertSee('زبون متتابع 45');
+    expect($component->get('statementPartiesLimit'))->toBe(5000);
+});

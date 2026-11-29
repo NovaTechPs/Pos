@@ -780,6 +780,16 @@ class PermissionSeeder extends Seeder
                 'display_name' => 'إدارة مهام الموظفين',
                 'group' => 'الموارد البشرية',
             ],
+            [
+                'name' => 'records.view_other_employees',
+                'display_name' => 'رؤية فواتير وسندات الموظفين الآخرين',
+                'group' => 'الإدارة',
+            ],
+            [
+                'name' => 'records.view_other_branches',
+                'display_name' => 'رؤية فواتير وسندات الفروع الأخرى',
+                'group' => 'الإدارة',
+            ],
 
         ];
 

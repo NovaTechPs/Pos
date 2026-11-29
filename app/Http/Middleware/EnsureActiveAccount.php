@@ -26,12 +26,12 @@ class EnsureActiveAccount
             abort(403, __('Your account or tenant is inactive.'));
         }
 
-        $user?->loadRolePermissions();
-
-        // An employee who switched to another of their branches works in it for the whole request.
+        // An employee who switched to another of their branches works in it, with their role there, for the whole request.
         if ($user && $request->hasSession() && $request->session()->has('active_branch_id')) {
             $user->workInBranch((int) $request->session()->get('active_branch_id'));
         }
+
+        $user?->loadRolePermissions();
 
         return $next($request);
     }

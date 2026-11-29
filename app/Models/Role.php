@@ -41,19 +41,13 @@ class Role extends Model
     }
 
     /**
-     * Branches added to this job, each with its own permissions.
+     * Employees given this role in a branch other than their own.
      *
-     * @return HasMany<RoleBranch, $this>
+     * @return HasMany<UserBranchRole, $this>
      */
-    public function branchPermissionSets(): HasMany
+    public function branchAssignments(): HasMany
     {
-        return $this->hasMany(RoleBranch::class);
-    }
-
-    /** @return HasMany<RoleDataScope, $this> */
-    public function dataScopes(): HasMany
-    {
-        return $this->hasMany(RoleDataScope::class);
+        return $this->hasMany(UserBranchRole::class);
     }
 
     /** @return HasMany<User, $this> */

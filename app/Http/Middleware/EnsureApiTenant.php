@@ -45,13 +45,13 @@ class EnsureApiTenant
             abort_unless($branchQuery->exists(), 404);
         }
 
-        $user->loadRolePermissions();
-
-        // The app works in the branch it names, when it is one of the employee's branches.
+        // The app works in the branch it names, with the employee's role there, when it is one of their branches.
         $workingBranchId = $request->input('branch_id', $request->header('X-Branch-ID'));
         if (is_numeric($workingBranchId)) {
             $user->workInBranch((int) $workingBranchId);
         }
+
+        $user->loadRolePermissions();
 
         return $next($request);
     }

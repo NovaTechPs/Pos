@@ -46,6 +46,9 @@ new class extends Component
 
     public bool $returnsWithoutHistory = false;
 
+    /** Every permission and branch opened to every employee while the system is being tried out; owner only. */
+    public bool $openPermissions = false;
+
     public function mount(): void
     {
         $user = Auth::user();
@@ -77,6 +80,7 @@ new class extends Component
         $this->showHomeDashboard = TenantSetting::getBool($tenant->id, 'show_home_dashboard');
         $this->roundTotalToHalf = TenantSetting::getBool($tenant->id, 'pos_round_total_to_half');
         $this->returnsWithoutHistory = TenantSetting::getBool($tenant->id, 'returns_without_history');
+        $this->openPermissions = TenantSetting::getBool($tenant->id, \App\Models\User::OPEN_PERMISSIONS_SETTING);
     }
 
     public function save(): void
@@ -99,6 +103,7 @@ new class extends Component
             'showHomeDashboard' => ['boolean'],
             'roundTotalToHalf' => ['boolean'],
             'returnsWithoutHistory' => ['boolean'],
+            'openPermissions' => ['boolean'],
         ]);
 
         DB::transaction(function () use ($validated): void {
@@ -122,6 +127,10 @@ new class extends Component
             TenantSetting::setBool($this->tenantId, 'show_home_dashboard', $validated['showHomeDashboard']);
             TenantSetting::setBool($this->tenantId, 'pos_round_total_to_half', $validated['roundTotalToHalf']);
             TenantSetting::setBool($this->tenantId, 'returns_without_history', $validated['returnsWithoutHistory']);
+            // Only the owner opens or closes every permission: an employee holding them all cannot.
+            if (Auth::user()?->isTenantOwner()) {
+                TenantSetting::setBool($this->tenantId, \App\Models\User::OPEN_PERMISSIONS_SETTING, $validated['openPermissions']);
+            }
         });
 
         $this->dispatch('store-theme-updated', theme: $this->uiTheme);
@@ -155,6 +164,20 @@ new class extends Component
     @endif
 
     <form wire:submit="save" class="space-y-5">
+        @if (auth()->user()?->isTenantOwner())
+            <label data-open-permissions-setting @class([
+                'flex cursor-pointer items-start justify-between gap-4 rounded-2xl border p-5 shadow-sm',
+                'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40' => $openPermissions,
+                'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900' => ! $openPermissions,
+            ])>
+                <span>
+                    <strong class="block">فتح كل الصلاحيات لكل الموظفين مؤقتاً / Open every permission to all employees</strong>
+                    <span class="mt-1 block text-sm leading-6 text-zinc-600 dark:text-zinc-400">عند التحديد يستطيع كل موظف فتح أي صفحة، ورؤية وتعديل أي فاتورة أو سند في كل الفروع، والتنقل بين كل الفروع، مهما كان دوره. مفيد أثناء تجربة النظام. الأدوار وصلاحياتها تبقى محفوظة كما هي، وتعود للعمل فور إلغاء التحديد. لا يظهر هذا الخيار إلا لصاحب المتجر.</span>
+                </span>
+                <input type="checkbox" wire:model.live="openPermissions" class="mt-1 size-5 rounded border-zinc-300 text-rose-600">
+            </label>
+        @endif
+
         <section id="store-profile" class="scroll-mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-6">
             <div class="mb-5 flex items-start gap-3">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-sm font-black text-blue-700 dark:bg-blue-950 dark:text-blue-200">01</span>

@@ -353,3 +353,4 @@
 @media (min-width: 761px) {
     .reports-redesign .reports-account-sidebar .reports-account-list { max-height: max(360px, calc(100dvh - 250px)); }
 }
+.reports-account-more{padding:12px 4px;text-align:center;color:#6579a6;font-size:10px;font-weight:700}.reports-account-more.is-loading{color:#124bfa}.dark .reports-account-more{color:#8ca2c6}

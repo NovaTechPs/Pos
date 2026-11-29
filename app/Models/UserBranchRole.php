@@ -6,15 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An employee's own data scope in one branch for one area, overriding the job's default.
+ * A branch, besides their own, where an employee works, and the role they have there.
  *
+ * @property int $user_id
  * @property int $branch_id
- * @property string $area
- * @property string $level
+ * @property int $role_id
  */
-class UserBranchScope extends Model
+class UserBranchRole extends Model
 {
-    protected $fillable = ['tenant_id', 'user_id', 'branch_id', 'area', 'level'];
+    protected $fillable = ['tenant_id', 'user_id', 'branch_id', 'role_id'];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
@@ -26,5 +26,11 @@ class UserBranchScope extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** @return BelongsTo<Role, $this> */
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
     }
 }
