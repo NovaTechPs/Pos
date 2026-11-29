@@ -36,6 +36,8 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::delete('/pos/invoices/{order}', [PosController::class, 'deleteInvoice'])->middleware('can:sales_invoices.delete');
     Route::get('/pos/products', [PosController::class, 'index'])->middleware('can:pos.view');
     Route::post('/pos/products', [PosProductController::class, 'store'])->middleware(['can:pos.view', 'can:products.view', 'can:products.create']);
+    Route::get('/pos/products/{product}/edit', [PosProductController::class, 'edit'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
+    Route::put('/pos/products/{product}', [PosProductController::class, 'update'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
     Route::post('/pos/product-barcodes', [PosProductController::class, 'attach'])->middleware(['can:pos.view', 'can:products.barcode.manage']);
     Route::get('/wholesale/parties', [WholesaleWorkspaceController::class, 'parties'])->middleware('can:wholesale_sales.view');
     Route::get('/wholesale/products', [WholesaleWorkspaceController::class, 'products'])->middleware('can:wholesale_sales.view');
