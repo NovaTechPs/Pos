@@ -5001,6 +5001,19 @@ new class extends Component {
         return Auth::user()?->name ?? 'الكاشير الحالي';
     }
 
+    /**
+     * The device the opened invoice was created from, such as «iPhone · iOS 18.2 · Safari».
+     */
+    public function getInvoiceDeviceProperty(): ?string
+    {
+        if (! $this->currentInvoiceId) {
+            return null;
+        }
+
+        return $this->onlyOwnInvoices(Order::query())->where('tenant_id', $this->tenantId())
+            ->where('branch_id', $this->getActiveBranchId())->whereKey($this->currentInvoiceId)->value('created_device');
+    }
+
     public function getInvoiceDateProperty(): string
     {
         if ($this->currentInvoiceId) {

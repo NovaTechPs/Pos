@@ -2446,6 +2446,9 @@ new class extends Component {
         }
 
         return $this->view([
+            'createdDevice' => $tenantId && $this->currentOrderId
+                ? Order::query()->where('tenant_id', $tenantId)->whereKey($this->currentOrderId)->value('created_device')
+                : null,
             'invoiceReceipts' => $tenantId && $this->currentOrderId
                 ? Payment::query()->where('tenant_id', $tenantId)->where('order_id', $this->currentOrderId)->where('type', 'receipt')
                     ->orderBy('id')->get(['id', 'voucher_number', 'amount', 'payment_method', 'payment_date', 'created_at'])
@@ -2516,6 +2519,11 @@ new class extends Component {
                         </div>
 
                         <div class="mt-0.5 font-mono text-xs font-bold text-slate-500">{{ $invoiceNumber }}</div>
+                        @if ($createdDevice)
+                            <div data-created-device class="mt-0.5 flex items-center gap-1 text-xs font-bold text-slate-500">
+                                <flux:icon.device-phone-mobile class="size-3.5" /> أُنشئت من: {{ $createdDevice }}
+                            </div>
+                        @endif
                     </div>
                 </div>
 

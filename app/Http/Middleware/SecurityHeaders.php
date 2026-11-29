@@ -25,6 +25,8 @@ class SecurityHeaders
         $headers->set('X-Content-Type-Options', 'nosniff', false);
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()', false);
+        // Android Chrome hides the phone model from the user agent; ask for it so invoices can name the device.
+        $headers->set('Accept-CH', 'Sec-CH-UA-Model', false);
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000', false);
         }

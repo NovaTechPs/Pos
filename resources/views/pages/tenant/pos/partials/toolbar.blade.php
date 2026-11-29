@@ -361,6 +361,14 @@
             <span>{{ $this->invoiceCreator }}</span>
         </span>
 
+        {{-- الجهاز الذي أُنشئت منه الفاتورة المفتوحة --}}
+        @if ($this->invoiceDevice)
+            <span data-created-device class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-bold text-slate-600">
+                <span>📱</span>
+                <span>{{ $this->invoiceDevice }}</span>
+            </span>
+        @endif
+
 
         {{-- حالة الشيفت --}}
         @if ($this->activeShift())

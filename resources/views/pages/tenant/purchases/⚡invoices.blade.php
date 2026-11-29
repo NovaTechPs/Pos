@@ -1264,6 +1264,7 @@ new class extends Component {
                         'branch_id' => $this->selectedBranchId,
                         'supplier_id' => $supplier?->id,
                         'created_by' => auth()->id(),
+                        'created_device' => \App\Services\DeviceLabel::fromRequest(),
                         'reference_number' => $this->invoiceNumber,
                         'invoice_date' => $this->invoiceDate,
                         'total' => $totals['total'],
@@ -2346,6 +2347,9 @@ new class extends Component {
             : collect();
 
         return $this->view([
+            'createdDevice' => $tenantId && $this->currentPurchaseId
+                ? DB::table('purchases')->where('tenant_id', $tenantId)->where('id', $this->currentPurchaseId)->value('created_device')
+                : null,
             'cartProductNumbers' => $tenantId && $this->cart !== []
                 ? Product::query()->where('tenant_id', $tenantId)->whereIn('id', array_column($this->cart, 'id'))->pluck('product_number', 'id')->filter()->all()
                 : [],
@@ -2410,6 +2414,11 @@ new class extends Component {
                         </div>
 
                         <div class="mt-0.5 font-mono text-xs font-bold text-slate-500">{{ $invoiceNumber }}</div>
+                        @if ($createdDevice)
+                            <div data-created-device class="mt-0.5 flex items-center gap-1 text-xs font-bold text-slate-500">
+                                <flux:icon.device-phone-mobile class="size-3.5" /> أُنشئت من: {{ $createdDevice }}
+                            </div>
+                        @endif
                     </div>
                 </div>
 

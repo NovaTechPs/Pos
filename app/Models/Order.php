@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DeviceLabel;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,7 @@ class Order extends Model
                 'pos' => 'pos', 'online' => 'online', default => request()->is('api/*') ? 'api' : 'web',
             };
             $order->sale_kind ??= $order->type === 'wholesale' ? 'wholesale' : 'retail';
+            $order->created_device ??= DeviceLabel::fromRequest();
         });
     }
 

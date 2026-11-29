@@ -17,6 +17,7 @@ test('pages and API replies carry the browser security headers', function (): vo
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
+        ->assertHeader('Accept-CH', 'Sec-CH-UA-Model')
         ->assertHeaderMissing('Strict-Transport-Security');
 
     $this->getJson('/api/theme')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
