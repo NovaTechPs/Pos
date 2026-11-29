@@ -29,7 +29,7 @@ class ReportingService
     private const DATE_ATTRIBUTES = ['from' => 'من تاريخ', 'to' => 'إلى تاريخ'];
 
     public const REPORTS = [
-        'statement' => ['كشف حساب زبون / مورد', 'customers.view'],
+        'statement' => ['كشف حساب زبون / مورد', 'customers.statement'],
         'balances' => ['الذمم المدينة والدائنة', 'customers.view'],
         'sales' => ['ملخص المبيعات يوم بيوم', 'reports.sales'],
         'pos-invoices' => ['فواتير نقطة البيع فاتورة فاتورة', 'reports.sales'],
@@ -90,6 +90,33 @@ class ReportingService
 
     /** Net revenue of a sales document without tax and without the delivery fee collected by the courier. */
     public const ORDER_REVENUE_SQL = "CASE WHEN orders.type = 'return' THEN -(ABS(orders.total) - ABS(orders.tax_amount) - ABS(orders.delivery_fee)) ELSE orders.total - orders.tax_amount - orders.delivery_fee END";
+
+    /**
+     * Party types whose account statement the user may open: customers with «customers.statement»,
+     * suppliers with «suppliers.statement», and parties that are both with either of them.
+     *
+     * @return list<string>
+     */
+    public static function statementPartyTypes(User $user): array
+    {
+        $types = array_keys(array_filter(['customer' => $user->can('customers.statement'), 'supplier' => $user->can('suppliers.statement')]));
+
+        return $types === [] ? [] : [...$types, 'both'];
+    }
+
+    /** Whether the user may open the account statement of this party type, or of any party when none is given. */
+    public static function canSeeStatement(User $user, ?string $partyType = null): bool
+    {
+        $types = self::statementPartyTypes($user);
+
+        return $user->can('reports.analytics') && ($partyType === null ? $types !== [] : in_array($partyType, $types, true));
+    }
+
+    /** Whether the user's permissions allow this report: the account statement follows its own statement permissions. */
+    public static function canSeeReport(User $user, string $report): bool
+    {
+        return $report === 'statement' ? self::statementPartyTypes($user) !== [] : $user->can(self::REPORTS[$report][1]);
+    }
 
     /** The data scope area of a report: the account statement has its own, every other report shares «التقارير». */
     public static function scopeArea(?string $report): string
@@ -179,7 +206,7 @@ class ReportingService
     /** @return array<string, array{string, string}> */
     public function availableReports(): array
     {
-        return array_filter(self::REPORTS, fn (array $report): bool => $this->user->can('reports.analytics') && $this->user->can($report[1]));
+        return array_filter(self::REPORTS, fn (string $key): bool => $this->user->can('reports.analytics') && self::canSeeReport($this->user, $key), ARRAY_FILTER_USE_KEY);
     }
 
     /**
@@ -190,7 +217,7 @@ class ReportingService
     {
         abort_unless(isset(self::REPORTS[$report]), 404);
         Gate::forUser($this->user)->authorize('reports.analytics');
-        Gate::forUser($this->user)->authorize(self::REPORTS[$report][1]);
+        abort_unless(self::canSeeReport($this->user, $report), 403);
         $this->filters = Validator::make($filters, [
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
@@ -376,8 +403,13 @@ class ReportingService
             ->when(trim($this->filters['search'] ?? '') !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('name', 'like', '%'.$this->filters['search'].'%')->orWhere('code', 'like', '%'.$this->filters['search'].'%')->orWhere('phone', 'like', '%'.$this->filters['search'].'%')));
     }
 
-    private function partyEvents(): Builder
+    /**
+     * Every document that moves a party balance. With $acrossBranches the movements of every branch
+     * count, so a customer owes one balance wherever an invoice or voucher was saved.
+     */
+    private function partyEvents(bool $acrossBranches = false): Builder
     {
+        $branch = fn (Builder $query, string $column): Builder => $acrossBranches ? $query : $this->branch($query, $column);
         // Party balance is expressed uniformly: positive = receivable, negative = payable.
         $partyIds = $this->parties()->select('parties.id');
         // A sale paid on the invoice itself without a receipt voucher (older invoices) is settled by that
@@ -385,32 +417,32 @@ class ReportingService
         $linkedOrderReceipts = $this->table('payments')->whereNotNull('order_id')->where('type', 'receipt')
             ->select('order_id')->selectRaw('SUM(amount) as linked_received')->groupBy('order_id');
         $unlinkedPaid = 'CASE WHEN orders.paid_amount - orders.delivery_fee - COALESCE(order_paid.linked_received, 0) > 0 THEN orders.paid_amount - orders.delivery_fee - COALESCE(order_paid.linked_received, 0) ELSE 0 END';
-        $orders = $this->branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
+        $orders = $branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
             ->whereIn('orders.type', ['pos', 'wholesale', 'online', 'return'])->whereIn('orders.customer_id', clone $partyIds)
             ->leftJoinSub($linkedOrderReceipts, 'order_paid', 'order_paid.order_id', '=', 'orders.id')
             ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, CASE WHEN orders.type = 'return' THEN 'مردود مبيعات' ELSE 'فاتورة مبيعات' END as description, CASE WHEN orders.type = 'return' THEN -(CASE WHEN ABS(orders.total) > orders.delivery_fee THEN ABS(orders.total) - orders.delivery_fee ELSE 0 END) ELSE (CASE WHEN orders.total > orders.delivery_fee THEN orders.total - orders.delivery_fee ELSE 0 END) END as amount, 1 as source_order, orders.id as source_id, orders.notes as notes");
         // What was paid on a sale invoice itself, without a receipt voucher, appears as its own line after the invoice.
         $invoiceNet = 'CASE WHEN orders.total > orders.delivery_fee THEN orders.total - orders.delivery_fee ELSE 0 END';
-        $orderPaid = $this->branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
+        $orderPaid = $branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
             ->whereIn('orders.type', ['pos', 'wholesale', 'online'])->whereIn('orders.customer_id', clone $partyIds)
             ->leftJoinSub(clone $linkedOrderReceipts, 'order_paid', 'order_paid.order_id', '=', 'orders.id')
             ->whereRaw("({$unlinkedPaid}) > 0")
             ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, 'سند قبض' as description, -(CASE WHEN ({$unlinkedPaid}) < ({$invoiceNet}) THEN ({$unlinkedPaid}) ELSE ({$invoiceNet}) END) as amount, 6 as source_order, orders.id as source_id, NULL as notes");
-        $deliveryOrders = $this->branch($this->table('orders'), 'orders.branch_id')->where('status', 'completed')
+        $deliveryOrders = $branch($this->table('orders'), 'orders.branch_id')->where('status', 'completed')
             ->whereNotNull('delivery_party_id')->whereIn('delivery_party_id', clone $partyIds)->where('delivery_fee', '>', 0)
             ->selectRaw("delivery_party_id as party_id, COALESCE(invoice_date, created_at) as event_date, invoice_number as reference, 'رسوم توصيل' as description, -ABS(delivery_fee) as amount, 2 as source_order, id as source_id, orders.notes as notes");
         $linkedPurchasePayments = $this->table('payments')->whereNotNull('purchase_id')->select('purchase_id')
             ->selectRaw("SUM(CASE WHEN type = 'payment' THEN amount ELSE -amount END) as linked_paid")->groupBy('purchase_id');
-        $purchases = $this->branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
+        $purchases = $branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
             ->leftJoinSub($linkedPurchasePayments, 'purchase_paid', 'purchase_paid.purchase_id', '=', 'purchases.id')
             ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'فاتورة مشتريات' as description, -ABS(total) as amount, 3 as source_order, purchases.id as source_id, purchases.notes as notes");
         // What was paid on a purchase invoice itself, without a payment voucher, appears as its own line after the invoice.
         $purchaseUnlinkedPaid = 'CASE WHEN purchases.paid_amount > COALESCE(purchase_paid.linked_paid, 0) THEN purchases.paid_amount - COALESCE(purchase_paid.linked_paid, 0) ELSE 0 END';
-        $purchasePaid = $this->branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
+        $purchasePaid = $branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
             ->leftJoinSub(clone $linkedPurchasePayments, 'purchase_paid', 'purchase_paid.purchase_id', '=', 'purchases.id')
             ->whereRaw("({$purchaseUnlinkedPaid}) > 0")
             ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'سند صرف' as description, CASE WHEN ({$purchaseUnlinkedPaid}) < ABS(purchases.total) THEN ({$purchaseUnlinkedPaid}) ELSE ABS(purchases.total) END as amount, 7 as source_order, purchases.id as source_id, NULL as notes");
-        $returns = $this->branch($this->table('purchase_returns'), 'purchase_returns.branch_id')->whereIn('supplier_id', clone $partyIds)
+        $returns = $branch($this->table('purchase_returns'), 'purchase_returns.branch_id')->whereIn('supplier_id', clone $partyIds)
             ->selectRaw("supplier_id as party_id, created_at as event_date, reference_number as reference, 'مردود مشتريات' as description, ABS(total) as amount, 4 as source_order, id as source_id, purchase_returns.notes as notes");
         // A voucher saved without a branch belongs to the branch of the invoice it pays, otherwise to its party's branch.
         $voucherParty = 'COALESCE(payments.party_id, paid_order.customer_id, paid_purchase.supplier_id)';
@@ -424,7 +456,7 @@ class ReportingService
             ->leftJoin('parties as voucher_party', function ($join) use ($voucherParty): void {
                 $join->on('voucher_party.id', '=', DB::raw($voucherParty))->where('voucher_party.tenant_id', $this->tenantId);
             })
-            ->when($this->branchId, fn (Builder $q): Builder => $q->whereRaw('COALESCE(payments.branch_id, paid_purchase.branch_id, paid_order.branch_id, voucher_party.branch_id) = ?', [$this->branchId]))
+            ->when($this->branchId && ! $acrossBranches, fn (Builder $q): Builder => $q->whereRaw('COALESCE(payments.branch_id, paid_purchase.branch_id, paid_order.branch_id, voucher_party.branch_id) = ?', [$this->branchId]))
             ->whereIn(DB::raw($voucherParty), clone $partyIds)
             ->selectRaw("{$voucherParty} as party_id, COALESCE(payments.payment_date, payments.created_at) as event_date, voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END as description, CASE WHEN payments.type = 'receipt' THEN -ABS(amount) ELSE ABS(amount) END as amount, 5 as source_order, payments.id as source_id, payments.notes as notes");
 
@@ -440,6 +472,7 @@ class ReportingService
         }
         $party = $this->parties()->first();
         abort_unless($party !== null, 404);
+        abort_unless(in_array($party->type, self::statementPartyTypes($this->user), true), 403);
         $opening = $this->branchId && $party->branch_id === null ? 0.0 : ($party->type === 'supplier' ? -1 : 1) * (float) $party->opening_balance;
         $events = $this->partyEvents();
         $opening += (float) (clone $events)->where('event_date', '<', $this->filters['from'].' 00:00:00')->sum('amount');
@@ -464,13 +497,13 @@ class ReportingService
     /** @return ReportDefinition */
     private function balances(): array
     {
-        $events = $this->partyEvents()->where('event_date', '<', Carbon::parse($this->filters['to'])->addDay()->toDateString().' 00:00:00')
+        $events = $this->partyEvents(acrossBranches: true)->where('event_date', '<', Carbon::parse($this->filters['to'])->addDay()->toDateString().' 00:00:00')
             ->select('party_id')->selectRaw('SUM(amount) as movement')->groupBy('party_id');
         $base = $this->parties()->leftJoinSub($events, 'totals', 'totals.party_id', '=', 'parties.id')
             ->where(fn (Builder $q): Builder => $q->where('parties.created_at', '<', Carbon::parse($this->filters['to'])->addDay()->toDateString().' 00:00:00')->orWhereNotNull('totals.movement'))
             ->select('parties.id', 'parties.code', 'parties.name', 'parties.phone')
             ->selectRaw("CASE WHEN parties.type = 'supplier' THEN 'مورد' WHEN parties.type = 'both' THEN 'زبون ومورد' ELSE 'زبون' END as party_kind")
-            ->selectRaw("(CASE WHEN ? = 1 AND parties.branch_id IS NULL THEN 0 WHEN parties.type = 'supplier' THEN -parties.opening_balance ELSE parties.opening_balance END) + COALESCE(totals.movement, 0) as balance", [$this->branchId ? 1 : 0]);
+            ->selectRaw("(CASE WHEN parties.type = 'supplier' THEN -parties.opening_balance ELSE parties.opening_balance END) + COALESCE(totals.movement, 0) as balance");
         $query = DB::query()->fromSub($base, 'balances');
         match ($this->filters['balance_side']) {
             'debit' => $query->whereRaw('balance > 0.005'),
@@ -483,7 +516,7 @@ class ReportingService
         return $this->definition($query->select('*')->selectRaw('CASE WHEN balance > 0 THEN balance ELSE 0 END as debit, CASE WHEN balance < 0 THEN -balance ELSE 0 END as credit')->orderBy('name')->orderBy('id'),
             ['code' => 'الرمز', 'name' => 'الطرف', 'party_kind' => 'النوع', 'phone' => 'الهاتف', 'debit' => 'مدين / لنا', 'credit' => 'دائن / علينا', 'balance' => 'الصافي'],
             ['الذمم المدينة' => $sums->debit, 'الذمم الدائنة' => $sums->credit, 'الصافي' => (float) $sums->debit - (float) $sums->credit],
-            ['أرصدة معاد بناؤها من المستندات حتى نهاية '.$this->filters['to'].'؛ تاريخ البداية لا يغيّر رصيد الذمم.', 'اختيار الفرع يشمل حركاته للأطراف المرتبطة به والعامة، دون توزيع الرصيد الافتتاحي العام على الفروع.']);
+            ['أرصدة معاد بناؤها من المستندات حتى نهاية '.$this->filters['to'].'؛ تاريخ البداية لا يغيّر رصيد الذمم.', 'اختيار الفرع يعرض الأطراف المرتبطة به والعامة، ورصيد كل طرف يشمل حركاته في كل الفروع كما في كشف الحساب.']);
     }
 
     private function orders(): Builder

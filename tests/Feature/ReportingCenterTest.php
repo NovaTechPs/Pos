@@ -169,8 +169,9 @@ test('a branch report counts vouchers saved without a branch under the paid invo
     $statement = (new ReportingService($this->user, $this->branch->id, false))->prepare('statement', $filters);
     expect($statement['query']->pluck('reference')->all())->toBe(['NO-BRANCH-PAY'])
         ->and((float) $statement['summary']['رصيد آخر الفترة'])->toBe(-70.0);
+    // The balances report counts the party's movements in every branch, like the all-branch statement.
     $balances = (new ReportingService($this->user, $this->branch->id, false))->prepare('balances', $this->filters);
-    expect((float) $balances['query']->get()->firstWhere('id', $this->supplier->id)->balance)->toBe(-70.0);
+    expect((float) $balances['query']->get()->firstWhere('id', $this->supplier->id)->balance)->toBe(-85.0);
 
     $this->supplier->update(['branch_id' => null]);
     $other = (new ReportingService($this->user, $this->otherBranch->id, false))->prepare('statement', $filters);
@@ -523,7 +524,7 @@ test('search matches saved product barcodes for sales and product options withou
 
 test('an employee allowed to see account statements sees every branch in the statement but only their branch elsewhere', function (): void {
     $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Statements']);
-    foreach (['reports.analytics', 'reports.sales', 'customers.view'] as $name) {
+    foreach (['reports.analytics', 'reports.sales', 'customers.statement'] as $name) {
         $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'reports'])->id);
     }
     $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => $this->branch->id, 'is_owner' => false, 'type' => 'tenant_user']);
@@ -543,6 +544,29 @@ test('an employee allowed to see account statements sees every branch in the sta
     $printed = $this->actingAs($staff)->get(route('tenant.reports.print', ['report' => 'statement', 'branch_id' => 0, 'party_id' => $this->customer->id] + $this->filters))
         ->assertOk()->streamedContent();
     expect($printed)->toContain('OTHER-BRANCH-RECEIPT');
+});
+
+test('the account statement needs the statement permission of the party type, not just viewing customers', function (): void {
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Customer Statements']);
+    foreach (['reports.analytics', 'customers.view', 'suppliers.view'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'reports'])->id);
+    }
+    $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => null, 'is_owner' => false, 'type' => 'tenant_user']);
+    $customerFilters = array_replace($this->filters, ['party_id' => $this->customer->id]);
+
+    expect(ReportingService::canSeeStatement($staff))->toBeFalse()
+        ->and((new ReportingService($staff, null, false))->availableReports())->not->toHaveKey('statement');
+    $this->actingAs($staff)->get(route('tenant.reports.print', ['report' => 'statement'] + $customerFilters))->assertForbidden();
+
+    $role->permissions()->attach(Permission::firstOrCreate(['name' => 'customers.statement'], ['display_name' => 'customers.statement', 'group' => 'reports'])->id);
+    $staff->unsetRelation('role');
+    expect(ReportingService::canSeeStatement($staff, 'customer'))->toBeTrue()
+        ->and(ReportingService::canSeeStatement($staff, 'supplier'))->toBeFalse()
+        ->and((new ReportingService($staff, null, false))->availableReports())->toHaveKey('statement');
+    $this->actingAs($staff)->get(route('tenant.reports.print', ['report' => 'statement'] + $customerFilters))->assertOk();
+    $this->actingAs($staff)->get(route('tenant.reports.print', ['report' => 'statement'] + array_replace($this->filters, ['party_id' => $this->supplier->id])))->assertForbidden();
+    Livewire::actingAs($staff)->test('pages::tenant.reports.center', ['report' => 'statement'])
+        ->assertSee('زبون التقرير')->assertDontSee('مورد التقرير')->assertDontSeeHtml('statement-party-type-supplier');
 });
 
 test('report permissions are enforced on livewire selection exports and direct print endpoints', function (): void {
@@ -1030,4 +1054,19 @@ test('«بيانات التوصيل» shows each delivery invoice recipient in t
         ->call('selectReport', 'pos-invoices')->set('showDeliveryDetails', true)->html();
     expect($html)->toContain('data-report-delivery-toggle', 'بيانات التوصيل', 'نعمة البدوي · 0505210395')
         ->and(substr_count($html, 'شركة السهم للتوصيل'))->toBe(1);
+});
+
+test('a customer balance includes a voucher another employee saved in another branch, like the statement', function (): void {
+    $this->customer->update(['branch_id' => $this->branch->id]);
+    ($this->makeOrder)(['total' => 70, 'subtotal' => 70]);
+    ($this->makePayment)(['branch_id' => $this->otherBranch->id, 'amount' => 30, 'voucher_number' => 'OTHER-BRANCH-RCP']);
+
+    $statement = (new ReportingService($this->user, null, false))->prepare('statement', array_replace($this->filters, ['party_id' => $this->customer->id]));
+    $balances = (new ReportingService($this->user, $this->branch->id, false))->prepare('balances', $this->filters);
+    $row = $balances['query']->get()->firstWhere('id', $this->customer->id);
+
+    expect((float) $statement['summary']['رصيد آخر الفترة'])->toBe(50.0)
+        ->and((float) $row->balance)->toBe(50.0)
+        ->and((new ReportingService($this->user, $this->otherBranch->id, false))->prepare('balances', $this->filters)['query']->pluck('id')->all())
+        ->not->toContain($this->customer->id);
 });
