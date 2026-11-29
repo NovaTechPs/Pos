@@ -1079,7 +1079,7 @@ test('statement directory loads more parties on scroll instead of previous and n
     $component = Livewire::test('pages::tenant.reports.center')->set('report', 'statement')->set('statementPartyType', 'customer')
         ->assertSee('زبون متتابع 39')->assertDontSee('زبون متتابع 40')
         ->assertSeeHtml('data-statement-parties-more')->assertSeeHtml('x-intersect')
-        ->assertDontSeeHtml('data-statement-directory-end')->assertDontSee('السابق');
+        ->assertDontSeeHtml('data-statement-directory-end')->assertDontSeeHtml('reports-account-pagination');
 
     $component->call('loadMoreStatementParties')
         ->assertSee('زبون متتابع 45')->assertSee($this->customer->name)
