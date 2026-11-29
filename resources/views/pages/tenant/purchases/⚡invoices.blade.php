@@ -63,6 +63,9 @@ new class extends Component {
 
     public array $cart = [];
 
+    /** The purchase saved during this request, so «PDF» can download it after the screen moves to a new invoice. */
+    private ?int $justSavedPurchaseId = null;
+
     public float $discount = 0.0;
 
     public string $discountType = 'fixed';
@@ -1406,6 +1409,7 @@ new class extends Component {
             });
 
             $this->currentPurchaseId = $purchaseId;
+            $this->justSavedPurchaseId = $purchaseId;
 
             $this->successMessage = 'تم حفظ فاتورة المشتريات بنجاح.';
 
@@ -2111,10 +2115,31 @@ new class extends Component {
             return null;
         }
 
+        return $this->invoicePdfDownload($this->currentPurchaseId);
+    }
+
+    /**
+     * «PDF» saves the invoice being written or edited, then downloads the saved invoice's PDF;
+     * an invoice opened only for viewing is downloaded as it is.
+     */
+    public function saveAndDownloadPdf(): mixed
+    {
+        if ($this->currentPurchaseId && ! $this->invoiceEditMode) {
+            return $this->downloadInvoicePdf();
+        }
+
+        $this->justSavedPurchaseId = null;
+        $this->saveInvoice();
+
+        return $this->justSavedPurchaseId ? $this->invoicePdfDownload($this->justSavedPurchaseId) : null;
+    }
+
+    private function invoicePdfDownload(int $purchaseId): mixed
+    {
         $tenantId = $this->tenantId();
         $purchase = DB::table('purchases')
             ->where('tenant_id', $tenantId)
-            ->where('id', $this->currentPurchaseId)
+            ->where('id', $purchaseId)
             ->first();
 
         if (! $purchase) {
@@ -2400,12 +2425,15 @@ new class extends Component {
                                 <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات الفاتورة
                             </button>
 
+                            @if ($currentPurchaseId || $cart !== [])
+                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> {{ $currentPurchaseId && ! $invoiceEditMode ? 'تحميل PDF' : 'حفظ وتحميل PDF' }}
+                                </button>
+                            @endif
+
                             @if ($currentPurchaseId)
                                 <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                     <flux:icon.printer class="size-4 text-slate-500" /> طباعة الفاتورة المحفوظة
-                                </button>
-                                <button type="button" role="menuitem" wire:click="downloadInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> تحميل PDF
                                 </button>
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
                                     <flux:icon.share class="size-4" /> واتساب PDF

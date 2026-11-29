@@ -2206,9 +2206,37 @@ new class extends Component {
             return null;
         }
 
+        return $this->invoicePdfDownload($this->currentOrderId);
+    }
+
+    /**
+     * «PDF» saves the invoice being written or edited, then downloads the saved invoice's PDF;
+     * an invoice opened only for viewing is downloaded as it is.
+     */
+    public function saveAndDownloadPdf(): mixed
+    {
+        if ($this->currentOrderId && ! $this->invoiceEditMode) {
+            return $this->downloadInvoicePdf();
+        }
+
+        $previousSavedOrderId = $this->lastSavedOrderId;
+        $this->lastSavedOrderId = null;
+        $this->saveInvoice();
+
+        if (! $this->lastSavedOrderId) {
+            $this->lastSavedOrderId = $previousSavedOrderId;
+
+            return null;
+        }
+
+        return $this->invoicePdfDownload($this->lastSavedOrderId);
+    }
+
+    private function invoicePdfDownload(int $orderId): mixed
+    {
         $order = Order::query()
             ->where('tenant_id', $this->tenantId())
-            ->whereKey($this->currentOrderId)
+            ->whereKey($orderId)
             ->tap(fn ($query) => $this->dataScope()->apply($query, auth()->user(), 'sales'))
             ->with(['items.product', 'user', 'branch'])
             ->withSum('payments as collected_amount', 'amount')
@@ -2514,12 +2542,15 @@ new class extends Component {
                                 <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات الفاتورة
                             </button>
 
+                            @if ($currentOrderId || $cart !== [])
+                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> {{ $currentOrderId && ! $invoiceEditMode ? 'تحميل PDF' : 'حفظ وتحميل PDF' }}
+                                </button>
+                            @endif
+
                             @if ($currentOrderId)
                                 <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                     <flux:icon.printer class="size-4 text-slate-500" /> طباعة الفاتورة المحفوظة
-                                </button>
-                                <button type="button" role="menuitem" wire:click="downloadInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> تحميل PDF
                                 </button>
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
                                     <flux:icon.share class="size-4" /> واتساب PDF

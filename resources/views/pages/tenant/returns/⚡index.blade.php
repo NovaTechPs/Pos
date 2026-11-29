@@ -1037,6 +1037,29 @@ new class extends Component
         }
     }
 
+    /**
+     * «PDF» saves the return being written or edited, then downloads the saved return's PDF;
+     * a return opened only for viewing is downloaded as it is.
+     */
+    public function saveAndDownloadPdf(): void
+    {
+        Gate::authorize('returns.view');
+        $returnId = $this->currentReturnId && ! $this->editing ? $this->currentReturnId : null;
+        if (! $returnId) {
+            $previousSavedReturnId = $this->lastSavedReturnId;
+            $this->lastSavedReturnId = null;
+            $this->saveReturn();
+            $returnId = $this->lastSavedReturnId;
+            if (! $returnId) {
+                $this->lastSavedReturnId = $previousSavedReturnId;
+
+                return;
+            }
+        }
+
+        $this->redirect(route('tenant.returns.pdf', ['kind' => $this->kind, 'returnId' => $returnId]));
+    }
+
     public function printCurrentInvoice(): void
     {
         Gate::authorize('returns.view');
@@ -1150,13 +1173,15 @@ new class extends Component
                             <button type="button" role="menuitem" x-on:click="document.getElementById('return-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                 <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات المردود
                             </button>
+                            @if ($viewOnly || ($lines !== [] && $selectedPartyId))
+                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> {{ $viewOnly ? 'تنزيل PDF' : 'حفظ وتنزيل PDF' }}
+                                </button>
+                            @endif
                             @if ($currentReturnId)
                                 <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                     <flux:icon.printer class="size-4 text-slate-500" /> طباعة المردود المحفوظ
                                 </button>
-                                <a role="menuitem" href="{{ route('tenant.returns.pdf', ['kind' => $kind, 'returnId' => $currentReturnId]) }}" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> تنزيل PDF
-                                </a>
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
                                     <flux:icon.share class="size-4" /> مشاركة / واتساب
                                 </button>

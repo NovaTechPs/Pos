@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Order;
+use App\Models\Party;
 use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Models\Tenant;
@@ -258,3 +259,27 @@ test('example', function () {
 
     $response->assertStatus(200);
 });
+
+test('the PDF button saves a new sales or purchase invoice and then downloads its PDF', function (string $page): void {
+    $this->user->update(['is_owner' => true]);
+    $party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب PDF', 'type' => 'both']);
+    $pdf = Mockery::mock();
+    $pdf->shouldReceive('loadView')->once();
+    $pdf->shouldReceive('output')->once()->andReturn('%PDF-test');
+    app()->instance('dompdf.wrapper', $pdf);
+
+    $component = Livewire::test('pages::tenant.'.$page.'.invoices')
+        ->call($page === 'sales' ? 'selectCustomer' : 'selectSupplier', $party->id)
+        ->call('selectProductByBarcode', '1234567890123')
+        ->set('selectedQuantity', 1)
+        ->call('commitRowToCart')
+        ->assertSeeHtml('data-save-and-pdf')->assertSee('حفظ وتحميل PDF')
+        ->call('saveAndDownloadPdf')
+        ->assertHasNoErrors();
+
+    $number = $page === 'sales'
+        ? Order::query()->where('tenant_id', $this->tenant->id)->value('invoice_number')
+        : DB::table('purchases')->where('tenant_id', $this->tenant->id)->value('reference_number');
+    expect($number)->not->toBeNull();
+    $component->assertFileDownloaded(($page === 'sales' ? 'فاتورة مبيعات' : 'فاتورة مشتريات').' حساب PDF - '.$number.'.pdf');
+})->with(['sales', 'purchases']);

@@ -447,3 +447,15 @@ test('return line validation errors are in Arabic and name the product and row',
 
     expect($component->errors()->first('lines.0.quantity'))->toBe('حقل كمية الصنف «Return product» (السطر 1) مطلوب.');
 })->with(['sale', 'purchase']);
+
+test('the PDF button saves the return first and then downloads its PDF', function (string $kind): void {
+    extract(editableReturnFixture($kind));
+    $component->assertSeeHtml('data-save-and-pdf')->assertSee('حفظ وتنزيل PDF')->call('saveAndDownloadPdf');
+    $id = $component->get('lastSavedReturnId');
+    expect($id)->not->toBeNull();
+    $component->assertRedirect(route('tenant.returns.pdf', ['kind' => $kind, 'returnId' => $id]));
+
+    $viewer = Livewire::test('pages::tenant.returns.index')->set('kind', $kind)->call('loadReturn', $id)->assertSee('تنزيل PDF')
+        ->call('saveAndDownloadPdf')->assertRedirect(route('tenant.returns.pdf', ['kind' => $kind, 'returnId' => $id]));
+    expect($viewer->get('lastSavedReturnId'))->toBeNull();
+})->with(['sale', 'purchase']);
