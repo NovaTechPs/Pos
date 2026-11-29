@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Branch;
 use App\Models\Tenant;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,7 @@ class EnsureApiTenant
     {
         $user = $request->user();
 
-        abort_unless($user && $user->is_active && $user->tenant_id, 403, 'حساب المستخدم غير مرتبط بمنشأة نشطة.');
+        abort_unless($user instanceof User && $user->is_active && $user->tenant_id, 403, 'حساب المستخدم غير مرتبط بمنشأة نشطة.');
         abort_unless(Tenant::query()->whereKey($user->tenant_id)->where('is_active', true)->exists(), 403, 'المنشأة غير نشطة.');
 
         $requestedTenantId = $request->input('tenant_id', $request->header('X-Tenant-ID'));

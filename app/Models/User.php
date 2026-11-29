@@ -262,7 +262,7 @@ class User extends Authenticatable implements PasskeyUser
             $branches->whereIn('id', [$homeBranchId, ...$extraBranchIds]);
         }
 
-        return $this->workingBranchIds = $branches->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        return $this->workingBranchIds = array_values($branches->pluck('id')->map(fn ($id): int => (int) $id)->all());
     }
 
     public function canWorkInBranch(?int $branchId): bool
@@ -306,7 +306,7 @@ class User extends Authenticatable implements PasskeyUser
         $branches = DB::table('branches')->where('tenant_id', $tenantId);
 
         if ($this->isSaaSAdmin() || $this->isTenantOwner()) {
-            return $branches->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            return array_values($branches->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all());
         }
 
         if ((int) $this->tenant_id !== $tenantId) {
@@ -338,7 +338,7 @@ class User extends Authenticatable implements PasskeyUser
             return [];
         }
 
-        return $branches->whereIn('id', array_unique($branchIds))->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        return array_values($branches->whereIn('id', array_unique($branchIds))->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all());
     }
 
     public function canEditBranchPrice(?int $branchId, ?int $tenantId = null): bool

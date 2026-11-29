@@ -10,6 +10,7 @@ use App\Models\ProductOffer;
 use App\Models\Purchase;
 use App\Models\Tenant;
 use App\Models\User;
+use ArPHP\I18N\Arabic;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -118,7 +119,7 @@ test('voucher print and download include the signed account balance', function (
         ->assertDontSee('تم إنشاء السند بواسطة');
     $html = view('pages.tenant.accounting.partials.voucher-pdf', ['voucher' => $voucher->load(['party', 'creator', 'branch', 'tenant'])])->render();
     expect($html)->toContain(number_format($balance, 2), 'V-123')
-        ->not->toContain((new \ArPHP\I18N\Arabic)->utf8Glyphs('أنشئ بواسطة', 150, true, true));
+        ->not->toContain((new Arabic)->utf8Glyphs('أنشئ بواسطة', 150, true, true));
     $response = $this->get(route('tenant.vouchers.pdf', ['type' => $type, 'paymentId' => $voucher->id]));
     $response->assertSuccessful();
     expect($response->headers->get('content-disposition'))->toContain("filename*=utf-8''".rawurlencode(($type === 'receipt' ? 'سند قبض' : 'سند صرف').' الحساب - V-123.pdf'));
