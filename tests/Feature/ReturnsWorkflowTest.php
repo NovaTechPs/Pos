@@ -198,6 +198,18 @@ test('return pages select products before adding chosen quantities and prices', 
         ->assertSet('selectedProductId', null);
 })->with(['sale', 'purchase']);
 
+test('return lines stay reachable on desktop while product suggestions are open', function (string $kind): void {
+    extract(editableReturnFixture($kind));
+
+    $html = $component->set('productSearch', 'Return')->html();
+
+    expect($html)
+        ->toMatch('/data-return-lines-card[^>]*xl:min-h-96 xl:flex-1/')
+        ->toMatch('/x-ref="returnLinesScroll" data-return-lines-scroll[^>]*min-h-0 flex-1 overflow-auto/')
+        ->toMatch('/data-return-results[^>]*xl:absolute[^>]*xl:bottom-16/')
+        ->toContain('x-on:return-product-added.window="$nextTick(() => { scrollLinesToNewest();');
+})->with(['sale', 'purchase']);
+
 test('return invoices support payment discount tax editing printing and deletion without duplicate effects', function (string $kind): void {
     extract(editableReturnFixture($kind));
     $component->set('lines.0.quantity', 4)->set('discountType', 'percentage')->set('discountRate', 10)

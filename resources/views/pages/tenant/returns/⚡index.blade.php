@@ -1343,11 +1343,12 @@ new class extends Component
             {{-- ================================================================
                  جدول المردود مع سطر الإدخال
             ================================================================= --}}
-            <div class="relative z-30 mb-3 flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm focus-within:z-50 xl:min-h-56 xl:flex-1"
-                x-data="{ active: 0, rows() { return [...(this.$refs.returnResults?.querySelectorAll('[data-return-product]') ?? [])] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() } }"
+            {{-- On desktop the card keeps room for several lines (the page scrolls on short screens), and the newest line is scrolled into view above the sticky entry row. --}}
+            <div data-return-lines-card class="relative z-30 mb-3 flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
+                x-data="{ active: 0, rows() { return [...(this.$refs.returnResults?.querySelectorAll('[data-return-product]') ?? [])] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() }, scrollLinesToNewest() { const area = this.$refs.returnLinesScroll; area?.scrollTo({ top: area.scrollHeight }); } }"
                 x-on:return-product-selected.window="$nextTick(() => { $refs.returnQuantity?.focus(); $refs.returnQuantity?.select() })"
-                x-on:return-product-added.window="$nextTick(() => $refs.returnProductSearch?.focus())">
-                <div class="app-table-scroll max-h-[62vh] overflow-auto rounded-xl xl:max-h-none xl:min-h-0" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
+                x-on:return-product-added.window="$nextTick(() => { scrollLinesToNewest(); $refs.returnProductSearch?.focus({ preventScroll: true }) })">
+                <div x-ref="returnLinesScroll" data-return-lines-scroll class="app-table-scroll max-h-[62vh] min-h-0 flex-1 overflow-auto rounded-xl xl:max-h-none" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full min-w-[900px] border-collapse text-right">
                         <thead class="sticky top-0 z-20">
                             <tr class="bg-slate-800 text-xs font-bold text-white">
@@ -1436,7 +1437,8 @@ new class extends Component
                 </div>
 
                 @if ($productSearch !== '' && ! $selectedProductId)
-                    <div x-ref="returnResults" class="max-h-72 overflow-auto border-t-2 border-blue-200 bg-white">
+                    {{-- On desktop the suggestions float above the entry row so they never squeeze the lines table. --}}
+                    <div x-ref="returnResults" data-return-results class="max-h-72 overflow-auto border-t-2 border-blue-200 bg-white xl:absolute xl:inset-x-2 xl:bottom-16 xl:z-40 xl:max-h-[min(18rem,calc(100%-6rem))] xl:rounded-xl xl:border-2 xl:shadow-2xl">
                         <table class="w-full text-right text-sm">
                             <thead class="sticky top-0 bg-slate-100 text-xs font-black text-slate-600"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2 text-center">المتاح للإرجاع</th></tr></thead>
                             <tbody>
