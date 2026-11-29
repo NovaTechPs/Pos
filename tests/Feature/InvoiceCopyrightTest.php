@@ -14,20 +14,24 @@ test('invoice copyright includes the company and current year in compact print s
         ->toContain('page-break-inside: avoid');
 });
 
-test('invoice PDF renders the store name above the company copyright without changing totals', function (string $storeName): void {
+test('sales and purchase invoice PDFs show the store name without the WaslaPOS credit or ruled lines', function (string $storeName): void {
     $order = new Order(['invoice_number' => 'TEST-001', 'subtotal' => 20, 'total' => 20, 'discount' => 0, 'paid_amount' => 20]);
     $order->setRelation('items', collect());
     $order->setRelation('user', null);
     $order->setRelation('tenant', null);
+    $purchase = (object) ['reference_number' => 'P7', 'invoice_date' => '2026-11-29', 'created_at' => '2026-11-29', 'total' => 20, 'paid_amount' => 0, 'notes' => 'ملاحظة'];
 
-    $html = view('pages.tenant.pos.partials.invoice-pdf', compact('order', 'storeName'))->render();
-    // Latin digits are kept and the Latin part is placed left of the shaped Arabic words.
-    $shapedText = '© '.now()->year.' — WaslaPOS  '.(new Arabic)->utf8Glyphs('جميع الحقوق محفوظة', 150, false, true);
     $shapedStore = (new Arabic)->utf8Glyphs($storeName, 150, false, true);
+    $pages = [
+        view('pages.tenant.pos.partials.invoice-pdf', compact('order', 'storeName'))->render(),
+        view('pages.tenant.purchases.partials.invoice-pdf', ['purchase' => $purchase, 'items' => collect(), 'supplierName' => 'مورد', 'storeName' => $storeName])->render(),
+    ];
 
-    expect($html)->toContain(e($shapedStore))->toContain(e($shapedText))->toContain('20.00')
-        ->and(strpos($html, e($shapedStore)))->toBeLessThan(strpos($html, 'data-invoice-copyright'))
-        ->and(substr_count($html, 'data-invoice-copyright'))->toBe(1);
+    foreach ($pages as $html) {
+        expect($html)->toContain(e($shapedStore))->toContain('20.00')
+            ->not->toContain('WaslaPOS')->not->toContain('data-invoice-copyright')
+            ->not->toMatch('/border(-bottom)?:\s*\d+px/');
+    }
 })->with(['متجر ياسمين', 'متجر آخر']);
 
 test('invoice PDF prints the amount received and the customer balance after an overpayment', function (): void {

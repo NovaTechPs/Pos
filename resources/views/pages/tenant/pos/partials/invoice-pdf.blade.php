@@ -29,35 +29,34 @@
         .num { direction: ltr; text-align: center; font-family: DejaVu Sans Mono, DejaVu Sans, monospace; }
         .muted { color: #64748b; }
 
-        .head { width: 100%; border-bottom: 3px solid #1e293b; margin-bottom: 12px; }
+        .head { width: 100%; margin-bottom: 12px; }
         .head td { vertical-align: bottom; padding-bottom: 10px; }
         .store { font-size: 20px; font-weight: bold; text-align: right; }
         .doc-title { margin-top: 4px; font-size: 14px; font-weight: bold; color: #1d4ed8; text-align: right; }
-        .doc-box { border: 1px solid #cbd5e1; border-radius: 6px; }
+        .doc-box { background: #f8fafc; }
         .doc-box td { padding: 4px 8px; }
         .doc-box .label { text-align: right; color: #475569; font-weight: bold; }
 
-        .party { width: 100%; margin-bottom: 12px; border: 1px solid #cbd5e1; }
+        .party { width: 100%; margin-bottom: 12px; background: #f8fafc; }
         .party td { padding: 6px 8px; text-align: right; }
         .party .label { width: 18%; background: #f1f5f9; color: #334155; font-weight: bold; }
 
         .items { width: 100%; }
-        .items th { background: #f1f5f9; color: #334155; padding: 7px 6px; font-weight: bold; text-align: center; border: 1px solid #cbd5e1; }
-        .items td { padding: 6px; border: 1px solid #cbd5e1; vertical-align: middle; }
+        .items th { background: #f1f5f9; color: #334155; padding: 7px 6px; font-weight: bold; text-align: center; }
+        .items td { padding: 6px; vertical-align: middle; }
         .items tr.alt td { background: #f8fafc; }
         .items td.name { text-align: right; }
 
         .bottom { width: 100%; margin-top: 12px; }
         .bottom > tbody > tr > td { vertical-align: top; }
-        .totals { width: 100%; border: 1px solid #cbd5e1; }
-        .totals td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+        .totals { width: 100%; background: #f8fafc; }
+        .totals td { padding: 6px 8px; }
         .totals .label { text-align: right; color: #334155; }
-        .totals tr.final td { background: #f1f5f9; color: #334155; font-size: 14px; font-weight: bold; border-bottom: 0; }
-        .stats { width: 100%; border: 1px solid #cbd5e1; }
-        .stats td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+        .totals tr.final td { background: #f1f5f9; color: #334155; font-size: 14px; font-weight: bold; }
+        .stats { width: 100%; background: #f8fafc; }
+        .stats td { padding: 6px 8px; }
         .stats .label { text-align: right; color: #334155; }
-        .notes { margin-top: 10px; border: 1px dashed #94a3b8; padding: 8px; text-align: right; }
-        .footer { margin-top: 18px; text-align: center; color: #64748b; }
+        .notes { margin-top: 10px; background: #f8fafc; padding: 8px; text-align: right; }
     </style>
 </head>
 <body>
@@ -144,6 +143,5 @@
         </tr>
     </table>
 
-    <x-invoice-copyright :pdf="true" />
 </body>
 </html>

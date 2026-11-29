@@ -3813,7 +3813,6 @@ new class extends Component {
                 }
 
 
-                text += '\n' + @js('جميع الحقوق محفوظة © '.now()->year.' — WaslaPOS') + '\n';
 
                 const isAndroid = /Android/i.test(navigator.userAgent || '');
 
@@ -3865,7 +3864,6 @@ new class extends Component {
                     ${data.notes ? `<div class="line"></div><div><b>ملاحظات:</b> ${data.notes}</div>` : ''}
                     <div class="line"></div>
                     <div class="center">شكراً لتعاملكم معنا</div>
-                    <x-invoice-copyright />
                     <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); };<\/script>
                 </body>
                 </html>
@@ -3979,7 +3977,6 @@ new class extends Component {
                 | Keep the normal browser fallback for PCs only.
                 |--------------------------------------------------------------------------
                 */
-                text += '\n' + @js('جميع الحقوق محفوظة © '.now()->year.' — WaslaPOS') + '\n';
 
                 const isAndroid = /Android/i.test(navigator.userAgent || '');
 

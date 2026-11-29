@@ -55,7 +55,7 @@ test('tenant and settings pages render their responsive layouts with usable tabl
             ->and($xpath->query('./table', $region)->length)->toBe(1);
     }
     if (in_array($key, ['pos', 'sales', 'purchases', 'wholesale', 'wholesale-invoices'], true)) {
-        $response->assertSee('data-invoice-copyright', false)->assertSee('WaslaPOS');
+        $response->assertDontSee('data-invoice-copyright', false);
     }
     captureResponsivePreview($key, $response->getContent());
 })->with([

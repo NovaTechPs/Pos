@@ -2076,7 +2076,6 @@ new class extends Component {
 
                 <div class="line"></div>
 
-                <x-invoice-copyright />
 
                 <script>
                     window.onload = () => {

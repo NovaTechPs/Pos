@@ -343,7 +343,9 @@ new class extends Component {
 
     private function makeInvoiceNumber(): string
     {
-        return 'PUR-' . now()->format('YmdHis') . '-' . random_int(100, 999);
+        $tenantId = $this->tenantId();
+
+        return $tenantId ? \App\Services\PurchaseInvoiceNumber::next((int) $tenantId) : '';
     }
 
     /*
@@ -1119,7 +1121,7 @@ new class extends Component {
             ->where('reference_number', $this->invoiceNumber)
             ->when($this->currentPurchaseId, fn ($query) => $query->where('id', '!=', $this->currentPurchaseId))->exists();
         if ($numberTaken()) {
-            if (! str_starts_with($this->invoiceNumber, 'PUR-')) {
+            if (! \App\Services\PurchaseInvoiceNumber::isGenerated($this->invoiceNumber)) {
                 $this->errorMessage = 'رقم فاتورة المشتريات «'.$this->invoiceNumber.'» مستخدم في فاتورة أخرى. غيّر الرقم ثم احفظ.';
                 $this->dispatch('toast', type: 'error', message: $this->errorMessage);
 
@@ -3668,7 +3670,6 @@ new class extends Component {
 
                 ${invoice.notes ? `<div class="notes"><strong>ملاحظات:</strong> ${esc(invoice.notes)}</div>` : ''}
 
-                <x-invoice-copyright />
 
                 <script>
                     window.onload = function() {

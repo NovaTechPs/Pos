@@ -3969,7 +3969,6 @@ new class extends Component {
 
                     ${invoice.notes ? `<div class="notes"><strong>ملاحظات:</strong><br>${escapeHtml(invoice.notes)}</div>` : ''}
                 </div>
-                <x-invoice-copyright />
 
                 <script>
                     window.onload = function () {

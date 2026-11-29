@@ -235,7 +235,6 @@
         $whatsappMessage .=
             "\n\nشكراً لتعاملكم معنا 🌷";
     }
-    $whatsappMessage .= "\nجميع الحقوق محفوظة © ".now()->year.' — WaslaPOS';
 @endphp
 
 

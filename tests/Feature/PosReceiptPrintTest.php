@@ -163,9 +163,9 @@ test('long invoice barcode scales to the available receipt width without droppin
     expect((int) $lastBar[1] + (int) $lastBar[2])->toBeLessThanOrEqual((int) $viewBox[1] - 10);
 });
 
-test('thermal receipt places the company copyright after the invoice barcode', function (): void {
+test('thermal receipt does not carry the WaslaPOS credit', function (): void {
     $html = posReceiptPrintView();
 
-    expect($html)->toContain('جميع الحقوق محفوظة © '.now()->year.' — WaslaPOS')
-        ->and(strpos($html, 'data-invoice-copyright'))->toBeGreaterThan(strpos($html, 'class="invoice-barcode-wrap"'));
+    expect($html)->toContain('class="invoice-barcode-wrap"')
+        ->not->toContain('data-invoice-copyright')->not->toContain('WaslaPOS');
 });

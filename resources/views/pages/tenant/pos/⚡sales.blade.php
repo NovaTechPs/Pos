@@ -4954,7 +4954,6 @@ new class extends Component {
 
         $lines[] = '';
         $lines[] = 'شكراً لتعاملكم معنا';
-        $lines[] = 'جميع الحقوق محفوظة © '.now()->year.' — WaslaPOS';
 
         return implode("\n", $lines);
     }

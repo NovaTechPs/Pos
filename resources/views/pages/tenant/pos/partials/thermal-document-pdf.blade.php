@@ -98,6 +98,5 @@
         <div class="notice">{!! $ar($notice) !!}</div>
     @endforeach
 
-    <x-invoice-copyright :pdf="true" />
 </body>
 </html>

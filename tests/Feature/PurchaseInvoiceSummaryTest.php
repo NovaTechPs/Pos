@@ -5,6 +5,7 @@ use App\Models\Party;
 use App\Models\Purchase;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\PurchaseInvoiceNumber;
 use Livewire\Livewire;
 
 test('purchase invoice summary spans the full entry grid width', function (): void {
@@ -120,5 +121,23 @@ test('a typed purchase invoice number already used is refused instead of being r
     expect(Purchase::query()->count())->toBe(2);
 
     $component = Livewire::test('pages::tenant.purchases.invoices')->set('cart', $cart)->set('invoiceNumber', 'PUR-20261111000000-123')->call('saveInvoice');
-    expect($component->get('invoiceNumber'))->not->toBe('PUR-20261111000000-123')->toStartWith('PUR-');
+    expect($component->get('invoiceNumber'))->not->toBe('PUR-20261111000000-123')->toMatch('/^P\d+$/');
+});
+
+test('new purchase invoices get short running numbers that skip typed and old numbers', function (): void {
+    $tenant = Tenant::create(['name' => 'المتجر']);
+    $branch = Branch::create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    Livewire::test('pages::tenant.purchases.invoices')->assertSet('invoiceNumber', 'P1');
+    foreach (['PUR-20261111000000-123', 'P9', 'P-12', 'P12abc', 'SUP-77'] as $number) {
+        Purchase::query()->forceCreate(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'reference_number' => $number, 'total' => 10, 'paid_amount' => 0, 'payment_status' => 'unpaid']);
+    }
+
+    expect(PurchaseInvoiceNumber::next($tenant->id))->toBe('P10')
+        ->and(PurchaseInvoiceNumber::isGenerated('P10'))->toBeTrue()
+        ->and(PurchaseInvoiceNumber::isGenerated('PUR-20261111000000-123'))->toBeTrue()
+        ->and(PurchaseInvoiceNumber::isGenerated('SUP-77'))->toBeFalse();
+    Livewire::test('pages::tenant.purchases.invoices')->assertSet('invoiceNumber', 'P10');
 });

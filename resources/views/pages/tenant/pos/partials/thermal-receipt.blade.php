@@ -224,7 +224,6 @@
             تاريخ ووقت الطباعة {{ $receipt['date'] ?? '' }} {{ $receipt['time'] ?? '' }}
         </p>
     </div>
-    <x-invoice-copyright />
 </div>
 
 <div class="no-print" style="display:none !important;">
