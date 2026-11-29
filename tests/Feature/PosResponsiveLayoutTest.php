@@ -124,3 +124,10 @@ test('phone POS shows the app bar, invoice card, item stepper, sticky save bar a
     $component->call('updateCartField', $lineKey, 'quantity', '2');
     expect((float) $component->get('cart')[$lineKey]['quantity'])->toBe(2.0);
 });
+
+test('the mobile customer card gives the recipient field its own row so the customer name keeps its width', function (): void {
+    $styles = file_get_contents(resource_path('css/pos.css'));
+
+    expect($styles)->toContain('grid-template-areas: "label link link" "pick remove add" "recipient recipient recipient" "notes notes notes";')
+        ->and($styles)->toContain('[data-pos-customer-notes] > [data-pos-invoice-recipient] { grid-area: recipient;');
+});

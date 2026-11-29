@@ -392,22 +392,27 @@
     .pos-payment-grid { display: block; }
     [data-pos-customer-notes] {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
-        grid-template-areas: "link link link link" "notes notes notes notes" "label pick remove add";
+        /* Each part has its own area: an unplaced part would widen the label column and squeeze the customer name away. */
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "label link link" "pick remove add" "recipient recipient recipient" "notes notes notes";
         align-items: center;
-        column-gap: .5rem;
+        gap: .5rem;
         padding: .625rem .75rem;
         border-color: #e2e8f0;
         border-radius: 1rem;
         background: #fff;
     }
-    [data-pos-customer-notes] > a:not([data-pos-add-customer]) { grid-area: link; margin-bottom: .375rem; }
-    [data-pos-customer-notes] > p { grid-area: notes; }
+    [data-pos-customer-notes] > a:not([data-pos-add-customer]) { grid-area: link; justify-self: end; }
+    [data-pos-customer-notes] > p { grid-area: notes; margin: 0; }
+    [data-pos-customer-notes] > [data-pos-invoice-recipient] { grid-area: recipient; margin: 0; font-size: .75rem; }
+    [data-pos-customer-notes] > [data-pos-invoice-recipient] input { height: 2.5rem; margin-top: .25rem; border-radius: .75rem; font-size: .875rem; }
     .pos-customer-head { display: contents; }
     .pos-customer-label { grid-area: label; display: flex; align-items: center; gap: .375rem; font-size: .875rem; }
-    .pos-customer-head > button { grid-area: remove; }
+    .pos-customer-head > button { grid-area: remove; align-self: stretch; padding-inline: .75rem; border: 1px solid #fecdd3; border-radius: .75rem; background: #fff1f2; font-size: .75rem; }
     .pos-customer-pick { grid-area: pick; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; border-color: #cbd5e1; border-radius: .75rem; color: #64748b; font-weight: 600; text-align: start; }
     .pos-customer-selected { display: block; }
+    .pos-customer-selected > div:first-child { font-size: .875rem; }
+    .pos-customer-selected > div + div { font-size: .6875rem; }
     .pos-customer-desktop-label { display: none; }
     .pos-customer-placeholder, .pos-customer-chevron { display: block; }
     .pos-add-customer { grid-area: add; display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border: 1px solid #cbd5e1; border-radius: .75rem; color: #1d4ed8; }
