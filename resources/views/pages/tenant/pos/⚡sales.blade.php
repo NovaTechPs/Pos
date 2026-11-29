@@ -5223,22 +5223,7 @@ new class extends Component {
                             dir="rtl">
                             <div class="flex h-full min-h-0 flex-col">
 
-                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-slate-200 bg-slate-50 p-2.5">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <div>
-                                            <div class="text-sm font-black text-slate-800">الأصناف</div>
-                                            <div class="text-[9px] font-bold text-slate-400">
-                                                {{ count($quickProducts) }} {{ trim($productSearchQuery) !== '' ? 'نتيجة · الأقرب أولاً' : 'صنف' }}
-                                            </div>
-                                        </div>
-
-                                        <button type="button" wire:click="loadQuickProducts(true, true)"
-                                            @disabled($this->invoiceIsLocked())
-                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-black text-slate-600 hover:bg-slate-100">
-                                            ↻ تحديث
-                                        </button>
-                                    </div>
-
+                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-slate-200 bg-slate-50 p-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1.5">
                                     <label data-pos-search-field class="block w-full min-w-0">
                                         <span class="sr-only">بحث الأصناف</span>
                                         <input data-pos-product-panel-search
@@ -5251,27 +5236,33 @@ new class extends Component {
                                         x-on:pos-search-results-ready.window="$nextTick(() => $el.closest('aside')?.querySelector('[data-pos-product]')?.focus())"
                                         wire:model.live.debounce.200ms="productSearchQuery" @disabled($this->invoiceIsLocked())
                                         type="search" maxlength="120" aria-describedby="pos-search-help" aria-label="البحث عن صنف بالاسم أو الرقم أو الباركود" autocomplete="off" placeholder="اسم الصنف، أي كلمات منه، رقمه أو باركوده…"
-                                        class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
                                     </label>
-                                    <div data-pos-price-filter class="w-full min-w-0">
-                                        <label for="pos-price-search" class="mb-1 block text-[10px] font-bold text-slate-600">سعر البيع — اختياري</label>
+                                    <button type="button" data-pos-refresh-products wire:click="loadQuickProducts(true, true)"
+                                        @disabled($this->invoiceIsLocked())
+                                        title="تحديث قائمة الأصناف" aria-label="تحديث قائمة الأصناف"
+                                        class="rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-black text-slate-600 hover:bg-slate-100">
+                                        ↻
+                                    </button>
+                                    <div data-pos-price-filter class="col-span-2 mt-1.5 w-full min-w-0">
+                                        <label for="pos-price-search" class="sr-only">سعر البيع — اختياري</label>
                                         <div class="flex min-w-0 items-center gap-2">
                                             <input id="pos-price-search" data-pos-product-price-search type="text" inputmode="decimal" maxlength="12" autocomplete="off" dir="ltr"
                                                 wire:model.live.debounce.300ms="productPriceSearch" @disabled($this->invoiceIsLocked())
                                                 x-on:keydown.escape.prevent="$wire.set('productPriceSearch', '')"
                                                 x-on:keydown.enter.prevent="$wire.submitProductSearch($wire.productSearchQuery)"
-                                                aria-label="البحث بسعر البيع" aria-describedby="pos-price-help" placeholder="75.00"
+                                                aria-label="البحث بسعر البيع" aria-describedby="pos-price-help" placeholder="سعر البيع — اختياري"
                                                 class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
                                             @if($productPriceSearch !== '')<button type="button" wire:click="$set('productPriceSearch', '')" @disabled($this->invoiceIsLocked()) class="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">مسح السعر</button>@endif
                                         </div>
-                                        <p id="pos-price-help" class="mt-1 text-[9px] text-slate-500">يطابق سعر البيع في الفرع الحالي، ويمكن دمجه مع بحث الصنف.</p>
+                                        <p id="pos-price-help" class="sr-only">يطابق سعر البيع في الفرع الحالي، ويمكن دمجه مع بحث الصنف.</p>
                                         @error('productPriceSearch')<p role="alert" class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
                                     </div>
-                                    <div id="pos-search-help" class="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[9px] font-semibold text-slate-500">
+                                    <div id="pos-search-help" class="sr-only">
                                         <span>الكلمات بأي ترتيب · يدعم اختلافات الألف والياء والتشكيل</span>
                                         <span dir="ltr">F2 بحث · ↓ اختيار · Enter إضافة · Esc مسح</span>
                                     </div>
-                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="mt-1 text-[10px] font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
+                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-[10px] font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
                                 </div>
 
                                 <div class="shrink-0 border-b border-slate-200 bg-white p-2">

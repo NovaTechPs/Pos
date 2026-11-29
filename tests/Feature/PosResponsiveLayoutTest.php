@@ -40,6 +40,7 @@ test('responsive POS keeps one cart with mobile search and save below totals', f
         ->and($xpath->query('//*[@data-pos-product-price-search]')->item(0)->getAttribute('inputmode'))->toBe('decimal')
         ->and(strpos($html, 'data-pos-product-panel-search'))->toBeLessThan(strpos($html, 'data-pos-product-price-search'))
         ->and($xpath->query('//*[@data-pos-product-search-header]/*[@id="pos-search-help"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@data-pos-product-search-header]/label[@data-pos-search-field]/following-sibling::*[1][self::button][@data-pos-refresh-products]')->length)->toBe(1)
         ->and($xpath->query('//*[@id="pos-cart-panel"]')->length)->toBe(1)
         ->and($xpath->query('//*[@id="pos-products-panel"]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-pos-cart-line]')->length)->toBe(1)
