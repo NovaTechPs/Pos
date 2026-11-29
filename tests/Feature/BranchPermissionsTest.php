@@ -1,13 +1,11 @@
 <?php
 
 use App\Models\Branch;
-use App\Models\Employee;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\RoleBranch;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\UserBranch;
-use App\Models\UserBranchPermission;
 use App\Services\DataScope;
 use Livewire\Livewire;
 
@@ -22,34 +20,35 @@ beforeEach(function (): void {
     $this->employee = User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->home->id, 'role_id' => $this->role->id, 'type' => 'tenant_user', 'is_owner' => false]);
     $this->owner = User::factory()->create(['tenant_id' => $this->tenant->id, 'type' => 'tenant_user', 'is_owner' => true]);
     $this->tenant->update(['owner_id' => $this->owner->id]);
-    $this->override = fn (Branch $branch, string $name, bool $granted): UserBranchPermission => UserBranchPermission::query()->create([
-        'tenant_id' => $this->tenant->id, 'user_id' => $this->employee->id, 'branch_id' => $branch->id,
-        'permission_id' => ($this->permission)($name)->id, 'is_granted' => $granted,
-    ]);
-    $this->profile = fn (): Employee => Employee::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->home->id, 'user_id' => $this->employee->id,
-        'employee_code' => 'E-1', 'first_name' => 'بائع', 'last_name' => 'أول', 'hire_date' => '2026-01-01', 'basic_salary' => 1000]);
+    $this->branchSet = function (Branch $branch, array $names): RoleBranch {
+        $set = RoleBranch::query()->create(['tenant_id' => $this->tenant->id, 'role_id' => $this->role->id, 'branch_id' => $branch->id]);
+        $set->permissions()->attach(collect($names)->map(fn (string $name): int => ($this->permission)($name)->id)->all());
+
+        return $set;
+    };
 });
 
-test('an employee has the job permissions in every branch, except what is granted or withdrawn in one branch', function (): void {
-    ($this->override)($this->second, 'sales_invoices.delete', false);
-    ($this->override)($this->second, 'purchases.create', true);
+test('a role gives its own permissions in the branches added to it and the default ones elsewhere', function (): void {
+    ($this->branchSet)($this->second, ['sales_invoices.view', 'purchases.create']);
+    ($this->branchSet)($this->third, []);
 
     expect($this->employee->hasPermission('sales_invoices.delete', $this->home->id))->toBeTrue()
+        ->and($this->employee->hasPermission('purchases.create', $this->home->id))->toBeFalse()
         ->and($this->employee->hasPermission('sales_invoices.delete', $this->second->id))->toBeFalse()
         ->and($this->employee->hasPermission('sales_invoices.view', $this->second->id))->toBeTrue()
         ->and($this->employee->hasPermission('purchases.create', $this->second->id))->toBeTrue()
-        ->and($this->employee->hasPermission('purchases.create', $this->home->id))->toBeFalse()
+        // A branch added with nothing ticked gives nothing there.
+        ->and($this->employee->hasPermission('sales_invoices.view', $this->third->id))->toBeFalse()
         // Without a branch named, the branch they work in now counts.
         ->and($this->employee->hasPermission('sales_invoices.delete'))->toBeTrue()
         ->and($this->owner->hasPermission('purchases.create', $this->second->id))->toBeTrue();
 });
 
-test('an employee works only in their own branch and the branches added for them', function (): void {
+test('an employee works in their own branch and the branches added to their role', function (): void {
     expect($this->employee->workingBranchIds())->toBe([$this->home->id])
         ->and($this->employee->workInBranch($this->second->id))->toBeFalse();
 
-    UserBranch::query()->create(['tenant_id' => $this->tenant->id, 'user_id' => $this->employee->id, 'branch_id' => $this->second->id]);
-    ($this->override)($this->second, 'sales_invoices.delete', false);
+    ($this->branchSet)($this->second, ['sales_invoices.view']);
     $this->employee->forgetBranchAccess();
 
     expect($this->employee->workingBranchIds())->toBe([$this->home->id, $this->second->id])
@@ -71,8 +70,7 @@ test('an employee works only in their own branch and the branches added for them
 });
 
 test('the branch switcher lists the employee branches and each request works in the chosen one', function (): void {
-    UserBranch::query()->create(['tenant_id' => $this->tenant->id, 'user_id' => $this->employee->id, 'branch_id' => $this->second->id]);
-    ($this->override)($this->second, 'sales_invoices.delete', false);
+    ($this->branchSet)($this->second, ['sales_invoices.view']);
     $this->actingAs($this->employee)->withSession(['active_tenant_id' => $this->tenant->id]);
 
     Livewire::test('tenant-switcher')
@@ -92,55 +90,59 @@ test('the branch switcher lists the employee branches and each request works in 
         ->and($user->can('sales_invoices.view'))->toBeTrue();
 });
 
-test('the employees screen saves the branches an employee works in and their permissions per branch', function (): void {
-    ($this->profile)();
+test('the roles screen adds branches to a role, each with its own permissions', function (): void {
+    $view = ($this->permission)('sales_invoices.view');
     $delete = ($this->permission)('sales_invoices.delete');
     $purchases = ($this->permission)('purchases.create');
     $this->actingAs($this->owner)->withSession(['active_tenant_id' => $this->tenant->id]);
 
-    Livewire::test('pages::tenant.employees.index')
-        ->call('edit', $this->employee->id)
-        ->assertSeeHtml('data-employee-branches')
-        ->assertSeeHtml('data-employee-branch-permissions')
-        ->assertSee('حسب الوظيفة (مسموح)')->assertSee('حسب الوظيفة (غير مسموح)')
-        ->set('extraBranchIds', [(string) $this->second->id])
-        ->set('permissionBranchId', $this->second->id)
-        ->assertSeeHtml('data-employee-permission="'.$this->second->id.'-sales_invoices.delete"')
-        ->set("branchPermissions.{$this->second->id}.{$delete->id}", 'deny')
-        ->set("branchPermissions.{$this->second->id}.{$purchases->id}", 'grant')
-        ->set("branchPermissions.{$this->third->id}.{$purchases->id}", 'maybe')
+    Livewire::test('pages::tenant.roles.index')
+        ->call('edit', $this->role->id)
+        ->assertSeeHtml('data-role-branches')->assertSee('+ إضافة فرع')
+        // A new branch starts from the default permissions.
+        ->call('addPermissionBranch', $this->second->id)
+        ->assertSet('editingPermissionSet', (string) $this->second->id)
+        ->assertSet('selectedPermissions', [(string) $view->id, (string) $delete->id])
+        ->set('selectedPermissions', [(string) $view->id, (string) $purchases->id])
+        ->call('addPermissionBranch', $this->third->id)
+        ->set('selectedPermissions', [])
+        // Back to the defaults: their changes are kept apart from the branches.
+        ->call('editPermissionSet', 'default')
+        ->assertSet('selectedPermissions', [(string) $view->id, (string) $delete->id])
         ->call('save')->assertHasNoErrors();
 
-    expect(UserBranch::query()->where('user_id', $this->employee->id)->pluck('branch_id')->map(fn ($id): int => (int) $id)->all())->toBe([$this->second->id])
-        ->and(UserBranchPermission::query()->where('user_id', $this->employee->id)->orderBy('permission_id')->get()
-            ->map(fn (UserBranchPermission $row): array => [(int) $row->branch_id, (int) $row->permission_id, $row->is_granted])->all())
-        ->toEqualCanonicalizing([[$this->second->id, $delete->id, false], [$this->second->id, $purchases->id, true]]);
+    $sets = RoleBranch::query()->where('role_id', $this->role->id)->with('permissions')->orderBy('branch_id')->get()
+        ->mapWithKeys(fn (RoleBranch $set): array => [(int) $set->branch_id => $set->permissions->pluck('name')->sort()->values()->all()])->all();
+    expect($sets)->toBe([$this->second->id => ['purchases.create', 'sales_invoices.view'], $this->third->id => []])
+        ->and($this->role->permissions()->pluck('name')->sort()->values()->all())->toBe(['sales_invoices.delete', 'sales_invoices.view']);
 
     $employee = $this->employee->fresh();
-    expect($employee->hasPermission('sales_invoices.delete', $this->second->id))->toBeFalse()
-        ->and($employee->hasPermission('purchases.create', $this->second->id))->toBeTrue()
+    expect($employee->hasPermission('purchases.create', $this->second->id))->toBeTrue()
+        ->and($employee->hasPermission('sales_invoices.delete', $this->second->id))->toBeFalse()
         ->and($employee->hasPermission('sales_invoices.delete', $this->home->id))->toBeTrue();
 
-    // Editing again shows the saved choices.
-    Livewire::test('pages::tenant.employees.index')
-        ->call('edit', $this->employee->id)
-        ->assertSet('extraBranchIds', [(string) $this->second->id])
-        ->assertSet("branchPermissions.{$this->second->id}.{$delete->id}", 'deny');
-});
-
-test('only who may set permissions changes an employee permissions per branch', function (): void {
-    ($this->override)($this->second, 'sales_invoices.delete', false);
-    $managerRole = Role::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'مشرف']);
-    $managerRole->permissions()->attach([($this->permission)('employees.view')->id, ($this->permission)('employees.edit')->id]);
-    $manager = User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->home->id, 'role_id' => $managerRole->id, 'type' => 'tenant_user', 'is_owner' => false]);
-    ($this->profile)();
-    $this->actingAs($manager)->withSession(['active_tenant_id' => $this->tenant->id]);
-
-    Livewire::test('pages::tenant.employees.index')
-        ->call('edit', $this->employee->id)
-        ->assertDontSeeHtml('data-employee-branch-permissions')
-        ->set('branchPermissions', [])
+    // Editing again shows the branches; removing one gives it back the default permissions.
+    Livewire::test('pages::tenant.roles.index')
+        ->call('edit', $this->role->id)
+        ->assertSet('permissionSets.'.$this->second->id, [(string) $view->id, (string) $purchases->id])
+        ->call('removePermissionBranch', $this->third->id)
         ->call('save')->assertHasNoErrors();
 
-    expect(UserBranchPermission::query()->where('user_id', $this->employee->id)->count())->toBe(1);
+    expect(RoleBranch::query()->where('role_id', $this->role->id)->pluck('branch_id')->map(fn ($id): int => (int) $id)->all())->toBe([$this->second->id])
+        ->and($this->employee->fresh()->hasPermission('sales_invoices.view', $this->third->id))->toBeTrue();
+});
+
+test('a branch of another store cannot be added to a role', function (): void {
+    $otherTenant = Tenant::query()->create(['name' => 'متجر آخر', 'is_active' => true]);
+    $foreignBranch = Branch::query()->create(['tenant_id' => $otherTenant->id, 'name' => 'فرع غريب']);
+    $this->actingAs($this->owner)->withSession(['active_tenant_id' => $this->tenant->id]);
+
+    Livewire::test('pages::tenant.roles.index')
+        ->call('edit', $this->role->id)
+        ->call('addPermissionBranch', $foreignBranch->id)
+        ->assertSet('editingPermissionSet', 'default')
+        ->set('permissionSets.'.$foreignBranch->id, [])
+        ->call('save')->assertHasNoErrors();
+
+    expect(RoleBranch::query()->where('role_id', $this->role->id)->count())->toBe(0);
 });

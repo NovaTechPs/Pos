@@ -33,6 +33,17 @@ new class extends Component
     public string $searchPermission = '';
 
     /**
+     * The permission sets of the role: «default» for every branch without its own set, then one per branch
+     * added to the role. The set open in the form lives in $selectedPermissions while it is edited.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $permissionSets = [];
+
+    /** The permission set open in the form: «default» or a branch id. */
+    public string $editingPermissionSet = 'default';
+
+    /**
      * Branches whose selling prices this role's employees may edit (one permission per branch).
      *
      * @var list<int|string>
@@ -185,6 +196,12 @@ new class extends Component
 
         $this->dataScopes = $this->scopesFor($role->id);
 
+        $this->permissionSets = ['default' => $this->selectedPermissions];
+        foreach ($role->branchPermissionSets()->where('tenant_id', $tenantId)->with('permissions:id')->orderBy('branch_id')->get() as $branchSet) {
+            $this->permissionSets[(string) $branchSet->branch_id] = $branchSet->permissions->pluck('id')->map(fn ($id): string => (string) $id)->values()->all();
+        }
+        $this->editingPermissionSet = 'default';
+
         $this->priceBranchIds = $role->priceBranches()
             ->where('branches.tenant_id', $tenantId)
             ->orderBy('branches.id')
@@ -197,6 +214,54 @@ new class extends Component
         $this->isEditing = true;
 
         $this->showModal = true;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Branch Permission Sets
+    |--------------------------------------------------------------------------
+    */
+
+    /** Opens another permission set, keeping the changes made to the one open. */
+    public function editPermissionSet(string $set): void
+    {
+        $this->permissionSets[$this->editingPermissionSet] = array_values(array_map('strval', $this->selectedPermissions));
+
+        if (! array_key_exists($set, $this->permissionSets)) {
+            return;
+        }
+
+        $this->editingPermissionSet = $set;
+        $this->selectedPermissions = $this->permissionSets[$set];
+    }
+
+    /** Adds a branch to the role, starting from the default permissions, and opens it. */
+    public function addPermissionBranch(int|string $branchId): void
+    {
+        $branchId = (int) $branchId;
+        if (! $branchId || ! \App\Models\Branch::query()->where('tenant_id', $this->getTenantId())->whereKey($branchId)->exists()) {
+            return;
+        }
+
+        $this->permissionSets[$this->editingPermissionSet] = array_values(array_map('strval', $this->selectedPermissions));
+        $this->permissionSets[(string) $branchId] ??= $this->permissionSets['default'] ?? [];
+        $this->editPermissionSet((string) $branchId);
+    }
+
+    /** Removes a branch from the role: its employees go back to the default permissions there. */
+    public function removePermissionBranch(int|string $branchId): void
+    {
+        $set = (string) (int) $branchId;
+        if ($set === '0' || $set === 'default') {
+            return;
+        }
+
+        if ($this->editingPermissionSet === $set) {
+            $this->editingPermissionSet = 'default';
+            $this->selectedPermissions = $this->permissionSets['default'] ?? [];
+        }
+
+        unset($this->permissionSets[$set]);
     }
 
     /*
@@ -355,16 +420,14 @@ new class extends Component
         |--------------------------------------------------------------------------
         */
 
-        $permissionIds = collect(
-            $this->selectedPermissions
-        )
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->toArray();
+        $this->permissionSets[$this->editingPermissionSet] = array_values(array_map('strval', $this->selectedPermissions));
+        $knownPermissionIds = Permission::query()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $cleanPermissionIds = fn (array $ids): array => collect($ids)->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => in_array($id, $knownPermissionIds, true))->unique()->values()->all();
 
-        $role->permissions()->sync($permissionIds);
+        $role->permissions()->sync($cleanPermissionIds($this->permissionSets['default'] ?? []));
+
+        $this->saveBranchPermissionSets($role, $tenantId, $cleanPermissionIds);
 
         $priceBranchIds = \App\Models\Branch::query()
             ->where('tenant_id', $tenantId)
@@ -388,6 +451,33 @@ new class extends Component
         $scope = app(\App\Services\DataScope::class);
 
         return collect(\App\Services\DataScope::AREAS)->mapWithKeys(fn ($area, string $key): array => [$key => $scope->roleDefault($roleId, $key)])->all();
+    }
+
+    /**
+     * Saves the branches added to the role, each with its permissions; branches removed from the form are dropped.
+     *
+     * @param  \Closure(array<int|string>): list<int>  $cleanPermissionIds
+     */
+    private function saveBranchPermissionSets(Role $role, int $tenantId, \Closure $cleanPermissionIds): void
+    {
+        $branchIds = \App\Models\Branch::query()->where('tenant_id', $tenantId)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $keptBranchIds = [];
+
+        foreach ($this->permissionSets as $set => $permissionIds) {
+            $branchId = (int) $set;
+            if ($set === 'default' || ! in_array($branchId, $branchIds, true)) {
+                continue;
+            }
+
+            $branchSet = \App\Models\RoleBranch::query()->firstOrCreate(
+                ['role_id' => $role->id, 'branch_id' => $branchId],
+                ['tenant_id' => $tenantId],
+            );
+            $branchSet->permissions()->sync($cleanPermissionIds((array) $permissionIds));
+            $keptBranchIds[] = $branchId;
+        }
+
+        $role->branchPermissionSets()->whereNotIn('branch_id', $keptBranchIds)->delete();
     }
 
     /** Saves one row per area, keeping each level to the ones that area accepts. */
@@ -438,6 +528,8 @@ new class extends Component
 
         $role->dataScopes()->delete();
 
+        $role->branchPermissionSets()->delete();
+
         $role->delete();
 
         session()->flash(
@@ -476,6 +568,10 @@ new class extends Component
         $this->description = '';
 
         $this->selectedPermissions = [];
+
+        $this->permissionSets = ['default' => []];
+
+        $this->editingPermissionSet = 'default';
 
         $this->priceBranchIds = [];
 
@@ -1248,6 +1344,60 @@ new class extends Component
                 </div>
 
 
+                {{-- Branches: each branch added to the role has its own permissions --}}
+
+                @if ($tenantBranches->isNotEmpty())
+                    @php
+                        $addedBranchIds = collect(array_keys($permissionSets))->reject(fn ($set) => $set === 'default')->map(fn ($id) => (int) $id)->all();
+                        $addableBranches = $tenantBranches->reject(fn ($branch) => in_array((int) $branch->id, $addedBranchIds, true));
+                    @endphp
+                    <div data-role-branches class="space-y-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                            <div>
+                                <flux:label>الفروع</flux:label>
+                                <p class="mt-1 text-xs text-zinc-500">أضف فرعاً لتحدد صلاحيات هذا الدور فيه. الفروع غير المضافة تأخذ الصلاحيات الافتراضية.</p>
+                            </div>
+                            @if ($addableBranches->isNotEmpty())
+                                <select x-on:change="if ($event.target.value) { $wire.addPermissionBranch($event.target.value); $event.target.value = '' }" data-role-add-branch
+                                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm sm:w-56 dark:border-zinc-700 dark:bg-zinc-900">
+                                    <option value="">+ إضافة فرع</option>
+                                    @foreach ($addableBranches as $addableBranch)
+                                        <option value="{{ $addableBranch->id }}">{{ $addableBranch->name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" wire:click="editPermissionSet('default')" data-role-permission-set="default"
+                                @class([
+                                    'rounded-lg px-3 py-1.5 text-xs font-semibold',
+                                    'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' => $editingPermissionSet === 'default',
+                                    'border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300' => $editingPermissionSet !== 'default',
+                                ])>
+                                الصلاحيات الافتراضية
+                            </button>
+                            @foreach ($tenantBranches->filter(fn ($branch) => in_array((int) $branch->id, $addedBranchIds, true)) as $setBranch)
+                                <span wire:key="role-permission-set-{{ $setBranch->id }}"
+                                    @class([
+                                        'inline-flex items-center gap-1 rounded-lg ps-3 pe-1 text-xs font-semibold',
+                                        'bg-indigo-600 text-white' => $editingPermissionSet === (string) $setBranch->id,
+                                        'border border-indigo-300 text-indigo-700 dark:border-indigo-800 dark:text-indigo-300' => $editingPermissionSet !== (string) $setBranch->id,
+                                    ])>
+                                    <button type="button" class="py-1.5" wire:click="editPermissionSet('{{ $setBranch->id }}')" data-role-permission-set="{{ $setBranch->id }}">
+                                        {{ $setBranch->name }}
+                                        ({{ count($editingPermissionSet === (string) $setBranch->id ? $selectedPermissions : ($permissionSets[(string) $setBranch->id] ?? [])) }})
+                                    </button>
+                                    <button type="button" class="rounded p-1 hover:bg-black/10" wire:click="removePermissionBranch({{ $setBranch->id }})" wire:confirm="إزالة فرع {{ $setBranch->name }} من هذا الدور؟" title="إزالة الفرع" data-role-remove-branch="{{ $setBranch->id }}">
+                                        <flux:icon.x-mark class="size-3.5" />
+                                    </button>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+
                 {{-- Permissions Header --}}
 
                 <div class="space-y-3">
@@ -1280,7 +1430,12 @@ new class extends Component
                             <p
                                 class="mt-1 text-xs text-zinc-500"
                             >
-                                اختر الصلاحيات التي يستطيع هذا الدور استخدامها.
+                                @if ($editingPermissionSet === 'default')
+                                    اختر الصلاحيات التي يستطيع هذا الدور استخدامها في كل فرع لم تُضف له صلاحيات خاصة.
+                                @else
+                                    صلاحيات هذا الدور في فرع
+                                    <strong>{{ $tenantBranches->firstWhere('id', (int) $editingPermissionSet)?->name }}</strong>.
+                                @endif
                             </p>
 
                         </div>

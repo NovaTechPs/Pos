@@ -40,6 +40,16 @@ class Role extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Branches added to this job, each with its own permissions.
+     *
+     * @return HasMany<RoleBranch, $this>
+     */
+    public function branchPermissionSets(): HasMany
+    {
+        return $this->hasMany(RoleBranch::class);
+    }
+
     /** @return HasMany<RoleDataScope, $this> */
     public function dataScopes(): HasMany
     {
