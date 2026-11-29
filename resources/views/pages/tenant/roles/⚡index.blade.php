@@ -235,7 +235,7 @@ new class extends Component
         $this->selectedPermissions = $this->permissionSets[$set];
     }
 
-    /** Adds a branch to the role, starting from the default permissions, and opens it. */
+    /** Adds a branch to the role, starting with no permissions, and opens it. */
     public function addPermissionBranch(int|string $branchId): void
     {
         $branchId = (int) $branchId;
@@ -244,11 +244,11 @@ new class extends Component
         }
 
         $this->permissionSets[$this->editingPermissionSet] = array_values(array_map('strval', $this->selectedPermissions));
-        $this->permissionSets[(string) $branchId] ??= $this->permissionSets['default'] ?? [];
+        $this->permissionSets[(string) $branchId] ??= [];
         $this->editPermissionSet((string) $branchId);
     }
 
-    /** Removes a branch from the role: its employees go back to the default permissions there. */
+    /** Removes a branch from the role: its employees no longer work there. */
     public function removePermissionBranch(int|string $branchId): void
     {
         $set = (string) (int) $branchId;
@@ -1355,7 +1355,7 @@ new class extends Component
                         <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                                 <flux:label>الفروع</flux:label>
-                                <p class="mt-1 text-xs text-zinc-500">أضف فرعاً لتحدد صلاحيات هذا الدور فيه. الفروع غير المضافة تأخذ الصلاحيات الافتراضية.</p>
+                                <p class="mt-1 text-xs text-zinc-500">«فرع الموظف» هي صلاحياته في فرعه. أضف فرعاً آخر ليعمل فيه موظفو هذا الدور، ويبدأ بلا صلاحيات حتى تحددها.</p>
                             </div>
                             @if ($addableBranches->isNotEmpty())
                                 <select x-on:change="if ($event.target.value) { $wire.addPermissionBranch($event.target.value); $event.target.value = '' }" data-role-add-branch
@@ -1375,7 +1375,7 @@ new class extends Component
                                     'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' => $editingPermissionSet === 'default',
                                     'border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300' => $editingPermissionSet !== 'default',
                                 ])>
-                                الصلاحيات الافتراضية
+                                فرع الموظف
                             </button>
                             @foreach ($tenantBranches->filter(fn ($branch) => in_array((int) $branch->id, $addedBranchIds, true)) as $setBranch)
                                 <span wire:key="role-permission-set-{{ $setBranch->id }}"
@@ -1431,7 +1431,7 @@ new class extends Component
                                 class="mt-1 text-xs text-zinc-500"
                             >
                                 @if ($editingPermissionSet === 'default')
-                                    اختر الصلاحيات التي يستطيع هذا الدور استخدامها في كل فرع لم تُضف له صلاحيات خاصة.
+                                    صلاحيات هذا الدور في فرع الموظف نفسه.
                                 @else
                                     صلاحيات هذا الدور في فرع
                                     <strong>{{ $tenantBranches->firstWhere('id', (int) $editingPermissionSet)?->name }}</strong>.

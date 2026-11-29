@@ -98,14 +98,14 @@ test('the roles screen adds branches to a role, each with its own permissions', 
 
     Livewire::test('pages::tenant.roles.index')
         ->call('edit', $this->role->id)
-        ->assertSeeHtml('data-role-branches')->assertSee('+ إضافة فرع')
-        // A new branch starts from the default permissions.
+        ->assertSeeHtml('data-role-branches')->assertSee('+ إضافة فرع')->assertSee('فرع الموظف')->assertDontSee('الصلاحيات الافتراضية')
+        // A new branch starts with no permissions.
         ->call('addPermissionBranch', $this->second->id)
         ->assertSet('editingPermissionSet', (string) $this->second->id)
-        ->assertSet('selectedPermissions', [(string) $view->id, (string) $delete->id])
+        ->assertSet('selectedPermissions', [])
         ->set('selectedPermissions', [(string) $view->id, (string) $purchases->id])
         ->call('addPermissionBranch', $this->third->id)
-        ->set('selectedPermissions', [])
+        // Back to the employee's own branch: its permissions are kept apart from the other branches.
         // Back to the defaults: their changes are kept apart from the branches.
         ->call('editPermissionSet', 'default')
         ->assertSet('selectedPermissions', [(string) $view->id, (string) $delete->id])
