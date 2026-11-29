@@ -133,10 +133,10 @@ new class extends Component {
         $branch = Branch::query()
             ->whereKey($branchId)
             ->where('tenant_id', $this->currentTenantId)
-            ->where('type', 'branch')
+            ->when($user->isSaaSAdmin() || $user->isTenantOwner(), fn ($query) => $query->where('type', 'branch'))
             ->first();
 
-        if (! $branch) {
+        if (! $branch || (! $user->isSaaSAdmin() && ! $user->isTenantOwner() && ! $user->canWorkInBranch((int) $branch->id))) {
             return null;
         }
 
@@ -159,6 +159,22 @@ new class extends Component {
                 ->get(['id', 'name'])
                 ->toArray()
             : [];
+
+        // An employee with more than one branch switches between their own branches only.
+        if ($user && ! $maySwitch && $user->homeBranchId() && count($user->workingBranchIds()) > 1) {
+            $this->branches = Branch::query()
+                ->where('tenant_id', $user->tenant_id)
+                ->whereIn('id', $user->workingBranchIds())
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->toArray();
+            $this->canSwitchBranches = true;
+            $this->currentBranchId = $user->branch_id ? (int) $user->branch_id : null;
+            session(['active_branch_id' => $this->currentBranchId]);
+
+            return;
+        }
+
         $this->canSwitchBranches = count($this->branches) > 1;
 
         $branchIds = collect($this->branches)->pluck('id');

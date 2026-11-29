@@ -49,6 +49,15 @@ class User extends Authenticatable implements PasskeyUser
         'role_id',
     ];
 
+    /** The employee's own branch while they work in another one (see workInBranch). */
+    private ?int $homeBranchId = null;
+
+    /** @var array<int, array<string, bool>>|null */
+    private ?array $branchPermissionOverrides = null;
+
+    /** @var list<int>|null */
+    private ?array $workingBranchIds = null;
+
     protected $hidden = [
         'password',
         'two_factor_secret',
@@ -156,7 +165,11 @@ class User extends Authenticatable implements PasskeyUser
         return ! $this->is_owner && $this->role?->name === 'Cashier';
     }
 
-    public function hasPermission(string $permissionName): bool
+    /**
+     * Whether the user holds a permission in a branch (by default the branch they work in now):
+     * their job's permissions, with the ones granted or withdrawn for them in that branch.
+     */
+    public function hasPermission(string $permissionName, ?int $branchId = null): bool
     {
         if ($this->isSaaSAdmin() || $this->isTenantOwner()) {
             return true;
@@ -165,22 +178,114 @@ class User extends Authenticatable implements PasskeyUser
         $role = $this->role;
 
         if (! $role || (int) $role->tenant_id !== (int) $this->tenant_id) {
+            $fromRole = false;
+        } elseif ($role->relationLoaded('permissions')) {
+            $fromRole = $role->permissions->contains('name', $permissionName);
+        } else {
+            $fromRole = $role->permissions()->where('name', $permissionName)->exists();
+        }
+
+        $branchId ??= $this->activeBranchId();
+        if ($branchId === null) {
+            return $fromRole;
+        }
+
+        return $this->branchPermissionOverrides()[$branchId][$permissionName] ?? $fromRole;
+    }
+
+    /**
+     * Permissions granted (true) or withdrawn (false) for this employee, per branch.
+     *
+     * @return array<int, array<string, bool>>
+     */
+    public function branchPermissionOverrides(): array
+    {
+        if ($this->branchPermissionOverrides !== null) {
+            return $this->branchPermissionOverrides;
+        }
+
+        $overrides = [];
+        if ($this->exists && $this->tenant_id) {
+            $rows = DB::table('user_branch_permissions')
+                ->join('permissions', 'permissions.id', '=', 'user_branch_permissions.permission_id')
+                ->where('user_branch_permissions.user_id', $this->id)
+                ->where('user_branch_permissions.tenant_id', $this->tenant_id)
+                ->get(['user_branch_permissions.branch_id', 'permissions.name', 'user_branch_permissions.is_granted']);
+            foreach ($rows as $row) {
+                $overrides[(int) $row->branch_id][$row->name] = (bool) $row->is_granted;
+            }
+        }
+
+        return $this->branchPermissionOverrides = $overrides;
+    }
+
+    /** Forgets the cached per-branch permissions and branches after they change. */
+    public function forgetBranchAccess(): void
+    {
+        $this->branchPermissionOverrides = null;
+        $this->workingBranchIds = null;
+    }
+
+    /** The branch the employee belongs to, even while they work in another one. */
+    public function homeBranchId(): ?int
+    {
+        $branchId = $this->homeBranchId ?? $this->branch_id;
+
+        return $branchId ? (int) $branchId : null;
+    }
+
+    /**
+     * Branches the user may work in: every branch for owners and for employees not tied to one,
+     * otherwise their own branch and the ones added for them on the employees screen.
+     *
+     * @return list<int>
+     */
+    public function workingBranchIds(): array
+    {
+        if ($this->workingBranchIds !== null) {
+            return $this->workingBranchIds;
+        }
+
+        $isUnrestricted = $this->isSaaSAdmin() || $this->isTenantOwner();
+        $tenantId = (int) ($isUnrestricted ? (session('active_tenant_id') ?: $this->tenant_id) : $this->tenant_id);
+        $branches = DB::table('branches')->where('tenant_id', $tenantId)->orderBy('id');
+        $homeBranchId = $this->homeBranchId();
+
+        if ($homeBranchId && ! $isUnrestricted) {
+            $extraBranchIds = DB::table('user_branches')->where('user_id', $this->id)->where('tenant_id', $tenantId)->pluck('branch_id')->all();
+            $branches->whereIn('id', [$homeBranchId, ...$extraBranchIds]);
+        }
+
+        return $this->workingBranchIds = $branches->pluck('id')->map(fn ($id): int => (int) $id)->all();
+    }
+
+    public function canWorkInBranch(?int $branchId): bool
+    {
+        return $branchId !== null && in_array($branchId, $this->workingBranchIds(), true);
+    }
+
+    /**
+     * Makes an employee work in another of their branches for this request: everything that reads their
+     * branch uses it, while their own branch stays saved. Returns false when the branch is not theirs.
+     */
+    public function workInBranch(?int $branchId): bool
+    {
+        $homeBranchId = $this->homeBranchId();
+        if (! $branchId || ! $homeBranchId || $this->isSaaSAdmin() || $this->isTenantOwner() || ! $this->canWorkInBranch($branchId)) {
             return false;
         }
 
-        if ($role->relationLoaded('permissions')) {
-            return $role->permissions->contains('name', $permissionName);
-        }
+        $this->homeBranchId = $homeBranchId;
+        $this->setAttribute('branch_id', $branchId);
+        $this->syncOriginalAttribute('branch_id');
 
-        return $role->permissions()
-            ->where('name', $permissionName)
-            ->exists();
+        return true;
     }
 
     /**
      * Branches of the store whose selling prices this user may change.
-     * Owners: every branch. Employees: their own branch (with `products.price.edit` or
-     * `products.branch_prices.edit`), plus the branches ticked for their role on the roles screen.
+     * Owners: every branch. Employees: the branches they work in where they hold `products.price.edit`
+     * or `products.branch_prices.edit`, plus the branches ticked for their role on the roles screen.
      *
      * @return list<int>
      */
@@ -204,10 +309,10 @@ class User extends Authenticatable implements PasskeyUser
 
         $branchIds = [];
 
-        if ($this->hasPermission('products.branch_prices.edit') || $this->hasPermission('products.price.edit')) {
-            $ownBranchId = $this->branch_id ?: $this->activeBranchId();
-            if ($ownBranchId) {
-                $branchIds[] = (int) $ownBranchId;
+        $workBranchIds = $this->homeBranchId() ? $this->workingBranchIds() : array_filter([$this->activeBranchId()]);
+        foreach ($workBranchIds as $workBranchId) {
+            if ($this->hasPermission('products.branch_prices.edit', $workBranchId) || $this->hasPermission('products.price.edit', $workBranchId)) {
+                $branchIds[] = (int) $workBranchId;
             }
         }
 

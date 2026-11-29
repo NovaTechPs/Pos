@@ -47,6 +47,25 @@ new class extends Component
      */
     public array $branchScopes = [];
 
+    /**
+     * Branches, besides their own, the employee may switch to and work in.
+     *
+     * @var list<int|string>
+     */
+    public array $extraBranchIds = [];
+
+    /**
+     * Permissions changed for this employee per branch: «grant» adds one the job lacks, «deny» withdraws
+     * one the job gives; an empty value follows the job.
+     *
+     * @var array<int|string, array<int|string, string>>
+     */
+    public array $branchPermissions = [];
+
+    /** The branch whose permissions are open in the form. */
+    public $permissionBranchId = null;
+
+    public string $permissionSearch = '';
 
     public bool $is_active = true;
 
@@ -353,6 +372,13 @@ new class extends Component
         foreach (\App\Models\UserBranchScope::query()->where('user_id', $employee->id)->get() as $override) {
             $this->branchScopes[$override->branch_id][$override->area] = $override->level;
         }
+        $this->extraBranchIds = \App\Models\UserBranch::query()->where('user_id', $employee->id)
+            ->where('branch_id', '!=', (int) $this->branch_id)->pluck('branch_id')->map(fn ($id): string => (string) $id)->all();
+        $this->branchPermissions = [];
+        foreach (\App\Models\UserBranchPermission::query()->where('user_id', $employee->id)->get() as $override) {
+            $this->branchPermissions[$override->branch_id][$override->permission_id] = $override->is_granted ? 'grant' : 'deny';
+        }
+        $this->permissionBranchId = $this->branch_id;
 
         if ($linkedProfile && !$this->employeeProfiles->contains('id', $linkedProfile->id)) {
             $this->employeeProfiles->push($linkedProfile);
@@ -477,6 +503,7 @@ new class extends Component
             $profile->save();
 
             $this->saveBranchScopes($employee, $tenantId);
+            $this->saveBranchAccess($employee, $tenantId);
 
         });
 
@@ -541,6 +568,10 @@ new class extends Component
         $this->branch_id = null;
         $this->role_id = null;
         $this->branchScopes = [];
+        $this->extraBranchIds = [];
+        $this->branchPermissions = [];
+        $this->permissionBranchId = null;
+        $this->permissionSearch = '';
 
         $this->is_active = true;
 
@@ -570,6 +601,73 @@ new class extends Component
                 ]);
             }
         }
+    }
+
+    /**
+     * Saves the extra branches the employee works in and, for whoever may set permissions,
+     * the permissions granted or withdrawn in each branch. A partner has everything everywhere.
+     */
+    private function saveBranchAccess(User $employee, int $tenantId): void
+    {
+        $branchIds = Branch::query()->where('tenant_id', $tenantId)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $homeBranchId = (int) $employee->branch_id;
+
+        \App\Models\UserBranch::query()->where('user_id', $employee->id)->delete();
+        if (! $employee->is_owner) {
+            $extraBranchIds = collect($this->extraBranchIds)->map(fn ($id): int => (int) $id)
+                ->filter(fn (int $id): bool => $id !== $homeBranchId && in_array($id, $branchIds, true))->unique();
+            foreach ($extraBranchIds as $branchId) {
+                \App\Models\UserBranch::query()->create(['tenant_id' => $tenantId, 'user_id' => $employee->id, 'branch_id' => $branchId]);
+            }
+        }
+
+        if (! auth()->user()?->can('roles.permissions')) {
+            return;
+        }
+
+        \App\Models\UserBranchPermission::query()->where('user_id', $employee->id)->delete();
+        if ($employee->is_owner) {
+            return;
+        }
+        $permissionIds = \App\Models\Permission::query()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        foreach ($this->branchPermissions as $branchId => $permissions) {
+            if (! in_array((int) $branchId, $branchIds, true) || ! is_array($permissions)) {
+                continue;
+            }
+            foreach ($permissions as $permissionId => $choice) {
+                if (! in_array($choice, ['grant', 'deny'], true) || ! in_array((int) $permissionId, $permissionIds, true)) {
+                    continue;
+                }
+                \App\Models\UserBranchPermission::query()->create([
+                    'tenant_id' => $tenantId, 'user_id' => $employee->id, 'branch_id' => (int) $branchId,
+                    'permission_id' => (int) $permissionId, 'is_granted' => $choice === 'grant',
+                ]);
+            }
+        }
+    }
+
+    /** Clears every change made for this employee in the branch open in the form. */
+    public function resetBranchPermissions(): void
+    {
+        unset($this->branchPermissions[(int) $this->permissionBranchId]);
+    }
+
+    /**
+     * Permissions grouped for the branch permissions panel.
+     *
+     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, \App\Models\Permission>>
+     */
+    public function permissionGroups(): \Illuminate\Support\Collection
+    {
+        $search = trim($this->permissionSearch);
+
+        return \App\Models\Permission::query()
+            ->orderBy('group')->orderBy('display_name')
+            ->get(['id', 'name', 'display_name', 'group'])
+            ->filter(fn ($permission): bool => $search === ''
+                || str_contains(mb_strtolower(__($permission->display_name)), mb_strtolower($search))
+                || str_contains($permission->name, $search))
+            ->groupBy('group');
     }
 
     private function flashError(string $message): void
@@ -1452,6 +1550,100 @@ new class extends Component
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            @endif
+
+
+            {{-- Branches the employee works in, and their permissions in each one --}}
+            @if (! $is_partner && $branch_id && count($branches) > 1)
+                <div data-employee-branches class="rounded-xl border border-zinc-200 dark:border-zinc-800">
+                    <div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                        <div class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">الفروع التي يعمل بها</div>
+                        <p class="mt-0.5 text-xs text-zinc-500">يعمل في فرعه دائماً، ويستطيع التنقّل إلى ما تحدده هنا من مبدّل الفرع أعلى الشاشة.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 p-4">
+                        @foreach ($branches as $workBranch)
+                            @if ((int) $workBranch->id === (int) $branch_id)
+                                <span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                    <flux:icon.check class="size-3.5" /> {{ $workBranch->name }} (فرعه)
+                                </span>
+                            @else
+                                <label wire:key="employee-work-branch-{{ $workBranch->id }}" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 dark:border-zinc-700 dark:has-[:checked]:border-indigo-700 dark:has-[:checked]:bg-indigo-950/40 dark:has-[:checked]:text-indigo-300">
+                                    <input type="checkbox" wire:model.live="extraBranchIds" value="{{ $workBranch->id }}" data-employee-work-branch="{{ $workBranch->id }}" class="rounded border-zinc-300">
+                                    {{ $workBranch->name }}
+                                </label>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if (! $is_partner && $branch_id && auth()->user()?->can('roles.permissions'))
+                @php
+                    $workBranchIds = collect($extraBranchIds)->map(fn ($id) => (int) $id)->prepend((int) $branch_id)->unique()->all();
+                    $workBranches = collect($branches)->filter(fn ($b) => in_array((int) $b->id, $workBranchIds, true))->sortBy(fn ($b) => (int) $b->id === (int) $branch_id ? 0 : 1)->values();
+                    $openBranchId = in_array((int) $permissionBranchId, $workBranchIds, true) ? (int) $permissionBranchId : (int) $branch_id;
+                    $jobPermissionIds = $role_id
+                        ? \App\Models\Role::query()->where('tenant_id', session('active_tenant_id'))->find($role_id)?->permissions()->pluck('permissions.id')->map(fn ($id) => (int) $id)->all() ?? []
+                        : [];
+                    $changedCount = collect($branchPermissions[$openBranchId] ?? [])->filter(fn ($choice) => in_array($choice, ['grant', 'deny'], true))->count();
+                @endphp
+                <div data-employee-branch-permissions class="rounded-xl border border-zinc-200 dark:border-zinc-800">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                        <div>
+                            <div class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">صلاحيات الموظف حسب الفرع</div>
+                            <p class="mt-0.5 text-xs text-zinc-500">يأخذ صلاحيات وظيفته في كل فرع، إلا ما تسمح به أو تمنعه هنا لهذا الموظف في الفرع المختار.</p>
+                        </div>
+                        @if ($changedCount > 0)
+                            <flux:button size="sm" variant="ghost" icon="arrow-uturn-left" wire:click="resetBranchPermissions">إلغاء تغييرات هذا الفرع ({{ $changedCount }})</flux:button>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+                        @foreach ($workBranches as $permissionBranch)
+                            @php $branchChanges = collect($branchPermissions[$permissionBranch->id] ?? [])->filter(fn ($choice) => in_array($choice, ['grant', 'deny'], true))->count(); @endphp
+                            <button type="button" wire:key="employee-permission-branch-{{ $permissionBranch->id }}" wire:click="$set('permissionBranchId', {{ $permissionBranch->id }})" data-employee-permission-branch="{{ $permissionBranch->id }}"
+                                @class([
+                                    'rounded-lg px-3 py-1.5 text-xs font-semibold',
+                                    'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' => (int) $permissionBranch->id === $openBranchId,
+                                    'border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300' => (int) $permissionBranch->id !== $openBranchId,
+                                ])>
+                                {{ $permissionBranch->name }}@if ((int) $permissionBranch->id === (int) $branch_id) (فرعه)@endif
+                                @if ($branchChanges > 0)<span class="ms-1 rounded bg-amber-400 px-1 text-[10px] text-zinc-900">{{ $branchChanges }}</span>@endif
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="px-4 pt-3">
+                        <flux:input size="sm" icon="magnifying-glass" wire:model.live.debounce.300ms="permissionSearch" placeholder="ابحث عن صلاحية..." />
+                    </div>
+
+                    <div class="max-h-96 space-y-4 overflow-y-auto p-4">
+                        @foreach ($this->permissionGroups() as $group => $groupPermissions)
+                            <div wire:key="employee-permission-group-{{ $openBranchId }}-{{ md5($group) }}">
+                                <div class="mb-2 text-xs font-semibold text-zinc-500">{{ $group ? __('Permission Group: '.$group) : __('General') }}</div>
+                                <div class="divide-y divide-zinc-100 rounded-lg border border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+                                    @foreach ($groupPermissions as $permission)
+                                        @php
+                                            $fromJob = in_array((int) $permission->id, $jobPermissionIds, true);
+                                            $choice = $branchPermissions[$openBranchId][$permission->id] ?? '';
+                                        @endphp
+                                        <div wire:key="employee-permission-{{ $openBranchId }}-{{ $permission->id }}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                            <span @class(['text-zinc-800 dark:text-zinc-200', 'font-semibold text-emerald-700 dark:text-emerald-400' => $choice === 'grant', 'font-semibold text-red-600 line-through dark:text-red-400' => $choice === 'deny'])>
+                                                {{ __($permission->display_name) }}
+                                            </span>
+                                            <select wire:model.live="branchPermissions.{{ $openBranchId }}.{{ $permission->id }}" data-employee-permission="{{ $openBranchId }}-{{ $permission->name }}"
+                                                class="w-40 shrink-0 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                                                <option value="">حسب الوظيفة ({{ $fromJob ? 'مسموح' : 'غير مسموح' }})</option>
+                                                <option value="grant">مسموح</option>
+                                                <option value="deny">ممنوع</option>
+                                            </select>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             @endif

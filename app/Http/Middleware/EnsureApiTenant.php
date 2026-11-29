@@ -36,14 +36,21 @@ class EnsureApiTenant
                 ->where('tenant_id', $user->tenant_id)
                 ->whereKey($branchId);
 
+            // An employee tied to a branch reaches only the branches they work in.
             if ($user->branch_id && ! $user->isTenantOwner()) {
-                $branchQuery->whereKey($user->branch_id);
+                $branchQuery->whereIn('id', $user->workingBranchIds());
             }
 
             abort_unless($branchQuery->exists(), 404);
         }
 
         $user->loadRolePermissions();
+
+        // The app works in the branch it names, when it is one of the employee's branches.
+        $workingBranchId = $request->input('branch_id', $request->header('X-Branch-ID'));
+        if (is_numeric($workingBranchId)) {
+            $user->workInBranch((int) $workingBranchId);
+        }
 
         return $next($request);
     }

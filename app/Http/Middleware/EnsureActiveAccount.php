@@ -28,6 +28,11 @@ class EnsureActiveAccount
 
         $user?->loadRolePermissions();
 
+        // An employee who switched to another of their branches works in it for the whole request.
+        if ($user && $request->hasSession() && $request->session()->has('active_branch_id')) {
+            $user->workInBranch((int) $request->session()->get('active_branch_id'));
+        }
+
         return $next($request);
     }
 }

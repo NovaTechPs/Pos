@@ -118,14 +118,14 @@ class DataScope
     /** An employee without an assigned branch is not tied to one: every branch counts as theirs. */
     private function isOwnBranch(User $user, ?int $branchId): bool
     {
-        return ! $user->branch_id || ($branchId !== null && $branchId === (int) $user->branch_id);
+        return ! $user->homeBranchId() || ($branchId !== null && $branchId === $user->homeBranchId());
     }
 
     /** The level for records that have no branch: they follow the employee's own branch. */
     private function ownBranchLevel(User $user, string $area, array $levels): string
     {
-        return $user->branch_id
-            ? ($levels[(int) $user->branch_id] ?? self::NONE)
+        return $user->homeBranchId()
+            ? ($levels[$user->homeBranchId()] ?? self::NONE)
             : $this->roleDefault($user->role_id ? (int) $user->role_id : null, $area)['own'];
     }
 
