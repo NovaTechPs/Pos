@@ -173,6 +173,10 @@ new class extends Component {
     public bool $showCostModal = false;
     public bool $showBelowCostModal = false;
 
+    /** @var list<string> Cart lines already announced as sold below cost, so the alarm plays once per line. */
+    #[Locked]
+    public array $announcedBelowCostLines = [];
+
     public bool $showCustomerPaymentModal = false;
     public float $customerPaymentAmount = 0;
     public string $pendingCustomerPaymentMode = 'checkout';
@@ -3378,6 +3382,21 @@ new class extends Component {
     public function rendering(): void
     {
         $this->syncPaidAmountWithTotal();
+        $this->announceNewBelowCostLines();
+    }
+
+    /**
+     * Plays the long below-cost alarm once whenever a cart line newly drops under its cost price.
+     */
+    private function announceNewBelowCostLines(): void
+    {
+        $belowCostLines = $this->belowCostLineKeys();
+
+        if (array_diff($belowCostLines, $this->announcedBelowCostLines) !== []) {
+            $this->dispatch('pos-sound', type: 'below-cost');
+        }
+
+        $this->announcedBelowCostLines = $belowCostLines;
     }
 
     private function syncPaidAmountWithTotal(): void
@@ -3422,12 +3441,23 @@ new class extends Component {
 
     public function getHasBelowCostItemProperty(): bool
     {
-        foreach ($this->cart as $item) {
+        return $this->belowCostLineKeys() !== [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function belowCostLineKeys(): array
+    {
+        $lineKeys = [];
+
+        foreach ($this->cart as $lineKey => $item) {
             if (empty($item['is_gift']) && (int) $item['quantity'] > 0 && (float) $item['price'] < (float) ($item['cost_price'] ?? 0)) {
-                return true;
+                $lineKeys[] = (string) $lineKey;
             }
         }
-        return false;
+
+        return $lineKeys;
     }
 
     private function openCustomerPaymentModal(string $mode): void
@@ -5220,7 +5250,7 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($this->has_below_cost_item)
-                        <div data-pos-notice role="status" class="pos-notice flex items-center gap-2 bg-amber-50 text-amber-900">
+                        <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-rose-600 font-black text-white">
                             <span>⚠ بيع أقل من التكلفة</span>
                             <button type="button" wire:click="openCostModal" class="underline">التفاصيل</button>
                         </div>
@@ -5888,6 +5918,11 @@ new class extends Component {
                     beep(784, 0.09, 0.06);
                     beep(659, 0.09, 0.06, 'sine', 0.10);
                     beep(523, 0.14, 0.07, 'sine', 0.20);
+                    break;
+                case 'below-cost':
+                    beep(196, 0.45, 0.2, 'sawtooth');
+                    beep(147, 0.45, 0.2, 'sawtooth', 0.5);
+                    beep(110, 0.7, 0.2, 'sawtooth', 1.0);
                     break;
                 case 'warning':
                     beep(440, 0.10, 0.07, 'triangle');

@@ -228,7 +228,7 @@
                     <tr data-pos-cart-line data-row-index="{{ $loop->index }}" tabindex="0" wire:key="pos-cart-{{ $lineKey }}"
                         @if ($item['quantity'] < 0) data-pos-return-line @endif
                         @if (! $mergeSimilarProducts) data-pos-product-color="{{ $productIdentity }}" style="--pos-cart-hue: {{ $productHue }}" @endif
-                        class="{{ ! $mergeSimilarProducts ? 'pos-cart-product-row' : (empty($item['is_gift']) && ($item['offer_quantity'] ?? 0) > 0 && isset($item['offer_price']) && $item['offer_price'] < $item['offer_quantity'] * $item['price'] ? 'bg-amber-50' : ($loop->odd ? 'bg-white' : 'bg-slate-50')) }} hover:bg-indigo-50">
+                        class="{{ $belowCost ? 'pos-cart-below-cost bg-rose-100 text-rose-900 ring-2 ring-inset ring-rose-500 hover:bg-rose-200 dark:bg-rose-950/60 dark:text-rose-100' : 'hover:bg-indigo-50 '.(! $mergeSimilarProducts ? 'pos-cart-product-row' : (empty($item['is_gift']) && ($item['offer_quantity'] ?? 0) > 0 && isset($item['offer_price']) && $item['offer_price'] < $item['offer_quantity'] * $item['price'] ? 'bg-amber-50' : ($loop->odd ? 'bg-white' : 'bg-slate-50'))) }}"@if ($belowCost) data-pos-below-cost-line @endif>
                         {{-- Row Number --}}
                         <td class="px-2 py-2 text-center">
                             <span
@@ -277,7 +277,7 @@
                                 @endif
 
                                 @if ($belowCost)
-                                    <span class="text-amber-700">
+                                    <span class="rounded bg-rose-600 px-1.5 font-black text-white">
                                         أقل من التكلفة
                                     </span>
                                 @endif
@@ -324,7 +324,7 @@
                                     data-row-index="{{ $loop->index }}"
                                     wire:change="updateCartField('{{ $lineKey }}', 'price', $event.target.value)"
                                     @disabled($invoiceLocked || ! empty($item['is_gift']))
-                                    class="pos-cart-field w-20 rounded-lg border {{ $belowCost ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-800' }} px-1 py-1 text-center font-mono text-[11px] font-black focus:border-indigo-500 focus:outline-none"
+                                    class="pos-cart-field w-20 rounded-lg border {{ $belowCost ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-800' }} px-1 py-1 text-center font-mono text-[11px] font-black focus:border-indigo-500 focus:outline-none"
                                     inputmode="decimal" autocomplete="off">
                             @else
                                 <span data-pos-field="price" class="font-mono font-black">{{ number_format((float) $item['price'], 2) }}</span>

@@ -79,6 +79,27 @@ test('store owner uses the globally selected branch and can sell below cost at a
         ->and((int) $order->branch_id)->toBe($this->secondBranch->id);
 });
 
+test('a line priced below cost turns red and plays the long alarm once', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->product->id)
+        ->assertNotDispatched('pos-sound', type: 'below-cost')
+        ->assertDontSee('data-pos-below-cost-line', false);
+
+    $lineKey = array_key_first($component->get('cart'));
+    $component->call('updateCartField', $lineKey, 'price', 3)
+        ->assertDispatched('pos-sound', type: 'below-cost')
+        ->assertSee('data-pos-below-cost-line', false)
+        ->assertSee('data-pos-below-cost-notice', false)
+        ->assertSee('bg-rose-600', false);
+
+    $component->call('updateCartField', $lineKey, 'price', 2)
+        ->assertNotDispatched('pos-sound', type: 'below-cost');
+
+    $component->call('updateCartField', $lineKey, 'price', 12)
+        ->assertDontSee('data-pos-below-cost-line', false)
+        ->call('updateCartField', $lineKey, 'price', 4)
+        ->assertDispatched('pos-sound', type: 'below-cost');
+});
+
 test('cashier without price permission cannot edit the POS selling price', function (): void {
     $permission = Permission::query()->create([
         'name' => 'pos.sale.checkout',
