@@ -38,9 +38,9 @@ test('sales invoice tax fields follow the store preference and remain visible by
     $component = Livewire::test('pages::tenant.sales.invoices');
 
     if ($visible ?? true) {
-        $component->assertSee('قيمة الضريبة المضمنة')->assertSee('wire:model.live.debounce.500ms="taxPercent"', false);
+        $component->assertSee('قيمة الضريبة المضمنة')->assertSee('data-invoice-tax-percent', false);
     } else {
-        $component->assertDontSee('قيمة الضريبة المضمنة')->assertDontSee('wire:model.live.debounce.500ms="taxPercent"', false)
+        $component->assertDontSee('قيمة الضريبة المضمنة')->assertDontSee('data-invoice-tax-percent', false)
             ->assertDontSee('الأسعار شاملة الضريبة');
     }
 })->with([true, false, null]);

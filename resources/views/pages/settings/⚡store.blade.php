@@ -227,7 +227,7 @@ new class extends Component
                     <input type="checkbox" wire:model="returnsWithoutHistory" class="mt-1 size-5 rounded border-zinc-300 text-indigo-600">
                 </label>
                 <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <span><strong class="block">إظهار خانة الضريبة / Show tax</strong><span class="mt-1 block text-sm leading-6 text-zinc-500">عند التحديد تظهر خانة الضريبة في فواتير المشتريات والمبيعات والطباعة، وعند إلغاء التحديد تختفي. هذا الخيار لا يغيّر حساب الضريبة.</span></span>
+                    <span><strong class="block">إظهار خانة الضريبة / Show tax</strong><span class="mt-1 block text-sm leading-6 text-zinc-500">عند التحديد تظهر خانة الضريبة في فواتير المشتريات والمبيعات والطباعة، وعند إلغاء التحديد تختفي، وتُحسب فواتير المبيعات والمردودات بلا ضريبة كما في المنشآت المعفاة من الضريبة.</span></span>
                     <input type="checkbox" wire:model="showTax" class="mt-1 size-5 rounded border-zinc-300 text-indigo-600">
                 </label>
                 @php($bonusBranches = \App\Models\Branch::query()->where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']))

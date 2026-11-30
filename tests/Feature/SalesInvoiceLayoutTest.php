@@ -8,6 +8,7 @@ use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -275,6 +276,23 @@ test('the sales invoice cost popup takes the included tax out of every line prof
         ->and($line['net_total'])->toBe(100.0)
         ->and($line['profit'])->toBe(76.8);
     $component->assertViewHas('profit', 76.8);
+});
+
+test('a tax-exempt store that hides the tax charges no tax on sales invoices', function (): void {
+    TenantSetting::setBool($this->tenant->id, 'show_tax', false);
+    $component = Livewire::test('pages::tenant.sales.invoices')
+        ->set('taxPercent', 16)
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 11.6)
+        ->call('commitRowToCart')
+        ->call('openCostModal')
+        ->assertDontSeeHtml('data-cost-line-net')
+        ->assertDontSeeHtml('data-cost-modal-tax');
+
+    // 11.6 × 10 = 116 with no tax, 11.6 × 2 = 23.2 cost → 92.8 profit.
+    expect($component->instance()->costBreakdownLines()[0]['profit'])->toBe(92.8)
+        ->and($component->instance()->chargedTaxPercent())->toBe(0.0);
+    $component->assertViewHas('taxAmount', 0.0)->assertViewHas('profit', 92.8);
 });
 
 test('the sales invoice hides cost and profit from users without the cost permission', function (): void {

@@ -1194,7 +1194,7 @@ new class extends Component {
             $subtotal - $invoiceDiscount
         );
 
-        $taxRate = max(0, (float) $this->taxPercent);
+        $taxRate = $this->chargedTaxPercent();
         $taxAmount = $taxRate > 0
             ? $taxableAmount * ($taxRate / (100 + $taxRate))
             : 0.0;
@@ -1219,6 +1219,15 @@ new class extends Component {
     */
 
     /**
+     * The tax rate the invoice charges. A tax-exempt store turns off the «show tax» setting,
+     * so its invoices carry no tax even though the hidden rate field keeps its default.
+     */
+    public function chargedTaxPercent(): float
+    {
+        return TenantSetting::getBool((int) $this->tenantId(), 'show_tax', true) ? max(0, (float) $this->taxPercent) : 0.0;
+    }
+
+    /**
      * Cost and profit of every invoice line, for the cost breakdown popup.
      * Sale prices include the tax, so a line's profit is its total after the line discount, with the
      * included tax taken out, minus the cost of its units (bonus included), which is recorded without tax.
@@ -1227,7 +1236,7 @@ new class extends Component {
      */
     public function costBreakdownLines(): array
     {
-        $taxDivisor = 1 + max(0, (float) $this->taxPercent) / 100;
+        $taxDivisor = 1 + $this->chargedTaxPercent() / 100;
 
         return array_values(array_map(function (array $item) use ($taxDivisor): array {
             $quantity = (float) ($item['quantity'] ?? 0);
@@ -1448,7 +1457,7 @@ new class extends Component {
                         'status' => 'completed',
                         'subtotal' => $totals['subtotal'],
                         'tax_amount' => $isPosOrder ? 0 : $totals['tax'],
-                        'tax_percent' => $isPosOrder ? 0 : max(0, $this->taxPercent),
+                        'tax_percent' => $isPosOrder ? 0 : $this->chargedTaxPercent(),
                         'discount_type' => $isPosOrder ? $order->discount_type : 'fixed',
                         'discount_rate' => $isPosOrder ? $order->discount_rate : 0,
                         'discount' => $totals['discount'],
@@ -1482,7 +1491,7 @@ new class extends Component {
                         'status' => 'completed',
                         'subtotal' => $totals['subtotal'],
                         'tax_amount' => $totals['tax'],
-                        'tax_percent' => max(0, $this->taxPercent),
+                        'tax_percent' => $this->chargedTaxPercent(),
                         'discount_type' => 'fixed',
                         'discount_rate' => 0,
                         'discount' => $totals['discount'],
@@ -3542,7 +3551,7 @@ new class extends Component {
             $costLines = $this->costBreakdownLines();
             $linesProfit = array_sum(array_column($costLines, 'profit'));
             $hasIncludedTax = $taxAmount > 0;
-            $netInvoiceDiscount = round($invoiceDiscount / (1 + max(0, (float) $taxPercent) / 100), 2);
+            $netInvoiceDiscount = round($invoiceDiscount / (1 + $this->chargedTaxPercent() / 100), 2);
         @endphp
         <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
             <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" dir="rtl">
