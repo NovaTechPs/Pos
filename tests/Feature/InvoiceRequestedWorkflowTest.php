@@ -669,3 +669,51 @@ test('a payment voucher linked to a purchase invoice takes the chosen date', fun
 
     expect(Payment::query()->where('purchase_id', Purchase::query()->sole()->id)->sole()->payment_date->format('Y-m-d'))->toBe('2026-11-15');
 });
+
+test('a new sales or purchase invoice asks to save or empty unsaved work and skips the question for a viewed invoice', function (string $page, string $partyType, string $partyField, string $currentField, string $model): void {
+    $party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'طرف الفاتورة الجديدة', 'type' => $partyType]);
+
+    // An empty new invoice: nothing to lose, so no question.
+    $component = Livewire::test($page)->call('requestNewInvoice')->assertSet('showNewInvoiceModal', false);
+
+    // Unsaved items: the dialog offers save and empty, and «×» goes back with the items kept.
+    $component->set($partyField, $party->id)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->call('requestNewInvoice')
+        ->assertSet('showNewInvoiceModal', true)
+        ->assertSeeHtml('data-new-invoice-dialog')
+        ->assertSeeHtml('wire:click="saveAndStartNewInvoice"')
+        ->assertSeeHtml('wire:click="discardAndStartNewInvoice"')
+        ->call('cancelNewInvoiceDialog')
+        ->assertSet('showNewInvoiceModal', false)
+        ->assertCount('cart', 1);
+
+    // «حفظ» saves it and opens a new invoice.
+    $component->call('requestNewInvoice')->call('saveAndStartNewInvoice')
+        ->assertSet('showNewInvoiceModal', false)
+        ->assertSet($currentField, null)
+        ->assertSet('cart', []);
+    expect($model::query()->count())->toBe(1);
+    $savedId = $model::query()->sole()->id;
+
+    // «إفراغ الفاتورة» drops the unsaved items without saving.
+    $component->set($partyField, $party->id)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->call('requestNewInvoice')
+        ->call('discardAndStartNewInvoice')
+        ->assertSet('showNewInvoiceModal', false)
+        ->assertSet('cart', []);
+    expect($model::query()->count())->toBe(1);
+
+    // A saved invoice opened only for viewing moves on straight away.
+    $component->call($page === 'pages::tenant.sales.invoices' ? 'openInvoiceFromSearch' : 'openPurchaseFromSearch', $savedId)
+        ->assertSet($currentField, $savedId)
+        ->call('requestNewInvoice')
+        ->assertSet('showNewInvoiceModal', false)
+        ->assertSet($currentField, null);
+})->with([
+    'sales' => ['pages::tenant.sales.invoices', 'customer', 'selectedCustomerId', 'currentOrderId', Order::class],
+    'purchases' => ['pages::tenant.purchases.invoices', 'supplier', 'selectedSupplierId', 'currentPurchaseId', Purchase::class],
+]);

@@ -82,6 +82,8 @@ new class extends Component {
 
     public bool $showSettlementModal = false;
 
+    public bool $showNewInvoiceModal = false;
+
     public string $notes = '';
 
     /*
@@ -302,8 +304,54 @@ new class extends Component {
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * «جديد» / Shift+F2 / Esc: a saved invoice opened only for viewing, or an empty one, moves on at once;
+     * otherwise the user chooses to save it, empty it, or go back.
+     */
+    public function requestNewInvoice(): void
+    {
+        if ($this->showSettlementModal || $this->showPriceUpdateModal) {
+            return;
+        }
+
+        $viewingSavedInvoice = $this->currentPurchaseId && ! $this->invoiceEditMode;
+        $hasUnsavedWork = $this->cart !== [] || $this->selectedSupplierId || trim($this->notes) !== '' || $this->discount > 0;
+        if ($viewingSavedInvoice || (! $this->currentPurchaseId && ! $hasUnsavedWork)) {
+            $this->startNewInvoice(false);
+
+            return;
+        }
+
+        $this->showNewInvoiceModal = true;
+    }
+
+    public function discardAndStartNewInvoice(): void
+    {
+        if (! $this->showNewInvoiceModal) {
+            return;
+        }
+
+        $this->startNewInvoice(false);
+    }
+
+    public function saveAndStartNewInvoice(): void
+    {
+        if (! $this->showNewInvoiceModal) {
+            return;
+        }
+
+        $this->showNewInvoiceModal = false;
+        $this->saveInvoice();
+    }
+
+    public function cancelNewInvoiceDialog(): void
+    {
+        $this->showNewInvoiceModal = false;
+    }
+
     public function startNewInvoice(bool $showMessage = true): void
     {
+        $this->showNewInvoiceModal = false;
         $this->invoiceEditMode = true;
         $this->currentPurchaseId = null;
         $this->invoiceNumber = $this->makeInvoiceNumber();
@@ -2512,7 +2560,7 @@ new class extends Component {
                         @endcan
                     @endif
 
-                    <button type="button" wire:click="startNewInvoice" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    <button type="button" data-new-invoice-button wire:click="requestNewInvoice" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
                         <flux:icon.plus-circle class="size-5 text-blue-600" /> جديد <span class="text-xs text-slate-400">(Shift+F2)</span>
                     </button>
 
@@ -3022,6 +3070,10 @@ new class extends Component {
             <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">Esc</kbd> إغلاق</span>
         </div>
     </div>
+    @if ($showNewInvoiceModal)
+        <x-new-invoice-dialog />
+    @endif
+
     @if ($showSettlementModal)
         <div class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.window="$wire.set('showSettlementModal', false)">
             <section role="dialog" aria-modal="true" aria-labelledby="purchase-settlement-title" class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl" dir="rtl">
@@ -3403,7 +3455,7 @@ new class extends Component {
                 if (key === 'F2') {
                     event.preventDefault();
                     if (event.shiftKey) {
-                        this.$wire.startNewInvoice();
+                        this.$wire.requestNewInvoice();
                     } else {
                         this.entryRef('priceHistoryTrigger')?.click();
                     }
@@ -3451,7 +3503,7 @@ new class extends Component {
                     }
 
                     if (!isTextField) {
-                        this.$wire.startNewInvoice(false);
+                        this.$wire.requestNewInvoice();
                     }
 
                     return;
