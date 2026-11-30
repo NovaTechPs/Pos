@@ -62,3 +62,29 @@ test('oversized hold notes keep the invoice and dialog intact', function (): voi
         ->assertSet('showHoldNotesModal', true)->assertSet('heldInvoices', []);
     expect($component->get('cart'))->toHaveCount(1);
 });
+
+test('a saved invoice opened only for viewing goes to a new invoice without the confirmation', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')->call('attachDraftTab', 'ws-viewonly1')
+        ->call('selectInlineProduct', $this->product->id)
+        ->call('checkout')
+        ->assertSet('errorMessage', null);
+    $order = Order::query()->sole();
+
+    $component->call('loadInvoice', $order->id)
+        ->assertSet('currentInvoiceId', $order->id)
+        ->assertSet('invoiceEditMode', false)
+        ->call('clearCart')
+        ->assertSet('showClearInvoiceModal', false)
+        ->assertSet('currentInvoiceId', null)
+        ->assertSet('cart', [])
+        ->assertDispatched('pos-focus-barcode');
+
+    // Once «تعديل» is pressed the invoice may hold changes, so leaving it still asks first.
+    $component->call('loadInvoice', $order->id)
+        ->call('editLoadedInvoice')
+        ->call('clearCart')
+        ->assertSet('showClearInvoiceModal', true)
+        ->assertSet('currentInvoiceId', $order->id);
+
+    expect(Order::query()->count())->toBe(1);
+});

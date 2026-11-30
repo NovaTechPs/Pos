@@ -2357,6 +2357,13 @@ new class extends Component {
         if ($this->showHoldNotesModal) {
             return;
         }
+        // A saved invoice opened for viewing only (no «تعديل») has nothing to lose: open a new one at once.
+        if ($this->invoiceIsLocked()) {
+            $this->startNewInvoice();
+            $this->dispatch('pos-focus-barcode');
+
+            return;
+        }
         $this->showClearInvoiceModal = true;
     }
 
