@@ -78,6 +78,8 @@ new class extends Component {
 
     public string $settlementNotes = '';
 
+    public string $settlementDate = '';
+
     public bool $showSettlementModal = false;
 
     public string $notes = '';
@@ -403,6 +405,25 @@ new class extends Component {
         }
 
         return true;
+    }
+
+    /**
+     * Sets the invoice discount from what was typed, accepting «5,5» and Arabic digits.
+     */
+    public function setInvoiceDiscount(mixed $value): void
+    {
+        if (! $this->ensureInvoiceEditable()) {
+            return;
+        }
+
+        $number = \App\Services\DecimalInput::parse($value);
+        if ($number === null || $number < 0) {
+            $this->errorMessage = 'أدخل قيمة خصم صحيحة.';
+
+            return;
+        }
+
+        $this->discount = round($number, 2);
     }
 
     public function selectProduct(int $productId): void
@@ -1462,7 +1483,8 @@ new class extends Component {
 
         $this->settlementAmount = (string) max(0, (float) $purchase->total - $settled);
         $this->settlementNotes = '';
-        $this->resetValidation('settlementNotes');
+        $this->settlementDate = now()->format('Y-m-d');
+        $this->resetValidation(['settlementNotes', 'settlementDate']);
         $this->showSettlementModal = true;
     }
 
@@ -1474,6 +1496,7 @@ new class extends Component {
             'settlementAmount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:999999999'],
             'settlementNotes' => ['nullable', 'string', 'max:5000'],
             'paymentMethod' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'settlementDate' => ['required', 'date'],
         ]);
 
         $tenantId = $this->tenantId();
@@ -1503,7 +1526,9 @@ new class extends Component {
                 'notes' => trim($validated['settlementNotes'] ?? '') !== ''
                     ? trim($validated['settlementNotes'])
                     : 'سند صرف مرتبط بفاتورة المشتريات '.$purchase->reference_number,
-                'payment_date' => now(),
+                // A voucher dated today keeps the current time; another day is saved at its start.
+                'payment_date' => \Illuminate\Support\Facades\Date::parse($validated['settlementDate'])->isToday()
+                    ? now() : \Illuminate\Support\Facades\Date::parse($validated['settlementDate'])->startOfDay(),
             ]);
 
             $linkedPayments = (float) Payment::query()
@@ -2926,7 +2951,10 @@ new class extends Component {
                     <div class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">خصم الفاتورة</span>
                         <div class="flex gap-1">
-                            <input type="number" min="0" step="0.01" wire:model.live="discount" aria-label="خصم الفاتورة" class="{{ $summaryInput }} text-rose-600" />
+                            {{-- Applied on Enter or leaving the field, so a decimal like «5.5» or «5,5» can be typed in full. --}}
+                            <input type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-invoice-discount
+                                wire:key="purchase-invoice-discount-{{ $discount }}" value="{{ $discount + 0 }}"
+                                wire:change="setInvoiceDiscount($event.target.value)" aria-label="خصم الفاتورة" class="{{ $summaryInput }} text-rose-600" />
                             <select wire:model.live="discountType" aria-label="نوع الخصم" class="h-7 shrink-0 rounded-md border border-slate-300 bg-white px-1 text-xs font-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
                                 <option value="fixed">مبلغ</option><option value="percentage">%</option>
                             </select>
@@ -3007,6 +3035,10 @@ new class extends Component {
                         <textarea wire:model="settlementNotes" rows="3" maxlength="5000" placeholder="اكتب ملاحظات السند..." class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-semibold outline-none focus:border-emerald-400 focus:bg-white"></textarea>
                     </label>
                     @error('settlementNotes')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
+                <label class="mt-3 block text-sm font-bold text-slate-700">تاريخ السند
+                    <input type="date" data-settlement-date wire:model="settlementDate" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400 focus:bg-white">
+                </label>
+                @error('settlementDate')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
                 <label class="mt-3 block text-sm font-bold text-slate-700">طريقة الصرف
                     <select wire:model="paymentMethod" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400">
                         <option value="cash">نقداً</option><option value="card">بطاقة</option><option value="bank_transfer">تحويل بنكي</option><option value="cheque">شيك</option>

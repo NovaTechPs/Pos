@@ -650,3 +650,22 @@ test('saving an edited invoice opens a new invoice', function (string $page, str
     ['sales', 'currentOrderId', 'loadOrder'],
     ['purchases', 'currentPurchaseId', 'loadPurchase'],
 ]);
+
+test('a payment voucher linked to a purchase invoice takes the chosen date', function (): void {
+    $supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'مورد التاريخ', 'type' => 'supplier']);
+    $component = Livewire::test('pages::tenant.purchases.invoices')
+        ->set('selectedSupplierId', $supplier->id)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->call('saveInvoice', false, true)
+        ->assertSet('showSettlementModal', true)
+        ->assertSet('settlementDate', now()->format('Y-m-d'))
+        ->assertSeeHtml('data-settlement-date');
+
+    $component->set('settlementAmount', 5)
+        ->set('settlementDate', '2026-11-15')
+        ->call('saveSettlementVoucher')
+        ->assertHasNoErrors();
+
+    expect(Payment::query()->where('purchase_id', Purchase::query()->sole()->id)->sole()->payment_date->format('Y-m-d'))->toBe('2026-11-15');
+});

@@ -141,3 +141,22 @@ test('new purchase invoices get short running numbers that skip typed and old nu
         ->and(PurchaseInvoiceNumber::isGenerated('SUP-77'))->toBeFalse();
     Livewire::test('pages::tenant.purchases.invoices')->assertSet('invoiceNumber', 'P10');
 });
+
+test('the purchase invoice discount accepts a decimal comma and Arabic digits', function (): void {
+    $tenant = Tenant::create(['name' => 'متجر خصم المشتريات']);
+    $branch = Branch::create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    Livewire::test('pages::tenant.purchases.invoices')
+        ->set('cart', [['id' => 1, 'name' => 'الصنف', 'quantity' => 2, 'price' => 100, 'discount' => 0]])
+        ->assertSeeHtml('data-invoice-discount')
+        ->call('setInvoiceDiscount', '12,5')
+        ->assertSet('discount', 12.5)
+        ->assertViewHas('grandTotal', 187.5)
+        ->call('setInvoiceDiscount', '٣٫٥')
+        ->assertSet('discount', 3.5)
+        ->call('setInvoiceDiscount', '-4')
+        ->assertSet('discount', 3.5)
+        ->assertSet('errorMessage', 'أدخل قيمة خصم صحيحة.');
+});

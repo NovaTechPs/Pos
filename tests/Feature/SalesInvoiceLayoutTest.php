@@ -190,3 +190,25 @@ test('sales invoice rows move like the purchase invoice: right goes toward quant
     expect($component->html())->toContain('data-invoice-row="0"')
         ->and(substr_count($component->html(), 'data-grid-input'))->toBeGreaterThanOrEqual(4);
 });
+
+test('the extra discount accepts a decimal comma and Arabic digits and is applied once typed in full', function (): void {
+    $component = Livewire::test('pages::tenant.sales.invoices')
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 4)
+        ->call('commitRowToCart')
+        ->assertSeeHtml('data-invoice-discount')
+        ->assertDontSeeHtml('wire:model.live="discount"')
+        ->call('setSummaryNumber', 'discount', '5,5')
+        ->assertSet('discount', 5.5)
+        ->call('setSummaryNumber', 'discount', '٢٫٢٥')
+        ->assertSet('discount', 2.25)
+        ->call('setSummaryNumber', 'taxPercent', '7.5')
+        ->assertSet('taxPercent', 7.5)
+        ->call('setSummaryNumber', 'discount', '')
+        ->assertSet('discount', 0.0)
+        ->call('setSummaryNumber', 'discount', 'abc')
+        ->assertSet('discount', 0.0)
+        ->assertSet('errorMessage', 'أدخل قيمة خصم صحيحة.');
+
+    $component->call('setSummaryNumber', 'paidAmount', '5')->assertStatus(400);
+});

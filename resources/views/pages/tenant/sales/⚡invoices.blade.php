@@ -52,6 +52,8 @@ new class extends Component {
 
     public string $settlementMethod = 'cash';
 
+    public string $settlementDate = '';
+
     public bool $showSettlementModal = false;
 
     /** Receipt voucher of the open invoice being edited in the settlement window; null adds a new one. */
@@ -1075,6 +1077,26 @@ new class extends Component {
         $this->cart[$cartKey]['bonus'] = is_numeric($bonus) && is_finite((float) $bonus) ? max(0, round((float) $bonus, 2)) : 0.0;
     }
 
+    /**
+     * Sets the invoice discount or tax percent from what was typed, accepting «5,5» and Arabic digits.
+     */
+    public function setSummaryNumber(string $field, mixed $value): void
+    {
+        abort_unless(in_array($field, ['discount', 'taxPercent'], true), 400);
+        if (! $this->ensureInvoiceEditable()) {
+            return;
+        }
+
+        $number = \App\Services\DecimalInput::parse($value);
+        if ($number === null || $number < 0) {
+            $this->errorMessage = $field === 'discount' ? 'أدخل قيمة خصم صحيحة.' : 'أدخل نسبة ضريبة صحيحة.';
+
+            return;
+        }
+
+        $this->{$field} = round($number, 2);
+    }
+
     public function updateItemDiscount(string $cartKey, $discount): void
     {
         if (! $this->ensureInvoiceEditable()) {
@@ -1582,11 +1604,12 @@ new class extends Component {
         $deliveryFee = $this->currentOrderType === 'pos' ? max(0, $this->posDeliveryFee) : 0.0;
         $this->settlementAmount = (string) max(0, round((float) $totals['total'] - $deliveryFee - $receipts, 2));
         $this->settlementMethod = 'cash';
+        $this->settlementDate = now()->format('Y-m-d');
         $this->settlementNotes = '';
         $this->editingSettlementId = null;
         $this->settlementStaysOnInvoice = false;
         $this->settlementSavesInvoice = true;
-        $this->resetValidation(['settlementAmount', 'settlementNotes', 'settlementMethod']);
+        $this->resetValidation(['settlementAmount', 'settlementNotes', 'settlementMethod', 'settlementDate']);
         $this->showSettlementModal = true;
     }
 
@@ -1606,10 +1629,11 @@ new class extends Component {
 
         $this->settlementAmount = (string) max(0, (float) $order->total - (float) $order->delivery_fee - $receiptsTotal);
         $this->settlementMethod = 'cash';
+        $this->settlementDate = now()->format('Y-m-d');
         $this->settlementNotes = '';
         $this->editingSettlementId = null;
         $this->settlementStaysOnInvoice = false;
-        $this->resetValidation('settlementNotes');
+        $this->resetValidation(['settlementNotes', 'settlementDate']);
         $this->showSettlementModal = true;
     }
 
@@ -1641,6 +1665,7 @@ new class extends Component {
         $this->editingSettlementId = null;
         $this->settlementAmount = (string) max(0, round((float) $order->total - (float) $order->delivery_fee - $receipts, 2));
         $this->settlementMethod = 'cash';
+        $this->settlementDate = now()->format('Y-m-d');
         $this->settlementNotes = '';
 
         if ($paymentId) {
@@ -1648,12 +1673,27 @@ new class extends Component {
             $this->editingSettlementId = $payment->id;
             $this->settlementAmount = number_format((float) $payment->amount, 2, '.', '');
             $this->settlementMethod = $payment->payment_method ?: 'cash';
+            $this->settlementDate = ($payment->payment_date ?? now())->format('Y-m-d');
             $this->settlementNotes = (string) $payment->notes;
         }
 
         $this->settlementStaysOnInvoice = true;
-        $this->resetValidation(['settlementAmount', 'settlementNotes', 'settlementMethod']);
+        $this->resetValidation(['settlementAmount', 'settlementNotes', 'settlementMethod', 'settlementDate']);
         $this->showSettlementModal = true;
+    }
+
+    /**
+     * The receipt keeps its time when its day is not changed; a new receipt dated today keeps the current time.
+     */
+    private function settlementPaymentDate(string $date, ?\Carbon\CarbonInterface $current = null): \Carbon\CarbonInterface
+    {
+        $chosen = \Illuminate\Support\Facades\Date::parse($date);
+
+        return match (true) {
+            $current !== null && $current->isSameDay($chosen) => $current,
+            $chosen->isToday() => now(),
+            default => $chosen->startOfDay(),
+        };
     }
 
     public function saveSettlementVoucher(): void
@@ -1664,11 +1704,12 @@ new class extends Component {
             'settlementAmount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:999999999'],
             'settlementNotes' => ['nullable', 'string', 'max:5000'],
             'settlementMethod' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'settlementDate' => ['required', 'date'],
         ]);
 
         if ($this->settlementSavesInvoice) {
             // «حفظ وتسديد»: save the invoice now, then its receipt with what was typed in the window.
-            $entered = [$this->settlementAmount, $this->settlementMethod, $this->settlementNotes];
+            $entered = [$this->settlementAmount, $this->settlementMethod, $this->settlementNotes, $this->settlementDate];
             $this->settlementSavesInvoice = false;
             $this->saveInvoice(false, true);
             if ($this->errorMessage !== null || ! $this->currentOrderId) {
@@ -1677,7 +1718,7 @@ new class extends Component {
 
                 return;
             }
-            [$this->settlementAmount, $this->settlementMethod, $this->settlementNotes] = $entered;
+            [$this->settlementAmount, $this->settlementMethod, $this->settlementNotes, $this->settlementDate] = $entered;
         }
 
         $tenantId = $this->tenantId();
@@ -1701,6 +1742,7 @@ new class extends Component {
                     'notes' => trim($validated['settlementNotes'] ?? '') !== ''
                         ? trim($validated['settlementNotes'])
                         : 'سند قبض مرتبط بفاتورة المبيعات '.$order->invoice_number,
+                    'payment_date' => $this->settlementPaymentDate($validated['settlementDate'], $payment->payment_date),
                 ]);
                 // Only the difference moves the customer's balance.
                 $balanceChange = $amount - $oldAmount;
@@ -1719,7 +1761,7 @@ new class extends Component {
                     'notes' => trim($validated['settlementNotes'] ?? '') !== ''
                         ? trim($validated['settlementNotes'])
                         : 'سند قبض مرتبط بفاتورة المبيعات '.$order->invoice_number,
-                    'payment_date' => now(),
+                    'payment_date' => $this->settlementPaymentDate($validated['settlementDate']),
                 ]);
                 $balanceChange = $amount;
             }
@@ -2671,6 +2713,10 @@ new class extends Component {
                         <textarea wire:model="settlementNotes" rows="3" maxlength="5000" placeholder="اكتب ملاحظات السند..." class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-semibold outline-none focus:border-emerald-400 focus:bg-white"></textarea>
                     </label>
                     @error('settlementNotes')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
+                    <label class="mt-3 block text-sm font-bold text-slate-700">تاريخ السند
+                        <input type="date" data-settlement-date wire:model="settlementDate" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400 focus:bg-white">
+                    </label>
+                    @error('settlementDate')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
                     <label class="mt-3 block text-sm font-bold text-slate-700">طريقة القبض
                         <select wire:model="settlementMethod" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400">
                             <option value="cash">نقداً</option><option value="card">بطاقة</option><option value="bank_transfer">تحويل بنكي</option><option value="cheque">شيك</option>
@@ -3243,7 +3289,10 @@ new class extends Component {
                     </div>
                     <label class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">خصم إضافي</span>
-                        <input type="number" min="0" step="0.01" wire:model.live="discount" class="{{ $summaryInput }} text-rose-600" />
+                        {{-- Applied on Enter or leaving the field, so a decimal like «5.5» or «5,5» can be typed in full. --}}
+                        <input type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-invoice-discount
+                            wire:key="sales-invoice-discount-{{ $discount }}" value="{{ $discount + 0 }}"
+                            wire:change="setSummaryNumber('discount', $event.target.value)" class="{{ $summaryInput }} text-rose-600" />
                     </label>
                     <div class="{{ $summaryCell }} bg-rose-50/60">
                         <span class="text-[11px] font-bold text-rose-700">الخصم الإجمالي</span>
@@ -3252,7 +3301,9 @@ new class extends Component {
                     @if ($showTax)
                         <label class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">نسبة الضريبة %</span>
-                            <input type="number" min="0" step="0.01" wire:model.live.debounce.500ms="taxPercent" class="{{ $summaryInput }} text-slate-800" />
+                            <input type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-invoice-tax-percent
+                                wire:key="sales-invoice-tax-{{ $taxPercent }}" value="{{ $taxPercent + 0 }}"
+                                wire:change="setSummaryNumber('taxPercent', $event.target.value)" class="{{ $summaryInput }} text-slate-800" />
                         </label>
                         <div class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">قيمة الضريبة المضمنة</span>

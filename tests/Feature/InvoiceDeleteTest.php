@@ -142,3 +142,34 @@ test('receipts linked to a saved invoice are added and edited from the invoice i
         ->and((float) $order->fresh()->paid_amount)->toBe(70.0)
         ->and((float) $customer->fresh()->current_balance)->toBe(30.0);
 });
+
+test('a receipt linked to a sales invoice takes the chosen date and keeps it when edited', function (): void {
+    $customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون التاريخ', 'type' => 'customer', 'current_balance' => 0]);
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $customer->id,
+        'invoice_number' => 'DATE-1', 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 100, 'total' => 100,
+        'paid_amount' => 0, 'created_by' => $this->user->id]);
+
+    $page = Livewire::test('pages::tenant.sales.invoices')
+        ->call('loadOrder', $order)
+        ->call('openInvoiceReceipt')
+        ->assertSet('settlementDate', now()->format('Y-m-d'))
+        ->assertSeeHtml('data-settlement-date')
+        ->set('settlementAmount', '40')
+        ->set('settlementDate', '2026-11-20')
+        ->call('saveSettlementVoucher')
+        ->assertHasNoErrors();
+
+    $receipt = Payment::query()->sole();
+    expect($receipt->payment_date->format('Y-m-d'))->toBe('2026-11-20');
+
+    $page->call('openInvoiceReceipt', $receipt->id)
+        ->assertSet('settlementDate', '2026-11-20')
+        ->set('settlementDate', '')
+        ->call('saveSettlementVoucher')
+        ->assertHasErrors(['settlementDate' => 'required'])
+        ->set('settlementDate', '2026-11-18')
+        ->call('saveSettlementVoucher')
+        ->assertHasNoErrors();
+
+    expect($receipt->fresh()->payment_date->format('Y-m-d'))->toBe('2026-11-18');
+});
