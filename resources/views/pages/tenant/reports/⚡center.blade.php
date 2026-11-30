@@ -751,7 +751,6 @@ new class extends Component
             @else
                 <div class="flex items-end"><div class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"><span class="text-xs text-slate-500">الفرع</span><div class="font-bold">{{ \App\Models\Branch::query()->whereKey($branchId)->value('name') ?? 'فرع المستخدم' }}</div></div></div>
             @endif
-            @if (in_array($report, ['balances', 'aging', 'cashflow', 'expenses', 'product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring']))<flux:input label="بحث في التقرير" wire:model="search" placeholder="اسم أو رقم الصنف / الطرف" />@endif
         </div>
         @php($customerOnlyReport = in_array($report, ['customer-invoice-profit', 'product-sales', 'product-profit'], true))
         @if (in_array($report, ['balances', 'aging', 'cashflow', 'customer-invoice-profit', 'product-sales', 'product-profit']))
@@ -791,6 +790,16 @@ new class extends Component
                     </div>
                 @endif
             </div>
+        @endif
+        @php($reportTextSearch = match (true) {
+            in_array($report, ['product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'], true) => ['تصفية الأصناف بكلمة', 'جزء من اسم الصنف أو رقمه أو الباركود'],
+            in_array($report, ['balances', 'aging'], true) => ['تصفية الأطراف بكلمة', 'جزء من الاسم أو الرمز أو الهاتف'],
+            $report === 'cashflow' => ['بحث في الحركات', 'رقم المستند أو الملاحظة أو اسم الطرف'],
+            $report === 'expenses' => ['بحث في المصروفات', 'رقم السند أو البند أو الملاحظة'],
+            default => null,
+        })
+        @if ($reportTextSearch)
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><flux:input :label="$reportTextSearch[0]" data-report-text-search wire:model="search" :placeholder="$reportTextSearch[1]" /></div>
         @endif
         @if (in_array($report, ['cashflow', 'daily-cash', 'expenses']))
             <div class="grid gap-4 sm:grid-cols-2">

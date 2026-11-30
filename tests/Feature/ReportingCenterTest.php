@@ -1179,3 +1179,13 @@ test('product sales can be limited to one customer with each invoice, its custom
         ->assertSeeHtml(route('tenant.sale-invoices', ['invoice' => $mine->id]))
         ->assertDontSee('THEIRS-1');
 })->with(['product-sales', 'product-profit']);
+
+test('the report text search follows the customer and product pickers and names what it filters', function (): void {
+    $productSales = Livewire::test('pages::tenant.reports.center')->set('report', 'product-sales')
+        ->assertSeeHtml('data-report-text-search')->assertSee('تصفية الأصناف بكلمة')->assertDontSee('بحث في التقرير')->html();
+    expect(strpos($productSales, 'data-report-customer-filter'))->toBeLessThan(strpos($productSales, 'data-report-text-search'))
+        ->and(strpos($productSales, 'data-report-product-filter'))->toBeLessThan(strpos($productSales, 'data-report-text-search'));
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'balances')->assertSee('تصفية الأطراف بكلمة');
+    Livewire::test('pages::tenant.reports.center')->set('report', 'sales')->assertDontSeeHtml('data-report-text-search');
+});
