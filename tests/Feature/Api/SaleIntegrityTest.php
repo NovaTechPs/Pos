@@ -164,9 +164,10 @@ test('retail checkout batches product and stock reads without changing the ledge
             BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $pricingBranch->id,
                 'product_id' => $product->id, 'stock_quantity' => 5, 'retail_price' => 12]);
         }
-        $payload['items'][] = ['product_id' => $product->id, 'quantity' => 2, 'price' => $customerPricing ? 12 : 10];
+        // A customer from another branch still pays the selling branch price.
+        $payload['items'][] = ['product_id' => $product->id, 'quantity' => 2, 'price' => 10];
     }
-    $payload['subtotal'] = $payload['total_amount'] = $customerPricing ? 288 : 240;
+    $payload['subtotal'] = $payload['total_amount'] = 240;
     $reads = ['products' => 0, 'branch_products' => 0];
     DB::listen(function (QueryExecuted $query) use (&$reads): void {
         foreach (array_keys($reads) as $table) {
@@ -178,7 +179,7 @@ test('retail checkout batches product and stock reads without changing the ledge
     $sale = $this->postJson('/api/pos/orders', $payload)->assertCreated()
         ->assertJsonCount(12, 'order.items')->assertJsonPath('order.total', $payload['total_amount']);
     expect($reads['products'])->toBeLessThanOrEqual(2)
-        ->and($reads['branch_products'])->toBeLessThanOrEqual($customerPricing ? 2 : 1);
+        ->and($reads['branch_products'])->toBeLessThanOrEqual(1);
     foreach ($stocks as $stock) {
         expect((float) $stock->fresh()->stock_quantity)->toBe(18.0);
     }
@@ -230,14 +231,16 @@ test('a held invoice is updated and converted atomically without a second invoic
     expect(Order::count())->toBe(1)->and((float) $this->stock->fresh()->stock_quantity)->toBe(18.0);
 });
 
-test('catalog explicitly identifies the customer pricing branch', function (): void {
-    $pricingBranch = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Pricing']);
-    $customer = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $pricingBranch->id,
+test('catalog prices a customer from another branch at the selling branch', function (): void {
+    $otherBranch = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Other']);
+    $customer = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $otherBranch->id,
         'name' => 'Customer', 'type' => 'customer', 'is_active' => true]);
-    BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $pricingBranch->id,
+    BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $otherBranch->id,
         'product_id' => $this->product->id, 'retail_price' => 12]);
     $this->getJson('/api/pos/products?branch_id='.$this->branch->id.'&customer_id='.$customer->id)
-        ->assertOk()->assertJsonPath('categories.0.products.0.pricing_branch_id', $pricingBranch->id);
+        ->assertOk()->assertJsonPath('categories.0.products.0.pricing_branch_id', $this->branch->id)
+        ->assertJsonPath('categories.0.products.0.branches.0.id', $this->branch->id)
+        ->assertJsonCount(1, 'categories.0.products.0.branches');
 });
 
 test('return uses the original line and refunds the discounted amount only once', function (): void {

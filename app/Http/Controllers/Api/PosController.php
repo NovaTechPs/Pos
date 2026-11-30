@@ -292,11 +292,8 @@ class PosController extends Controller
                 $isGift = (bool) ($item['is_gift'] ?? false);
                 abort_if($isGift && ! $user->hasPermission('pos.sale.checkout'), 403);
                 $price = $isGift ? 0.0 : (float) $item['price'];
-                $pricingBranchId = $customer?->branch_id ?: $branchId;
-                $pricing = $pricingBranchId === $branchId ? $branchProduct
-                    : BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $pricingBranchId)
-                        ->where('product_id', $product->id)->firstOrFail();
-                if (! $isGift && abs($price - (float) $pricing->retail_price) > 0.005 && ! $user->hasPermission('pos.price.edit')) {
+                // Prices always come from the selling branch, whatever branch the customer belongs to.
+                if (! $isGift && abs($price - (float) $branchProduct->retail_price) > 0.005 && ! $user->hasPermission('pos.price.edit')) {
                     throw ValidationException::withMessages(['items' => "ليس لديك صلاحية تغيير سعر {$product->name}."]);
                 }
                 $offer = ! $isGift && ! empty($item['use_offer'])
@@ -365,9 +362,9 @@ class PosController extends Controller
         $branchId = $request->integer('branch_id') ?: $user->branch_id;
         $sellingBranchId = $branchId;
         if ($request->filled('customer_id')) {
-            $customer = Party::query()->where('tenant_id', $tenantId)
+            // The customer must exist, but prices stay those of the selling branch.
+            Party::query()->where('tenant_id', $tenantId)
                 ->whereIn('type', ['customer', 'supplier', 'both'])->findOrFail($request->integer('customer_id'));
-            $branchId = $customer->branch_id ?: $branchId;
         }
         abort_unless(! $branchId || Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
         $categories = Category::where('tenant_id', $tenantId)
@@ -677,10 +674,6 @@ class PosController extends Controller
                 ->whereIn('product_id', $productIds)
                 ->when(! $unifiedStock, fn ($query) => $query->where('branch_id', $branchId))
                 ->orderBy('product_id')->orderBy('branch_id')->lockForUpdate()->get()->groupBy('product_id');
-            $priceBranchId = $customer?->branch_id ?: $branchId;
-            $customerPrices = $priceBranchId === $branchId ? null : BranchProduct::query()
-                ->where('tenant_id', $tenantId)->where('branch_id', $priceBranchId)
-                ->whereIn('product_id', $productIds)->get()->keyBy('product_id');
             foreach ($validated['items'] as $item) {
                 $product = $products->get((int) $item['product_id']);
                 if (! $product) {
@@ -699,13 +692,8 @@ class PosController extends Controller
                     throw ValidationException::withMessages(['items' => "الكمية المتوفرة من {$product->name} هي {$available}."]);
                 }
 
-                $customerBranchProduct = $priceBranchId === $branchId
-                    ? $branchProduct
-                    : $customerPrices->get($product->id);
-                if (! $customerBranchProduct) {
-                    throw ValidationException::withMessages(['items' => "المنتج {$product->name} غير مسعّر في فرع الزبون."]);
-                }
-                $standardPrice = (float) $customerBranchProduct->retail_price;
+                // Prices always come from the selling branch, whatever branch the customer belongs to.
+                $standardPrice = (float) $branchProduct->retail_price;
                 $isGift = (bool) ($item['is_gift'] ?? false);
                 $price = $isGift ? 0.0 : (float) ($item['price'] ?? $standardPrice);
                 if (! $isGift && abs($price - $standardPrice) > 0.005 && ! $user->hasPermission('pos.price.edit')) {
