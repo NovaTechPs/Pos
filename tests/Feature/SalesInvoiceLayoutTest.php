@@ -258,6 +258,25 @@ test('the sales invoice cost popup shows the cost and profit of every line', fun
         ->assertDontSeeHtml('data-sales-cost-modal');
 });
 
+test('the sales invoice cost popup takes the included tax out of every line profit', function (): void {
+    $component = Livewire::test('pages::tenant.sales.invoices')
+        ->set('taxPercent', 16)
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 11.6)
+        ->call('commitRowToCart')
+        ->call('openCostModal')
+        ->assertSeeHtml('data-cost-line-net')
+        ->assertSeeHtml('data-cost-modal-tax')
+        ->assertSee('الضريبة المضمنة (للعلم)');
+
+    // 11.6 × 10 = 116 sold with 16% tax included → 100 net, 11.6 × 2 = 23.2 cost → 76.8 profit.
+    $line = $component->instance()->costBreakdownLines()[0];
+    expect($line['line_total'])->toBe(116.0)
+        ->and($line['net_total'])->toBe(100.0)
+        ->and($line['profit'])->toBe(76.8);
+    $component->assertViewHas('profit', 76.8);
+});
+
 test('the sales invoice hides cost and profit from users without the cost permission', function (): void {
     $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Cashier']);
     $role->permissions()->attach(Permission::create(['name' => 'sales_invoices.create', 'display_name' => 'sales', 'group' => 'sales'])->id);

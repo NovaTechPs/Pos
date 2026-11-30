@@ -1220,13 +1220,16 @@ new class extends Component {
 
     /**
      * Cost and profit of every invoice line, for the cost breakdown popup.
-     * A line's profit is its total after the line discount minus the cost of its units, bonus included.
+     * Sale prices include the tax, so a line's profit is its total after the line discount, with the
+     * included tax taken out, minus the cost of its units (bonus included), which is recorded without tax.
      *
-     * @return list<array{name: string, quantity: float, bonus: float, price: float, cost: float, line_total: float, line_cost: float, profit: float}>
+     * @return list<array{name: string, quantity: float, bonus: float, price: float, cost: float, line_total: float, net_total: float, line_cost: float, profit: float}>
      */
     public function costBreakdownLines(): array
     {
-        return array_values(array_map(function (array $item): array {
+        $taxDivisor = 1 + max(0, (float) $this->taxPercent) / 100;
+
+        return array_values(array_map(function (array $item) use ($taxDivisor): array {
             $quantity = (float) ($item['quantity'] ?? 0);
             $bonus = max(0, (float) ($item['bonus'] ?? 0));
             $price = (float) ($item['price'] ?? 0);
@@ -1234,6 +1237,7 @@ new class extends Component {
             $lineTotal = isset($item['total_override'])
                 ? max(0, (float) $item['total_override'])
                 : max(0, ($price * $quantity) - (float) ($item['discount'] ?? 0));
+            $netTotal = $lineTotal / $taxDivisor;
             $lineCost = $cost * ($quantity + $bonus);
 
             return [
@@ -1243,8 +1247,9 @@ new class extends Component {
                 'price' => $price,
                 'cost' => $cost,
                 'line_total' => round($lineTotal, 2),
+                'net_total' => round($netTotal, 2),
                 'line_cost' => round($lineCost, 2),
-                'profit' => round($lineTotal - $lineCost, 2),
+                'profit' => round($netTotal - $lineCost, 2),
             ];
         }, $this->cart));
     }
@@ -3536,6 +3541,8 @@ new class extends Component {
         @php
             $costLines = $this->costBreakdownLines();
             $linesProfit = array_sum(array_column($costLines, 'profit'));
+            $hasIncludedTax = $taxAmount > 0;
+            $netInvoiceDiscount = round($invoiceDiscount / (1 + max(0, (float) $taxPercent) / 100), 2);
         @endphp
         <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
             <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" dir="rtl">
@@ -3554,6 +3561,7 @@ new class extends Component {
                                 <th class="p-2 text-center">سعر البيع</th>
                                 <th class="p-2 text-center">تكلفة الوحدة</th>
                                 <th class="p-2 text-center">المجموع</th>
+                                @if ($hasIncludedTax)<th class="p-2 text-center">بدون ضريبة</th>@endif
                                 <th class="p-2 text-center">إجمالي التكلفة</th>
                                 <th class="p-2 text-center">الربح</th>
                                 <th class="p-2 text-center">نسبة الربح</th>
@@ -3569,9 +3577,10 @@ new class extends Component {
                                     <td class="p-2 text-center font-mono">{{ number_format($line['price'], 2) }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['cost'], 2) }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['line_total'], 2) }}</td>
+                                    @if ($hasIncludedTax)<td data-cost-line-net class="p-2 text-center font-mono text-slate-600">{{ number_format($line['net_total'], 2) }}</td>@endif
                                     <td class="p-2 text-center font-mono text-rose-700">{{ number_format($line['line_cost'], 2) }}</td>
                                     <td data-cost-line-profit class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($line['profit'], 2) }}</td>
-                                    <td class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ $line['line_total'] > 0 ? number_format($line['profit'] / $line['line_total'] * 100, 1).'%' : '—' }}</td>
+                                    <td class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ $line['net_total'] > 0 ? number_format($line['profit'] / $line['net_total'] * 100, 1).'%' : '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -3581,10 +3590,10 @@ new class extends Component {
                     <div class="flex justify-between gap-2"><span class="text-slate-500">إجمالي التكلفة</span><span class="font-mono text-rose-700">{{ number_format($totalCost, 2) }}</span></div>
                     <div class="flex justify-between gap-2"><span class="text-slate-500">ربح الأصناف</span><span class="font-mono">{{ number_format($linesProfit, 2) }}</span></div>
                     @if ($invoiceDiscount > 0)
-                        <div class="flex justify-between gap-2"><span class="text-slate-500">− خصم إضافي</span><span class="font-mono">{{ number_format($invoiceDiscount, 2) }}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">− خصم إضافي{{ $hasIncludedTax ? ' (بدون ضريبة)' : '' }}</span><span class="font-mono">{{ number_format($netInvoiceDiscount, 2) }}</span></div>
                     @endif
-                    @if ($taxAmount > 0)
-                        <div class="flex justify-between gap-2"><span class="text-slate-500">− الضريبة المضمنة</span><span class="font-mono">{{ number_format($taxAmount, 2) }}</span></div>
+                    @if ($hasIncludedTax)
+                        <div data-cost-modal-tax class="flex justify-between gap-2"><span class="text-slate-400">الضريبة المضمنة (للعلم)</span><span class="font-mono text-slate-400">{{ number_format($taxAmount, 2) }}</span></div>
                     @endif
                     <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span></div>
                 </div>
