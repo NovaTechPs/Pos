@@ -224,7 +224,7 @@ new class extends Component
         if ($this->report === 'expiring' && ! request()->query('to')) {
             $this->to = today()->addDays(30)->toDateString();
         }
-        if (in_array($this->report, ['statement', 'customer-invoice-profit'], true) && request()->integer('party_id') > 0) {
+        if (in_array($this->report, ['statement', 'customer-invoice-profit', 'product-sales', 'product-profit'], true) && request()->integer('party_id') > 0) {
             $this->partyId = Party::query()->where('tenant_id', $this->service()->tenantId)
                 ->whereKey(request()->integer('party_id'))->value('id');
             $this->statementPartyType = in_array(request('party_type'), ['customer', 'supplier'], true) ? request('party_type') : 'all';
@@ -554,11 +554,12 @@ new class extends Component
         $statementParties = null;
         $hasMoreStatementParties = false;
         $products = collect();
-        if (in_array($this->report, ['statement', 'balances', 'aging', 'cashflow', 'customer-invoice-profit'], true)) {
+        $customerReport = in_array($this->report, ['customer-invoice-profit', 'product-sales', 'product-profit'], true);
+        if (in_array($this->report, ['statement', 'balances', 'aging', 'cashflow', 'customer-invoice-profit', 'product-sales', 'product-profit'], true)) {
             $parties = Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
                 ->when($service->branchId, fn ($q) => $q->where(fn ($q) => $q->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
                 ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->partySearch.'%')->orWhere('code', 'like', '%'.$this->partySearch.'%')->orWhere('phone', 'like', '%'.$this->partySearch.'%')))
-                ->when($this->report === 'customer-invoice-profit', fn ($q) => $q->whereIn('type', ['customer', 'both']))
+                ->when($customerReport, fn ($q) => $q->whereIn('type', ['customer', 'both']))
                 ->orderBy('name')->limit(100)->get(['id', 'name', 'type']);
             if ($this->partyId && ! $parties->contains('id', $this->partyId)) {
                 $parties->prepend(Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereKey($this->partyId)->first(['id', 'name', 'type']));
@@ -579,11 +580,17 @@ new class extends Component
             $hasMoreStatementParties = $statementParties->count() > $this->statementPartiesLimit;
             $statementParties = $statementParties->take($this->statementPartiesLimit);
         }
-        if (in_array($this->report, ['product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'], true) && trim($this->productSearch) !== '') {
+        $soldToCustomerId = in_array($this->report, ['product-sales', 'product-profit'], true) && $this->partyId ? (int) $this->partyId : null;
+        if (in_array($this->report, ['product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'], true) && (trim($this->productSearch) !== '' || $soldToCustomerId)) {
             $products = Product::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
-                ->tap(function ($query) use ($service): void {
+                ->when(trim($this->productSearch) !== '', function ($query) use ($service): void {
                     app(PosProductSearch::class)->apply($query->getQuery(), trim($this->productSearch), $service->tenantId);
                 })
+                // With a customer chosen, only the items ever sold to that customer are offered.
+                ->when($soldToCustomerId, fn ($query) => $query->whereExists(fn ($sold) => $sold->selectRaw('1')->from('order_items')
+                    ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                    ->whereColumn('order_items.product_id', 'products.id')->where('orders.tenant_id', $service->tenantId)
+                    ->where('orders.customer_id', $soldToCustomerId)->where('orders.status', 'completed')))
                 ->with(['barcodes' => fn ($query) => $query->where('tenant_id', $service->tenantId)])
                 ->orderBy('name')->limit(30)->get(['id', 'name', 'product_number']);
         }
@@ -618,7 +625,7 @@ new class extends Component
             }
         }
 
-        return $this->view(['invoiceDelivery' => $invoiceDelivery, 'invoicePaid' => $invoicePaid, 'statementReady' => $statementReady, 'statementParty' => $statementParty, 'periodRanges' => $periodRanges, 'activeRange' => $activeRange, 'navigationGroups' => $navigationGroups, 'activeGroup' => $activeGroup, 'definition' => $definition, 'rows' => $rows, 'allowed' => $allowed, 'parties' => $parties, 'statementParties' => $statementParties, 'hasMoreStatementParties' => $hasMoreStatementParties, 'products' => $products, 'branches' => $branches, 'allBranches' => $allowedBranchIds === null, 'choosesBranch' => $allowedBranchIds === null || count($allowedBranchIds) > 1, 'printUrl' => $printUrl, 'valid' => $valid])->layout('layouts::tenant');
+        return $this->view(['invoiceDelivery' => $invoiceDelivery, 'invoicePaid' => $invoicePaid, 'statementReady' => $statementReady, 'statementParty' => $statementParty, 'periodRanges' => $periodRanges, 'activeRange' => $activeRange, 'navigationGroups' => $navigationGroups, 'activeGroup' => $activeGroup, 'definition' => $definition, 'rows' => $rows, 'allowed' => $allowed, 'parties' => $parties, 'statementParties' => $statementParties, 'hasMoreStatementParties' => $hasMoreStatementParties, 'products' => $products, 'soldToCustomerId' => $soldToCustomerId, 'branches' => $branches, 'allBranches' => $allowedBranchIds === null, 'choosesBranch' => $allowedBranchIds === null || count($allowedBranchIds) > 1, 'printUrl' => $printUrl, 'valid' => $valid])->layout('layouts::tenant');
     }
 };
 ?>
@@ -746,12 +753,13 @@ new class extends Component
             @endif
             @if (in_array($report, ['balances', 'aging', 'cashflow', 'expenses', 'product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring']))<flux:input label="بحث في التقرير" wire:model="search" placeholder="اسم أو رقم الصنف / الطرف" />@endif
         </div>
-        @if (in_array($report, ['balances', 'aging', 'cashflow', 'customer-invoice-profit']))
+        @php($customerOnlyReport = in_array($report, ['customer-invoice-profit', 'product-sales', 'product-profit'], true))
+        @if (in_array($report, ['balances', 'aging', 'cashflow', 'customer-invoice-profit', 'product-sales', 'product-profit']))
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="reports-filter-wide relative" data-report-party-picker x-data="{ open: false, active: 0, rows() { return [...this.$refs.rows.querySelectorAll('[data-report-party]')] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() } }" x-on:click.outside="open = false" x-on:keydown.arrow-down.prevent="open = true; move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.enter.prevent="if (open && rows().length) choose()" x-on:keydown.escape="open = false">
                     <div class="flex items-end gap-2">
-                        <flux:input label="الزبون / المورد" icon="magnifying-glass" wire:model.live.debounce.300ms="partySearch" x-on:focus="open = true" x-on:input="open = true; active = 0" autocomplete="off" placeholder="{{ $report === 'customer-invoice-profit' ? 'كل الزبائن' : 'كل الأطراف' }} — ابحث بالاسم أو الهاتف أو الرمز" />
-                        @if ($partyId || $partySearch !== '')<flux:button type="button" wire:click="clearReportParty">{{ $report === 'customer-invoice-profit' ? 'كل الزبائن' : 'كل الأطراف' }}</flux:button>@endif
+                        <flux:input :label="$customerOnlyReport ? 'الزبون' : 'الزبون / المورد'" icon="magnifying-glass" data-report-customer-filter wire:model.live.debounce.300ms="partySearch" x-on:focus="open = true" x-on:input="open = true; active = 0" autocomplete="off" placeholder="{{ $customerOnlyReport ? 'كل الزبائن' : 'كل الأطراف' }} — ابحث بالاسم أو الهاتف أو الرمز" />
+                        @if ($partyId || $partySearch !== '')<flux:button type="button" wire:click="clearReportParty">{{ $customerOnlyReport ? 'كل الزبائن' : 'كل الأطراف' }}</flux:button>@endif
                     </div>
                     <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
                         <div class="max-h-72 overflow-auto" x-ref="rows">
@@ -768,10 +776,10 @@ new class extends Component
         @if (in_array($report, ['product-history', 'product-sales', 'product-profit', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring']))
             <div class="reports-filter-wide relative" x-data="{ open: false, active: 0, rows() { return [...this.$refs.rows.querySelectorAll('[data-report-product]')] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() } }" x-on:click.outside="open = false" x-on:keydown.arrow-down.prevent="open = true; move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.enter.prevent="if (open && rows().length) choose()" x-on:keydown.escape="open = false">
                 <div class="flex items-end gap-2">
-                    <flux:input label="الصنف" wire:model.live.debounce.250ms="productSearch" x-on:focus="open = true" x-on:input="open = true; active = 0" autocomplete="off" placeholder="ابحث بالاسم أو رقم الصنف أو الباركود" />
+                    <flux:input :label="$soldToCustomerId ? 'الصنف (المبيع لهذا الزبون)' : 'الصنف'" data-report-product-filter wire:model.live.debounce.250ms="productSearch" x-on:focus="open = true" x-on:input="open = true; active = 0" autocomplete="off" placeholder="ابحث بالاسم أو رقم الصنف أو الباركود" />
                     <flux:button type="button" wire:click="clearReportProduct">كل الأصناف</flux:button>
                 </div>
-                @if ($productSearch !== '')
+                @if ($productSearch !== '' || $soldToCustomerId)
                     <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
                         <div class="max-h-72 overflow-auto" x-ref="rows">
                             <table class="w-full text-right text-sm"><thead class="sticky top-0 bg-slate-100 text-xs dark:bg-slate-800"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">الباركود</th></tr></thead><tbody>
@@ -853,7 +861,7 @@ new class extends Component
         wire:key="report-marks-{{ $report }}" x-data="reportRowMarks(@js('report-marks:'.$report))">
         <table class="reports-marked-table w-full whitespace-nowrap text-right text-sm">
             <thead class="bg-slate-100 dark:bg-slate-800">@include('pages.tenant.reports.partials.column-filters')</thead>
-            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-slate-100 dark:border-slate-800">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-indigo-600 dark:text-indigo-400" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-slate-500">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
+            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-slate-100 dark:border-slate-800">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-indigo-600 dark:text-indigo-400" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($key === 'invoice_number' && $invoiceUrl)<a class="font-bold text-indigo-600 dark:text-indigo-400" data-report-invoice-link target="_blank" rel="noopener" href="{{ $invoiceUrl }}">{{ $row->invoice_number }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-slate-500">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
         </table>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3"><flux:text>عدد النتائج: {{ $rows->total() }} — {{ $from }} إلى {{ $to }}</flux:text>{{ $rows->links() }}</div>

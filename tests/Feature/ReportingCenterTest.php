@@ -238,7 +238,7 @@ test('product report detail groups by invoice product and sale price while prese
     $detail = $service->prepare($report, $filters + ['product_view' => 'detailed']);
     $rows = $detail['query']->get();
     expect($rows)->toHaveCount(4)
-        ->and(array_keys($detail['columns']))->toBe(['invoice_number', 'invoice_date', 'product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'cost_price', 'cost', 'gross_profit'])
+        ->and(array_keys($detail['columns']))->toBe(['invoice_number', 'invoice_date', 'party_name', 'product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'cost_price', 'cost', 'gross_profit'])
         ->and($detail['summary'])->toBe($summary['summary'])
         ->and($rows->where('invoice_number', 'DETAIL-FIRST'))->toHaveCount(2);
     $firstPrice = $rows->first(fn (object $row): bool => $row->order_id === $first->id && (float) $row->unit_price === 10.0);
@@ -1139,3 +1139,32 @@ test('report rows have a tick that colours them and an icon that opens their inv
         ->assertSeeHtml('data-report-open')
         ->assertSeeHtml('href="'.route('tenant.pos', ['invoice' => $order->id]).'" data-report-open');
 });
+
+test('product sales can be limited to one customer with each invoice, its customer and a link in the detailed view', function (string $report): void {
+    $otherCustomer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون آخر', 'type' => 'customer']);
+    $otherProduct = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'شاي آخر', 'product_number' => 'P-77', 'cost_price' => 1]);
+    $mine = ($this->makeOrder)(['invoice_number' => 'MINE-1', 'type' => 'wholesale']);
+    $mine->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 3, 'unit_price' => 10, 'total_price' => 30, 'cost_price' => 4, 'total_cost' => 12]);
+    $theirs = ($this->makeOrder)(['invoice_number' => 'THEIRS-1', 'customer_id' => $otherCustomer->id]);
+    $theirs->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 5, 'unit_price' => 10, 'total_price' => 50, 'cost_price' => 4, 'total_cost' => 20]);
+    $theirs->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $otherProduct->id, 'quantity' => 1, 'unit_price' => 7, 'total_price' => 7, 'cost_price' => 1, 'total_cost' => 1]);
+
+    $service = new ReportingService($this->user);
+    $summary = $service->prepare($report, ['party_id' => $this->customer->id] + $this->filters);
+    $row = $summary['query']->sole();
+    expect((float) $row->net_quantity)->toBe(3.0)->and((float) $row->revenue)->toBe(30.0)->and((float) $row->cost)->toBe(12.0);
+
+    $detail = $service->prepare($report, ['party_id' => $this->customer->id, 'product_view' => 'detailed'] + $this->filters);
+    $line = $detail['query']->sole();
+    expect($line->invoice_number)->toBe('MINE-1')->and($line->party_name)->toBe('زبون التقرير')
+        ->and((int) $line->invoice_id)->toBe($mine->id)->and($line->invoice_type)->toBe('wholesale');
+
+    Livewire::withQueryParams(['report' => $report, 'party_id' => $this->customer->id, 'from' => $this->filters['from'], 'to' => $this->filters['to'], 'product_view' => 'detailed'])->test('pages::tenant.reports.center')
+        ->assertSet('partyId', $this->customer->id)->assertSet('partySearch', 'زبون التقرير')
+        ->assertSeeHtml('data-report-customer-filter')
+        ->assertSeeHtml('data-report-product')->assertSee('قهوة التقارير')->assertDontSee('شاي آخر')
+        ->call('applyFilters')
+        ->assertSeeHtml('data-report-invoice-link')
+        ->assertSeeHtml(route('tenant.sale-invoices', ['invoice' => $mine->id]))
+        ->assertDontSee('THEIRS-1');
+})->with(['product-sales', 'product-profit']);

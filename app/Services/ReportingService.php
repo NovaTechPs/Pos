@@ -629,12 +629,15 @@ class ReportingService
         $query = $this->orders()->join('order_items', 'order_items.order_id', '=', 'orders.id')->where('order_items.tenant_id', $this->tenantId)
             ->join('products', 'products.id', '=', 'order_items.product_id')->where('products.tenant_id', $this->tenantId);
         $this->productFilters($query, 'products.id');
+        $this->customerFilter($query);
         $query->select('products.id', 'products.product_number', 'products.name')
             ->selectRaw("SUM(CASE WHEN orders.type != 'return' AND COALESCE(order_items.is_gift, false) = false THEN ABS(order_items.quantity) ELSE 0 END) as sold, SUM(CASE WHEN orders.type != 'return' AND order_items.is_gift = true THEN ABS(order_items.quantity) ELSE 0 END) as gift_quantity, SUM(CASE WHEN orders.type = 'return' THEN ABS(order_items.quantity) ELSE 0 END) as returned, SUM(CASE WHEN orders.type = 'return' AND order_items.returned_to_stock = true THEN ABS(order_items.quantity) ELSE 0 END) as returned_usable, SUM(CASE WHEN orders.type = 'return' AND order_items.returned_to_stock = false THEN ABS(order_items.quantity) ELSE 0 END) as returned_damaged, SUM(CASE WHEN orders.type = 'return' THEN -ABS(order_items.quantity) ELSE order_items.quantity END) as net_quantity, SUM(CASE WHEN orders.type = 'return' THEN -ABS(order_items.total_price) ELSE order_items.total_price END) as revenue")
             ->groupBy('products.id', 'products.product_number', 'products.name')->orderByDesc('sold')->orderBy('products.id');
         if ($detailed) {
-            $query->addSelect('orders.id as order_id', 'orders.invoice_number', 'orders.created_at as invoice_date', 'order_items.unit_price as sale_price')
-                ->groupBy('orders.id', 'orders.invoice_number', 'orders.created_at', 'order_items.unit_price');
+            $query->leftJoin('parties', fn (JoinClause $join) => $join->on('parties.id', '=', 'orders.customer_id')->where('parties.tenant_id', $this->tenantId))
+                ->addSelect('orders.id as order_id', 'orders.id as invoice_id', 'orders.type as invoice_type', 'orders.invoice_number', 'orders.created_at as invoice_date', 'order_items.unit_price as sale_price')
+                ->selectRaw("COALESCE(parties.name, NULLIF(orders.customer_name, ''), 'زبون نقدي') as party_name")
+                ->groupBy('orders.id', 'orders.type', 'orders.invoice_number', 'orders.created_at', 'order_items.unit_price', 'parties.name', 'orders.customer_name');
         }
         $totals = DB::query()->fromSub(clone $query, 'product_totals')->selectRaw('COALESCE(SUM(sold),0) as sold, COALESCE(SUM(gift_quantity),0) as gift_quantity, COALESCE(SUM(returned),0) as returned, COALESCE(SUM(returned_usable),0) as returned_usable, COALESCE(SUM(returned_damaged),0) as returned_damaged, COALESCE(SUM(net_quantity),0) as net_quantity, COALESCE(SUM(revenue),0) as revenue')->first();
 
@@ -646,10 +649,10 @@ class ReportingService
         }
 
         return $this->definition($query,
-            ($detailed ? ['invoice_number' => 'رقم الفاتورة', 'invoice_date' => 'تاريخ الفاتورة'] : []) + ['product_number' => 'رقم الصنف', 'name' => 'الصنف', 'net_quantity' => 'الكمية', 'unit_price' => 'سعر البيع', 'revenue' => 'مجموع البيع'],
+            ($detailed ? ['invoice_number' => 'رقم الفاتورة', 'invoice_date' => 'تاريخ الفاتورة', 'party_name' => 'الزبون'] : []) + ['product_number' => 'رقم الصنف', 'name' => 'الصنف', 'net_quantity' => 'الكمية', 'unit_price' => 'سعر البيع', 'revenue' => 'مجموع البيع'],
             ['الكمية' => $totals->net_quantity, 'مجموع البيع' => $totals->revenue],
             ['اختر التاريخ نفسه للبداية والنهاية لتقرير يوم واحد. الكمية هي صافي الكمية بعد المرتجعات وتشمل الهدايا. مجموع البيع بعد طرح المرتجعات وقبل توزيع خصم الفاتورة العام والضريبة والتوصيل.',
-                $detailed ? 'العرض التفصيلي: سطر لكل صنف داخل كل فاتورة ولكل سعر بيع مختلف؛ سعر البيع هو السعر المسجل في الفاتورة.' : 'العرض الإجمالي: سطر واحد لكل صنف بجميع أسعار بيعه. سعر البيع = مجموع البيع ÷ الكمية؛ عند صافي كمية صفر يظهر سعر القطعة بشرطة.']);
+                $detailed ? 'العرض التفصيلي: سطر لكل صنف داخل كل فاتورة ولكل سعر بيع مختلف مع اسم الزبون ورابط الفاتورة؛ سعر البيع هو السعر المسجل في الفاتورة.' : 'العرض الإجمالي: سطر واحد لكل صنف بجميع أسعار بيعه. سعر البيع = مجموع البيع ÷ الكمية؛ عند صافي كمية صفر يظهر سعر القطعة بشرطة.']);
     }
 
     /** @return ReportDefinition */
@@ -657,7 +660,7 @@ class ReportingService
     {
         $sales = $this->productSales();
         $detailed = ($this->filters['product_view'] ?? 'summary') === 'detailed';
-        $costs = DB::query()->fromSub($this->itemCosts(), 'cost_lines')->select('product_id')->selectRaw('SUM(signed_cost) as cost')->groupBy('product_id');
+        $costs = DB::query()->fromSub($this->itemCosts(forCustomer: true), 'cost_lines')->select('product_id')->selectRaw('SUM(signed_cost) as cost')->groupBy('product_id');
         if ($detailed) {
             $costs->addSelect('order_id', 'sale_price')->groupBy('order_id', 'sale_price');
         }
@@ -683,10 +686,19 @@ class ReportingService
             [...$sales['notes'], ...$this->costNotes(), 'تكلفة القطعة = إجمالي التكلفة ÷ الكمية. إجمالي ربح الصنف = مجموع البيع − إجمالي التكلفة، قبل توزيع خصم الفاتورة العام والمصروفات.']);
     }
 
-    private function itemCosts(): Builder
+    /**
+     * Limits sales lines to the invoices of the customer chosen in the product sales and profit reports.
+     */
+    private function customerFilter(Builder $query): void
+    {
+        $query->when(! empty($this->filters['party_id']), fn (Builder $q): Builder => $q->where('orders.customer_id', $this->filters['party_id']));
+    }
+
+    private function itemCosts(bool $forCustomer = false): Builder
     {
         $items = $this->orders()->join('order_items', 'order_items.order_id', '=', 'orders.id')
             ->where('order_items.tenant_id', $this->tenantId)
+            ->when($forCustomer, fn (Builder $q): Builder => tap($q, fn (Builder $q) => $this->customerFilter($q)))
             ->select('order_items.product_id', 'order_items.order_id', 'order_items.unit_price as sale_price', 'orders.type', 'order_items.quantity', 'order_items.total_cost');
         $method = $this->filters['cost_method'] ?? 'recorded';
         if ($method === 'recorded') {
