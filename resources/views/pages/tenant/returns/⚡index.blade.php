@@ -1108,6 +1108,7 @@ new class extends Component
             'selectedParty' => $selectedParty,
             'totals' => $this->totals(),
             'showTax' => TenantSetting::getBool($this->tenantId(), 'show_tax', true),
+            'showBonus' => \App\Services\InvoiceBonus::shows($this->tenantId(), $this->branchId(), array_column($this->lines, 'bonus')),
         ])->layout('layouts::tenant');
     }
 }; ?>
@@ -1382,7 +1383,7 @@ new class extends Component
                                 <th class="border-l border-slate-700 px-3 py-3">اسم الصنف</th>
                                 <th class="w-32 border-l border-slate-700 px-3 py-3 text-center">المتاح للإرجاع</th>
                                 <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">الكمية</th>
-                                <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
+                                @if ($showBonus)<th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>@endif
                                 <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">{{ $isSale ? 'سعر البيع' : 'تكلفة الشراء' }}</th>
                                 <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">المجموع</th>
                                 <th class="w-24 px-3 py-3 text-center">حذف</th>
@@ -1410,7 +1411,7 @@ new class extends Component
                                     </td>
                                     <td class="border-l border-slate-100 px-3 py-2 text-center"><span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-black text-slate-600">{{ $line['available'] >= 99999999 ? 'مفتوح' : number_format($line['available'], 2) }}</span></td>
                                     <td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0.01" max="{{ $line['available'] >= 99999999 ? '' : $line['available'] }}" step="0.01" aria-label="الكمية" wire:model.live.debounce.400ms="lines.{{ $index }}.quantity" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></td>
-                                    <td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0" step="0.01" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" data-bonus-input wire:model.live.debounce.400ms="lines.{{ $index }}.bonus" class="mx-auto block h-9 w-20 rounded-md border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"></td>
+                                    @if ($showBonus)<td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0" step="0.01" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" data-bonus-input wire:model.live.debounce.400ms="lines.{{ $index }}.bonus" class="mx-auto block h-9 w-20 rounded-md border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"></td>@endif
                                     <td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0" step="0.01" aria-label="السعر" wire:model.live.debounce.400ms="lines.{{ $index }}.price" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></td>
                                     <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-black text-slate-900">{{ number_format((float) $line['quantity'] * (float) $line['price'], 2) }}</td>
                                     <td class="px-3 py-2 text-center"><button type="button" wire:click="removeLine({{ $index }})" aria-label="حذف السطر" class="inline-flex size-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"><flux:icon.trash class="size-4" /></button></td>
@@ -1436,11 +1437,11 @@ new class extends Component
                                 </td>
                                 <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-600">{{ $selectedProductId ? ($selectedProductAvailable >= 99999999 ? 'مفتوح' : number_format($selectedProductAvailable, 2)) : '—' }}</td>
                                 <td class="px-2 py-2">
-                                    <input x-ref="returnQuantity" type="number" min="0.01" max="{{ $selectedProductAvailable >= 99999999 ? '' : ($selectedProductAvailable ?: '') }}" step="0.01" wire:model="selectedQuantity" aria-label="كمية الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnBonus?.focus(); $refs.returnBonus?.select()" class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                    <input x-ref="returnQuantity" type="number" min="0.01" max="{{ $selectedProductAvailable >= 99999999 ? '' : ($selectedProductAvailable ?: '') }}" step="0.01" wire:model="selectedQuantity" aria-label="كمية الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="($refs.returnBonus ?? $refs.returnPrice)?.focus(); ($refs.returnBonus ?? $refs.returnPrice)?.select()" class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
                                 </td>
-                                <td class="px-2 py-2">
+                                @if ($showBonus)<td class="px-2 py-2">
                                     <input x-ref="returnBonus" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnPrice?.focus(); $refs.returnPrice?.select()" class="mx-auto block h-9 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center text-sm font-black text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
-                                </td>
+                                </td>@endif
                                 <td class="px-2 py-2">
                                     <input x-ref="returnPrice" type="number" min="0" step="0.01" wire:model="selectedPrice" aria-label="سعر الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnTotal?.focus(); $refs.returnTotal?.select()" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
                                 </td>

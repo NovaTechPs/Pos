@@ -11,6 +11,7 @@
     $totalQuantity = $order->items->sum(fn ($item) => (float) $item->quantity + (float) ($item->bonus_quantity ?? 0));
     $currencyCode = $order->tenant_id ? (string) \App\Models\TenantSetting::get($order->tenant_id, 'currency', 'ILS') : 'ILS';
     $currencyName = ['USD' => 'دولار', 'JOD' => 'دينار'][$currencyCode] ?? 'شيكل';
+    $showBonus = \App\Services\InvoiceBonus::shows($order->tenant_id, $order->branch_id, $order->items->pluck('bonus_quantity'));
 
     /** Shapes Arabic text (Latin digits kept) and wraps long text at $width characters. */
     $ar = function ($text, int $width = 150) use ($arabic): string {
@@ -66,7 +67,7 @@
                 <th style="width: 7%;">{!! $ar('الخصم%') !!}</th>
                 <th style="width: 7%;">{!! $ar('الخصم') !!}</th>
                 <th style="width: 9%;">{!! $ar('السعر') !!}</th>
-                <th style="width: 6%;">{!! $ar('بونص') !!}</th>
+                @if ($showBonus)<th style="width: 6%;">{!! $ar('بونص') !!}</th>@endif
                 <th style="width: 7%;">{!! $ar('الكمية') !!}</th>
                 <th style="width: 10%;">{!! $ar('التصنيف') !!}</th>
                 <th>{!! $ar('اسم الصنف') !!}</th>
@@ -87,7 +88,7 @@
                     <td class="num">{{ number_format($grossAmount > 0 ? $lineDiscount / $grossAmount * 100 : 0, 2) }}</td>
                     <td class="num">{{ number_format($lineDiscount, 2) }}</td>
                     <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
-                    <td class="num" @if ((float) ($item->bonus_quantity ?? 0) > 0) data-pdf-bonus @endif>{{ number_format((float) ($item->bonus_quantity ?? 0), 2) }}</td>
+                    @if ($showBonus)<td class="num" @if ((float) ($item->bonus_quantity ?? 0) > 0) data-pdf-bonus @endif>{{ number_format((float) ($item->bonus_quantity ?? 0), 2) }}</td>@endif
                     <td class="num">{{ number_format((float) $item->quantity, 2) }}</td>
                     <td style="text-align: center;">{!! $ar($item->product?->category?->name ?? '', 18) !!}</td>
                     <td class="name {{ $hasArabicName ? 'ar' : '' }}">{!! $hasArabicName ? $ar($productName, 45) : e($productName) !!}</td>

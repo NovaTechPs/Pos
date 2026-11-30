@@ -2,10 +2,12 @@
 
 use App\Models\Tenant;
 use App\Models\TenantSetting;
+use App\Services\InvoiceBonus;
 use App\Services\MovingAverageCost;
 use App\Services\PrintPaper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 new class extends Component
@@ -46,6 +48,9 @@ new class extends Component
 
     public bool $returnsWithoutHistory = false;
 
+    /** @var list<int> Branches whose invoices leave out the bonus field. */
+    public array $bonusHiddenBranches = [];
+
     /** Every permission and branch opened to every employee while the system is being tried out; owner only. */
     public bool $openPermissions = false;
 
@@ -80,6 +85,7 @@ new class extends Component
         $this->showHomeDashboard = TenantSetting::getBool($tenant->id, 'show_home_dashboard');
         $this->roundTotalToHalf = TenantSetting::getBool($tenant->id, 'pos_round_total_to_half');
         $this->returnsWithoutHistory = TenantSetting::getBool($tenant->id, 'returns_without_history');
+        $this->bonusHiddenBranches = array_map('strval', InvoiceBonus::hiddenBranchIds($tenant->id));
         $this->openPermissions = TenantSetting::getBool($tenant->id, \App\Models\User::OPEN_PERMISSIONS_SETTING);
     }
 
@@ -103,6 +109,8 @@ new class extends Component
             'showHomeDashboard' => ['boolean'],
             'roundTotalToHalf' => ['boolean'],
             'returnsWithoutHistory' => ['boolean'],
+            'bonusHiddenBranches' => ['array'],
+            'bonusHiddenBranches.*' => ['integer', Rule::exists('branches', 'id')->where('tenant_id', $this->tenantId)],
             'openPermissions' => ['boolean'],
         ]);
 
@@ -127,6 +135,7 @@ new class extends Component
             TenantSetting::setBool($this->tenantId, 'show_home_dashboard', $validated['showHomeDashboard']);
             TenantSetting::setBool($this->tenantId, 'pos_round_total_to_half', $validated['roundTotalToHalf']);
             TenantSetting::setBool($this->tenantId, 'returns_without_history', $validated['returnsWithoutHistory']);
+            InvoiceBonus::setHiddenBranchIds($this->tenantId, $validated['bonusHiddenBranches'] ?? []);
             // Only the owner opens or closes every permission: an employee holding them all cannot.
             if (Auth::user()?->isTenantOwner()) {
                 TenantSetting::setBool($this->tenantId, \App\Models\User::OPEN_PERMISSIONS_SETTING, $validated['openPermissions']);
@@ -221,6 +230,22 @@ new class extends Component
                     <span><strong class="block">إظهار خانة الضريبة / Show tax</strong><span class="mt-1 block text-sm leading-6 text-zinc-500">عند التحديد تظهر خانة الضريبة في فواتير المشتريات والمبيعات والطباعة، وعند إلغاء التحديد تختفي. هذا الخيار لا يغيّر حساب الضريبة.</span></span>
                     <input type="checkbox" wire:model="showTax" class="mt-1 size-5 rounded border-zinc-300 text-indigo-600">
                 </label>
+                @php($bonusBranches = \App\Models\Branch::query()->where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']))
+                @if ($bonusBranches->isNotEmpty())
+                    <div data-bonus-hidden-setting class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                        <strong class="block">إخفاء البونص من الفواتير / Hide bonus from invoices</strong>
+                        <span class="mt-1 block text-sm leading-6 text-zinc-500">حدّد الفروع التي لا تستخدم البونص: تختفي خانة «بونص» من فواتير المبيعات والمشتريات والمرتجعات وطباعتها في هذه الفروع فقط. الفاتورة القديمة التي فيها بونص يبقى البونص ظاهراً فيها.</span>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            @foreach ($bonusBranches as $bonusBranch)
+                                <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm font-bold has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50 dark:border-zinc-700 dark:has-[:checked]:bg-indigo-950">
+                                    <input type="checkbox" wire:model="bonusHiddenBranches" value="{{ $bonusBranch->id }}" class="size-4 rounded border-zinc-300 text-indigo-600">
+                                    {{ $bonusBranch->name }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('bonusHiddenBranches.*') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                    </div>
+                @endif
                 <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <span><strong class="block">مشاركة المخزون بين الفروع / Shared branch stock</strong><span class="mt-1 block text-sm leading-6 text-zinc-500">يتيح استخدام المخزون المتاح في فروع المتجر وفق آلية البيع المعتمدة.</span></span>
                     <input type="checkbox" wire:model="unifiedStock" class="mt-1 size-5 rounded border-zinc-300 text-indigo-600">

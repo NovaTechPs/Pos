@@ -182,7 +182,7 @@ test('sales invoice rows move like the purchase invoice: right goes toward quant
 
     expect(Str::between($gridKeys, "key === 'ArrowRight'", 'return;'))->toContain("moveGridInput(target, -1, 'col')")
         ->and(Str::between($gridKeys, "key === 'ArrowLeft'", 'return;'))->toContain("moveGridInput(target, 1, 'col')")
-        ->and($source)->toContain('gridColumns: [0, 1, 2]')
+        ->and($source)->toContain('return [0, 1, 2].filter((column) =>')
         ->and($source)->toContain("closest?.('tr[data-invoice-row]')")
         ->and($source)->toContain('tr[data-invoice-row]:focus-within { background: #bfdbfe !important; outline: 2px solid #2563eb;');
 

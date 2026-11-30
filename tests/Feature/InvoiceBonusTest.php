@@ -11,7 +11,9 @@ use App\Models\PurchaseItem;
 use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\User;
+use App\Services\InvoiceBonus;
 use App\Services\MovingAverageCost;
+use ArPHP\I18N\Arabic;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -142,3 +144,60 @@ test('sale and purchase returns move their bonus units with stock but not with m
         expect((float) DB::table('purchase_return_items')->value('bonus_quantity'))->toBe(1.0);
     }
 })->with(['sale', 'purchase']);
+
+test('the store settings save the branches that hide the bonus', function (): void {
+    $other = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'فرع آخر']);
+    $foreign = Branch::create(['tenant_id' => Tenant::create(['name' => 'متجر آخر'])->id, 'name' => 'فرع غريب']);
+
+    Livewire::test('pages::settings.store')
+        ->assertSeeHtml('data-bonus-hidden-setting')
+        ->set('bonusHiddenBranches', [(string) $foreign->id])
+        ->call('save')
+        ->assertHasErrors('bonusHiddenBranches.0')
+        ->set('bonusHiddenBranches', [(string) $other->id])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(InvoiceBonus::hiddenBranchIds($this->tenant->id))->toBe([$other->id])
+        ->and(InvoiceBonus::hiddenFor($this->tenant->id, $other->id))->toBeTrue()
+        ->and(InvoiceBonus::hiddenFor($this->tenant->id, $this->branch->id))->toBeFalse();
+
+    Livewire::test('pages::settings.store')->assertSet('bonusHiddenBranches', [(string) $other->id]);
+});
+
+test('a branch that hides the bonus leaves it out of sales, purchase and return invoices', function (): void {
+    InvoiceBonus::setHiddenBranchIds($this->tenant->id, [$this->branch->id]);
+    $supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'مورد', 'type' => 'supplier', 'current_balance' => 0]);
+
+    Livewire::test('pages::tenant.sales.invoices')
+        ->assertDontSeeHtml('data-entry-bonus')
+        ->assertDontSeeHtml('>بونص</th>')
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 2)
+        ->call('commitRowToCart')
+        ->assertDontSeeHtml('data-bonus-input');
+    Livewire::test('pages::tenant.purchases.invoices')
+        ->assertDontSeeHtml('data-entry-bonus')
+        ->set('selectedSupplierId', $supplier->id)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowWithValues', '2', '5', '0')
+        ->assertDontSeeHtml('data-bonus-input');
+    Livewire::test('pages::tenant.returns.index')->set('kind', 'purchase')->call('selectParty', $supplier->id)
+        ->assertDontSeeHtml('data-entry-bonus');
+
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $this->customer->id, 'invoice_number' => 'NO-BONUS', 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 20, 'total' => 20, 'paid_amount' => 0]);
+    OrderItem::create(['tenant_id' => $this->tenant->id, 'order_id' => $order->id, 'product_id' => $this->product->id, 'quantity' => 2, 'bonus_quantity' => 0, 'unit_price' => 10, 'total_price' => 20, 'cost_price' => 4, 'total_cost' => 8, 'discount' => 0]);
+    $arabic = new Arabic;
+    $pdf = view('pages.tenant.pos.partials.invoice-pdf', ['order' => $order->load('items.product'), 'storeName' => 'المتجر'])->render();
+    expect($pdf)->not->toContain($arabic->utf8Glyphs('بونص', 150, false, true));
+});
+
+test('an invoice that already has a bonus keeps showing it in a branch that hides the bonus', function (): void {
+    InvoiceBonus::setHiddenBranchIds($this->tenant->id, [$this->branch->id]);
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $this->customer->id, 'invoice_number' => 'OLD-BONUS', 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 20, 'total' => 20, 'paid_amount' => 0]);
+    OrderItem::create(['tenant_id' => $this->tenant->id, 'order_id' => $order->id, 'product_id' => $this->product->id, 'quantity' => 2, 'bonus_quantity' => 1, 'unit_price' => 10, 'total_price' => 20, 'cost_price' => 4, 'total_cost' => 12, 'discount' => 0]);
+
+    Livewire::test('pages::tenant.sales.invoices')->call('loadOrder', $order)->assertSeeHtml('data-bonus-input');
+    expect(view('pages.tenant.pos.partials.invoice-pdf', ['order' => $order->load('items.product'), 'storeName' => 'المتجر'])->render())
+        ->toContain('data-pdf-bonus');
+});

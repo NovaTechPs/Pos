@@ -2445,6 +2445,7 @@ new class extends Component {
                 ? (float) DB::table('purchases')->where('tenant_id', $tenantId)->where('id', $this->currentPurchaseId)->value('tax_amount')
                 : $totals['tax'],
             'showTax' => TenantSetting::getBool((int) $tenantId, 'show_tax', true),
+            'showBonus' => \App\Services\InvoiceBonus::shows($tenantId ? (int) $tenantId : null, $this->selectedBranchId ?: $this->resolveBranchId(), array_column($this->cart, 'bonus')),
             'grandTotal' => $totals['total'],
             'linkedPayments' => $linkedPayments,
             'paidTotal' => $totals['paid'],
@@ -2733,7 +2734,9 @@ new class extends Component {
                             <th class="border-l border-slate-700 px-3 py-3">اسم الصنف</th>
                             <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">المخزون</th>
                             <th class="w-40 border-l border-slate-700 px-3 py-3 text-center">الكمية</th>
-                            <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
+                            @if ($showBonus)
+                                <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
+                            @endif
                             <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">التكلفة</th>
                             <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">المجموع</th>
                             @if ($trackExpiry)
@@ -2778,9 +2781,11 @@ new class extends Component {
                                         <input type="text" inputmode="decimal" value="{{ number_format($lineQuantity, 2, '.', '') }}" wire:input.debounce.300ms="updateItemQuantity('{{ $key }}', $event.target.value)" data-purchase-grid-input data-row="{{ $loop->index }}" data-col="0" aria-label="الكمية" class="w-full min-w-0 border-0 bg-transparent px-2 py-1.5 text-center text-sm font-black text-slate-900 outline-none" />
                                     </div>
                                 </td>
+                                @if ($showBonus)
                                 <td class="border-l border-slate-100 px-3 py-2 text-center">
                                     <input type="text" inputmode="decimal" value="{{ number_format((float) ($item['bonus'] ?? 0), 2, '.', '') }}" wire:input.debounce.300ms="updateItemBonus('{{ $key }}', $event.target.value)" data-purchase-grid-input data-bonus-input data-row="{{ $loop->index }}" data-col="1" aria-label="بونص" title="كمية مجانية تدخل المخزون وتوزَّع عليها التكلفة" class="mx-auto block h-9 w-20 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500" />
                                 </td>
+                                @endif
                                 <td class="border-l border-slate-100 px-3 py-2 text-center">
                                     <input type="text" inputmode="decimal" value="{{ number_format((float) $item['price'], 2, '.', '') }}" wire:input.debounce.300ms="updateItemPrice('{{ $key }}', $event.target.value)" data-purchase-grid-input data-row="{{ $loop->index }}" data-col="2" aria-label="التكلفة" class="mx-auto block h-9 w-28 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold text-slate-900 outline-none focus:border-blue-500" />
                                 </td>
@@ -2862,14 +2867,16 @@ new class extends Component {
                                     x-on:focus="$event.target.select()"
                                     x-on:keydown.arrow-up.stop.prevent="$refs.purchasePriceInput?.focus()"
                                     x-on:keydown.arrow-down.stop.prevent="$refs.purchasePriceInput?.focus()"
-                                    x-on:keydown.enter.stop.prevent="$refs.purchaseBonusInput?.focus(); $refs.purchaseBonusInput?.select()"
+                                    x-on:keydown.enter.stop.prevent="($refs.purchaseBonusInput ?? $refs.purchasePriceInput)?.focus(); ($refs.purchaseBonusInput ?? $refs.purchasePriceInput)?.select()"
                                     class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                 />
                             </td>
 
+                            @if ($showBonus)
                             <td class="px-2 py-2">
                                 <input x-ref="purchaseBonusInput" data-entry-bonus type="text" inputmode="decimal" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية تدخل المخزون وتوزَّع عليها التكلفة" x-on:focus="$event.target.select()" x-on:keydown.enter.stop.prevent="$refs.purchasePriceInput?.focus(); $refs.purchasePriceInput?.select()" class="mx-auto block h-9 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center text-sm font-black text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
                             </td>
+                            @endif
 
                             <td class="px-2 py-2">
                                 <input
@@ -3422,14 +3429,14 @@ new class extends Component {
                         destinationRow = rows[Math.max(0, Math.min(rows.length - 1, rowIndex + offset))];
                     } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
                         // In RTL, Right moves to the visually right field; Left to the visually left field.
-                        const columns = [0, 1, 2];
+                        const columns = [0, 1, 2].filter(index => currentRow.querySelector(`[data-purchase-grid-input][data-col="${index}"]`));
                         const currentPosition = columns.indexOf(column);
                         const nextPosition = currentPosition + (key === 'ArrowRight' ? -1 : 1);
                         if (nextPosition >= 0 && nextPosition < columns.length) {
                             destinationColumn = columns[nextPosition];
                         }
                     } else if (key === 'Enter') {
-                        const columns = [0, 1, 2];
+                        const columns = [0, 1, 2].filter(index => currentRow.querySelector(`[data-purchase-grid-input][data-col="${index}"]`));
                         const position = columns.indexOf(column);
                         if (position >= 0 && position < columns.length - 1) {
                             destinationColumn = columns[position + 1];

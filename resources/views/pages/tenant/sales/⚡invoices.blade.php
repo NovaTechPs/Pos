@@ -2613,6 +2613,7 @@ new class extends Component {
             'totalCost' => $totals['total_cost'],
             'profit' => $totals['profit'],
             'canViewCost' => (bool) $user?->can('products.cost.view'),
+            'showBonus' => \App\Services\InvoiceBonus::shows($tenantId, $this->selectedBranchId ?: $this->resolveBranchId(), array_column($this->cart, 'bonus')),
             'userBranchLocked' => (bool) ($user?->branch_id && ! $user->isTenantOwner() && ! $user->isSaaSAdmin()),
         ])->layout('layouts::tenant');
     }
@@ -3044,7 +3045,9 @@ new class extends Component {
                             <th class="border-l border-slate-700 px-3 py-3">اسم الصنف</th>
                             <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">المخزون</th>
                             <th class="w-40 border-l border-slate-700 px-3 py-3 text-center">الكمية</th>
-                            <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
+                            @if ($showBonus)
+                                <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
+                            @endif
                             <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">سعر الوحدة</th>
                             @if ($canViewCost)
                                 <th data-invoice-cost-column class="w-28 border-l border-slate-700 px-3 py-3 text-center">التكلفة</th>
@@ -3145,9 +3148,11 @@ new class extends Component {
                                     </div>
                                 </td>
 
+                                @if ($showBonus)
                                 <td class="border-l border-slate-100 px-3 py-2 text-center">
                                     <input type="number" min="0" step="0.01" value="{{ number_format((float) ($item['bonus'] ?? 0), 2, '.', '') }}" data-grid-input data-bonus-input data-row="{{ $loop->index }}" data-col="1" wire:input.debounce.300ms="updateItemBonus('{{ $key }}', $event.target.value)" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" class="mx-auto block h-9 w-20 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                                 </td>
+                                @endif
 
                                 <td class="border-l border-slate-100 px-3 py-2 text-center">
                                     <input
@@ -3251,14 +3256,16 @@ new class extends Component {
                                     wire:model="selectedQuantity"
                                     aria-label="الكمية"
                                     x-on:focus="$event.target.select()"
-                                    x-on:keydown.enter.prevent.stop="$refs.bonusInput?.focus(); $refs.bonusInput?.select()"
+                                    x-on:keydown.enter.prevent.stop="($refs.bonusInput ?? $refs.priceInput)?.focus(); ($refs.bonusInput ?? $refs.priceInput)?.select()"
                                     class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                 />
                             </td>
 
+                            @if ($showBonus)
                             <td class="px-2 py-2">
                                 <input x-ref="bonusInput" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent.stop="$refs.priceInput?.focus(); $refs.priceInput?.select()" class="mx-auto block h-9 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center text-sm font-black text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
                             </td>
+                            @endif
 
                             <td class="px-2 py-2">
                                 <input
@@ -3543,7 +3550,7 @@ new class extends Component {
                                 <th class="p-2">#</th>
                                 <th class="p-2">الصنف</th>
                                 <th class="p-2 text-center">الكمية</th>
-                                <th class="p-2 text-center">بونص</th>
+                                @if ($showBonus)<th class="p-2 text-center">بونص</th>@endif
                                 <th class="p-2 text-center">سعر البيع</th>
                                 <th class="p-2 text-center">تكلفة الوحدة</th>
                                 <th class="p-2 text-center">المجموع</th>
@@ -3558,7 +3565,7 @@ new class extends Component {
                                     <td class="p-2 font-mono text-slate-500">{{ $loop->iteration }}</td>
                                     <td class="p-2 font-bold text-slate-900">{{ $line['name'] }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['quantity'], 2) }}</td>
-                                    <td class="p-2 text-center font-mono text-slate-500">{{ number_format($line['bonus'], 2) }}</td>
+                                    @if ($showBonus)<td class="p-2 text-center font-mono text-slate-500">{{ number_format($line['bonus'], 2) }}</td>@endif
                                     <td class="p-2 text-center font-mono">{{ number_format($line['price'], 2) }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['cost'], 2) }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['line_total'], 2) }}</td>
@@ -3877,7 +3884,10 @@ new class extends Component {
         },
 
         /** Quantity, bonus and price, as in the purchase invoice; the line total is reached by click. */
-        gridColumns: [0, 1, 2],
+        get gridColumns() {
+            // The bonus column (1) is left out in branches that hide the bonus.
+            return [0, 1, 2].filter((column) => this.rowInputs().some((element) => Number(element.dataset.col) === column));
+        },
 
         focusGridInput(target) {
             if (!target) return false;

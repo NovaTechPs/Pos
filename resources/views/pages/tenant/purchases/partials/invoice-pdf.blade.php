@@ -18,6 +18,7 @@
     $remaining = max(0, (float) $purchase->total - (float) $purchase->paid_amount);
     $currencyCode = ! empty($purchase->tenant_id) ? (string) \App\Models\TenantSetting::get($purchase->tenant_id, 'currency', 'ILS') : 'ILS';
     $currencyName = ['USD' => 'دولار', 'JOD' => 'دينار'][$currencyCode] ?? 'شيكل';
+    $showBonus = \App\Services\InvoiceBonus::shows(! empty($purchase->tenant_id) ? (int) $purchase->tenant_id : null, ! empty($purchase->branch_id) ? (int) $purchase->branch_id : null, $items->pluck('bonus_quantity'));
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -57,7 +58,7 @@
             <tr>
                 <th style="width: 11%;">{!! $ar('المجموع') !!}</th>
                 <th style="width: 10%;">{!! $ar('التكلفة') !!}</th>
-                <th style="width: 7%;">{!! $ar('بونص') !!}</th>
+                @if ($showBonus)<th style="width: 7%;">{!! $ar('بونص') !!}</th>@endif
                 <th style="width: 8%;">{!! $ar('الكمية') !!}</th>
                 <th style="width: 10%;">{!! $ar('التصنيف') !!}</th>
                 <th style="width: 11%;">{!! $ar('الصلاحية') !!}</th>
@@ -75,7 +76,7 @@
                 <tr>
                     <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
                     <td class="num">{{ number_format((float) $item->unit_cost, 2) }}</td>
-                    <td class="num" @if ((float) ($item->bonus_quantity ?? 0) > 0) data-pdf-bonus @endif>{{ number_format((float) ($item->bonus_quantity ?? 0), 2) }}</td>
+                    @if ($showBonus)<td class="num" @if ((float) ($item->bonus_quantity ?? 0) > 0) data-pdf-bonus @endif>{{ number_format((float) ($item->bonus_quantity ?? 0), 2) }}</td>@endif
                     <td class="num">{{ number_format((float) $item->quantity, 2) }}</td>
                     <td style="text-align: center;">{!! $ar($item->category_name ?? '', 18) !!}</td>
                     <td class="num">{{ ! empty($item->expiry_date) ? \Carbon\Carbon::parse($item->expiry_date)->format('Y-m-d') : '' }}</td>
