@@ -103,9 +103,10 @@ class TenantInvoicePdfController extends Controller
             ->firstOrFail();
         $items = DB::table('purchase_items as pi')
             ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')
+            ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
             ->where('pi.purchase_id', $purchase->id)
             ->orderBy('pi.id')
-            ->get(['pi.product_id', 'pi.quantity', 'pi.bonus_quantity', 'pi.unit_cost', 'pi.subtotal', 'p.name as product_name', 'p.product_number']);
+            ->get(['pi.product_id', 'pi.quantity', 'pi.bonus_quantity', 'pi.unit_cost', 'pi.subtotal', 'pi.expiry_date', 'p.name as product_name', 'p.product_number', 'c.name as category_name']);
         $supplierName = $purchase->supplier_id
             ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->value('name')
             : null;
@@ -179,8 +180,9 @@ class TenantInvoicePdfController extends Controller
         $items = DB::table($kind === 'sale' ? 'order_items as item' : 'purchase_return_items as item')
             ->join('products', function ($join) use ($tenantId): void {
                 $join->on('products.id', '=', 'item.product_id')->where('products.tenant_id', $tenantId);
-            })->where('item.tenant_id', $tenantId)->where($kind === 'sale' ? 'item.order_id' : 'item.purchase_return_id', $returnId)
-            ->get(['item.*', 'products.name', 'products.product_number']);
+            })->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->where('item.tenant_id', $tenantId)->where($kind === 'sale' ? 'item.order_id' : 'item.purchase_return_id', $returnId)
+            ->get(['item.*', 'products.name', 'products.product_number', 'categories.name as category_name']);
         $party = Party::query()->where('tenant_id', $tenantId)->find($kind === 'sale' ? $return->customer_id : $return->supplier_id);
         $branchName = Branch::query()->where('tenant_id', $tenantId)->whereKey($return->branch_id)->value('name');
         $showTax = TenantSetting::getBool($tenantId, 'show_tax', true);

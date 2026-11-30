@@ -2226,9 +2226,10 @@ new class extends Component {
 
         $items = DB::table('purchase_items as pi')
             ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')
+            ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
             ->where('pi.purchase_id', $purchase->id)
             ->orderBy('pi.id')
-            ->get(['pi.product_id', 'pi.quantity', 'pi.bonus_quantity', 'pi.unit_cost', 'pi.subtotal', 'p.name as product_name', 'p.product_number']);
+            ->get(['pi.product_id', 'pi.quantity', 'pi.bonus_quantity', 'pi.unit_cost', 'pi.subtotal', 'pi.expiry_date', 'p.name as product_name', 'p.product_number', 'c.name as category_name']);
 
         $supplierName = $purchase->supplier_id
             ? Party::query()->where('tenant_id', $tenantId)->whereKey($purchase->supplier_id)->value('name')

@@ -14,7 +14,7 @@ test('invoice copyright includes the company and current year in compact print s
         ->toContain('page-break-inside: avoid');
 });
 
-test('sales and purchase invoice PDFs show the store name without the WaslaPOS credit or ruled lines', function (string $storeName): void {
+test('sales and purchase invoice PDFs leave out the store name and the WaslaPOS credit', function (string $storeName): void {
     $order = new Order(['invoice_number' => 'TEST-001', 'subtotal' => 20, 'total' => 20, 'discount' => 0, 'paid_amount' => 20]);
     $order->setRelation('items', collect());
     $order->setRelation('user', null);
@@ -28,9 +28,13 @@ test('sales and purchase invoice PDFs show the store name without the WaslaPOS c
     ];
 
     foreach ($pages as $html) {
-        expect($html)->toContain(e($shapedStore))->toContain('20.00')
-            ->not->toContain('WaslaPOS')->not->toContain('data-invoice-copyright')
-            ->not->toMatch('/border(-bottom)?:\s*\d+px/');
+        expect($html)->not->toContain(e($shapedStore))->toContain('20.00')
+            ->not->toContain('WaslaPOS')->not->toContain('data-invoice-copyright');
+    }
+
+    // Both A4 invoices are a ruled grid like a printed supplier invoice.
+    foreach ($pages as $html) {
+        expect($html)->toMatch('/\.items th, \.items td \{ border: 1px solid/');
     }
 })->with(['متجر ياسمين', 'متجر آخر']);
 

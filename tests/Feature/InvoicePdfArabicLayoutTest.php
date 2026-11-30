@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Party;
@@ -119,24 +120,64 @@ test('sales invoice pdf prints the customer without the cashier or the Telegram 
     expect($html)->toContain($arabic->utf8Glyphs('الزبون', 150, false, true))
         ->not->toContain($arabic->utf8Glyphs('الكاشير', 150, false, true))
         ->not->toContain('data-invoice-telegram-qr')
-        ->toContain('.items th { background: #f1f5f9; color: #334155;')
-        ->toContain('.totals tr.final td { background: #f1f5f9; color: #334155;');
+        ->toContain('.items th { background: #e5e7eb; color: #111827;')
+        ->toContain('.totals tr.final td.num { background: #e5e7eb;');
 });
 
-test('purchase invoice pdf uses the same light table headings as the supplier label', function (): void {
-    $purchase = (object) ['reference_number' => 'PUR-10', 'invoice_date' => now()->toDateString(), 'created_at' => now(), 'total' => 10, 'paid_amount' => 0];
+test('purchase invoice pdf is the same A4 grid with expiry date, category, bonus and quantity total', function (): void {
+    $purchase = (object) ['reference_number' => 'PUR-10', 'invoice_date' => now()->toDateString(), 'created_at' => now(), 'total' => 45, 'paid_amount' => 0];
+    $items = collect([(object) ['product_id' => 5, 'quantity' => 2, 'bonus_quantity' => 1, 'unit_cost' => 25, 'subtotal' => 50, 'expiry_date' => '2027-03-01',
+        'product_name' => 'Tevaderm Cream', 'product_number' => '904', 'category_name' => 'ادوية']]);
 
-    $html = view('pages.tenant.purchases.partials.invoice-pdf', ['purchase' => $purchase, 'items' => collect(), 'supplierName' => 'المورد', 'storeName' => 'متجر'])->render();
+    $html = view('pages.tenant.purchases.partials.invoice-pdf', ['purchase' => $purchase, 'items' => $items, 'supplierName' => 'المورد', 'storeName' => 'متجر', 'accountBalance' => 120])->render();
+    $arabic = new Arabic;
 
-    expect($html)->toContain('.items th { background: #f1f5f9; color: #334155;')
-        ->toContain('.totals tr.final td { background: #f1f5f9; color: #334155;');
+    expect($html)->toContain('.items th, .items td { border: 1px solid')
+        ->toContain('<td class="num">2027-03-01</td>')
+        ->toContain($arabic->utf8Glyphs('ادوية', 18, false, true))
+        ->toContain('data-pdf-bonus')
+        ->toContain($arabic->utf8Glyphs('الخصم', 150, false, true))
+        ->toContain('<td class="num">5.00</td>')
+        ->toContain($arabic->utf8Glyphs('الرصيد الحالي', 150, false, true))
+        ->and(substr($html, strpos($html, 'data-invoice-quantity-total')))->toContain('3.00');
 });
 
-test('returns pdf uses the same light table headings as the sales invoice', function (): void {
+test('returns pdf is the same A4 grid with category and quantity total', function (): void {
     $return = (object) ['invoice_number' => 'RET-1', 'reference_number' => null, 'created_at' => now(), 'subtotal' => 10, 'discount' => 0, 'tax_amount' => 0, 'total' => 10, 'paid_amount' => 0, 'notes' => null];
+    $items = collect([(object) ['product_id' => 7, 'quantity' => -2, 'bonus_quantity' => 0, 'unit_price' => 5, 'total_price' => -10, 'name' => 'ALA 300 caps', 'product_number' => '5731', 'category_name' => 'ادوية']]);
 
-    $html = view('pages.tenant.returns.partials.invoice-pdf', ['return' => $return, 'items' => collect(), 'party' => null, 'branchName' => 'الفرع', 'kind' => 'sale', 'showTax' => false])->render();
+    $html = view('pages.tenant.returns.partials.invoice-pdf', ['return' => $return, 'items' => $items, 'party' => null, 'branchName' => 'الفرع', 'kind' => 'sale', 'showTax' => false])->render();
+    $arabic = new Arabic;
 
-    expect($html)->toContain('th {background:#f1f5f9;color:#334155}')
-        ->not->toContain('#e2e8f0');
+    expect($html)->toContain('.items th, .items td { border: 1px solid')
+        ->toContain('ALA 300 caps')
+        ->toContain($arabic->utf8Glyphs('ادوية', 18, false, true))
+        ->toContain($arabic->utf8Glyphs('مردود مبيعات', 150, false, true))
+        ->not->toContain($arabic->utf8Glyphs('الضريبة المضمنة', 150, false, true))
+        ->and(substr($html, strpos($html, 'data-invoice-quantity-total')))->toContain('2.00');
+});
+
+test('sales invoice pdf is an A4 grid with category, bonus, line discount, tax and quantity total', function (): void {
+    $category = Category::create(['tenant_id' => $this->tenant->id, 'name' => 'ادوية']);
+    $product = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'Hyperoil 30 ml gel tube', 'product_number' => '5935', 'category_id' => $category->id]);
+    $order = new Order(['invoice_number' => 'SAL-A4', 'type' => 'wholesale', 'customer_name' => 'مستودع الوحدة', 'subtotal' => 100, 'tax_amount' => 16, 'total' => 116, 'discount' => 0, 'paid_amount' => 0]);
+    $item = new OrderItem(['product_id' => $product->id, 'quantity' => 2, 'bonus_quantity' => 1, 'unit_price' => 50, 'discount' => 10, 'total_price' => 90]);
+    $item->setRelation('product', $product->load('category'));
+    $order->setRelation('items', collect([$item]));
+
+    $html = view('pages.tenant.pos.partials.invoice-pdf', ['order' => $order, 'storeName' => 'MS'])->render();
+    $arabic = new Arabic;
+
+    expect($html)->toContain('size: A4')
+        ->toContain('Hyperoil 30 ml gel tube')
+        ->toContain($arabic->utf8Glyphs('ادوية', 18, false, true))
+        ->toContain($arabic->utf8Glyphs('العملة', 150, false, true))
+        ->toContain($arabic->utf8Glyphs('شيكل', 150, false, true))
+        ->toContain('<td class="num">10.00</td>')
+        ->toContain('data-invoice-tax')
+        ->toContain($arabic->utf8Glyphs('المجموع شامل الضريبة', 150, false, true))
+        ->toContain('<td class="num">100.00</td>')
+        ->toContain('<td class="num">116.00</td>')
+        ->toContain($arabic->utf8Glyphs('مجموع الكميات', 150, false, true))
+        ->and(substr($html, strpos($html, 'data-invoice-quantity-total')))->toContain('3.00');
 });

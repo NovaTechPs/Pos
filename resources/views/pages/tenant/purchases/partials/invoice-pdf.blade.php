@@ -12,95 +12,74 @@
         return $text === '' ? '' : nl2br(e($arabic->utf8Glyphs($text, $width, false, true)));
     };
     $subtotal = $items->sum(fn ($item) => (float) $item->subtotal);
-    $totalQuantity = $items->sum(fn ($item) => (float) $item->quantity);
+    $totalQuantity = $items->sum(fn ($item) => (float) $item->quantity + (float) ($item->bonus_quantity ?? 0));
+    $taxAmount = round((float) ($purchase->tax_amount ?? 0), 2);
+    $discount = round(max(0, $subtotal + $taxAmount - (float) $purchase->total), 2);
     $remaining = max(0, (float) $purchase->total - (float) $purchase->paid_amount);
+    $currencyCode = ! empty($purchase->tenant_id) ? (string) \App\Models\TenantSetting::get($purchase->tenant_id, 'currency', 'ILS') : 'ILS';
+    $currencyName = ['USD' => 'دولار', 'JOD' => 'دينار'][$currencyCode] ?? 'شيكل';
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     @isset($documentTitle)<title>{{ $documentTitle }}</title>@endisset
-    <style>
-        @page { margin: 12mm 12mm 14mm; }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #0f172a; }
-        table { border-collapse: collapse; }
-        .num { direction: ltr; text-align: center; font-family: DejaVu Sans Mono, DejaVu Sans, monospace; }
-
-        .head { width: 100%; margin-bottom: 12px; }
-        .head td { vertical-align: bottom; padding-bottom: 10px; }
-        .store { font-size: 20px; font-weight: bold; text-align: right; }
-        .doc-title { margin-top: 4px; font-size: 14px; font-weight: bold; color: #1d4ed8; text-align: right; }
-        .doc-box { background: #f8fafc; }
-        .doc-box td { padding: 4px 8px; }
-        .doc-box .label { text-align: right; color: #475569; font-weight: bold; }
-
-        .party { width: 100%; margin-bottom: 12px; background: #f8fafc; }
-        .party td { padding: 6px 8px; text-align: right; }
-        .party .label { width: 18%; background: #f1f5f9; color: #334155; font-weight: bold; }
-
-        .items { width: 100%; }
-        .items th { background: #f1f5f9; color: #334155; padding: 7px 6px; font-weight: bold; text-align: center; }
-        .items td { padding: 6px; vertical-align: middle; }
-        .items tr.alt td { background: #f8fafc; }
-        .items td.name { text-align: right; }
-
-        .bottom { width: 100%; margin-top: 12px; }
-        .bottom > tbody > tr > td { vertical-align: top; }
-        .totals, .stats { width: 100%; background: #f8fafc; }
-        .totals td, .stats td { padding: 6px 8px; }
-        .totals .label, .stats .label { text-align: right; color: #334155; }
-        .totals tr.final td { background: #f1f5f9; color: #334155; font-size: 14px; font-weight: bold; }
-        .notes { margin-top: 10px; background: #f8fafc; padding: 8px; text-align: right; }
-    </style>
+    @include('pages.tenant.pos.partials.invoice-a4-styles')
 </head>
 <body>
+
+    <div class="doc-title">{!! $ar('فاتورة مشتريات') !!}</div>
+    <div class="rule"></div>
+
     <table class="head">
         <tr>
-            <td style="width: 45%;">
-                <table class="doc-box" style="width: 100%;">
+            <td style="width: 38%;">
+                <table class="info">
+                    <tr><td class="value">{!! $ar($currencyName) !!}</td><td class="label">{!! $ar('العملة') !!}</td></tr>
+                    <tr><td class="value num">{{ \Carbon\Carbon::parse($purchase->invoice_date ?: $purchase->created_at)->format('Y-m-d') }}</td><td class="label">{!! $ar('التاريخ') !!}</td></tr>
+                    <tr><td class="value num">{{ $purchase->reference_number }}</td><td class="label">{!! $ar('رقم الفاتورة') !!}</td></tr>
+                </table>
+            </td>
+            <td style="width: 4%;"></td>
+            <td style="width: 58%;">
+                <table class="info">
                     <tr>
-                        <td class="num">{{ $purchase->reference_number }}</td>
-                        <td class="label">{!! $ar('رقم الفاتورة') !!}</td>
-                    </tr>
-                    <tr>
-                        <td class="num">{{ \Carbon\Carbon::parse($purchase->invoice_date ?: $purchase->created_at)->format('Y-m-d') }}</td>
-                        <td class="label">{!! $ar('التاريخ') !!}</td>
+                        <td class="value">{!! $ar($supplierName) !!}</td>
+                        <td class="label" style="width: 18%;">{!! $ar('المورد') !!}</td>
                     </tr>
                 </table>
             </td>
-            <td style="width: 55%;">
-                <div class="store">{!! $ar($storeName) !!}</div>
-                <div class="doc-title">{!! $ar('فاتورة مشتريات') !!}</div>
-            </td>
-        </tr>
-    </table>
-
-    <table class="party">
-        <tr>
-            <td style="width: 82%;">{!! $ar($supplierName) !!}</td>
-            <td class="label">{!! $ar('المورد') !!}</td>
         </tr>
     </table>
 
     <table class="items">
         <thead>
             <tr>
-                <th style="width: 15%;">{!! $ar('المجموع') !!}</th>
-                <th style="width: 13%;">{!! $ar('التكلفة') !!}</th>
-                <th style="width: 11%;">{!! $ar('الكمية') !!}</th>
+                <th style="width: 11%;">{!! $ar('المجموع') !!}</th>
+                <th style="width: 10%;">{!! $ar('التكلفة') !!}</th>
+                <th style="width: 7%;">{!! $ar('بونص') !!}</th>
+                <th style="width: 8%;">{!! $ar('الكمية') !!}</th>
+                <th style="width: 10%;">{!! $ar('التصنيف') !!}</th>
+                <th style="width: 11%;">{!! $ar('الصلاحية') !!}</th>
                 <th>{!! $ar('اسم الصنف') !!}</th>
-                <th style="width: 15%;">{!! $ar('رقم الصنف') !!}</th>
-                <th style="width: 6%;">#</th>
+                <th style="width: 9%;">{!! $ar('رقم الصنف') !!}</th>
+                <th style="width: 4%;">#</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($items as $item)
-                <tr class="{{ $loop->even ? 'alt' : '' }}">
+                @php
+                    $productName = $item->product_name ?: 'مادة غير محددة';
+                    $hasArabicName = preg_match('/\p{Arabic}/u', $productName) === 1;
+                @endphp
+                <tr>
                     <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
                     <td class="num">{{ number_format((float) $item->unit_cost, 2) }}</td>
-                    <td class="num">{{ number_format((float) $item->quantity, 2) }}@if ((float) ($item->bonus_quantity ?? 0) > 0)<br><span data-pdf-bonus>{{ number_format((float) $item->bonus_quantity, 2) }} + {!! $ar('بونص') !!}</span>@endif</td>
-                    <td class="name">{!! $ar($item->product_name ?: 'مادة غير محددة', 45) !!}</td>
+                    <td class="num" @if ((float) ($item->bonus_quantity ?? 0) > 0) data-pdf-bonus @endif>{{ number_format((float) ($item->bonus_quantity ?? 0), 2) }}</td>
+                    <td class="num">{{ number_format((float) $item->quantity, 2) }}</td>
+                    <td style="text-align: center;">{!! $ar($item->category_name ?? '', 18) !!}</td>
+                    <td class="num">{{ ! empty($item->expiry_date) ? \Carbon\Carbon::parse($item->expiry_date)->format('Y-m-d') : '' }}</td>
+                    <td class="name {{ $hasArabicName ? 'ar' : '' }}">{!! $hasArabicName ? $ar($productName, 45) : e($productName) !!}</td>
                     <td class="num">{{ ($item->product_number ?? null) ?: ($item->product_id ?? '—') }}</td>
                     <td class="num">{{ $loop->iteration }}</td>
                 </tr>
@@ -110,22 +89,27 @@
 
     <table class="bottom">
         <tr>
-            <td style="width: 52%;">
+            <td style="width: 42%;">
                 <table class="totals">
                     <tr><td class="num">{{ number_format($subtotal, 2) }}</td><td class="label">{!! $ar('المجموع') !!}</td></tr>
-                    <tr class="final"><td class="num">{{ number_format((float) $purchase->total, 2) }}</td><td class="label">{!! $ar('الإجمالي النهائي') !!}</td></tr>
+                    @if ($discount > 0)
+                        <tr><td class="num">{{ number_format($discount, 2) }}</td><td class="label">{!! $ar('الخصم') !!}</td></tr>
+                    @endif
+                    @if ($taxAmount > 0)
+                        <tr data-invoice-tax><td class="num">{{ number_format($taxAmount, 2) }}</td><td class="label">{!! $ar('الضريبة') !!}</td></tr>
+                    @endif
+                    <tr class="final"><td class="num">{{ number_format((float) $purchase->total, 2) }}</td><td class="label">{!! $ar($taxAmount > 0 ? 'المجموع شامل الضريبة' : 'الإجمالي النهائي') !!}</td></tr>
                     <tr><td class="num">{{ number_format((float) $purchase->paid_amount, 2) }}</td><td class="label">{!! $ar('المدفوع') !!}</td></tr>
                     <tr><td class="num">{{ number_format($remaining, 2) }}</td><td class="label">{!! $ar('المتبقي') !!}</td></tr>
-                    @if (isset($accountBalance))
-                        <tr><td class="num">{{ number_format((float) $accountBalance, 2) }}</td><td class="label">{!! $ar('رصيد الحساب الحالي بعد الفاتورة') !!}</td></tr>
-                    @endif
                 </table>
             </td>
-            <td style="width: 8%;"></td>
+            <td style="width: 18%;"></td>
             <td style="width: 40%;">
-                <table class="stats">
-                    <tr><td class="num">{{ $items->count() }}</td><td class="label">{!! $ar('عدد الأصناف') !!}</td></tr>
-                    <tr><td class="num">{{ number_format($totalQuantity, 2) }}</td><td class="label">{!! $ar('إجمالي الكمية') !!}</td></tr>
+                <table class="account" data-invoice-quantity-total>
+                    @if (isset($accountBalance))
+                        <tr><td class="num">{{ number_format((float) $accountBalance, 2) }}</td><td class="label">{!! $ar('الرصيد الحالي') !!}</td></tr>
+                    @endif
+                    <tr><td class="num">{{ number_format($totalQuantity, 2) }}</td><td class="label">{!! $ar('مجموع الكميات') !!}</td></tr>
                 </table>
 
                 @if (! empty($purchase->notes))
