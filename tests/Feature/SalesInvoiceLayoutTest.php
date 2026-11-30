@@ -230,6 +230,34 @@ test('the sales invoice shows each line cost with the invoice cost and profit to
         ->assertViewHas('profit', 22.0);
 });
 
+test('the sales invoice cost popup shows the cost and profit of every line', function (): void {
+    $second = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'صنف خاسر', 'cost_price' => 12]);
+    BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'product_id' => $second->id, 'stock_quantity' => 50, 'retail_price' => 10, 'wholesale_price' => 10]);
+
+    $component = Livewire::test('pages::tenant.sales.invoices')
+        ->set('taxPercent', 0)
+        ->call('openCostModal')
+        ->assertSet('showCostModal', false)
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 3)
+        ->set('selectedBonus', 1)
+        ->call('commitRowToCart')
+        ->call('selectProduct', $second->id)
+        ->set('selectedQuantity', 2)
+        ->call('commitRowToCart')
+        ->assertSeeHtml('data-sales-cost-button')
+        ->call('openCostModal')
+        ->assertSet('showCostModal', true)
+        ->assertSeeHtml('data-sales-cost-modal')
+        ->assertSee('تحليل التكلفة والربح');
+
+    // 3 × 10 = 30 sold, 4 units (bonus included) × 2 = 8 cost → 22 profit; 2 × 10 = 20 sold, 2 × 12 = 24 cost → -4.
+    expect(array_column($component->instance()->costBreakdownLines(), 'profit'))->toBe([22.0, -4.0]);
+    $component->assertViewHas('profit', 18.0)
+        ->call('$set', 'showCostModal', false)
+        ->assertDontSeeHtml('data-sales-cost-modal');
+});
+
 test('the sales invoice hides cost and profit from users without the cost permission', function (): void {
     $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Cashier']);
     $role->permissions()->attach(Permission::create(['name' => 'sales_invoices.create', 'display_name' => 'sales', 'group' => 'sales'])->id);
@@ -242,5 +270,8 @@ test('the sales invoice hides cost and profit from users without the cost permis
         ->assertDontSeeHtml('data-invoice-line-cost')
         ->assertDontSeeHtml('data-invoice-total-cost')
         ->assertDontSeeHtml('data-invoice-profit')
-        ->assertDontSee('تكلفة الوحدة');
+        ->assertDontSeeHtml('data-sales-cost-button')
+        ->assertDontSee('تكلفة الوحدة')
+        ->call('openCostModal')
+        ->assertForbidden();
 });

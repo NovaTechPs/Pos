@@ -136,6 +136,8 @@ new class extends Component {
     /** The notes window opened from the toolbar; a delivery invoice shows its delivery details there too. */
     public bool $showNotesModal = false;
 
+    public bool $showCostModal = false;
+
     /**
      * Recipient, phone, address, company and fee of the loaded invoice when it was delivered.
      *
@@ -1215,6 +1217,50 @@ new class extends Component {
     | حفظ الفاتورة
     |--------------------------------------------------------------------------
     */
+
+    /**
+     * Cost and profit of every invoice line, for the cost breakdown popup.
+     * A line's profit is its total after the line discount minus the cost of its units, bonus included.
+     *
+     * @return list<array{name: string, quantity: float, bonus: float, price: float, cost: float, line_total: float, line_cost: float, profit: float}>
+     */
+    public function costBreakdownLines(): array
+    {
+        return array_values(array_map(function (array $item): array {
+            $quantity = (float) ($item['quantity'] ?? 0);
+            $bonus = max(0, (float) ($item['bonus'] ?? 0));
+            $price = (float) ($item['price'] ?? 0);
+            $cost = (float) ($item['cost'] ?? 0);
+            $lineTotal = isset($item['total_override'])
+                ? max(0, (float) $item['total_override'])
+                : max(0, ($price * $quantity) - (float) ($item['discount'] ?? 0));
+            $lineCost = $cost * ($quantity + $bonus);
+
+            return [
+                'name' => (string) ($item['name'] ?? ''),
+                'quantity' => $quantity,
+                'bonus' => $bonus,
+                'price' => $price,
+                'cost' => $cost,
+                'line_total' => round($lineTotal, 2),
+                'line_cost' => round($lineCost, 2),
+                'profit' => round($lineTotal - $lineCost, 2),
+            ];
+        }, $this->cart));
+    }
+
+    public function openCostModal(): void
+    {
+        abort_unless(auth()->user()?->can('products.cost.view'), 403);
+
+        if ($this->cart === []) {
+            $this->dispatch('toast', type: 'error', message: 'الفاتورة فارغة، لا توجد تكلفة لمراجعتها.');
+
+            return;
+        }
+
+        $this->showCostModal = true;
+    }
 
     public function saveInvoice(bool $shouldPrint = false, bool $openSettlementModal = false): void
     {
@@ -2620,6 +2666,11 @@ new class extends Component {
 
                 <div class="flex flex-wrap items-center gap-2">
                     @php $toolbarDelivery = $this->currentDeliveryDetails(); @endphp
+                    @if ($canViewCost)
+                        <button type="button" data-sales-cost-button wire:click="openCostModal" @disabled(empty($cart)) class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-sm font-bold text-indigo-700 shadow-sm hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">
+                            <flux:icon.chart-bar class="size-4" /> التكلفة والربح
+                        </button>
+                    @endif
                     <button type="button" data-sales-notes-button wire:click="$set('showNotesModal', true)" class="relative inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
                         @if ($toolbarDelivery)
                             <flux:icon.truck class="size-4 text-indigo-600" /> التوصيل
@@ -3380,14 +3431,14 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($canViewCost)
-                        <div data-invoice-total-cost class="{{ $summaryCell }}">
+                        <button type="button" data-invoice-total-cost wire:click="openCostModal" title="تفاصيل التكلفة والربح لكل صنف" class="{{ $summaryCell }} cursor-pointer text-right hover:bg-slate-50">
                             <span class="{{ $summaryLabel }}">التكلفة</span>
                             <span class="font-mono text-base font-black tabular-nums text-slate-700">{{ number_format($totalCost, 2) }}</span>
-                        </div>
-                        <div data-invoice-profit class="{{ $summaryCell }} {{ $profit >= 0 ? 'bg-emerald-50/60' : 'bg-rose-50/60' }}">
+                        </button>
+                        <button type="button" data-invoice-profit wire:click="openCostModal" title="تفاصيل التكلفة والربح لكل صنف" class="{{ $summaryCell }} cursor-pointer text-right {{ $profit >= 0 ? 'bg-emerald-50/60 hover:bg-emerald-50' : 'bg-rose-50/60 hover:bg-rose-50' }}">
                             <span class="text-[11px] font-bold {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">الربح</span>
                             <span class="font-mono text-base font-black tabular-nums {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span>
-                        </div>
+                        </button>
                     @endif
                 </div>
 
@@ -3474,6 +3525,68 @@ new class extends Component {
         </div>
     @endif
     <livewire:product-price-history-modal :key="'sales-price-history-singleton'" />
+    @if ($showCostModal && $canViewCost)
+        @php
+            $costLines = $this->costBreakdownLines();
+            $linesProfit = array_sum(array_column($costLines, 'profit'));
+        @endphp
+        <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
+            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" dir="rtl">
+                <div class="flex items-center justify-between bg-indigo-700 px-5 py-3 text-white">
+                    <h2 id="sales-cost-title" class="text-base font-black">تحليل التكلفة والربح</h2>
+                    <button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق" class="rounded-lg p-1.5 hover:bg-white/10">✕</button>
+                </div>
+                <div class="flex-1 overflow-auto p-3">
+                    <table class="w-full text-right text-sm">
+                        <thead class="sticky top-0 bg-slate-100 text-xs text-slate-600">
+                            <tr>
+                                <th class="p-2">#</th>
+                                <th class="p-2">الصنف</th>
+                                <th class="p-2 text-center">الكمية</th>
+                                <th class="p-2 text-center">بونص</th>
+                                <th class="p-2 text-center">سعر البيع</th>
+                                <th class="p-2 text-center">تكلفة الوحدة</th>
+                                <th class="p-2 text-center">المجموع</th>
+                                <th class="p-2 text-center">إجمالي التكلفة</th>
+                                <th class="p-2 text-center">الربح</th>
+                                <th class="p-2 text-center">نسبة الربح</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($costLines as $line)
+                                <tr data-cost-line>
+                                    <td class="p-2 font-mono text-slate-500">{{ $loop->iteration }}</td>
+                                    <td class="p-2 font-bold text-slate-900">{{ $line['name'] }}</td>
+                                    <td class="p-2 text-center font-mono">{{ number_format($line['quantity'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono text-slate-500">{{ number_format($line['bonus'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono">{{ number_format($line['price'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono">{{ number_format($line['cost'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono">{{ number_format($line['line_total'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono text-rose-700">{{ number_format($line['line_cost'], 2) }}</td>
+                                    <td data-cost-line-profit class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($line['profit'], 2) }}</td>
+                                    <td class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ $line['line_total'] > 0 ? number_format($line['profit'] / $line['line_total'] * 100, 1).'%' : '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm font-bold sm:grid-cols-4">
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">إجمالي التكلفة</span><span class="font-mono text-rose-700">{{ number_format($totalCost, 2) }}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">ربح الأصناف</span><span class="font-mono">{{ number_format($linesProfit, 2) }}</span></div>
+                    @if ($invoiceDiscount > 0)
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">− خصم إضافي</span><span class="font-mono">{{ number_format($invoiceDiscount, 2) }}</span></div>
+                    @endif
+                    @if ($taxAmount > 0)
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">− الضريبة المضمنة</span><span class="font-mono">{{ number_format($taxAmount, 2) }}</span></div>
+                    @endif
+                    <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span></div>
+                </div>
+                <div class="flex justify-end border-t border-slate-200 px-5 py-3">
+                    <button type="button" wire:click="$set('showCostModal', false)" class="rounded-lg bg-slate-800 px-5 py-2 text-sm font-black text-white hover:bg-slate-900">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    @endif
     @if ($showNotesModal)
         @php $noteDelivery = $this->currentDeliveryDetails(); @endphp
         <div data-sales-notes-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showNotesModal', false)" wire:click.self="$set('showNotesModal', false)">
