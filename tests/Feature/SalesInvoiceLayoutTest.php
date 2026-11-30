@@ -4,7 +4,9 @@ use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Order;
 use App\Models\Party;
+use App\Models\Permission;
 use App\Models\Product;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -211,4 +213,34 @@ test('the extra discount accepts a decimal comma and Arabic digits and is applie
         ->assertSet('errorMessage', 'أدخل قيمة خصم صحيحة.');
 
     $component->call('setSummaryNumber', 'paidAmount', '5')->assertStatus(400);
+});
+
+test('the sales invoice shows each line cost with the invoice cost and profit to users who may view costs', function (): void {
+    Livewire::test('pages::tenant.sales.invoices')
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 3)
+        ->set('selectedBonus', 1)
+        ->call('commitRowToCart')
+        ->assertSeeHtml('data-invoice-cost-column')
+        ->assertSeeHtml('data-invoice-line-cost')
+        ->assertSeeHtml('data-invoice-total-cost')
+        ->assertSeeHtml('data-invoice-profit')
+        ->assertViewHas('totalCost', 8.0)
+        ->set('taxPercent', 0)
+        ->assertViewHas('profit', 22.0);
+});
+
+test('the sales invoice hides cost and profit from users without the cost permission', function (): void {
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Cashier']);
+    $role->permissions()->attach(Permission::create(['name' => 'sales_invoices.create', 'display_name' => 'sales', 'group' => 'sales'])->id);
+    $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => $this->branch->id, 'is_owner' => false, 'type' => 'tenant_user']);
+
+    Livewire::actingAs($staff)->test('pages::tenant.sales.invoices')
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->assertDontSeeHtml('data-invoice-cost-column')
+        ->assertDontSeeHtml('data-invoice-line-cost')
+        ->assertDontSeeHtml('data-invoice-total-cost')
+        ->assertDontSeeHtml('data-invoice-profit')
+        ->assertDontSee('تكلفة الوحدة');
 });

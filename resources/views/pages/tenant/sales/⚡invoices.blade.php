@@ -2566,6 +2566,7 @@ new class extends Component {
             'linkedReceiptAmount' => $linkedReceiptAmount,
             'totalCost' => $totals['total_cost'],
             'profit' => $totals['profit'],
+            'canViewCost' => (bool) $user?->can('products.cost.view'),
             'userBranchLocked' => (bool) ($user?->branch_id && ! $user->isTenantOwner() && ! $user->isSaaSAdmin()),
         ])->layout('layouts::tenant');
     }
@@ -2994,6 +2995,9 @@ new class extends Component {
                             <th class="w-40 border-l border-slate-700 px-3 py-3 text-center">الكمية</th>
                             <th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>
                             <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">سعر الوحدة</th>
+                            @if ($canViewCost)
+                                <th data-invoice-cost-column class="w-28 border-l border-slate-700 px-3 py-3 text-center">التكلفة</th>
+                            @endif
                             <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">المجموع</th>
                             <th class="w-24 px-3 py-3 text-center">حذف</th>
                         </tr>
@@ -3023,7 +3027,7 @@ new class extends Component {
 
                                 <td class="border-l border-slate-100 px-3 py-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="min-w-0 truncate text-sm font-black text-slate-900" title="تكلفة الوحدة: {{ number_format((float) $item['cost'], 2) }}">{{ $item['name'] }}</span>
+                                        <span class="min-w-0 truncate text-sm font-black text-slate-900">{{ $item['name'] }}</span>
                                         <div class="flex shrink-0 items-center gap-0.5 text-[11px] font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
                                             <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-1.5 py-0.5 text-indigo-600 hover:bg-indigo-50">حركة الصنف</button>
                                             <button type="button" wire:click="openInlineReplacement('{{ $key }}')" class="rounded px-1.5 py-0.5 text-amber-700 hover:bg-amber-50">{{ $replacingCartKey === $key ? 'اختيار بديل' : 'استبدال الصنف' }}</button>
@@ -3110,6 +3114,13 @@ new class extends Component {
                                         class="mx-auto block h-9 w-28 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </td>
+
+                                @if ($canViewCost)
+                                    @php $lineUnitCost = (float) ($item['cost'] ?? 0); @endphp
+                                    <td data-invoice-line-cost class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-bold tabular-nums {{ (float) $item['price'] < $lineUnitCost ? 'text-rose-600' : 'text-slate-500' }}" title="إجمالي تكلفة السطر: {{ number_format($lineUnitCost * ($lineQuantity + max(0, (float) ($item['bonus'] ?? 0))), 2) }}">
+                                        {{ number_format($lineUnitCost, 2) }}
+                                    </td>
+                                @endif
 
                                 <td class="border-l border-slate-100 bg-slate-50 px-3 py-2 text-center">
                                     <input type="number" min="0" step="0.01" value="{{ number_format((float) $lineTotal, 2, '.', '') }}" data-grid-input data-row="{{ $loop->index }}" data-col="3" wire:input.debounce.300ms="updateItemTotal('{{ $key }}', $event.target.value)" class="mx-auto block h-9 w-28 rounded-lg border border-transparent bg-transparent px-2 text-center text-base font-black text-slate-900 outline-none hover:border-slate-300 hover:bg-white focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="إجمالي السطر" title="يمكن تعديل المجموع وسيُعاد حساب سعر الوحدة" />
@@ -3212,6 +3223,12 @@ new class extends Component {
                                     class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                 />
                             </td>
+
+                            @if ($canViewCost)
+                                <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-500">
+                                    {{ $selectedProductId ? number_format((float) $selectedCost, 2) : '—' }}
+                                </td>
+                            @endif
 
                             <td class="px-2 py-2">
                                 <input
@@ -3326,7 +3343,7 @@ new class extends Component {
 
             <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:flex-row">
                 {{-- الأرقام وحقول الخصم والضريبة --}}
-                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-7' : 'xl:grid-cols-5' }}">
+                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ match (true) { $showTax && $canViewCost => 'xl:grid-cols-9', $showTax || $canViewCost => 'xl:grid-cols-7', default => 'xl:grid-cols-5' } }}">
                     <div class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">عدد الأصناف</span>
                         <span class="{{ $summaryValue }}">{{ count($cart) }}</span>
@@ -3360,6 +3377,16 @@ new class extends Component {
                         <div class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">قيمة الضريبة المضمنة</span>
                             <span class="{{ $summaryValue }}">{{ number_format($taxAmount, 2) }}</span>
+                        </div>
+                    @endif
+                    @if ($canViewCost)
+                        <div data-invoice-total-cost class="{{ $summaryCell }}">
+                            <span class="{{ $summaryLabel }}">التكلفة</span>
+                            <span class="font-mono text-base font-black tabular-nums text-slate-700">{{ number_format($totalCost, 2) }}</span>
+                        </div>
+                        <div data-invoice-profit class="{{ $summaryCell }} {{ $profit >= 0 ? 'bg-emerald-50/60' : 'bg-rose-50/60' }}">
+                            <span class="text-[11px] font-bold {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">الربح</span>
+                            <span class="font-mono text-base font-black tabular-nums {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span>
                         </div>
                     @endif
                 </div>
