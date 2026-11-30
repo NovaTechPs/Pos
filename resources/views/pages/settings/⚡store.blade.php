@@ -2,6 +2,7 @@
 
 use App\Models\Tenant;
 use App\Models\TenantSetting;
+use App\Services\ExemptSalesTax;
 use App\Services\InvoiceBonus;
 use App\Services\MovingAverageCost;
 use App\Services\PrintPaper;
@@ -145,6 +146,20 @@ new class extends Component
         $this->dispatch('store-theme-updated', theme: $this->uiTheme);
         session()->flash('message', 'تم حفظ إعدادات المتجر بنجاح / Store settings saved.');
     }
+
+    /** Past invoices that still record a tax, offered for correction once the store saved tax as off. */
+    public function taxedInvoiceCount(): int
+    {
+        return TenantSetting::getBool((int) $this->tenantId, 'show_tax', true) ? 0 : app(ExemptSalesTax::class)->taxedInvoices((int) $this->tenantId)->count();
+    }
+
+    public function removePastTax(ExemptSalesTax $exemptSalesTax): void
+    {
+        abort_if(TenantSetting::getBool((int) $this->tenantId, 'show_tax', true), 403);
+
+        $corrected = $exemptSalesTax->remove((int) $this->tenantId);
+        session()->flash('message', "أُزيلت الضريبة من {$corrected} فاتورة سابقة، وأُعيد حساب ربحها.");
+    }
 };
 ?>
 
@@ -230,6 +245,13 @@ new class extends Component
                     <span><strong class="block">إظهار خانة الضريبة / Show tax</strong><span class="mt-1 block text-sm leading-6 text-zinc-500">عند التحديد تظهر خانة الضريبة في فواتير المشتريات والمبيعات والطباعة، وعند إلغاء التحديد تختفي، وتُحسب فواتير المبيعات والمردودات بلا ضريبة كما في المنشآت المعفاة من الضريبة.</span></span>
                     <input type="checkbox" wire:model="showTax" class="mt-1 size-5 rounded border-zinc-300 text-indigo-600">
                 </label>
+                @php($taxedInvoiceCount = $this->taxedInvoiceCount())
+                @if ($taxedInvoiceCount > 0)
+                    <div data-remove-past-tax class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900 dark:bg-amber-950">
+                        <span class="leading-6 text-amber-900 dark:text-amber-100">يوجد {{ $taxedInvoiceCount }} فاتورة مبيعات أو مردود سابقة محفوظة بضريبة. إزالتها تجعل الضريبة صفراً وتضيف قيمتها إلى الربح، ولا تغيّر إجمالي الفاتورة.</span>
+                        <flux:button type="button" variant="primary" wire:click="removePastTax" wire:confirm="إزالة الضريبة من {{ $taxedInvoiceCount }} فاتورة سابقة؟ لا يمكن التراجع عن ذلك تلقائياً.">إزالة الضريبة من الفواتير السابقة</flux:button>
+                    </div>
+                @endif
                 @php($bonusBranches = \App\Models\Branch::query()->where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']))
                 @if ($bonusBranches->isNotEmpty())
                     <div data-bonus-hidden-setting class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
