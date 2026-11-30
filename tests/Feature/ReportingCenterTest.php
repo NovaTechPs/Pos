@@ -336,6 +336,17 @@ test('shop sales report includes only walk-in point-of-sale invoices and returns
         ->and($report['notes'][0])->toContain('غير المرتبطة بزبون أو مورد مسجل');
 });
 
+test('point-of-sale reports include invoices sold from the cashier app', function (): void {
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'invoice_number' => 'WEB-POS-1', 'total' => 80]);
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'api', 'invoice_number' => 'APP-POS-1', 'total' => 50]);
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'api', 'type' => 'wholesale', 'invoice_number' => 'APP-WHOLESALE-1', 'total' => 300]);
+    $service = new ReportingService($this->user);
+
+    expect((float) $service->prepare('sales', $this->filters)['summary']['صافي المبيعات'])->toBe(130.0)
+        ->and($service->prepare('pos-invoices', $this->filters)['query']->pluck('reference')->sort()->values()->all())->toBe(['APP-POS-1', 'WEB-POS-1'])
+        ->and($service->prepare('sales', array_replace($this->filters, ['source' => 'pos', 'invoice_scope' => 'all']))['summary']['صافي المبيعات'])->toEqual(130);
+});
+
 test('the daily sales summary can show walk-in, customer-linked or all invoices', function (): void {
     ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'invoice_number' => 'SCOPE-WALKIN', 'total' => 80]);
     ($this->makeOrder)(['customer_id' => $this->customer->id, 'source' => 'pos', 'invoice_number' => 'SCOPE-NAMED-POS', 'total' => 120]);

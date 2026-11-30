@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Branch;
 use App\Models\User;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
@@ -528,22 +529,37 @@ class ReportingService
     }
 
     /**
+     * Invoices sold from a POS screen: the web POS, and the cashier app, which saves its POS
+     * sales with the «api» source.
+     *
+     * @template TQuery of QueryBuilder
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    public static function wherePosScreen(QueryBuilder $query): QueryBuilder
+    {
+        return $query->where(fn (QueryBuilder $q): QueryBuilder => $q->where('orders.source', 'pos')
+            ->orWhere(fn (QueryBuilder $q): QueryBuilder => $q->where('orders.source', 'api')->where('orders.type', 'pos')));
+    }
+
+    /**
      * POS sales are walk-in invoices only. A POS invoice issued to a registered customer stays
      * editable from the POS screen but is reported with the sales invoices.
      */
     private function sourceFilter(Builder $query): Builder
     {
         return match ($this->filters['source']) {
-            'pos' => $query->where('orders.source', 'pos')->whereNull('orders.customer_id'),
+            'pos' => self::wherePosScreen($query)->whereNull('orders.customer_id'),
             'web' => $query->where(fn (Builder $q): Builder => $q->where('orders.source', 'web')
-                ->orWhere(fn (Builder $q): Builder => $q->where('orders.source', 'pos')->whereNotNull('orders.customer_id'))),
+                ->orWhere(fn (Builder $q): Builder => self::wherePosScreen($q)->whereNotNull('orders.customer_id'))),
             default => $query->where('orders.source', $this->filters['source']),
         };
     }
 
     private function shopSalesOrders(): Builder
     {
-        return $this->orders()->where('orders.source', 'pos')->whereNull('orders.customer_id');
+        return self::wherePosScreen($this->orders())->whereNull('orders.customer_id');
     }
 
     /**
@@ -578,7 +594,7 @@ class ReportingService
      */
     private function posInvoices(): array
     {
-        $query = $this->orders()->where('orders.source', 'pos')
+        $query = self::wherePosScreen($this->orders())
             ->when(($this->filters['invoice_scope'] ?? '') === 'walk_in', fn (Builder $q): Builder => $q->whereNull('orders.customer_id'))
             ->when(($this->filters['invoice_scope'] ?? '') === 'customer', fn (Builder $q): Builder => $q->whereNotNull('orders.customer_id'))
             ->leftJoin('parties', fn ($join) => $join->on('parties.id', '=', 'orders.customer_id')->where('parties.tenant_id', $this->tenantId))
