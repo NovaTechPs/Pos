@@ -1,4 +1,6 @@
 <tr>
+    <th class="reports-mark-col" scope="col" title="حدّد الصف لتلوينه">✓</th>
+    <th class="reports-open-col" scope="col"><span class="sr-only">فتح</span></th>
     @foreach ($definition['columns'] as $key => $label)
         <th class="p-3" wire:key="column-filter-{{ $report }}-{{ $key }}" scope="col">
             <label class="reports-column-filter">
@@ -10,7 +12,7 @@
 </tr>
 @if (collect($columnFilters)->contains(fn ($value) => trim((string) $value) !== ''))
     <tr>
-        <td colspan="{{ count($definition['columns']) }}" class="reports-column-search-status">
+        <td colspan="{{ count($definition['columns']) + 2 }}" class="reports-column-search-status">
             <button type="button" wire:click="clearColumnFilters">مسح بحث الأعمدة</button>
             <span>الإجماليات والأرصدة تخص الفترة كاملة قبل بحث الأعمدة.</span>
         </td>

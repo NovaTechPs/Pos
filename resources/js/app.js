@@ -8,6 +8,7 @@ import './pos-save-progress.js';
 import './livewire-flash-notices.js';
 import './print-pdf.js';
 import './table-keyboard.js';
+import './report-row-marks.js';
 import './search-keyboard.js';
 import './pos-draft-tab.js';
 

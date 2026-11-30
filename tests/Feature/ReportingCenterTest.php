@@ -1115,3 +1115,27 @@ test('an open report refreshes on its own after a new sale and stays as it is wh
     $component->call('refreshIfDataChanged');
     expect($component->get('dataVersion'))->not->toBe($version);
 });
+
+test('report rows have a tick that colours them and an icon that opens their invoice', function (): void {
+    $order = ($this->makeOrder)(['invoice_number' => 'MARK-ORDER']);
+
+    $statement = Livewire::test('pages::tenant.reports.center')->set('report', 'statement')
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')
+        ->call('selectStatementParty', $this->customer->id)->call('applyFilters')
+        ->assertSee('MARK-ORDER')
+        ->assertSeeHtml('x-data="reportRowMarks(')
+        ->assertSeeHtml('report-marks:statement:'.$this->customer->id)
+        ->assertSeeHtml('data-report-mark')
+        ->assertSeeHtml("toggleMark('1-{$order->id}')")
+        ->assertSeeHtml('wire:click.stop="openStatementDocument(1, '.$order->id.')"');
+
+    $statement->call('openStatementDocument', 1, $order->id)
+        ->assertDispatched('open-statement-document', url: route('tenant.sale-invoices', ['invoice' => $order->id]));
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'pos-invoices')
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')->set('branchId', $this->branch->id)->call('applyFilters')
+        ->assertSee('MARK-ORDER')
+        ->assertSeeHtml('report-marks:pos-invoices')
+        ->assertSeeHtml('data-report-open')
+        ->assertSeeHtml('href="'.route('tenant.pos', ['invoice' => $order->id]).'" data-report-open');
+});
