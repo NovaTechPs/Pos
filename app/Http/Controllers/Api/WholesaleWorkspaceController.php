@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\TenantSetting;
 use App\Services\ApiShiftLedger;
+use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use App\Services\SalesInvoiceNumber;
 use App\Services\StockMovementContext;
@@ -51,17 +52,20 @@ class WholesaleWorkspaceController extends Controller
             'paid_amount' => ['required', 'numeric', 'min:0', 'max:999999999', 'decimal:0,2'],
             'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+            'offline_shift_id' => ['nullable', 'integer', 'min:1'],
+        ] + OfflineSale::rules());
 
         $user = $request->user() ?? auth()->user();
         $tenantId = (int) ($user->tenant_id);
         $branchId = (int) $validated['branch_id'];
         abort_unless(Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
-        $allowNegativeStock = TenantSetting::getBool($tenantId, 'allow_negative_stock', false);
+        $soldAt = OfflineSale::soldAt($validated);
+        // A sale made offline already left the shelf, so it is never refused for stock.
+        $allowNegativeStock = $soldAt !== null || TenantSetting::getBool($tenantId, 'allow_negative_stock', false);
         $unifiedStock = TenantSetting::getBool($tenantId, 'unified_stock', false);
 
-        $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId, $allowNegativeStock, $unifiedStock): Order {
-            $shift = ApiShiftLedger::activeForWrite($tenantId, $branchId, $user->id);
+        $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId, $allowNegativeStock, $unifiedStock, $soldAt): Order {
+            $shift = OfflineSale::shift($validated, $tenantId, $branchId, (int) $user->id, ApiShiftLedger::activeForWrite($tenantId, $branchId, $user->id));
             $editing = null;
             $previousReceipt = null;
             if (! empty($validated['invoice_id'])) {
@@ -146,6 +150,9 @@ class WholesaleWorkspaceController extends Controller
                 'payment_status' => $paid >= $total ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid'),
                 'notes' => $validated['notes'] ?? null,
             ]);
+            if ($soldAt) {
+                $order->created_at = $soldAt;
+            }
             $order->save();
 
             foreach ($items as $item) {
@@ -178,7 +185,7 @@ class WholesaleWorkspaceController extends Controller
                     'type' => 'receipt', 'voucher_number' => 'RCV-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
                     'party_id' => $customer?->id, 'amount' => $received, 'payment_method' => $validated['payment_method'],
                     'order_id' => $order->id, 'notes' => $previousReceipt?->notes ?? 'دفعة على فاتورة الجملة '.$order->invoice_number,
-                    'payment_date' => $previousReceipt?->payment_date ?? now(),
+                    'payment_date' => $previousReceipt?->payment_date ?? $soldAt ?? now(),
                 ]);
             }
             if ($customer) {

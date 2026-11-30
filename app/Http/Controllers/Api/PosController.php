@@ -17,6 +17,7 @@ use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\ApiShiftLedger;
 use App\Services\DataScope;
+use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use App\Services\SalesInvoiceNumber;
 use App\Services\StockMovementContext;
@@ -627,19 +628,18 @@ class PosController extends Controller
             'delivery_customer_address' => ['nullable', 'string', 'max:2000'],
             'delivery_notes' => ['nullable', 'string', 'max:2000'],
             'delivery_party_id' => ['nullable', 'integer'],
-        ]);
+        ] + OfflineSale::rules());
 
         $user = $request->user() ?? auth()->user();
         $tenantId = $user->tenant_id;
         $branchId = (int) $validated['branch_id'];
-        $allowNegativeStock = TenantSetting::getBool($tenantId, 'allow_negative_stock', false);
+        $soldAt = OfflineSale::soldAt($validated);
+        // A sale made offline already left the shelf, so it is never refused for stock.
+        $allowNegativeStock = $soldAt !== null || TenantSetting::getBool($tenantId, 'allow_negative_stock', false);
         $unifiedStock = TenantSetting::getBool($tenantId, 'unified_stock', false);
 
-        $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId, $allowNegativeStock, $unifiedStock): Order {
-            $shift = ApiShiftLedger::activeForWrite($tenantId, $branchId, $user->id);
-            if (isset($validated['offline_shift_id']) && $shift?->id !== (int) $validated['offline_shift_id']) {
-                throw ValidationException::withMessages(['offline_shift_id' => 'الوردية الأصلية للفواتير المحلية مغلقة أو تغيرت. راجع المزامنة قبل الحفظ.']);
-            }
+        $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId, $allowNegativeStock, $unifiedStock, $soldAt): Order {
+            $shift = OfflineSale::shift($validated, (int) $tenantId, $branchId, (int) $user->id, ApiShiftLedger::activeForWrite($tenantId, $branchId, $user->id));
             $editing = null;
             $previousReceipt = null;
             if (! empty($validated['invoice_id'])) {
@@ -772,6 +772,9 @@ class PosController extends Controller
                 'total_profit' => round($total - $deliveryFee - $totalCost, 2),
                 'notes' => $notes !== '' ? $notes : null,
             ]);
+            if ($soldAt) {
+                $order->created_at = $soldAt;
+            }
             $order->save();
             if ($held || $editing) {
                 $order->items()->delete();
@@ -822,7 +825,7 @@ class PosController extends Controller
                     'party_id' => $customer?->id,
                     'amount' => $receiptAmount,
                     'payment_method' => in_array($paymentMethod, ['cash', 'card', 'bank_transfer', 'cheque']) ? $paymentMethod : 'cash',
-                    'payment_date' => $previousReceipt?->payment_date ?? now(),
+                    'payment_date' => $previousReceipt?->payment_date ?? $soldAt ?? now(),
                     'order_id' => $order->id,
                     'notes' => $previousReceipt?->notes,
                 ]);

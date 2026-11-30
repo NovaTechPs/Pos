@@ -55,3 +55,57 @@ test('a POS sale keeps the recipient name typed on the invoice, or the customer 
     $plain = $this->postJson('/api/pos/orders', ['operation_uuid' => (string) Str::uuid()] + $this->payload)->assertCreated();
     expect(Order::query()->findOrFail($plain->json('order.id'))->customer_name)->toBeNull();
 });
+
+test('an offline sale synced after its shift closed is kept on that shift with the time it was sold', function (bool $replace): void {
+    $soldAt = now()->subHours(3)->startOfMinute();
+    $this->postJson('/api/shifts/close', ['shift_id' => $this->shiftId, 'actual_cash' => 20])->assertOk();
+    if ($replace) {
+        $this->postJson('/api/shifts/open', ['branch_id' => $this->branch->id, 'opening_cash' => 0])->assertCreated();
+    }
+
+    $response = $this->postJson('/api/pos/orders', ['offline_sold_at' => $soldAt->copy()->utc()->toIso8601String()] + $this->payload)
+        ->assertCreated()->assertJsonPath('order.shift_id', $this->shiftId);
+
+    $order = Order::query()->findOrFail($response->json('order.id'));
+    expect($order->created_at->equalTo($soldAt))->toBeTrue()
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(18.0);
+})->with([false, true]);
+
+test('an offline sale is never refused for stock and takes the stock below zero', function (): void {
+    $this->stock->update(['stock_quantity' => 1]);
+    $this->postJson('/api/pos/orders', $this->payload)->assertUnprocessable()->assertJsonValidationErrors('items');
+
+    $this->postJson('/api/pos/orders', ['offline_sold_at' => now()->subMinutes(5)->toIso8601String()] + $this->payload)->assertCreated();
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(-1.0);
+});
+
+test('an offline sale from a device with a wrong clock is dated at the sync time', function (string $deviceTime): void {
+    $this->freezeTime();
+    $response = $this->postJson('/api/pos/orders', ['offline_sold_at' => $deviceTime] + $this->payload)->assertCreated();
+
+    expect(Order::query()->findOrFail($response->json('order.id'))->created_at->toDateTimeString())->toBe(now()->toDateTimeString());
+})->with([
+    'future' => fn (): string => now()->addDay()->toIso8601String(),
+    'too old' => fn (): string => now()->subYears(3)->toIso8601String(),
+]);
+
+test('an offline sale cannot be moved to another cashiers shift', function (): void {
+    $other = User::factory()->create(['tenant_id' => $this->tenant->id, 'is_owner' => true, 'is_active' => true]);
+    $this->actingAs($other)->postJson('/api/pos/orders', ['offline_sold_at' => now()->subMinutes(5)->toIso8601String()] + $this->payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('offline_shift_id');
+    expect(Order::count())->toBe(0);
+});
+
+test('an offline wholesale invoice keeps its sale time and is not refused for stock', function (): void {
+    $this->stock->update(['stock_quantity' => 1]);
+    $soldAt = now()->subDay()->startOfMinute();
+    $response = $this->postJson('/api/wholesale/orders', [
+        'branch_id' => $this->branch->id, 'operation_uuid' => (string) Str::uuid(), 'offline_shift_id' => $this->shiftId,
+        'offline_sold_at' => $soldAt->toIso8601String(), 'paid_amount' => 20, 'payment_method' => 'cash',
+        'items' => [['product_id' => $this->product->id, 'quantity' => 2, 'price' => 10]],
+    ])->assertCreated();
+
+    $order = Order::query()->findOrFail($response->json('order.id'));
+    expect($order->created_at->equalTo($soldAt))->toBeTrue()->and($order->shift_id)->toBe($this->shiftId)
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(-1.0);
+});
