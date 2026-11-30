@@ -88,3 +88,25 @@ test('a saved invoice opened only for viewing goes to a new invoice without the 
 
     expect(Order::query()->count())->toBe(1);
 });
+
+test('the new invoice dialog offers save instead of cancel and saving opens a new invoice', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')->call('attachDraftTab', 'ws-savedialog1')
+        ->call('selectInlineProduct', $this->product->id)
+        ->call('clearCart')
+        ->assertSet('showClearInvoiceModal', true)
+        ->assertSeeHtml('data-pos-clear-dialog-save')
+        ->assertSeeHtml('wire:click="saveFromClearDialog"')
+        ->assertDontSeeHtml('wire:click="cancelInvoiceDialogs" class="flex-1')
+        ->call('saveFromClearDialog')
+        ->assertSet('errorMessage', null)
+        ->assertSet('showClearInvoiceModal', false)
+        ->assertSet('currentInvoiceId', null)
+        ->assertSet('cart', []);
+
+    expect(Order::query()->count())->toBe(1)
+        ->and((float) Order::query()->sole()->total)->toBe(12.0);
+
+    // Without the dialog open nothing is saved.
+    $component->call('selectInlineProduct', $this->product->id)->call('saveFromClearDialog');
+    expect(Order::query()->count())->toBe(1);
+});

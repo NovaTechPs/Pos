@@ -2377,6 +2377,19 @@ new class extends Component {
         $this->dispatch('pos-focus-barcode');
     }
 
+    /**
+     * «حفظ» in the new-invoice dialog: saves the current invoice like the checkout button, which then opens a new one.
+     */
+    public function saveFromClearDialog(): ?Order
+    {
+        if (! $this->showClearInvoiceModal) {
+            return null;
+        }
+        $this->showClearInvoiceModal = false;
+
+        return $this->checkout();
+    }
+
     public function cancelInvoiceDialogs(): void
     {
         $this->showClearInvoiceModal = false;
