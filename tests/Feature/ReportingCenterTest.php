@@ -1089,3 +1089,29 @@ test('statement directory loads more parties on scroll instead of previous and n
         ->set('statementPartiesLimit', 1000000)->assertSee('زبون متتابع 45');
     expect($component->get('statementPartiesLimit'))->toBe(5000);
 });
+
+test('an open report refreshes on its own after a new sale and stays as it is when nothing changed', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'LIVE-FIRST']);
+
+    $component = Livewire::test('pages::tenant.reports.center')->set('report', 'pos-invoices')
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')->set('branchId', $this->branch->id)->call('applyFilters')
+        ->assertSee('LIVE-FIRST')->assertDontSee('LIVE-SECOND')
+        ->assertSeeHtml('wire:poll.30s.visible="refreshIfDataChanged"')
+        ->assertSeeHtml('data-report-refresh');
+    $version = $component->get('dataVersion');
+
+    // Nothing new: the poll does not rebuild the report.
+    $component->call('refreshIfDataChanged')->assertSet('dataVersion', $version);
+
+    ($this->makeOrder)(['invoice_number' => 'LIVE-SECOND']);
+    $component->call('refreshIfDataChanged')->assertSee('LIVE-SECOND');
+    expect($component->get('dataVersion'))->not->toBe($version);
+
+    // An edited voucher changes the report too.
+    $payment = ($this->makePayment)();
+    $version = $component->call('refreshIfDataChanged')->get('dataVersion');
+    $this->travel(1)->minutes();
+    $payment->update(['amount' => 75]);
+    $component->call('refreshIfDataChanged');
+    expect($component->get('dataVersion'))->not->toBe($version);
+});

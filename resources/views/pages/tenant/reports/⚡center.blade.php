@@ -163,6 +163,36 @@ new class extends Component
 
     public string $productSearch = '';
 
+    /** Fingerprint of the tenant's sales, purchases, vouchers and stock when the report was last built. */
+    #[Locked]
+    public string $dataVersion = '';
+
+    #[Locked]
+    public string $refreshedAt = '';
+
+    /**
+     * Polled while the page is visible: rebuilds the report only when a sale, purchase, voucher or stock
+     * change happened since it was shown, so an open report follows new work without reloading the page.
+     */
+    public function refreshIfDataChanged(): void
+    {
+        if ($this->currentDataVersion() === $this->dataVersion) {
+            $this->skipRender();
+        }
+    }
+
+    private function currentDataVersion(): string
+    {
+        $tenantId = $this->service()->tenantId;
+
+        return collect(['orders', 'purchases', 'purchase_returns', 'payments', 'branch_products'])
+            ->map(function (string $table) use ($tenantId): string {
+                $state = DB::table($table)->where('tenant_id', $tenantId)->selectRaw('COUNT(*) as total, MAX(updated_at) as changed')->first();
+
+                return $table.':'.($state->total ?? 0).':'.($state->changed ?? '');
+            })->implode('|');
+    }
+
     /** @var array{title: string, reference: string, date: string, party: string, amount: float, status: string, notes: string}|null */
     public function mount(): void
     {
@@ -503,6 +533,8 @@ new class extends Component
 
     public function render(): mixed
     {
+        $this->dataVersion = $this->currentDataVersion();
+        $this->refreshedAt = now()->format('H:i:s');
         $service = $this->service();
         $allowed = $service->availableReports();
         abort_unless(isset($allowed[$this->report]), 403);
@@ -593,12 +625,16 @@ new class extends Component
 
 <flux:main dir="rtl" class="reports-center reports-redesign" data-keyboard-tables>
     @php($groupIcons = ['الحسابات' => 'circle-stack', 'المبيعات' => 'shopping-bag', 'المشتريات' => 'shopping-cart', 'المخزون' => 'cube', 'الموظفون' => 'user-group', 'المالية' => 'chart-bar'])
-    <header class="reports-header">
+    <header class="reports-header" wire:poll.30s.visible="refreshIfDataChanged">
         <div class="reports-title">
             <span class="reports-title-icon" aria-hidden="true"><flux:icon.share variant="outline" /></span>
             <flux:heading size="lg">مركز التقارير</flux:heading>
         </div>
-        <flux:button :href="route('tenant.analytics')" icon="clock" wire:navigate class="reports-legacy-link">التحليلات السابقة</flux:button>
+        <div class="reports-actions items-center">
+            <span class="text-xs font-bold text-slate-500" data-report-refreshed-at title="يتحدّث التقرير تلقائياً عند حدوث بيع أو شراء أو سند جديد">آخر تحديث {{ $refreshedAt }}</span>
+            <flux:button wire:click="$refresh" icon="arrow-path" data-report-refresh wire:loading.attr="disabled" title="تحديث التقرير الآن">تحديث</flux:button>
+            <flux:button :href="route('tenant.analytics')" icon="clock" wire:navigate class="reports-legacy-link">التحليلات السابقة</flux:button>
+        </div>
     </header>
     <div class="reports-workspace {{ $report === 'statement' ? 'is-statement' : '' }}" x-data="{
                 parties() { return [...this.$root.querySelectorAll('[data-statement-party]')] },
