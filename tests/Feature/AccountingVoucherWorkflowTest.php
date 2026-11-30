@@ -4,7 +4,9 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
+use App\Models\Permission;
 use App\Models\Purchase;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Livewire\Livewire;
@@ -689,3 +691,47 @@ test('switching a saved supplier payment to an expense gives the supplier its am
     // A supplier payment still needs its supplier.
     Livewire::test('pages::tenant.accounting.payment')->set('amount', '10')->call('savePayment')->assertHasErrors(['partyId' => 'required']);
 });
+
+test('a saved voucher can be deleted straight from its header without unlocking it', function (string $page, string $type, string $voucherType, float $balanceAfter): void {
+    $branch = Branch::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Delete branch']);
+    $party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'طرف الحذف', 'type' => $type, 'is_active' => true, 'current_balance' => 100]);
+    $voucher = Payment::query()->create([
+        'tenant_id' => $this->tenant->id, 'branch_id' => $branch->id, 'party_id' => $party->id, 'created_by' => $this->user->id,
+        'type' => $voucherType, 'voucher_number' => 'DEL-'.$voucherType, 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20,
+    ]);
+
+    Livewire::withQueryParams(['voucher' => $voucher->id])->test('pages::tenant.accounting.'.$page)
+        ->assertSet('voucherLocked', true)
+        ->assertSeeHtml('data-voucher-header-delete')
+        ->assertSeeHtml('data-voucher-row-delete')
+        ->call('confirmDelete', $voucher->id)->assertSet('showDeleteModal', true)
+        ->call('delete')
+        ->assertSet('showDeleteModal', false)
+        ->assertSet('paymentId', null);
+
+    expect(Payment::withTrashed()->findOrFail($voucher->id)->trashed())->toBeTrue()
+        ->and((float) $party->fresh()->current_balance)->toBe($balanceAfter);
+})->with([
+    ['receipts', 'customer', 'receipt', 120.0],
+    ['payment', 'supplier', 'payment', 120.0],
+]);
+
+test('voucher delete buttons are hidden from users without the delete permission', function (string $page, string $type, string $voucherType, string $viewPermission): void {
+    $branch = Branch::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Staff branch']);
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Vouchers without delete']);
+    $role->permissions()->attach(Permission::create(['name' => $viewPermission, 'display_name' => $viewPermission, 'group' => 'المحاسبة'])->id);
+    $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => $branch->id, 'is_owner' => false, 'type' => 'tenant_user']);
+    $party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'طرف', 'type' => $type, 'is_active' => true, 'current_balance' => 0]);
+    $voucher = Payment::query()->create([
+        'tenant_id' => $this->tenant->id, 'branch_id' => $branch->id, 'party_id' => $party->id, 'created_by' => $staff->id,
+        'type' => $voucherType, 'voucher_number' => 'NODEL-'.$voucherType, 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20,
+    ]);
+
+    Livewire::actingAs($staff)->withQueryParams(['voucher' => $voucher->id])->test('pages::tenant.accounting.'.$page)
+        ->assertSet('paymentId', $voucher->id)
+        ->assertDontSeeHtml('data-voucher-header-delete')
+        ->assertDontSeeHtml('data-voucher-row-delete');
+})->with([
+    ['receipts', 'customer', 'receipt', 'accounting.receipt.view'],
+    ['payment', 'supplier', 'payment', 'accounting.payments.view'],
+]);

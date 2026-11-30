@@ -180,6 +180,11 @@
                     <button type="button" wire:click="print({{ $paymentId }})" class="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
                         <flux:icon.printer class="size-4" /> طباعة
                     </button>
+                    @can($isPayment ? 'accounting.voucher.delete' : 'accounting.receipt.delete')
+                        <button type="button" data-voucher-header-delete wire:click="confirmDelete({{ $paymentId }})" class="inline-flex h-9 items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 text-sm font-bold text-rose-700 shadow-sm hover:bg-rose-100">
+                            <flux:icon.trash class="size-4" /> حذف
+                        </button>
+                    @endcan
                     <button type="button" wire:click="openCreate" class="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
                         <flux:icon.plus-circle class="size-4 text-blue-600" /> جديد
                     </button>

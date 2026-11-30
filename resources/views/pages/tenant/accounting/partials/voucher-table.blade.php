@@ -112,8 +112,8 @@
                                         <a href="{{ route('tenant.vouchers.pdf', ['type' => $item->type, 'paymentId' => $item->id]) }}" class="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-100 px-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200">PDF</a>
                                         <button type="button" wire:click="print({{ $item->id }})" title="طباعة السند" aria-label="طباعة السند" class="inline-flex size-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"><flux:icon name="printer" class="size-4" /></button>
                                         <button type="button" wire:click="sendWhatsapp({{ $item->id }})" title="إرسال واتساب" class="inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600"><flux:icon name="chat-bubble-left-right" class="size-4" /></button>
-                                        @if (!$item->purchase_return_id && $item->order?->type !== 'return')
-                                            <button type="button" wire:click="confirmDelete({{ $item->id }})" title="حذف" class="inline-flex size-9 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 hover:text-rose-700"><flux:icon name="trash" class="size-4" /></button>
+                                        @if (!$item->purchase_return_id && $item->order?->type !== 'return' && auth()->user()->can($mode === 'payment' ? 'accounting.voucher.delete' : 'accounting.receipt.delete'))
+                                            <button type="button" data-voucher-row-delete wire:click="confirmDelete({{ $item->id }})" title="حذف" class="inline-flex size-9 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 hover:text-rose-700"><flux:icon name="trash" class="size-4" /></button>
                                         @endif
                                     </div>
                                 </td>
