@@ -1441,7 +1441,8 @@ new class extends Component {
                         'payment_method' => $this->paymentMethod,
                         'purchase_id' => $purchaseId,
                         'notes' => 'دفعة على فاتورة المشتريات رقم: '.$this->invoiceNumber,
-                        'payment_date' => now(),
+                        // Dated like the invoice: today keeps the current time, another day its start.
+                        'payment_date' => \Illuminate\Support\Facades\Date::parse($this->invoiceDate ?: 'today')->isToday() ? now() : \Illuminate\Support\Facades\Date::parse($this->invoiceDate)->startOfDay(),
                     ]);
                 }
 
@@ -1531,7 +1532,7 @@ new class extends Component {
 
         $this->settlementAmount = (string) max(0, (float) $purchase->total - $settled);
         $this->settlementNotes = '';
-        $this->settlementDate = now()->format('Y-m-d');
+        $this->settlementDate = $purchase->invoice_date ? \Carbon\Carbon::parse($purchase->invoice_date)->format('Y-m-d') : now()->format('Y-m-d');
         $this->resetValidation(['settlementNotes', 'settlementDate']);
         $this->showSettlementModal = true;
     }

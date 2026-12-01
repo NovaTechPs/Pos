@@ -717,3 +717,47 @@ test('a new sales or purchase invoice asks to save or empty unsaved work and ski
     'sales' => ['pages::tenant.sales.invoices', 'customer', 'selectedCustomerId', 'currentOrderId', Order::class],
     'purchases' => ['pages::tenant.purchases.invoices', 'supplier', 'selectedSupplierId', 'currentPurchaseId', Purchase::class],
 ]);
+
+test('save and settle dates the voucher like the invoice, also for a past or future invoice', function (string $invoiceDate): void {
+    $customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون بتاريخ', 'type' => 'customer']);
+    Livewire::test('pages::tenant.sales.invoices')
+        ->set('selectedCustomerId', $customer->id)
+        ->set('invoiceDate', $invoiceDate)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->call('openSaveAndSettle')
+        ->assertSet('settlementDate', $invoiceDate)
+        ->call('saveSettlementVoucher')
+        ->assertHasNoErrors();
+    $order = Order::query()->sole();
+    expect(Payment::query()->where('order_id', $order->id)->sole()->payment_date->format('Y-m-d'))->toBe($invoiceDate);
+
+    // A receipt added later to the saved invoice also starts at the invoice date.
+    Livewire::test('pages::tenant.sales.invoices')->call('loadOrder', $order)->call('openInvoiceReceipt')->assertSet('settlementDate', $invoiceDate);
+
+    $supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'مورد بتاريخ', 'type' => 'supplier']);
+    Livewire::test('pages::tenant.purchases.invoices')
+        ->set('selectedSupplierId', $supplier->id)
+        ->set('invoiceDate', $invoiceDate)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->call('saveInvoice', false, true)
+        ->assertSet('settlementDate', $invoiceDate);
+})->with([
+    'past' => fn (): string => now()->subDays(10)->format('Y-m-d'),
+    'future' => fn (): string => now()->addDays(3)->format('Y-m-d'),
+]);
+
+test('an amount paid while saving an invoice is dated like the invoice', function (string $page): void {
+    $invoiceDate = now()->subDays(7)->format('Y-m-d');
+    Livewire::test('pages::tenant.'.$page.'.invoices')
+        ->set(...invoicePartyField($this->tenant->id, $page))
+        ->set('invoiceDate', $invoiceDate)
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowToCart')
+        ->set('paidAmount', 5)
+        ->call('saveInvoice')
+        ->assertSet('errorMessage', null);
+
+    expect(Payment::query()->sole()->payment_date->format('Y-m-d'))->toBe($invoiceDate);
+})->with(['sales', 'purchases']);

@@ -1565,7 +1565,7 @@ new class extends Component {
                         'payment_method' => $this->paymentMethod,
                         'order_id' => $order->id,
                         'notes' => 'دفعة على الفاتورة رقم: '.$order->invoice_number,
-                        'payment_date' => now(),
+                        'payment_date' => $this->settlementPaymentDate($this->invoiceDate ?: now()->format('Y-m-d')),
                     ]);
                 }
 
@@ -1712,7 +1712,7 @@ new class extends Component {
         $deliveryFee = $this->currentOrderType === 'pos' ? max(0, $this->posDeliveryFee) : 0.0;
         $this->settlementAmount = (string) max(0, round((float) $totals['total'] - $deliveryFee - $receipts, 2));
         $this->settlementMethod = 'cash';
-        $this->settlementDate = now()->format('Y-m-d');
+        $this->settlementDate = $this->invoiceDate ?: now()->format('Y-m-d');
         $this->settlementNotes = '';
         $this->editingSettlementId = null;
         $this->settlementStaysOnInvoice = false;
@@ -1737,7 +1737,7 @@ new class extends Component {
 
         $this->settlementAmount = (string) max(0, (float) $order->total - (float) $order->delivery_fee - $receiptsTotal);
         $this->settlementMethod = 'cash';
-        $this->settlementDate = now()->format('Y-m-d');
+        $this->settlementDate = ($order->invoice_date ?? now())->format('Y-m-d');
         $this->settlementNotes = '';
         $this->editingSettlementId = null;
         $this->settlementStaysOnInvoice = false;
@@ -1773,7 +1773,7 @@ new class extends Component {
         $this->editingSettlementId = null;
         $this->settlementAmount = (string) max(0, round((float) $order->total - (float) $order->delivery_fee - $receipts, 2));
         $this->settlementMethod = 'cash';
-        $this->settlementDate = now()->format('Y-m-d');
+        $this->settlementDate = ($order->invoice_date ?? now())->format('Y-m-d');
         $this->settlementNotes = '';
 
         if ($paymentId) {
