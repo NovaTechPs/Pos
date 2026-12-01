@@ -1188,3 +1188,16 @@ test('the report text search follows the customer and product pickers and names 
     Livewire::test('pages::tenant.reports.center')->set('report', 'balances')->assertSee('تصفية الأطراف بكلمة');
     Livewire::test('pages::tenant.reports.center')->set('report', 'sales')->assertDontSeeHtml('data-report-text-search');
 });
+
+test('a long statement shows every movement on one page so its last balance equals the total', function (): void {
+    foreach (range(1, 35) as $number) {
+        ($this->makeOrder)(['invoice_number' => sprintf('ONE-PAGE-%02d', $number), 'total' => 10, 'subtotal' => 10]);
+    }
+
+    $page = Livewire::test('pages::tenant.reports.center')->set('from', '2026-10-01')->set('to', '2026-10-30')
+        ->call('showStatementParty', $this->customer->id)
+        ->assertSee('ONE-PAGE-01')->assertSee('ONE-PAGE-35');
+
+    expect($page->viewData('rows')->count())->toBe(35)
+        ->and($page->viewData('rows')->hasPages())->toBeFalse();
+});

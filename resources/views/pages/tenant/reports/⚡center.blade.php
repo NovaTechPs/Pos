@@ -615,7 +615,10 @@ new class extends Component
         }
         $periodRanges = $this->periodRanges();
         $activeRange = collect($periodRanges)->search(fn (array $range): bool => $range[0] === $this->from && $range[1] === $this->to);
-        $rows = $definition['query']->paginate(30);
+        // A statement is read as one page, so its last line and the total row show the same closing balance.
+        $rows = $this->report === 'statement'
+            ? $definition['query']->paginate(max(1, (clone $definition['query'])->count()), ['*'], 'page', 1)
+            : $definition['query']->paginate(30);
         $invoicePaid = $this->report === 'statement' && $this->showInvoicePaid ? $this->invoicePaidAmounts($rows->items()) : [];
         $invoiceDelivery = $this->showDeliveryDetails && in_array($this->report, self::DELIVERY_DETAIL_REPORTS, true) ? $this->invoiceDeliveryDetails($rows->items()) : [];
         if ($this->showDeliveryDetails && $this->report !== 'statement' && in_array($this->report, self::DELIVERY_DETAIL_REPORTS, true)) {
