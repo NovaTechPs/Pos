@@ -111,7 +111,7 @@ class PosController extends Controller
         $collected = (float) $payments->sum('amount');
         if ($order->customer_id) {
             $customer = Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->lockForUpdate()->firstOrFail();
-            app(PartyBalance::class)->applySale($customer, -(round((float) $order->total - $collected, 2)));
+            app(PartyBalance::class)->applySale($customer, -(round(max(0, (float) $order->total - (float) $order->delivery_fee) - $collected, 2)));
         }
         foreach ($payments as $payment) {
             $payment->delete();
@@ -832,7 +832,8 @@ class PosController extends Controller
             }
 
             if ($customer) {
-                app(PartyBalance::class)->applySale($customer, round($total - $received, 2));
+                // The customer owes the goods only; the delivery fee is a note on the invoice.
+                app(PartyBalance::class)->applySale($customer, round(max(0, $total - $deliveryFee) - $receiptAmount, 2));
             }
 
             return $order->load(['items.product', 'branch', 'party'])

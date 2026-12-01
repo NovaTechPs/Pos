@@ -196,7 +196,9 @@ test('delivery notes are saved on the invoice while the delivery fee stays out o
         'source' => '',
         'sale_kind' => '',
     ]);
-    expect((float) $deliveryStatement['summary']['إجمالي الدائن'])->toBe(5.0);
+    // The delivery fee is only a note on the invoice: it never enters the delivery company's account.
+    expect((float) $deliveryStatement['summary']['إجمالي الدائن'])->toBe(0.0)
+        ->and($deliveryStatement['query']->count())->toBe(0);
 
     $customerCopy = Livewire::withQueryParams(['customer_copy' => 1])
         ->test('pages::tenant.pos.sales')

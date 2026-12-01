@@ -99,22 +99,58 @@ test('balance reconciliation can correct chosen parties only', function (): void
     expect((float) $this->customer->fresh()->current_balance)->toBe(0.0)->and((float) $other->fresh()->current_balance)->toBe(9.0);
 });
 
-test('balance reconciliation skips excluded names and shared delivery companies and logs every correction', function (): void {
+test('a delivery company that buys on credit owes the goods only, not the delivery fee', function (): void {
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->product->id)
+        ->call('selectCustomer', $this->customer->id)
+        ->set('deliveryCompanyId', $this->customer->id)->set('delivery_fee', 20)
+        ->set('deliveryCustomerName', 'مستلم')->set('deliveryCustomerPhone', '0590000000')->set('deliveryCustomerAddress', 'الخليل')
+        ->set('paid_amount', 0)->call('checkout');
+    if ($pos->get('showCustomerPaymentModal')) {
+        $pos->call('setCustomerPaymentAmount', 0)->call('confirmCustomerPayment');
+    }
+    $order = Order::query()->sole();
+    $statement = (new ReportingService($this->owner, null, false))->prepare('statement', ['from' => now()->subDay()->toDateString(),
+        'to' => now()->addDay()->toDateString(), 'party_id' => $this->customer->id, 'product_id' => null, 'search' => '', 'party_type' => 'all',
+        'balance_side' => 'all', 'stock_filter' => 'all', 'source' => '', 'sale_kind' => '']);
+
+    expect((float) $order->total)->toBe(120.0)
+        ->and((float) $this->customer->fresh()->current_balance)->toBe(100.0)
+        ->and(ledgerBalance($this))->toBe(100.0)
+        ->and($statement['query']->pluck('description')->all())->toBe(['فاتورة مبيعات']);
+
+    $pos->call('loadInvoice', $order->id)->call('deleteInvoice')->assertSet('errorMessage', null);
+
+    expect((float) $this->customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('the delivery correction sets only delivery parties to their statement and logs it', function (): void {
+    $courier = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'شركة توصيل', 'type' => 'customer', 'current_balance' => -1606]);
+    Order::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $courier->id,
+        'delivery_party_id' => $courier->id, 'customer_name' => 'x', 'invoice_number' => 'SHARED-1', 'type' => 'pos', 'status' => 'completed',
+        'subtotal' => 100, 'total' => 120, 'delivery_fee' => 20, 'paid_amount' => 0, 'payment_status' => 'unpaid']);
+    $this->customer->update(['current_balance' => 55]);
+
+    $this->artisan('parties:reconcile-balances', ['--delivery' => true, '--fix' => true, '--reason' => 'delivery-fee-as-note-2026-12-01'])->assertSuccessful();
+
+    expect((float) $courier->fresh()->current_balance)->toBe(100.0)
+        ->and((float) $this->customer->fresh()->current_balance)->toBe(55.0);
+    $log = DB::table('party_balance_corrections')->sole();
+    expect($log->party_id)->toBe($courier->id)
+        ->and((float) $log->previous_balance)->toBe(-1606.0)
+        ->and($log->reason)->toBe('delivery-fee-as-note-2026-12-01');
+});
+
+test('balance reconciliation skips excluded names and logs every correction', function (): void {
     $party = fn (string $name, float $stored) => Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => $name, 'type' => 'customer', 'current_balance' => $stored]);
     $azm = $party('مؤسسة العزم / ابو ديس', 7);
     $hook = $party('شركة توصيل هوك', -1019);
-    $courier = $party('شركة توصيل أخرى', 0);
-    Order::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $courier->id,
-        'delivery_party_id' => $courier->id, 'customer_name' => 'x', 'invoice_number' => 'SHARED-1', 'type' => 'pos', 'status' => 'completed',
-        'subtotal' => 100, 'total' => 100, 'delivery_fee' => 20, 'paid_amount' => 0, 'payment_status' => 'unpaid']);
     $this->customer->update(['current_balance' => 55]);
 
     $this->artisan('parties:reconcile-balances', ['--fix' => true, '--except-name' => ['العزم', 'هوك'], '--reason' => 'pos-credit-sale-fix-2026-11-12'])->assertSuccessful();
 
     expect((float) $this->customer->fresh()->current_balance)->toBe(0.0)
         ->and((float) $azm->fresh()->current_balance)->toBe(7.0)
-        ->and((float) $hook->fresh()->current_balance)->toBe(-1019.0)
-        ->and((float) $courier->fresh()->current_balance)->toBe(0.0);
+        ->and((float) $hook->fresh()->current_balance)->toBe(-1019.0);
     $log = DB::table('party_balance_corrections')->sole();
     expect($log->party_id)->toBe($this->customer->id)
         ->and((float) $log->previous_balance)->toBe(55.0)

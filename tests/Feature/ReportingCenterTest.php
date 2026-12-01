@@ -946,7 +946,7 @@ test('parties list and statement rows can be walked with the arrow keys', functi
         ->assertDispatched('statement-closed', id: $this->customer->id);
 });
 
-test('customer statement totals include the opening balance and delivery lines open their invoice', function (): void {
+test('customer statement totals include the opening balance and the delivery company gets no fee line', function (): void {
     $order = ($this->makeOrder)(['invoice_number' => 'TOTALS-ORDER']);
     $page = Livewire::test('pages::tenant.customers.index')->call('openStatementModal', $this->customer->id);
     $totals = str($page->html())->after('data-statement-totals')->before('</tfoot>')->toString();
@@ -954,10 +954,9 @@ test('customer statement totals include the opening balance and delivery lines o
     expect($totals)->toContain($expectedDebit);
 
     $courier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'شركة توصيل', 'type' => 'supplier']);
-    $order->forceFill(['delivery_party_id' => $courier->id])->save();
+    $order->forceFill(['delivery_party_id' => $courier->id, 'delivery_fee' => 5])->save();
     Livewire::test('pages::tenant.customers.index')->call('openStatementModal', $courier->id)
-        ->call('openStatementDocument', 'delivery', $order->id)
-        ->assertDispatched('open-statement-document', url: route('tenant.sale-invoices', ['invoice' => $order->id]));
+        ->assertDontSee('رسوم توصيل')->assertDontSee('TOTALS-ORDER');
 });
 
 test('statement stays empty until explicitly displayed and clears when selecting another account or period', function (): void {

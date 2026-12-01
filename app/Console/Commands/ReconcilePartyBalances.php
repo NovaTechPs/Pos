@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
     {--tenant= : Only this store}
     {--party=* : Only these parties}
     {--except-name=* : Skip parties whose name contains this text}
+    {--delivery : Only parties with delivery invoices, as the customer or the delivery company}
     {--fix : Save the ledger balance instead of only listing differences}
     {--reason=manual : Recorded with each correction}')]
 #[Description('Compare each customer and supplier stored balance with its statement ledger, and optionally correct it.')]
@@ -36,6 +37,9 @@ class ReconcilePartyBalances extends Command
             $ledger = new ReportingService($owner, null, false);
             Party::query()->where('tenant_id', $tenant->id)
                 ->when($this->option('party'), fn ($query, array $ids) => $query->whereIn('id', $ids))
+                ->when($this->option('delivery'), fn ($query) => $query->whereIn('id', DB::table('orders')->where('tenant_id', $tenant->id)
+                    ->whereNull('deleted_at')->where('delivery_fee', '>', 0)->whereNotNull('customer_id')->select('customer_id')
+                    ->union(DB::table('orders')->where('tenant_id', $tenant->id)->whereNull('deleted_at')->whereNotNull('delivery_party_id')->select('delivery_party_id'))))
                 ->orderBy('id')->each(function (Party $party) use ($ledger, $exceptNames, &$differences): void {
                     $expected = $ledger->partyLedgerBalance($party->id);
                     $stored = round((float) $party->current_balance, 2);
@@ -72,12 +76,8 @@ class ReconcilePartyBalances extends Command
                 return 'excluded by name';
             }
         }
-        // Whether a delivery company that is also the invoice customer owes the delivery fee once
-        // or twice is not decided yet, so such balances are left for a manual decision.
-        $sharedDelivery = DB::table('orders')->where('tenant_id', $party->tenant_id)->whereNull('deleted_at')
-            ->where('customer_id', $party->id)->where('delivery_party_id', $party->id)->where('delivery_fee', '>', 0)->exists();
 
-        return $sharedDelivery ? 'delivery company that is also the customer on its invoices' : null;
+        return null;
     }
 
     private function correct(int $partyId, ReportingService $ledger): void

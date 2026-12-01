@@ -599,18 +599,6 @@ new class extends Component {
             }
         }
 
-        // Delivery fees the store owes a delivery company.
-        if (in_array($party->type, ['supplier', 'both'], true)) {
-            Order::query()
-                ->where('tenant_id', $party->tenant_id)
-                ->where('delivery_party_id', $party->id)
-                ->where('status', 'completed')
-                ->where('delivery_fee', '>', 0)
-                ->get()
-                ->each(fn (Order $order) => $push('delivery-'.$order->id, 'delivery', $order->id, $order->invoice_date ?? $order->created_at,
-                    'رسوم توصيل فاتورة #'.($order->invoice_number ?: $order->id), $order->notes, -(float) $order->delivery_fee));
-        }
-
         /*
         |--------------------------------------------------------------------------
         | Purchases and purchase returns
@@ -800,17 +788,6 @@ new class extends Component {
             $this->dispatch(
                 'open-statement-document',
                 url: route($route, $route === 'tenant.pos' ? ['invoice' => $order->id, 'customer_copy' => 1] : ['invoice' => $order->id]),
-                title: 'فاتورة مبيعات '.$order->invoice_number,
-            );
-
-            return;
-        }
-
-        if ($sourceType === 'delivery') {
-            $order = Order::query()->where('tenant_id', $tenantId)->where('delivery_party_id', $partyId)->findOrFail($sourceId);
-            $this->dispatch(
-                'open-statement-document',
-                url: route('tenant.sale-invoices', ['invoice' => $order->id]),
                 title: 'فاتورة مبيعات '.$order->invoice_number,
             );
 

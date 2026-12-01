@@ -401,7 +401,7 @@ class BranchSyncOperationProcessor
         $this->syncPayment($operation, $order, $shift, $payload['payment'] ?? null);
 
         if ($party && $order->type !== 'return') {
-            $outstanding = max(0, round((float) $order->total - (float) $order->paid_amount, 2));
+            $outstanding = app(PartyBalance::class)->saleOutstanding($order);
 
             if ($outstanding > 0) {
                 app(PartyBalance::class)->applySale($party, $outstanding);

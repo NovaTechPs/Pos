@@ -429,9 +429,6 @@ class ReportingService
             ->leftJoinSub(clone $linkedOrderReceipts, 'order_paid', 'order_paid.order_id', '=', 'orders.id')
             ->whereRaw("({$unlinkedPaid}) > 0")
             ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, 'سند قبض' as description, -(CASE WHEN ({$unlinkedPaid}) < ({$invoiceNet}) THEN ({$unlinkedPaid}) ELSE ({$invoiceNet}) END) as amount, 6 as source_order, orders.id as source_id, NULL as notes");
-        $deliveryOrders = $branch($this->table('orders'), 'orders.branch_id')->where('status', 'completed')
-            ->whereNotNull('delivery_party_id')->whereIn('delivery_party_id', clone $partyIds)->where('delivery_fee', '>', 0)
-            ->selectRaw("delivery_party_id as party_id, COALESCE(invoice_date, created_at) as event_date, invoice_number as reference, 'رسوم توصيل' as description, -ABS(delivery_fee) as amount, 2 as source_order, id as source_id, orders.notes as notes");
         $linkedPurchasePayments = $this->table('payments')->whereNotNull('purchase_id')->select('purchase_id')
             ->selectRaw("SUM(CASE WHEN type = 'payment' THEN amount ELSE -amount END) as linked_paid")->groupBy('purchase_id');
         $purchases = $branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
@@ -461,7 +458,7 @@ class ReportingService
             ->whereIn(DB::raw($voucherParty), clone $partyIds)
             ->selectRaw("{$voucherParty} as party_id, COALESCE(payments.payment_date, payments.created_at) as event_date, voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END as description, CASE WHEN payments.type = 'receipt' THEN -ABS(amount) ELSE ABS(amount) END as amount, 5 as source_order, payments.id as source_id, payments.notes as notes");
 
-        return DB::query()->fromSub($orders->unionAll($orderPaid)->unionAll($deliveryOrders)->unionAll($purchases)->unionAll($purchasePaid)->unionAll($returns)->unionAll($payments), 'events');
+        return DB::query()->fromSub($orders->unionAll($orderPaid)->unionAll($purchases)->unionAll($purchasePaid)->unionAll($returns)->unionAll($payments), 'events');
     }
 
     /** @return ReportDefinition */
