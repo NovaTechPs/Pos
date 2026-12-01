@@ -1447,7 +1447,9 @@ new class extends Component
                                 </td>
                                 <td class="px-2 py-2">
                                     <input x-ref="returnTotal" type="number" min="0" step="0.01" aria-label="إجمالي الصنف"
-                                        x-effect="if (document.activeElement !== $el) $el.value = Math.max(0, Number($wire.selectedPrice) * Number($wire.selectedQuantity)).toFixed(2)"
+                                        data-entry-total
+                                        x-effect="if (document.activeElement !== $el) $el.value = $wire.selectedProductId ? Math.max(0, Number($wire.selectedPrice) * Number($wire.selectedQuantity)).toFixed(2) : ''"
+                                        x-on:blur="$el.value = $wire.selectedProductId ? Math.max(0, Number($wire.selectedPrice) * Number($wire.selectedQuantity)).toFixed(2) : ''"
                                         x-on:input="const total = Number($event.target.value); const quantity = Number($wire.selectedQuantity); if ($event.target.value !== '' && Number.isFinite(total) && total >= 0 && Number.isFinite(quantity) && quantity > 0) { $wire.selectedPrice = Math.round(total / quantity * 100) / 100; }"
                                         x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$wire.addSelectedProduct()"
                                         class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center font-mono text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />

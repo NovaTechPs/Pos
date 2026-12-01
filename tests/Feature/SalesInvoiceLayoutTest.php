@@ -312,3 +312,13 @@ test('the sales invoice hides cost and profit from users without the cost permis
         ->call('openCostModal')
         ->assertForbidden();
 });
+
+test('the entry row total stays empty with no item and drops a typed total once the field is left', function (string $page): void {
+    $html = Livewire::test('pages::tenant.'.$page)->html();
+    preg_match('/<input[^>]*data-entry-total[^>]*>/s', $html, $field);
+
+    expect($field)->not->toBeEmpty()
+        ->and($field[0])->toContain('$wire.selectedProductId ? Math.max(0, Number($wire.selected')
+        ->and($field[0])->toContain(".toFixed(2) : ''")
+        ->and($field[0])->toContain('x-on:blur=');
+})->with(['sales.invoices', 'purchases.invoices', 'returns.index']);
