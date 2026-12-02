@@ -599,6 +599,10 @@ class PosController extends Controller
 
     public function storeOrder(Request $request): JsonResponse
     {
+        // The cashier app sends a return-mode invoice here with negative quantities, as the web POS cart does.
+        if ($request->boolean('is_return')) {
+            return $this->storeCashReturn($request);
+        }
         $validated = $request->validate([
             'offline_shift_id' => ['nullable', 'integer', 'min:1'],
             'held_order_id' => ['nullable', 'integer'],
@@ -846,5 +850,122 @@ class PosController extends Controller
             'message' => 'Order created successfully',
             'order' => $order,
         ], 201);
+    }
+
+    /**
+     * A cash return from the POS cart, saved like the web POS «مرتجع» (saveCashReturn): a `return`
+     * invoice with negative lines, resellable items back in stock, the cash paid out as a refund
+     * voucher, and for a chosen customer the part not paid out credited to their account.
+     */
+    private function storeCashReturn(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'offline_shift_id' => ['nullable', 'integer', 'min:1'],
+            'branch_id' => ['required', 'integer'],
+            'customer_id' => ['nullable', 'integer'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'numeric', 'min:-999999', 'max:-0.01'],
+            'items.*.price' => ['required', 'numeric', 'min:0.01', 'max:999999'],
+            'items.*.condition' => ['sometimes', 'in:resellable,damaged'],
+            'paid_amount' => ['sometimes', 'numeric', 'min:0', 'max:999999999', 'decimal:0,2'],
+            'payment_method' => ['nullable', 'in:cash,card,bank_transfer,cheque'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ] + OfflineSale::rules());
+
+        $user = $request->user() ?? auth()->user();
+        abort_unless($user->hasPermission('returns.create'), 403, 'لا تملك صلاحية تسجيل المرتجعات.');
+        $tenantId = (int) $user->tenant_id;
+        $branchId = (int) $validated['branch_id'];
+        abort_unless(Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
+        $soldAt = OfflineSale::soldAt($validated);
+        $reason = trim((string) ($validated['reason'] ?? '')) ?: trim((string) ($validated['notes'] ?? '')) ?: 'مرتجع نقدي من تطبيق نقطة البيع';
+        $method = $validated['payment_method'] ?? 'cash';
+
+        $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId, $soldAt, $reason, $method): Order {
+            $shift = OfflineSale::shift($validated, $tenantId, $branchId, (int) $user->id, ApiShiftLedger::activeForWrite($tenantId, $branchId, $user->id));
+            if (! $shift) {
+                throw ValidationException::withMessages(['shift' => 'افتح شيفت قبل تسجيل المرتجع النقدي.']);
+            }
+            $customer = empty($validated['customer_id']) ? null : Party::query()->where('tenant_id', $tenantId)
+                ->whereIn('type', ['customer', 'supplier', 'both'])->lockForUpdate()->find((int) $validated['customer_id']);
+            if (! empty($validated['customer_id']) && ! $customer) {
+                throw ValidationException::withMessages(['customer_id' => 'الزبون المحدد للمرتجع غير صالح.']);
+            }
+
+            $lines = [];
+            $stockChanges = [];
+            $total = 0.0;
+            $totalCost = 0.0;
+            foreach ($validated['items'] as $item) {
+                $product = Product::query()->where('tenant_id', $tenantId)->findOrFail((int) $item['product_id']);
+                $linked = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+                    ->where('product_id', $product->id)->exists();
+                if (! $linked) {
+                    throw ValidationException::withMessages(['items' => "المنتج {$product->name} غير مرتبط بالفرع."]);
+                }
+                $quantity = round(abs((float) $item['quantity']), 2);
+                $price = round((float) $item['price'], 2);
+                $lineTotal = round($quantity * $price, 2);
+                $restock = ($item['condition'] ?? 'resellable') !== 'damaged';
+                $cost = (float) $product->cost_price;
+                $lineCost = $restock ? round($cost * $quantity, 2) : 0.0;
+                $total += $lineTotal;
+                $totalCost += $lineCost;
+                $lines[] = ['tenant_id' => $tenantId, 'product_id' => $product->id, 'quantity' => -$quantity,
+                    'unit_price' => $price, 'total_price' => -$lineTotal, 'cost_price' => $cost, 'total_cost' => -$lineCost,
+                    'discount' => 0, 'returned_to_stock' => $restock];
+                if ($restock) {
+                    $stockChanges[$product->id] = ($stockChanges[$product->id] ?? 0) + $quantity;
+                }
+            }
+            $total = round($total, 2);
+            // Without a customer the whole amount is handed back; with one, the rest goes to their account.
+            $refund = $customer ? round(min($total, (float) ($validated['paid_amount'] ?? $total)), 2) : $total;
+            $credit = round($total - $refund, 2);
+
+            $order = new Order;
+            $order->fill([
+                'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
+                'created_by' => $user->id, 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? 'زبون نقدي',
+                'customer_phone' => $customer?->phone,
+                'invoice_number' => 'RET-CASH-'.Str::uuid(), 'invoice_date' => ($soldAt ?? now())->toDateString(),
+                'type' => 'return', 'source' => 'api', 'sale_kind' => 'retail', 'status' => 'completed',
+                'subtotal' => -$total, 'total' => -$total, 'tax_amount' => 0,
+                'discount' => 0, 'discount_type' => 'fixed', 'discount_rate' => 0, 'delivery_fee' => 0,
+                'total_cost' => -$totalCost, 'total_profit' => round(-$total + $totalCost, 2),
+                'paid_amount' => -$refund, 'payment_method' => $method,
+                'payment_status' => $refund >= $total - 0.004 ? 'paid' : ($refund > 0 ? 'partial' : 'unpaid'),
+                'notes' => $reason,
+            ]);
+            if ($soldAt) {
+                $order->created_at = $soldAt;
+            }
+            $order->save();
+            $order->items()->createMany($lines);
+            foreach ($stockChanges as $productId => $change) {
+                $stock = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+                    ->where('product_id', $productId)->lockForUpdate()->firstOrFail();
+                StockMovementContext::forDocument($order, fn () => $stock->increment('stock_quantity', $change));
+            }
+            if ($refund > 0.004) {
+                Payment::create([
+                    'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
+                    'created_by' => $user->id, 'type' => 'payment', 'voucher_number' => 'REF-'.Str::uuid(),
+                    'party_id' => $customer?->id, 'amount' => $refund, 'payment_method' => $method,
+                    'payment_date' => $soldAt ?? now(), 'order_id' => $order->id, 'notes' => $reason,
+                ]);
+            }
+            if ($customer && $credit > 0.004) {
+                app(PartyBalance::class)->applySale($customer, -$credit);
+            }
+
+            return $order->load(['items.product', 'branch', 'party'])
+                ->setAttribute('collected_amount', $refund)
+                ->setAttribute('current_balance', $customer?->fresh()->current_balance);
+        });
+
+        return response()->json(['message' => 'تم حفظ المرتجع', 'order' => $order], 201);
     }
 }
