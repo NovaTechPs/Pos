@@ -218,7 +218,8 @@ class TenantInvoicePdfController extends Controller
     /**
      * Renders a document PDF. With "?inline=1" the browser shows it so the print button prints this exact PDF.
      *
-     * When the store prints on a thermal roll, $thermal supplies the receipt-width layout's data instead.
+     * When the store prints on a thermal roll, or one print asks for it with "?paper=80mm", $thermal
+     * supplies the receipt-width layout's data instead.
      *
      * @param  array<string, mixed>  $data
      * @param  (callable(): array<string, mixed>)|null  $thermal
@@ -226,7 +227,7 @@ class TenantInvoicePdfController extends Controller
     private function pdfResponse(Request $request, string $view, array $data, string $filename, ?callable $thermal = null): StreamedResponse
     {
         $data['documentTitle'] = Str::beforeLast($filename, '.pdf');
-        $paper = PrintPaper::forTenant((int) (session('active_tenant_id') ?? $request->user()->tenant_id));
+        $paper = PrintPaper::forPrint(is_string($request->query('paper')) ? $request->query('paper') : null, (int) (session('active_tenant_id') ?? $request->user()->tenant_id));
 
         return response()->streamDownload(function () use ($view, $data, $paper, $thermal): void {
             if ($thermal && PrintPaper::isThermal($paper)) {

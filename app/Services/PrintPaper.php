@@ -35,6 +35,20 @@ class PrintPaper
         return array_key_exists($paper, self::OPTIONS) ? $paper : self::A4;
     }
 
+    /** The store's thermal roll, or the point-of-sale 80mm roll when the store prints on A4. */
+    public static function thermalFor(int $tenantId): string
+    {
+        $paper = self::forTenant($tenantId);
+
+        return self::isThermal($paper) ? $paper : '80mm';
+    }
+
+    /** The paper one print asked for (?paper=), otherwise the store's setting. */
+    public static function forPrint(?string $requested, int $tenantId): string
+    {
+        return $requested !== null && array_key_exists($requested, self::OPTIONS) ? $requested : self::forTenant($tenantId);
+    }
+
     public static function isThermal(string $paper): bool
     {
         return isset(self::WIDTHS[$paper]);

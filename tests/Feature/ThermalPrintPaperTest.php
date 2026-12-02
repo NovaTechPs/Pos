@@ -130,3 +130,41 @@ test('the account statement prints and exports on the thermal roll while other r
     $this->get(route('tenant.reports.print', ['report' => 'product-sales', 'party_id' => null] + $filters))
         ->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
 });
+
+test('an A4 store can print one invoice on the point-of-sale thermal roll', function (): void {
+    $url = ($this->saleUrl)();
+
+    expect(thermalPageSize($this->get($url.'?inline=1&paper=80mm')->assertOk()->streamedContent())[0])->toBe(226.77)
+        ->and(thermalPageSize($this->get($url.'?paper=letter')->assertOk()->streamedContent())[0])->toBe(595.28)
+        ->and(thermalPageSize($this->get($url)->assertOk()->streamedContent())[0])->toBe(595.28)
+        ->and(PrintPaper::thermalFor($this->tenant->id))->toBe('80mm');
+
+    TenantSetting::set($this->tenant->id, PrintPaper::SETTING, '58mm');
+    expect(PrintPaper::thermalFor($this->tenant->id))->toBe('58mm');
+});
+
+test('sales, purchase and return pages offer a thermal print of the saved invoice', function (): void {
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'customer_id' => $this->customer->id, 'customer_name' => $this->customer->name,
+        'invoice_number' => 'SAL-MENU', 'type' => 'wholesale', 'source' => 'web', 'status' => 'completed', 'subtotal' => 8, 'discount' => 0, 'total' => 8, 'paid_amount' => 0]);
+
+    Livewire::test('pages::tenant.sales.invoices')->set('currentOrderId', $order->id)
+        ->assertSeeHtml('data-print-thermal')->assertSee('طباعة حرارية')
+        ->call('printCurrentInvoice', true)
+        ->assertDispatched('print-sales-invoice', fn (string $event, array $params): bool => str_contains($params['invoice']['pdf_url'], 'paper=80mm'));
+
+    $purchaseId = DB::table('purchases')->insertGetId(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id,
+        'reference_number' => 'PUR-MENU', 'total' => 20, 'paid_amount' => 0, 'payment_status' => 'unpaid', 'created_at' => now(), 'updated_at' => now()]);
+    Livewire::test('pages::tenant.purchases.invoices')->set('currentPurchaseId', $purchaseId)
+        ->assertSeeHtml('data-print-thermal')
+        ->call('printCurrentInvoice', true)
+        ->assertDispatched('print-purchase-invoice', fn (string $event, array $params): bool => str_contains($params['invoice']['pdf_url'], 'paper=80mm'))
+        ->call('printCurrentInvoice')
+        ->assertDispatched('print-purchase-invoice', fn (string $event, array $params): bool => ! str_contains($params['invoice']['pdf_url'], 'paper='));
+
+    $returnId = DB::table('purchase_returns')->insertGetId(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id,
+        'reference_number' => 'PR-MENU', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    Livewire::test('pages::tenant.returns.index')->set('kind', 'purchase')->call('loadReturn', $returnId)
+        ->assertSeeHtml('data-print-thermal')
+        ->call('printCurrentInvoice', true)
+        ->assertDispatched('print-pdf', fn (string $event, array $params): bool => str_contains($params['url'], 'paper=80mm'));
+});

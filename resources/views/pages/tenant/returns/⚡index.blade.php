@@ -1060,7 +1060,8 @@ new class extends Component
         $this->redirect(route('tenant.returns.pdf', ['kind' => $this->kind, 'returnId' => $returnId]));
     }
 
-    public function printCurrentInvoice(): void
+    /** Prints the saved return; with $thermal on the small receipt roll, like a point-of-sale invoice. */
+    public function printCurrentInvoice(bool $thermal = false): void
     {
         Gate::authorize('returns.view');
         if (! $this->currentReturnId) {
@@ -1086,7 +1087,7 @@ new class extends Component
             })->all(),
         ];
         $this->showPrint = true;
-        $this->dispatch('print-pdf', url: route('tenant.returns.pdf', ['kind' => $this->kind, 'returnId' => $return->id]),
+        $this->dispatch('print-pdf', url: route('tenant.returns.pdf', ['kind' => $this->kind, 'returnId' => $return->id] + ($thermal ? ['paper' => \App\Services\PrintPaper::thermalFor((int) $this->tenantId())] : [])),
             title: Str::beforeLast(PdfFilename::forDocument($party?->name, $this->printData['number'], $this->kind === 'sale' ? 'زبون' : 'مورد', $this->kind === 'sale' ? 'مردود مبيعات' : 'مردود مشتريات'), '.pdf'));
     }
 
@@ -1182,6 +1183,9 @@ new class extends Component
                             @if ($currentReturnId)
                                 <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                     <flux:icon.printer class="size-4 text-slate-500" /> طباعة المردود المحفوظ
+                                </button>
+                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                                    <flux:icon.receipt-percent class="size-4 text-slate-500" /> طباعة حرارية (حجم نقطة البيع)
                                 </button>
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
                                     <flux:icon.share class="size-4" /> مشاركة / واتساب

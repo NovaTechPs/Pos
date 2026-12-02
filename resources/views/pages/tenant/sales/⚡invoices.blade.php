@@ -2176,7 +2176,7 @@ new class extends Component {
     |--------------------------------------------------------------------------
     */
 
-    private function dispatchPrint(Order $order, array $totals): void
+    private function dispatchPrint(Order $order, array $totals, bool $thermal = false): void
     {
         $order->loadMissing('items.product');
 
@@ -2202,7 +2202,7 @@ new class extends Component {
         $this->dispatch(
             'print-sales-invoice',
             invoice: [
-                'pdf_url' => route('tenant.sale-invoices.pdf', ['orderId' => $order->id]),
+                'pdf_url' => route('tenant.sale-invoices.pdf', ['orderId' => $order->id] + ($thermal ? ['paper' => \App\Services\PrintPaper::thermalFor((int) $order->tenant_id)] : [])),
                 'store_name' => $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر',
                 'number' => $order->invoice_number,
                 'date' => $order->invoice_date?->format('Y-m-d') ?? $order->created_at?->format('Y-m-d H:i'),
@@ -2224,7 +2224,8 @@ new class extends Component {
         );
     }
 
-    public function printCurrentInvoice(): void
+    /** Prints the saved invoice; with $thermal on the small receipt roll, like a point-of-sale invoice. */
+    public function printCurrentInvoice(bool $thermal = false): void
     {
         if (!$this->currentOrderId) {
             $this->errorMessage = 'احفظ الفاتورة أولاً قبل الطباعة.';
@@ -2252,7 +2253,7 @@ new class extends Component {
             'total' => (float) $order->total,
         ];
 
-        $this->dispatchPrint($order, $totals);
+        $this->dispatchPrint($order, $totals, $thermal);
     }
 
     /**
@@ -2716,6 +2717,9 @@ new class extends Component {
                             @if ($currentOrderId)
                                 <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                     <flux:icon.printer class="size-4 text-slate-500" /> طباعة الفاتورة المحفوظة
+                                </button>
+                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                                    <flux:icon.receipt-percent class="size-4 text-slate-500" /> طباعة حرارية (حجم نقطة البيع)
                                 </button>
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
                                     <flux:icon.share class="size-4" /> واتساب PDF
