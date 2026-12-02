@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\PartyStatementController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PosProductController;
+use App\Http\Controllers\Api\PurchaseInvoiceController;
 use App\Http\Controllers\Api\ReportCenterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReturnController;
@@ -50,6 +51,9 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/wholesale/receipts', [WholesaleWorkspaceController::class, 'storeReceipt'])->middleware(['can:accounting.receipt.create', EnsureSaleIdempotency::class]);
 
     Route::get('/sales/orders', [PosController::class, 'salesOrders'])->middleware('can:sales_invoices.view');
+    // The cashier app's «فاتورة مشتريات»: browse one invoice, or save a new or edited one.
+    Route::get('/pos/purchases', [PurchaseInvoiceController::class, 'show'])->middleware('can:purchases.view');
+    Route::post('/pos/purchases', [PurchaseInvoiceController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/pos/orders', [PosController::class, 'storeOrder'])->middleware(['can:pos.sale.checkout', EnsureSaleIdempotency::class]);
     Route::get('/sale-operations/{operationUuid}', [SaleOperationController::class, 'show'])->whereUuid('operationUuid');
     Route::get('/pos/held', [PosController::class, 'held'])->middleware('can:pos.invoice.search');
