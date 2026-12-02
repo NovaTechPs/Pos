@@ -2315,6 +2315,7 @@ new class extends Component {
 
     public function updateCostPrice(string $lineKey, $newCost): void
     {
+        $this->authorize('products.cost.edit');
         if (!$this->ensureInvoiceEditable()) {
             return;
         }
@@ -3818,6 +3819,8 @@ new class extends Component {
                 $order = null;
                 $previousCustomerId = null;
                 $previousOutstanding = 0.0;
+                // The cost a line may keep without the cost-edit permission: the one saved on the edited invoice.
+                $savedLineCosts = [];
 
                 if ($editingInvoiceId) {
                     $order = $this->onlyOwnInvoices(Order::query())
@@ -3842,6 +3845,8 @@ new class extends Component {
 
                     $previousCustomerId = $order->customer_id ? (int) $order->customer_id : null;
                     $previousOutstanding = app(\App\Services\PartyBalance::class)->saleOutstanding($order);
+                    $savedLineCosts = OrderItem::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)
+                        ->pluck('cost_price', 'product_id')->map(fn ($cost): float => (float) $cost)->all();
 
                     app(\App\Services\BranchStockAllocator::class)->restore($order);
 
@@ -3911,7 +3916,13 @@ new class extends Component {
 
                     $price = $isGift ? 0.0 : max(0, (float) ($rawItem['price'] ?? $activeBranchProduct->retail_price));
 
-                    $costPrice = max(0, (float) ($rawItem['cost_price'] ?? ($product->cost_price ?? 0)));
+                    // A cost typed into the cart counts only with the cost-edit permission; otherwise the saved cost is used.
+                    $costPrice = $user->can('products.cost.edit')
+                        ? max(0, (float) ($rawItem['cost_price'] ?? ($product->cost_price ?? 0)))
+                        : max(0, (float) ($savedLineCosts[$productId] ?? $product->cost_price ?? 0));
+                    if (! $isGift && $quantity > 0 && $price < $costPrice - 0.0001 && ! $user->can('pos.sell_below_cost')) {
+                        throw new \DomainException('لا تملك صلاحية البيع بأقل من التكلفة: '.$product->name);
+                    }
 
                     $lineTotal = array_key_exists('subtotal', $rawItem)
                         ? $this->roundMoney((float) $rawItem['subtotal'])
@@ -3983,6 +3994,11 @@ new class extends Component {
                     $discount = $this->roundMoney(
                         max(0, min($subtotal, $subtotal + $deliveryFee - $customTotal))
                     );
+                }
+
+                // Removing fractions is automatic; any other discount needs the discount permission, as in the app.
+                if ($invoiceType === 'pos' && $discount > 0.004 && ! $user->can('pos.discount.use')) {
+                    throw new \DomainException('لا تملك صلاحية الخصم. احذف الخصم أو اطلب من المسؤول.');
                 }
 
                 if ($invoiceType === 'pos') {

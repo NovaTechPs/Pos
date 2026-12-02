@@ -316,7 +316,7 @@
                     type="number"
                     min="0"
                     step="0.01"
-                    wire:model.live.debounce.300ms="discount_amount" @disabled($invoiceLocked)
+                    wire:model.live.debounce.300ms="discount_amount" @disabled($invoiceLocked || ! auth()->user()?->can('pos.discount.use'))
                     class="mt-1 h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2 text-center font-mono text-base font-black text-indigo-700 outline-none focus:border-indigo-500"
                     placeholder="0.00"
                 >
@@ -375,7 +375,7 @@
                         min="0"
                         step="0.01"
                         inputmode="decimal"
-                        wire:model.live.debounce.300ms="custom_final_total" @disabled($invoiceLocked)
+                        wire:model.live.debounce.300ms="custom_final_total" @disabled($invoiceLocked || ! auth()->user()?->can('pos.discount.use'))
                         class="w-full bg-transparent text-center font-mono text-base font-black text-amber-700 outline-none"
                         placeholder="0.00"
                     >
