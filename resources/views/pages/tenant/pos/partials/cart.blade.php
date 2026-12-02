@@ -232,7 +232,7 @@
                             <span
                                 class="pos-line-number inline-flex min-w-[28px] items-center justify-center
                                     rounded-lg border border-indigo-100 bg-indigo-50
-                                    px-2 py-1.5 font-mono text-[11px] font-black text-indigo-700">
+                                    px-2 py-1.5 font-mono text-xs font-black text-indigo-700">
                                 {{ $loop->iteration }}
                             </span>
                             <span class="pos-line-icon" aria-hidden="true"><flux:icon.cube class="size-4" /></span>
@@ -243,7 +243,7 @@
                             <span
                                 class="inline-flex min-w-[42px] items-center justify-center
                                     rounded-lg border border-slate-200 bg-slate-50
-                                    px-2 py-1.5 font-mono text-[11px] font-black text-slate-600">
+                                    px-2 py-1.5 font-mono text-xs font-black text-slate-600">
                                 {{ $item['product_number'] ?? '—' }}
                             </span>
                         </td>
@@ -267,7 +267,7 @@
                                 @include('pages.tenant.pos.partials.expiry-badge', ['productId' => (int) $item['id']])
                             </div>
 
-                            <div class="mt-0.5 flex gap-1 text-[9px] font-bold">
+                            <div class="mt-0.5 flex gap-1 text-xs font-bold">
                                 @if ($item['quantity'] < 0)
                                     <span class="font-bold text-rose-700">
                                         مرتجع
@@ -322,7 +322,7 @@
                                     data-row-index="{{ $loop->index }}"
                                     wire:change="updateCartField('{{ $lineKey }}', 'price', $event.target.value)"
                                     @disabled($invoiceLocked || ! empty($item['is_gift']))
-                                    class="pos-cart-field w-20 rounded-lg border {{ $belowCost ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-800' }} px-1 py-1 text-center font-mono text-[11px] font-black focus:border-indigo-500 focus:outline-none"
+                                    class="pos-cart-field w-20 rounded-lg border {{ $belowCost ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-800' }} px-1 py-1 text-center font-mono text-xs font-black focus:border-indigo-500 focus:outline-none"
                                     inputmode="decimal" autocomplete="off">
                             @else
                                 <span data-pos-field="price" class="font-mono font-black">{{ number_format((float) $item['price'], 2) }}</span>
@@ -337,11 +337,11 @@
                         <td class="px-2 py-2 text-center" data-pos-stock-remaining="{{ $item['id'] }}"
                             data-remaining-quantity="{{ $remainingQuantity }}"
                             title="{{ $invoiceLocked ? 'المخزون الحالي:' : 'المتبقي بعد الفاتورة:' }}">
-                            <span class="inline-flex items-center justify-center rounded-md px-2 py-1 font-mono text-[11px] font-bold {{ $remainingQuantity === null ? 'bg-slate-50 text-slate-600' : ($remainingQuantity > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700') }}" dir="ltr">
+                            <span class="inline-flex items-center justify-center rounded-md px-2 py-1 font-mono text-xs font-bold {{ $remainingQuantity === null ? 'bg-slate-50 text-slate-600' : ($remainingQuantity > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700') }}" dir="ltr">
                                 {{ $remainingQuantity === null ? 'غير متاح' : rtrim(rtrim(number_format($remainingQuantity, 3, '.', ','), '0'), '.') }}
                             </span>
                             @if ($unifiedStock)
-                                <span class="inline-block text-[9px] text-blue-700" data-pos-shared-remaining="{{ $item['id'] }}" data-shared-quantity="{{ $sharedRemainingQuantity }}">
+                                <span class="inline-block text-xs text-blue-700" data-pos-shared-remaining="{{ $item['id'] }}" data-shared-quantity="{{ $sharedRemainingQuantity }}">
                                     / {{ $sharedRemainingQuantity === null ? 'غير متاح' : rtrim(rtrim(number_format($sharedRemainingQuantity, 3, '.', ','), '0'), '.') }}
                                     <span class="block">كل الفروع</span>
                                 </span>
@@ -365,7 +365,7 @@
                                             data-row-index="{{ $loop->index }}"
                                             wire:change="updateCartField('{{ $lineKey }}', 'subtotal', $event.target.value)"
                                             @disabled($invoiceLocked || ! empty($item['is_gift']))
-                                            class="pos-cart-field w-24 rounded-lg border px-1 py-1 text-center font-mono text-[11px] font-black focus:border-indigo-500 focus:outline-none {{ $item['subtotal'] < 0 ? 'border-rose-300 bg-rose-50 text-rose-700' : ($hasPromotion ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-50 text-indigo-700') }}"
+                                            class="pos-cart-field w-24 rounded-lg border px-1 py-1 text-center font-mono text-xs font-black focus:border-indigo-500 focus:outline-none {{ $item['subtotal'] < 0 ? 'border-rose-300 bg-rose-50 text-rose-700' : ($hasPromotion ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-50 text-indigo-700') }}"
                                             inputmode="decimal" autocomplete="off">
                                     @else
                                         <span data-pos-field="subtotal" class="font-mono font-black">{{ number_format((float) $item['subtotal'], 2) }}</span>
@@ -374,12 +374,12 @@
 
                                 @if ($hasPromotion)
                                     <div class="mt-1 flex flex-col items-center">
-                                        <span class="text-[9px] font-bold text-slate-400 line-through">
+                                        <span class="text-xs font-bold text-slate-400 line-through">
                                             {{ number_format(abs($normalTotal), 2) }}
                                         </span>
 
-                                        <span class="mt-0.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-black text-emerald-700">
-                                            <span>✓</span>
+                                        <span class="mt-0.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-black text-emerald-700">
+                                            <flux:icon.check class="size-3.5" aria-hidden="true" />
                                             وفّرت {{ number_format($lineSavings, 2) }}
                                         </span>
 
@@ -423,7 +423,7 @@
                         <td colspan="8" class="py-24 text-center">
                             <div class="text-4xl opacity-30">🧾</div>
                             <div class="mt-2 text-sm font-black text-slate-400">الفاتورة فارغة</div>
-                            <div class="mt-1 text-[11px] font-bold text-slate-300">
+                            <div class="mt-1 text-xs font-bold text-slate-300">
                                 امسح الباركود أو افتح قائمة الأصناف F10
                             </div>
                         </td>
@@ -442,10 +442,10 @@
         <div class="shrink-0 border-t border-emerald-100 bg-gradient-to-l from-emerald-50 via-white to-emerald-50 px-3 py-2" dir="rtl">
             <div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white px-3 py-2 shadow-sm">
                 <div class="flex min-w-0 items-center gap-2">
-                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700">✓</span>
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700"><flux:icon.check class="size-4" aria-hidden="true" /></span>
                     <div>
-                        <div class="text-[11px] font-black text-emerald-800">تم تطبيق عرض على الفاتورة</div>
-                        <div class="text-[9px] font-bold text-emerald-600">هذا المبلغ تم توفيره للزبون من عروض الكمية</div>
+                        <div class="text-xs font-black text-emerald-800">تم تطبيق عرض على الفاتورة</div>
+                        <div class="text-xs font-bold text-emerald-600">هذا المبلغ تم توفيره للزبون من عروض الكمية</div>
                     </div>
                 </div>
                 <div class="shrink-0 text-left">

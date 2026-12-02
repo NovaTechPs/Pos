@@ -256,7 +256,7 @@
                     <flux:icon.credit-card class="size-5 text-blue-700" />
                     <span>تفاصيل الدفع</span>
                 </h3>
-                <button type="button" x-on:click="paymentSheetOpen = false" aria-label="إغلاق تفاصيل الدفع" class="flex size-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100">
+                <button type="button" x-on:click="paymentSheetOpen = false" aria-label="إغلاق تفاصيل الدفع" class="flex size-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100">
                     <flux:icon.x-mark class="size-5" />
                 </button>
             </div>
@@ -274,7 +274,7 @@
 
             <div data-pos-total-tile="subtotal" class="rounded-xl border border-slate-200 bg-slate-50 p-2">
 
-                <div class="pos-tile-label text-[9px] font-black text-slate-500">
+                <div class="pos-tile-label text-xs font-black text-slate-500">
                     الإجمالي
                 </div>
 
@@ -295,7 +295,7 @@
 
                 <div class="flex items-center justify-between">
 
-                    <span class="pos-tile-label text-[9px] font-black text-slate-500">
+                    <span class="pos-tile-label text-xs font-black text-slate-500">
                         <flux:icon.tag class="pos-tile-icon size-4" />
                         الخصم
                     </span>
@@ -304,7 +304,7 @@
                     <button
                         type="button"
                         wire:click="$set('discount_type', 'fixed')" @disabled($invoiceLocked)
-                        class="text-[9px] font-black text-indigo-600"
+                        class="text-xs font-black text-indigo-600"
                     >
                         {{ $discount_type === 'percentage' ? '%' : 'مبلغ' }}
                     </button>
@@ -328,7 +328,7 @@
 
             <div data-pos-total-tile="delivery" class="rounded-xl border border-slate-200 bg-slate-50 p-2">
 
-                <div class="pos-tile-label text-[9px] font-black text-slate-500">
+                <div class="pos-tile-label text-xs font-black text-slate-500">
                     <flux:icon.truck class="pos-tile-icon size-4" />
                     التوصيل
                 </div>
@@ -348,7 +348,7 @@
                         type="button"
                         wire:click="openDeliveryDetails"
                         @disabled($invoiceLocked)
-                        class="mt-2 w-full rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[10px] font-black text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                        class="mt-2 w-full rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
                     >
                         🚚 بيانات التوصيل
                     </button>
@@ -361,7 +361,7 @@
 
             <div data-pos-total-tile="net" class="rounded-xl border border-amber-200 bg-amber-50 p-2">
 
-                <div class="pos-tile-label text-[9px] font-black text-amber-700">
+                <div class="pos-tile-label text-xs font-black text-amber-700">
 
                     {{ $this->total < 0 ? 'المسترد' : 'الصافي للدفع' }}
 
@@ -389,7 +389,7 @@
 
             <div data-pos-total-tile="paid" class="rounded-xl border border-indigo-200 bg-indigo-50 p-2">
 
-                <div class="pos-tile-label text-[9px] font-black text-indigo-700">
+                <div class="pos-tile-label text-xs font-black text-indigo-700">
                     <flux:icon.banknotes class="pos-tile-icon size-4" />
 
                     {{ $isReturnMode ? 'المصروف' : 'المدفوع' }}
@@ -416,7 +416,7 @@
             <div data-pos-total-tile="change" class="rounded-xl border border-emerald-200 bg-emerald-50 p-2">
 
                 <div
-                    class="pos-tile-label text-[9px] font-black
+                    class="pos-tile-label text-xs font-black
                     {{ $this->remaining > 0
                         ? 'text-rose-700'
                         : 'text-emerald-700' }}"
@@ -465,7 +465,7 @@
 
                 <div>
 
-                    <div class="text-[10px] font-black text-slate-800">
+                    <div class="text-xs font-black text-slate-800">
                         طريقة الدفع
                     </div>
 
@@ -510,7 +510,7 @@
                     <button
                         type="button"
                         wire:click="$set('payment_method', '{{ $value }}')" @disabled($invoiceLocked)
-                        class="rounded-xl border px-2 py-2.5 text-[10px] font-black transition
+                        class="rounded-xl border px-2 py-2.5 text-xs font-black transition
                             {{
                                 $payment_method === $value
                                     ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
@@ -561,7 +561,7 @@
 
             <div class="pos-customer-head mb-1.5 flex items-center justify-between">
 
-                <span class="pos-customer-label text-[10px] font-black text-slate-800">
+                <span class="pos-customer-label text-xs font-black text-slate-800">
                     <flux:icon.user class="pos-tile-icon size-5" />
                     الزبون
                 </span>
@@ -574,7 +574,7 @@
                         data-pos-remove-customer
                         wire:click="clearCustomer" @disabled($invoiceLocked)
                         title="إزالة الزبون وجعل الفاتورة نقدية"
-                        class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                        class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                     >
                         <flux:icon.x-mark class="size-3.5" />
                         <span class="md:hidden">إزالة</span>
@@ -624,7 +624,7 @@
 
                     @if ($selectedCustomer?->phone)
 
-                        <div class="mt-0.5 text-[9px] font-bold text-indigo-500">
+                        <div class="mt-0.5 text-xs font-bold text-indigo-500">
 
                             {{ $selectedCustomer->phone }}
 
@@ -632,7 +632,7 @@
 
                     @else
 
-                        <div class="mt-0.5 text-[9px] font-bold text-rose-500">
+                        <div class="mt-0.5 text-xs font-bold text-rose-500">
 
                             بدون رقم هاتف
 
@@ -659,7 +659,7 @@
             @endif
 
             @if ($delivery_fee <= 0)
-                <label class="mt-1.5 block text-[9px] font-black text-slate-600" data-pos-invoice-recipient>
+                <label class="mt-1.5 block text-xs font-black text-slate-600" data-pos-invoice-recipient>
                     اسم المستلم على الفاتورة
                     <input type="text" maxlength="191" autocomplete="off" wire:model.blur="invoiceRecipientName" @disabled($invoiceLocked)
                         placeholder="{{ $selectedCustomerId ? 'المستلم: اسم الزبون المحدد' : 'المستلم: زبون عام' }}" title="اسم المستلم على الفاتورة"
@@ -757,7 +757,7 @@
                             اختيار الزبون
                         </div>
 
-                        <div class="mt-0.5 text-[10px] font-bold text-slate-400">
+                        <div class="mt-0.5 text-xs font-bold text-slate-400">
                             يمكنك ترك الفاتورة بدون زبون
                         </div>
 
@@ -816,7 +816,7 @@
                                     </div>
 
 
-                                    <div class="mt-0.5 text-[11px] font-semibold text-slate-400">
+                                    <div class="mt-0.5 text-xs font-semibold text-slate-400">
 
                                         {{ $customer->phone ?: 'بدون هاتف' }}
 
@@ -868,7 +868,7 @@
                         <div class="text-sm font-black text-slate-900">
                             كم دفع الزبون؟
                         </div>
-                        <div class="mt-0.5 text-[10px] font-bold text-slate-400">
+                        <div class="mt-0.5 text-xs font-bold text-slate-400">
                             تُحفظ ضمن فواتير المبيعات، ويُسجّل في الشيفت المبلغ المدفوع فقط. أدخل صفرًا للبيع الآجل.
                         </div>
                     </div>
@@ -886,14 +886,14 @@
 
                     <div class="mb-3 grid grid-cols-2 gap-2">
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                            <div class="text-[10px] font-black text-slate-500">إجمالي الفاتورة</div>
+                            <div class="text-xs font-black text-slate-500">إجمالي الفاتورة</div>
                             <div class="mt-1 font-mono text-xl font-black text-slate-900">
                                 {{ number_format($this->amountDue, 2) }}
                             </div>
                         </div>
 
                         <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-center">
-                            <div class="text-[10px] font-black text-indigo-600">المبلغ المدفوع</div>
+                            <div class="text-xs font-black text-indigo-600">المبلغ المدفوع</div>
                             <div class="mt-1 font-mono text-xl font-black text-indigo-700">
                                 {{ number_format((float) $customerPaymentAmount, 2) }}
                             </div>
@@ -907,7 +907,7 @@
                             class="rounded-xl border border-slate-200 bg-white px-2 py-3 text-xs font-black text-slate-700 hover:border-slate-400 hover:bg-slate-50"
                         >
                             لم يدفع
-                            <span class="mt-1 block font-mono text-[10px] text-slate-400">0.00</span>
+                            <span class="mt-1 block font-mono text-xs text-slate-400">0.00</span>
                         </button>
 
                         <button
@@ -916,7 +916,7 @@
                             class="rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-xs font-black text-amber-800 hover:bg-amber-100"
                         >
                             جزء
-                            <span class="mt-1 block text-[10px] text-amber-600">نصف المبلغ</span>
+                            <span class="mt-1 block text-xs text-amber-600">نصف المبلغ</span>
                         </button>
 
                         <button
@@ -925,11 +925,11 @@
                             class="rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-xs font-black text-emerald-800 hover:bg-emerald-100"
                         >
                             كامل
-                            <span class="mt-1 block text-[10px] text-emerald-600">دفع كامل</span>
+                            <span class="mt-1 block text-xs text-emerald-600">دفع كامل</span>
                         </button>
                     </div>
 
-                    <label class="mb-1 block text-[10px] font-black text-slate-600">
+                    <label class="mb-1 block text-xs font-black text-slate-600">
                         أو أدخل المبلغ يدوياً
                     </label>
 
@@ -944,7 +944,7 @@
                         autofocus
                     >
 
-                    <div class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-[10px] font-bold text-slate-500">
+                    <div class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-500">
                         المتبقي بعد الدفع:
                         <span class="font-mono font-black text-rose-600">
                             {{ number_format(max(0, (float) $this->amountDue - (float) $customerPaymentAmount), 2) }}
@@ -991,7 +991,7 @@
                 <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <div>
                         <div class="text-sm font-black text-slate-900">الزبون لا يملك رقم هاتف</div>
-                        <div class="mt-0.5 text-[10px] font-bold text-slate-400">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
+                        <div class="mt-0.5 text-xs font-bold text-slate-400">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
                     </div>
                     <button type="button" wire:click="$set('showCustomerPhoneModal', false)" class="rounded-lg px-2 py-1 text-lg font-black text-slate-400 hover:bg-slate-100">×</button>
                 </div>
@@ -1059,7 +1059,7 @@
                         <h2 class="font-black text-slate-900">بيانات التوصيل</h2>
                         <p class="mt-1 text-xs text-slate-500">هذه البيانات ستظهر وتحفظ مع الفاتورة.</p>
                     </div>
-                    <button type="button" wire:click="$set('showDeliveryDetailsModal', false)" class="h-9 w-9 rounded-lg bg-slate-100 text-slate-600">✕</button>
+                    <button type="button" wire:click="$set('showDeliveryDetailsModal', false)" aria-label="إغلاق بيانات التوصيل" class="flex size-11 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -1120,7 +1120,7 @@
                         class="rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-50 disabled:opacity-50">💾 حفظ</button>
                     <button type="button" wire:click="confirmDeliveryDetails('checkoutAndPrint')" wire:loading.attr="disabled" wire:target="confirmDeliveryDetails"
                         data-pos-delivery-save-print
-                        class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700 disabled:opacity-50">🖨️ حفظ وطباعة</button>
+                        class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700 disabled:opacity-50"><flux:icon.printer class="inline size-4 align-text-bottom" aria-hidden="true" /> حفظ وطباعة</button>
                 </div>
             </div>
         </div>

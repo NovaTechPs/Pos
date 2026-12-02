@@ -3,7 +3,7 @@
         <div class="flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl">
             <div class="shrink-0 border-b border-slate-200 bg-slate-900 p-3 text-white">
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="text-sm font-black">{{ $selectingGift ? '🎁 اختر صنف الهدية — بدون مقابل' : '📦 قائمة الأصناف' }}</div>
+                    <div class="text-sm font-black">{{ $selectingGift ? 'اختر صنف الهدية — بدون مقابل' : 'قائمة الأصناف' }}</div>
                     <select wire:model.live="selectedCategoryId" class="rounded-lg border-0 bg-white px-2 py-1.5 text-xs font-bold text-slate-900">
                         <option value="">كل التصنيفات</option>
                         @foreach ($categories as $category)
@@ -20,7 +20,7 @@
             <div class="min-h-0 flex-1 overflow-auto bg-slate-50 p-2">
                 @include('pages.tenant.pos.partials.quick-product-results')
             </div>
-            <div class="shrink-0 border-t border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-500">عدد الأصناف: {{ count($quickProducts) }} · اضغط على الصنف لإضافته إلى الفاتورة</div>
+            <div class="shrink-0 border-t border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-500">عدد الأصناف: {{ count($quickProducts) }} · اضغط على الصنف لإضافته إلى الفاتورة</div>
         </div>
     </div>
 @endif

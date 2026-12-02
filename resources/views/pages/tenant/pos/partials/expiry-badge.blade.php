@@ -3,7 +3,7 @@
 @if ($expiryWarning)
     <span data-pos-expiry="{{ $expiryWarning['status'] }}"
         title="{{ $expiryWarning['status'] === 'expired' ? 'لهذا الصنف دفعة انتهت صلاحيتها في '.$expiryWarning['date'].' — تأكد من القطعة قبل البيع.' : 'لهذا الصنف دفعة تنتهي صلاحيتها في '.$expiryWarning['date'].'.' }}"
-        @class(['ms-1.5 inline-block rounded-md px-1.5 py-0.5 align-middle text-[9px] font-black',
+        @class(['ms-1.5 inline-block rounded-md px-1.5 py-0.5 align-middle text-xs font-black',
             'bg-rose-600 text-white' => $expiryWarning['status'] === 'expired',
             'bg-amber-100 text-amber-800' => $expiryWarning['status'] !== 'expired'])>
         {{ $expiryWarning['status'] === 'expired' ? 'دفعة منتهية' : 'تنتهي '.\Illuminate\Support\Carbon::parse($expiryWarning['date'])->format('d/m') }}

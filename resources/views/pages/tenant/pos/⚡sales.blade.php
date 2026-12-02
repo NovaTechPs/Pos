@@ -5313,24 +5313,24 @@ new class extends Component {
                     @if ($errorMessage)
                         <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-rose-50 text-rose-800">
                             <details class="min-w-0">
-                                <summary class="cursor-pointer">⚠ {{ \Illuminate\Support\Str::limit($errorMessage, 65) }}</summary>
+                                <summary class="cursor-pointer"><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($errorMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $errorMessage }}</p>
                             </details>
-                            <button type="button" wire:click="$set('errorMessage', null)" aria-label="إغلاق التنبيه">✕</button>
+                            <button type="button" wire:click="$set('errorMessage', null)" aria-label="إغلاق التنبيه"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                         </div>
                     @endif
                     @if ($successMessage)
                         <div data-pos-notice data-message="{{ $successMessage }}" wire:key="pos-success-notice-{{ md5($successMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.successMessage === message) $wire.set('successMessage', null) }, 5000)" role="status" class="pos-notice flex items-start gap-1 bg-emerald-50 text-emerald-800">
                             <details class="min-w-0">
-                                <summary class="cursor-pointer">✓ {{ \Illuminate\Support\Str::limit($successMessage, 65) }}</summary>
+                                <summary class="cursor-pointer"><flux:icon.check-circle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($successMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $successMessage }}</p>
                             </details>
-                            <button type="button" wire:click="$set('successMessage', null)" aria-label="إغلاق رسالة النجاح">✕</button>
+                            <button type="button" wire:click="$set('successMessage', null)" aria-label="إغلاق رسالة النجاح"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                         </div>
                     @endif
                     @if ($this->has_below_cost_item)
                         <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-rose-600 font-black text-white">
-                            <span>⚠ بيع أقل من التكلفة</span>
+                            <span><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> بيع أقل من التكلفة</span>
                             <button type="button" wire:click="openCostModal" class="underline">التفاصيل</button>
                         </div>
                     @endif
@@ -5384,14 +5384,14 @@ new class extends Component {
                                         <span>الكلمات بأي ترتيب · يدعم اختلافات الألف والياء والتشكيل</span>
                                         <span dir="ltr">F2 بحث · ↓ اختيار · Enter إضافة · Esc مسح</span>
                                     </div>
-                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-[10px] font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
+                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
                                 </div>
 
                                 <div class="shrink-0 border-b border-slate-200 bg-white p-2">
                                     <div class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width: thin;">
                                         <button type="button" wire:click="selectCategory(null)"
                                             @disabled($this->invoiceIsLocked()) wire:key="pos-category-all"
-                                            class="shrink-0 rounded-lg border px-3 py-2 text-[10px] font-black transition {{ !$selectedCategoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                            class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ !$selectedCategoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
                                             الكل
                                         </button>
 
@@ -5403,7 +5403,7 @@ new class extends Component {
 
                                             <button type="button" wire:click="selectCategory({{ $categoryId }})"
                                                 @disabled($this->invoiceIsLocked()) wire:key="pos-category-{{ $categoryId }}"
-                                                class="shrink-0 rounded-lg border px-3 py-2 text-[10px] font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                                class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
                                                 {{ $categoryName }}
                                             </button>
                                         @endforeach
@@ -5808,7 +5808,7 @@ new class extends Component {
                                 <div class="text-sm font-black text-slate-900">
                                     كم دفع الزبون؟
                                 </div>
-                                <div class="mt-0.5 text-[10px] font-bold text-slate-400">
+                                <div class="mt-0.5 text-xs font-bold text-slate-400">
                                     يمكنك تسجيل صفر، جزء من المبلغ، أو كامل الفاتورة
                                 </div>
                             </div>
@@ -5822,14 +5822,14 @@ new class extends Component {
                         <div class="p-4">
                             <div class="mb-3 grid grid-cols-2 gap-2">
                                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                                    <div class="text-[10px] font-black text-slate-500">إجمالي الفاتورة</div>
+                                    <div class="text-xs font-black text-slate-500">إجمالي الفاتورة</div>
                                     <div class="mt-1 font-mono text-xl font-black text-slate-900">
                                         {{ number_format($this->amountDue, 2) }}
                                     </div>
                                 </div>
 
                                 <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-center">
-                                    <div class="text-[10px] font-black text-indigo-600">المبلغ المدفوع</div>
+                                    <div class="text-xs font-black text-indigo-600">المبلغ المدفوع</div>
                                     <div class="mt-1 font-mono text-xl font-black text-indigo-700">
                                         {{ number_format((float) $customerPaymentAmount, 2) }}
                                     </div>
@@ -5840,24 +5840,24 @@ new class extends Component {
                                 <button type="button" wire:click="setCustomerPaymentAmount(0)"
                                     class="rounded-xl border border-slate-200 bg-white px-2 py-3 text-xs font-black text-slate-700 hover:border-slate-400 hover:bg-slate-50">
                                     لم يدفع
-                                    <span class="mt-1 block font-mono text-[10px] text-slate-400">0.00</span>
+                                    <span class="mt-1 block font-mono text-xs text-slate-400">0.00</span>
                                 </button>
 
                                 <button type="button"
                                     wire:click="setCustomerPaymentAmount({{ $this->amountDue / 2 }})"
                                     class="rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-xs font-black text-amber-800 hover:bg-amber-100">
                                     جزء
-                                    <span class="mt-1 block text-[10px] text-amber-600">نصف المبلغ</span>
+                                    <span class="mt-1 block text-xs text-amber-600">نصف المبلغ</span>
                                 </button>
 
                                 <button type="button" wire:click="setCustomerPaymentAmount({{ $this->amountDue }})"
                                     class="rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-xs font-black text-emerald-800 hover:bg-emerald-100">
                                     كامل
-                                    <span class="mt-1 block text-[10px] text-emerald-600">دفع كامل</span>
+                                    <span class="mt-1 block text-xs text-emerald-600">دفع كامل</span>
                                 </button>
                             </div>
 
-                            <label class="mb-1 block text-[10px] font-black text-slate-600">
+                            <label class="mb-1 block text-xs font-black text-slate-600">
                                 أو أدخل المبلغ يدوياً
                             </label>
 
@@ -5867,7 +5867,7 @@ new class extends Component {
                                 autofocus>
 
                             <div
-                                class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-[10px] font-bold text-slate-500">
+                                class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-500">
                                 المتبقي بعد الدفع:
                                 <span class="font-mono font-black text-rose-600">
                                     {{ number_format(max(0, (float) $this->amountDue - (float) $customerPaymentAmount), 2) }}

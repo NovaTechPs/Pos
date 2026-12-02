@@ -30,7 +30,7 @@
 
             <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5">
 
-                <span class="text-[10px] font-black text-slate-500">
+                <span class="text-xs font-black text-slate-500">
                     الفرع
                 </span>
 
@@ -90,7 +90,7 @@
 
             <button
                 wire:click="previousInvoice"
-                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98]"
+                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98]"
             >
                 <span class="text-sm">←</span>
                 <span>السابقة</span>
@@ -99,7 +99,7 @@
             <button
                 wire:click="nextInvoice"
                 @disabled(!$currentInvoiceId)
-                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
+                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
             >
                 <span>التالية</span>
                 <span class="text-sm">→</span>
@@ -112,7 +112,7 @@
             <button type="button" wire:click="startGiftSelection"
                 @disabled($this->invoiceIsLocked() || $isReturnMode)
                 class="flex h-[42px] items-center gap-2 rounded-xl bg-fuchsia-600 px-4 text-xs font-black text-white transition hover:bg-fuchsia-700 disabled:opacity-50">
-                🎁 إضافة هدية
+                <flux:icon.gift class="size-4" aria-hidden="true" /> إضافة هدية
             </button>
         @endcan
 
@@ -130,7 +130,7 @@
             class="flex h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 px-4 text-xs font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
             <span>حذف الفاتورة</span>
             @if (!$canDeleteInvoice || !$currentInvoiceId)
-                <span class="text-[9px] font-medium">{{ !$canDeleteInvoice ? 'بدون صلاحية الحذف' : 'اختر فاتورة محفوظة' }}</span>
+                <span class="text-xs font-medium">{{ !$canDeleteInvoice ? 'بدون صلاحية الحذف' : 'اختر فاتورة محفوظة' }}</span>
             @endif
         </button>
 
@@ -254,7 +254,7 @@
                 تعليق
             </span>
 
-            <kbd class="rounded-md bg-amber-700 px-1.5 py-0.5 text-[9px] font-black text-white shadow-sm">
+            <kbd class="rounded-md bg-amber-700 px-1.5 py-0.5 text-xs font-black text-white shadow-sm">
                 F2
             </kbd>
 
@@ -273,14 +273,14 @@
                 معلقة
             </span>
 
-            <kbd class="rounded-md bg-slate-950 px-1.5 py-0.5 text-[9px] font-black text-white">
+            <kbd class="rounded-md bg-slate-950 px-1.5 py-0.5 text-xs font-black text-white">
                 F1
             </kbd>
 
             @if (count($heldInvoices))
 
                 <span
-                    class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-black text-white shadow-sm"
+                    class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-xs font-black text-white shadow-sm"
                 >
                     {{ count($heldInvoices) }}
                 </span>
@@ -298,15 +298,13 @@
             class="flex h-[42px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-black text-white shadow-[0_4px_12px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700 hover:shadow-md active:scale-[0.98]"
         >
 
-            <span class="text-sm">
-                📦
-            </span>
+            <flux:icon.cube class="size-4" aria-hidden="true" />
 
             <span>
                 الأصناف
             </span>
 
-            <kbd class="rounded-md bg-indigo-800 px-1.5 py-0.5 text-[9px] font-black text-white">
+            <kbd class="rounded-md bg-indigo-800 px-1.5 py-0.5 text-xs font-black text-white">
                 F10
             </kbd>
 
@@ -323,7 +321,7 @@
         {{-- حالة الفاتورة --}}
         <span
             title="{{ $currentInvoiceId ? 'اضغط تعديل لتغيير الفاتورة؛ الطباعة والنسخ متاحان مباشرة.' : '' }}"
-            class="flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[10px] font-black
+            class="flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black
                 {{
                     $currentInvoiceId
                         ? 'border-amber-200 bg-amber-50 text-amber-700'
@@ -349,21 +347,21 @@
 
 
         {{-- التاريخ --}}
-        <span class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-bold text-slate-600">
+        <span class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600">
             <span>📅</span>
             <span>{{ $this->invoiceDate }}</span>
         </span>
 
 
         {{-- المستخدم --}}
-        <span class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-bold text-slate-600">
+        <span class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600">
             <span>👤</span>
             <span>{{ $this->invoiceCreator }}</span>
         </span>
 
         {{-- الجهاز الذي أُنشئت منه الفاتورة المفتوحة --}}
         @if ($this->invoiceDevice)
-            <span data-created-device class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-bold text-slate-600">
+            <span data-created-device class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600">
                 <span>📱</span>
                 <span>{{ $this->invoiceDevice }}</span>
             </span>
@@ -373,7 +371,7 @@
         {{-- حالة الشيفت --}}
         @if ($this->activeShift())
 
-            <span class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black text-emerald-700">
+            <span class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-700">
 
                 <span class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"></span>
 
@@ -385,7 +383,7 @@
 
         @else
 
-            <span class="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-black text-rose-700">
+            <span class="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-700">
 
                 <span class="h-2 w-2 rounded-full bg-rose-500"></span>
 
@@ -401,7 +399,7 @@
         {{-- وضع المرتجع --}}
         @if ($isReturnMode)
 
-            <span class="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-black text-rose-700">
+            <span class="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-700">
                 <span class="text-sm">↩</span>
                 <span>مرتجع نقدي — أضف الأصناف ثم احفظ لصرف المبلغ</span>
             </span>
@@ -425,7 +423,7 @@
         <section x-on:click.outside="notesOpen = false" class="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl">
             <div class="mb-3 flex items-center justify-between">
                 <label for="pos-notes-{{ $this->getId() }}" class="font-bold text-slate-900">ملاحظات الفاتورة</label>
-                <button type="button" x-on:click="notesOpen = false" aria-label="إغلاق الملاحظات" class="h-10 w-10 rounded-lg bg-slate-100">✕</button>
+                <button type="button" x-on:click="notesOpen = false" aria-label="إغلاق الملاحظات" class="flex size-11 items-center justify-center rounded-lg bg-slate-100"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
             </div>
             <textarea x-ref="notesInput" id="pos-notes-{{ $this->getId() }}" data-pos-notes-input wire:model="notes" @disabled($this->invoiceIsLocked()) rows="4" placeholder="ملاحظة الفاتورة..." class="w-full rounded-xl border border-slate-200 p-3 text-base text-slate-900 focus:border-indigo-500"></textarea>
             <button type="button" x-on:click="notesOpen = false" class="mt-3 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-bold text-white">تم</button>

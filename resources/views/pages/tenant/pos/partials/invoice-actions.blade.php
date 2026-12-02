@@ -9,7 +9,7 @@
                 type="button"
                 wire:click="saveOrEditInvoice"
                 @disabled(empty($cart) && !$invoiceLocked)
-                class="rounded-xl bg-slate-900 px-1.5 py-2.5 text-[9px] font-black text-white shadow-sm transition hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400"
+                class="rounded-xl bg-slate-900 px-1.5 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400"
             >
 
                 <span class="block">
@@ -31,7 +31,7 @@
                 x-on:click="saveAndPrint()"
                 x-bind:disabled="printInProgress || {{ empty($cart) ? 'true' : 'false' }}"
                 title="{{ $invoiceLocked ? 'طباعة الفاتورة القديمة' : 'حفظ الفاتورة وطباعة' }}"
-                class="rounded-xl px-1.5 py-2.5 text-[9px] font-black text-white shadow-sm transition disabled:bg-slate-200 disabled:text-slate-400
+                class="rounded-xl px-1.5 py-2.5 text-xs font-black text-white shadow-sm transition disabled:bg-slate-200 disabled:text-slate-400
                     {{
                         $isReturnMode
                             ? 'bg-rose-600 hover:bg-rose-700'
@@ -63,7 +63,7 @@
                 type="button"
                 wire:click="clearCart"
                 @disabled(empty($cart))
-                class="rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-2.5 text-[9px] font-black text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-2.5 text-xs font-black text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
             >
 
                 <span class="block">
@@ -83,7 +83,7 @@
             <button
                 type="button"
                 wire:click="downloadInvoicePdf"
-                class="rounded-xl border border-red-200 bg-red-50 px-1.5 py-2.5 text-[9px] font-black text-red-700 transition hover:bg-red-100"
+                class="rounded-xl border border-red-200 bg-red-50 px-1.5 py-2.5 text-xs font-black text-red-700 transition hover:bg-red-100"
                 title="إنشاء PDF للفاتورة"
             >
 
@@ -106,7 +106,7 @@
                 wire:click="copyLoadedInvoice"
                 @disabled(empty($cart))
                 title="نسخ الفاتورة إلى فاتورة جديدة"
-                class="rounded-xl border border-violet-200 bg-violet-50 px-1.5 py-2.5 text-[9px] font-black text-violet-700 transition hover:bg-violet-100 disabled:opacity-40"
+                class="rounded-xl border border-violet-200 bg-violet-50 px-1.5 py-2.5 text-xs font-black text-violet-700 transition hover:bg-violet-100 disabled:opacity-40"
             >
                 <span class="block">📋 نسخ</span>
                 <span class="mt-1 block text-[7px] font-bold text-violet-600">فاتورة جديدة</span>
@@ -122,7 +122,7 @@
                 wire:click="sendInvoiceWhatsApp"
                 wire:loading.attr="disabled"
                 title="حفظ الفاتورة أولاً ثم إرسال ملف PDF عبر واتساب"
-                class="rounded-xl border border-green-200 bg-green-50 px-1.5 py-2.5 text-[9px] font-black text-green-700 transition hover:bg-green-100 disabled:opacity-50"
+                class="rounded-xl border border-green-200 bg-green-50 px-1.5 py-2.5 text-xs font-black text-green-700 transition hover:bg-green-100 disabled:opacity-50"
             >
                 <span class="block">🟢 واتساب</span>
                 <span class="mt-1 block text-[7px] font-bold text-green-600">حفظ وإرسال</span>

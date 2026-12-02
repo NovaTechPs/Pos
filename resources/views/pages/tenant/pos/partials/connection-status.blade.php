@@ -1,7 +1,7 @@
 @if (config('branch-sync.mode') === 'edge')
     <details data-pos-connection-status data-connection-state="{{ $connectionState }}" @if(config('app.desktop')) wire:poll.10s.visible="refreshLiveData" @endif class="relative" dir="rtl">
         <summary @class([
-            'flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[10px] font-bold',
+            'flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold',
             'border-emerald-200 bg-emerald-50 text-emerald-700' => $connectionState === 'online',
             'border-slate-300 bg-slate-100 text-slate-700' => $connectionState === 'manual_offline',
             'border-amber-200 bg-amber-50 text-amber-900' => ! in_array($connectionState, ['online', 'manual_offline'], true),
@@ -19,7 +19,7 @@
                 <span>({{ $pendingSyncOperations }})</span>
             @endif
             @if ($conflictedSyncOperations > 0)
-                <span class="text-rose-700">⚠ {{ $conflictedSyncOperations }}</span>
+                <span class="text-rose-700"><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ $conflictedSyncOperations }}</span>
             @endif
             <span aria-hidden="true">⌄</span>
         </summary>

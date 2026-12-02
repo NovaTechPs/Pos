@@ -1,7 +1,7 @@
 @if ($showMissingBarcodeModal)
     <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" x-data x-trap.inert.noscroll.noautofocus="true" x-on:keydown.escape.prevent.stop="$wire.cancelMissingBarcode()">
         <section data-pos-missing-barcode-dialog tabindex="-1" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-action]:not(:disabled)')?.focus({ preventScroll: true }))" x-on:keydown.enter.self.prevent.stop x-on:keydown.stop x-on:keydown.arrow-down="if (document.activeElement.matches('[data-pos-dialog-action]')) { $event.preventDefault(); const actions = [...$el.querySelectorAll('[data-pos-dialog-action]:not(:disabled)')]; const index = actions.indexOf(document.activeElement); if (index !== -1 && actions.length) actions[(index + 1) % actions.length].focus() }" x-on:keydown.arrow-right="if (document.activeElement.matches('[data-pos-dialog-action]')) { $event.preventDefault(); const actions = [...$el.querySelectorAll('[data-pos-dialog-action]:not(:disabled)')]; const index = actions.indexOf(document.activeElement); if (index !== -1 && actions.length) actions[(index - 1 + actions.length) % actions.length].focus() }" x-on:keydown.arrow-up="if (document.activeElement.matches('[data-pos-dialog-action]')) { $event.preventDefault(); const actions = [...$el.querySelectorAll('[data-pos-dialog-action]:not(:disabled)')]; const index = actions.indexOf(document.activeElement); if (index !== -1 && actions.length) actions[(index - 1 + actions.length) % actions.length].focus() }" x-on:keydown.arrow-left="if (document.activeElement.matches('[data-pos-dialog-action]')) { $event.preventDefault(); const actions = [...$el.querySelectorAll('[data-pos-dialog-action]:not(:disabled)')]; const index = actions.indexOf(document.activeElement); if (index !== -1 && actions.length) actions[(index + 1) % actions.length].focus() }" role="dialog" aria-modal="true" aria-labelledby="missing-barcode-title" class="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-amber-200 bg-white p-4 shadow-2xl sm:p-6" dir="rtl">
-            <h2 id="missing-barcode-title" class="text-lg font-black text-amber-800">⚠ الباركود غير موجود</h2>
+            <h2 id="missing-barcode-title" class="text-lg font-black text-amber-800"><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> الباركود غير موجود</h2>
             <p class="mt-3 break-all text-center font-mono text-base font-bold">{{ $missingBarcode }}</p>
             <div class="mt-3 space-y-2 text-sm leading-7 text-slate-700">
                 <p>رقم الباركود المدخل غير موجود في ملف الأصناف.</p>
@@ -14,7 +14,7 @@
                 <div class="mt-5 rounded-2xl border border-indigo-100 bg-slate-50 p-3 sm:p-4">
                     <div class="mb-3 flex items-center justify-between gap-2">
                         <label for="missing-barcode-search" class="text-sm font-black text-slate-800">اختر الصنف الموجود</label>
-                        <span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-700">ربط الباركود</span>
+                        <span class="rounded-full bg-indigo-100 px-2 py-1 text-xs font-bold text-indigo-700">ربط الباركود</span>
                     </div>
                     <div class="relative" x-effect="if ($wire.linkMissingBarcode) $nextTick(() => $refs.barcodeSearch?.focus({ preventScroll: true }))">
                         <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-indigo-400">

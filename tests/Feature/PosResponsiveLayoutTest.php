@@ -131,3 +131,18 @@ test('the mobile customer card gives the recipient field its own row so the cust
     expect($styles)->toContain('grid-template-areas: "label link link" "pick remove add" "recipient recipient recipient" "notes notes notes";')
         ->and($styles)->toContain('[data-pos-customer-notes] > [data-pos-invoice-recipient] { grid-area: recipient;');
 });
+
+test('POS screens use icons instead of emoji, readable text and a visible focus ring', function (): void {
+    $views = collect(glob(resource_path('views/pages/tenant/pos/{⚡sales.blade.php,partials/*.blade.php}'), GLOB_BRACE))
+        ->reject(fn (string $path): bool => str_contains($path, 'pdf') || str_contains($path, 'thermal') || str_contains($path, 'a4-styles'));
+
+    foreach ($views as $path) {
+        $markup = file_get_contents($path);
+        expect(preg_match('/text-\[(9|10|11)px\]/', $markup))->toBe(0, basename($path).' has text smaller than 12px')
+            ->and(preg_match('/[⚠✕✓📦🎁🖨]/u', $markup))->toBe(0, basename($path).' uses an emoji as an icon');
+    }
+
+    expect(file_get_contents(resource_path('css/pos.css')))
+        ->toContain('.pos-page :is(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible')
+        ->toContain('@media (prefers-reduced-motion: reduce)');
+});

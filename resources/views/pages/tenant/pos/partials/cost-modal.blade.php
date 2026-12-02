@@ -1,7 +1,7 @@
 @if ($showCostModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
         <div class="w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div class="flex items-center justify-between bg-indigo-700 p-4 text-white"><div class="text-sm font-black">تحليل التكلفة والربح</div><button wire:click="$set('showCostModal', false)">✕</button></div>
+            <div class="flex items-center justify-between bg-indigo-700 p-4 text-white"><div class="text-sm font-black">تحليل التكلفة والربح</div><button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق تحليل التكلفة" class="flex size-11 items-center justify-center rounded-lg"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button></div>
             <div class="max-h-[60vh] overflow-auto p-3">
                 <table class="w-full text-right text-xs">
                     <thead class="sticky top-0 bg-slate-100"><tr><th class="p-2">الصنف</th><th class="p-2 text-center">الكمية</th><th class="p-2 text-center">السعر</th><th class="p-2 text-center">التكلفة</th><th class="p-2 text-center">إجمالي التكلفة</th><th class="p-2 text-center">الربح</th></tr></thead>

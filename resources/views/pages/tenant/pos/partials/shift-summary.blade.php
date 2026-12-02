@@ -8,17 +8,17 @@
                 الصندوق والشيفت
             </div>
 
-            <div class="mt-0.5 text-[10px] text-slate-400">
+            <div class="mt-0.5 text-xs text-slate-400">
                 الحالة مرتبطة بالمستخدم والفرع الحالي
             </div>
         </div>
 
         @if ($this->activeShift())
-            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-700">
+            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-700">
                 ● مفتوح
             </span>
         @else
-            <span class="rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-black text-rose-700">
+            <span class="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700">
                 ● مغلق
             </span>
         @endif
@@ -34,7 +34,7 @@
             {{-- رقم الشيفت --}}
             <div class="rounded-xl bg-slate-50 p-2.5">
 
-                <div class="text-[9px] font-bold text-slate-400">
+                <div class="text-xs font-bold text-slate-400">
                     رقم الشيفت
                 </div>
 
@@ -48,7 +48,7 @@
             {{-- الرصيد الافتتاحي --}}
             <div class="rounded-xl bg-slate-50 p-2.5">
 
-                <div class="text-[9px] font-bold text-slate-400">
+                <div class="text-xs font-bold text-slate-400">
                     الرصيد الافتتاحي
                 </div>
 
@@ -62,7 +62,7 @@
             {{-- إجمالي البيع --}}
             <div class="rounded-xl bg-emerald-50 p-2.5">
 
-                <div class="text-[9px] font-bold text-emerald-600">
+                <div class="text-xs font-bold text-emerald-600">
                     إجمالي البيع
                 </div>
 
@@ -76,7 +76,7 @@
             {{-- إجمالي المرتجع --}}
             <div class="rounded-xl bg-rose-50 p-2.5">
 
-                <div class="text-[9px] font-bold text-rose-600">
+                <div class="text-xs font-bold text-rose-600">
                     إجمالي المرتجع
                 </div>
 
@@ -94,11 +94,11 @@
 
                     <div>
 
-                        <div class="text-[9px] font-bold text-blue-600">
+                        <div class="text-xs font-bold text-blue-600">
                             الكاش المتوقع
                         </div>
 
-                        <div class="mt-1 text-[10px] text-blue-400">
+                        <div class="mt-1 text-xs text-blue-400">
                             الافتتاحي + المقبوضات النقدية − المدفوعات النقدية
                         </div>
 
