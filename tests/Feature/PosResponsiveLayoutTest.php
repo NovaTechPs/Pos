@@ -146,3 +146,17 @@ test('POS screens use icons instead of emoji, readable text and a visible focus 
         ->toContain('.pos-page :is(button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible')
         ->toContain('@media (prefers-reduced-motion: reduce)');
 });
+
+test('POS main actions are 56px touch targets and the app uses a bundled Arabic font', function (): void {
+    $styles = file_get_contents(resource_path('css/pos.css'));
+
+    expect($styles)->toContain("@media not ((min-width: 1024px) and (max-height: 700px)) {\n    .pos-page .pos-invoice-actions > button,")
+        ->toContain('.pos-add-button { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem;')
+        ->toContain('.pos-mobile-bar-save { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 3.5rem;')
+        ->not->toMatch('/min-height: (2\.75|3|3\.25)rem; padding: (0 \.5rem|\.5rem \.25rem); border/');
+
+    $app = file_get_contents(resource_path('css/app.css'));
+    expect($app)->toContain("@import '@fontsource/ibm-plex-sans-arabic/400.css';")
+        ->toContain("--font-sans: 'IBM Plex Sans Arabic',")
+        ->and(file_exists(base_path('node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2')))->toBeTrue();
+});

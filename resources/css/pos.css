@@ -319,17 +319,17 @@
     .pos-barcode-entry > .pos-barcode-field { order: 2; }
     /* Two rows on the phone: the add button and a full-width barcode field, then the price box beside the camera and scanner. */
     .pos-barcode-entry { flex-wrap: wrap; }
-    .pos-barcode-entry > .pos-barcode-field { flex: 1 1 calc(100% - 3.5rem); }
-    .pos-barcode-entry > .pos-mobile-price-box { order: 3; display: block; flex: 1 1 6rem; min-width: 0; height: 3rem; border-radius: .875rem; font-size: 1rem; }
+    .pos-barcode-entry > .pos-barcode-field { flex: 1 1 calc(100% - 4rem); }
+    .pos-barcode-entry > .pos-mobile-price-box { order: 3; display: block; flex: 1 1 6rem; min-width: 0; height: 3.5rem; border-radius: .875rem; font-size: 1rem; }
     .pos-barcode-entry > [data-pos-camera-button] { order: 4; }
     .pos-barcode-entry > [data-pos-scanner-button] { order: 5; }
     .pos-barcode-entry > :not([data-pos-add-button], .pos-barcode-field, .pos-mobile-price-box, [data-pos-camera-button], [data-pos-scanner-button]) { order: 6; }
-    .pos-add-button { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; padding: 0; border-radius: .875rem; background: #1d4ed8; }
+    .pos-add-button { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; padding: 0; border-radius: .875rem; background: #1d4ed8; }
     .pos-add-label { display: none; }
     .pos-add-icon { display: block; }
     .pos-barcode-magnifier { display: block; inset-inline-start: .75rem; }
-    .pos-barcode-field [data-pos-barcode-input] { height: 3rem; padding-inline: 2.5rem .75rem; border-width: 1px; border-color: #cbd5e1; border-radius: .875rem; font-weight: 600; }
-    .pos-barcode-entry > [data-pos-camera-button], .pos-scanner-button { display: flex; width: 3rem; height: 3rem; border-color: #cbd5e1; border-radius: .875rem; color: #334155; }
+    .pos-barcode-field [data-pos-barcode-input] { height: 3.5rem; padding-inline: 2.5rem .75rem; border-width: 1px; border-color: #cbd5e1; border-radius: .875rem; font-weight: 600; }
+    .pos-barcode-entry > [data-pos-camera-button], .pos-scanner-button { display: flex; width: 3.5rem; height: 3.5rem; border-color: #cbd5e1; border-radius: .875rem; color: #334155; }
 
     .pos-cart-options { padding: .25rem .75rem .75rem; border: 1px solid #e2e8f0; border-top: 0; border-radius: 0 0 1rem 1rem; background: #fff; }
     .pos-cart-options-row { justify-content: flex-start; gap: .5rem; }
@@ -436,9 +436,9 @@
         background: #fff;
         box-shadow: 0 -4px 24px rgb(15 23 42 / .12);
     }
-    .pos-mobile-bar-save { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 3.25rem; padding: 0 .5rem; border-radius: .75rem; color: #fff; font-size: .875rem; font-weight: 800; }
+    .pos-mobile-bar-save { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 3.5rem; padding: 0 .5rem; border-radius: .75rem; color: #fff; font-size: .875rem; font-weight: 800; }
     .pos-mobile-bar-save:disabled { opacity: .45; }
-    .pos-mobile-bar-details { display: flex; align-items: center; justify-content: center; gap: .25rem; min-height: 3.25rem; padding: 0 .5rem; border: 1px solid #cbd5e1; border-radius: .75rem; background: #fff; color: #0f172a; font-size: .75rem; font-weight: 700; }
+    .pos-mobile-bar-details { display: flex; align-items: center; justify-content: center; gap: .25rem; min-height: 3.5rem; padding: 0 .5rem; border: 1px solid #cbd5e1; border-radius: .75rem; background: #fff; color: #0f172a; font-size: .75rem; font-weight: 700; }
     .pos-mobile-bar-net { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: .25rem; border: 1px solid #86efac; border-radius: .75rem; background: #dcfce7; color: #15803d; }
     .pos-mobile-bar-net-label { font-size: .6875rem; font-weight: 800; }
     .pos-mobile-bar-net strong { color: #14532d; font-size: 1.25rem; font-weight: 900; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -472,7 +472,7 @@
     .pos-payment-sheet > [data-pos-payment-methods] { order: 1; padding: 0; border: 0; background: transparent; }
     .pos-payment-sheet > [data-pos-payment-methods] > div:first-child { display: none; }
     .pos-payment-sheet > [data-pos-payment-methods] > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-    .pos-payment-sheet > [data-pos-payment-methods] > .grid > button { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2.75rem; padding: .5rem .25rem; border-color: #cbd5e1; font-size: .8125rem; }
+    .pos-payment-sheet > [data-pos-payment-methods] > .grid > button { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 3.5rem; padding: .5rem .25rem; border-color: #cbd5e1; font-size: .8125rem; }
     .pos-payment-sheet > [data-pos-payment-methods] > .grid > button[aria-pressed="true"] { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
     .pos-method-emoji { display: none; }
     .pos-method-icon { display: block; }
@@ -508,5 +508,17 @@
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
         scroll-behavior: auto !important;
+    }
+}
+
+/* ===== Main actions: 56px touch targets for touch-screen tills (ui-ux-pro-max: POS 56px minimum) ===== */
+/* Short laptop screens (under 700px tall) keep their compact sizes so the whole till still fits. */
+@media not ((min-width: 1024px) and (max-height: 700px)) {
+    .pos-page .pos-invoice-actions > button,
+    .pos-page [data-pos-payment-methods] .grid > button,
+    .pos-page [data-pos-add-button],
+    .pos-page [data-pos-barcode-input],
+    .pos-page .pos-mobile-save > button {
+        min-height: 3.5rem;
     }
 }
