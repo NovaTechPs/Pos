@@ -100,7 +100,7 @@ test('phone POS shows the app bar, invoice card, item stepper, sticky save bar a
         ->and($text('//*[@data-pos-mobile-invoice-title]'))->toBe('فاتورة بيع جديدة')
         ->and($xpath->query('//*[@data-pos-barcode-entry]/*[@data-pos-add-button]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-pos-barcode-entry]/*[@data-pos-scanner-button]')->length)->toBe(1)
-        ->and($xpath->query('//*[@data-pos-price-dropdown]//input[@aria-label="البحث بسعر البيع على الجوال"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@data-pos-barcode-entry]/input[@data-pos-mobile-price][@aria-label="البحث بسعر البيع على الجوال"]')->length)->toBe(1)
         ->and($text('//*[@data-pos-quantity-chip]'))->toBe('الكمية: 1')
         ->and($text('//*[@data-pos-mobile-cart-head]//h3'))->toBe('الأصناف (1)')
         ->and($xpath->query('//*[@data-pos-quantity-step="up"]')->item(0)->getAttribute('wire:click'))->toBe("updateCartField('{$lineKey}', 'quantity', '2')")

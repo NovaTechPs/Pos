@@ -57,10 +57,15 @@
             <button type="button" data-pos-add-button @disabled($invoiceLocked) aria-label="إضافة" x-on:click="if (window.matchMedia('(max-width: 1023px)').matches) { if (!$refs.barcode.value.trim()) { $wire.set('showProductsModal', true); return } $refs.barcode.dispatchEvent(new Event('pos-unified-submitted')); const value = $refs.barcode.value; $refs.barcode.value = ''; $wire.submitMobileProductSearch(value) } else { $wire.scanBarcode($refs.barcode.value) }"
                 wire:loading.attr="disabled" wire:target="scanBarcode" class="pos-add-button h-11 shrink-0 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50"><span class="pos-add-label">إضافة</span><flux:icon.plus class="pos-add-icon size-6" /></button>
 
+            {{-- Phone only: a small box beside the barcode field to find items by their selling price. --}}
+            <input data-pos-mobile-price type="text" inputmode="decimal" maxlength="12" dir="ltr" wire:model.live.debounce.300ms="productPriceSearch" @disabled($invoiceLocked)
+                aria-label="البحث بسعر البيع على الجوال" placeholder="السعر" title="البحث بسعر البيع"
+                class="pos-mobile-price-box shrink-0 rounded-xl border border-slate-300 bg-white px-2 text-center text-sm font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-500 disabled:opacity-50">
+
             @if ($barcode)
-                <button type="button" wire:click="$set('barcode', '')"
-                    class="shrink-0 text-slate-400 hover:text-rose-600">
-                    ✕
+                <button type="button" wire:click="$set('barcode', '')" aria-label="مسح خانة الباركود"
+                    class="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600">
+                    <flux:icon.x-mark class="size-5" aria-hidden="true" />
                 </button>
             @endif
 
@@ -78,7 +83,17 @@
                             <span class="min-w-0"><strong data-pos-mobile-result-name class="block break-words text-xs text-slate-900">{{ $product['name'] }}</strong><small class="text-slate-500">{{ $product['barcode_value'] ?: $product['product_number'] }} · المتوفر {{ $product['stock_quantity'] + 0 }}</small></span>
                             <b class="shrink-0 text-sm text-indigo-700">{{ number_format($product['retail_price'], 2) }}</b>
                         </button>
-                    @empty<p class="p-4 text-center text-xs text-slate-500">لم نجد صنفاً مطابقاً</p>@endforelse
+                    @empty
+                        <div class="p-4 text-center text-xs text-slate-500">
+                            <p>لم نجد صنفاً مطابقاً</p>
+                            @if (trim($productSearchQuery) !== '' && mb_strlen(trim($productSearchQuery)) <= 100)
+                                <button type="button" data-pos-mobile-link-barcode wire:click="linkMobileSearchAsBarcode" @disabled($invoiceLocked)
+                                    class="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 text-xs font-black text-indigo-700">
+                                    <flux:icon.link class="size-4" /> إضافة أو ربط «{{ \Illuminate\Support\Str::limit(trim($productSearchQuery), 24) }}» كباركود
+                                </button>
+                            @endif
+                        </div>
+                    @endforelse
                 </div>
             @endif
         </div>
@@ -91,32 +106,15 @@
     ========================================================== --}}
     <div class="pos-cart-options shrink-0 border-b border-slate-100 bg-white px-3 py-2">
         <div class="pos-cart-options-row flex items-center justify-between gap-3" dir="rtl">
-            <div data-pos-price-dropdown class="pos-price-dropdown relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape.stop="open = false">
-                <button type="button" x-on:click="open = !open; open && $nextTick(() => $refs.mobilePrice.focus())" x-bind:aria-expanded="open" aria-controls="pos-mobile-price-{{ $this->getId() }}"
-                    class="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-                    <span class="truncate">{{ trim($productPriceSearch) !== '' ? 'السعر: '.$productPriceSearch : 'سعر البيع — اختياري' }}</span>
-                    <flux:icon.chevron-down class="size-4 shrink-0" />
-                </button>
-                <div id="pos-mobile-price-{{ $this->getId() }}" x-show="open" x-cloak class="absolute top-full z-30 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg" style="inset-inline-start: 0">
-                    <label class="block text-[10px] font-bold text-slate-600">سعر البيع — اختياري
-                        <input x-ref="mobilePrice" type="text" inputmode="decimal" maxlength="12" dir="ltr" wire:model.live.debounce.300ms="productPriceSearch" @disabled($invoiceLocked)
-                            x-on:keydown.enter.prevent="open = false"
-                            aria-label="البحث بسعر البيع على الجوال" placeholder="75.00" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base">
-                    </label>
-                    @if (trim($productPriceSearch) !== '')
-                        <button type="button" wire:click="$set('productPriceSearch', '')" x-on:click="open = false" class="mt-2 w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-600">مسح السعر</button>
-                    @endif
-                </div>
-            </div>
             <div class="pos-cart-options-text">
                 <div class="pos-cart-options-labels flex items-center gap-2 text-xs font-black text-slate-800">
                     <span class="pos-merge-label">تجميع الأصناف المتشابهة</span>
                     <span data-pos-quantity-chip
-                        class="pos-quantity-chip rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-black text-indigo-600">
+                        class="pos-quantity-chip rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-black text-indigo-600">
                         الكمية: {{ collect($cart)->sum(fn($item) => abs((float) ($item['quantity'] ?? 0))) }}
                     </span>
                 </div>
-                <div class="pos-merge-hint text-[10px] font-bold text-slate-400">
+                <div class="pos-merge-hint text-xs font-bold text-slate-400">
                     {{ $isReturnMode ? 'كل صنف مرتجع في سطر مستقل لتحديد حالته' : ($mergeSimilarProducts ? 'الصنف المتكرر يجمع في سطر واحد' : 'كل إضافة تظهر كسطر مستقل') }}
                 </div>
             </div>

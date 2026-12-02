@@ -484,3 +484,30 @@ test('mobile search has no default results and clearing removes price and name f
     $page->call('clearMobileProductSearch')->assertSet('productPriceSearch', '')->assertSet('productSearchQuery', '')
         ->assertDontSee('wire:key="mobile-result-', false)->assertDispatched('pos-search-cleared');
 });
+
+test('an unknown barcode typed on the phone opens the add or link window like on the computer', function (): void {
+    searchablePosProduct($this, 'كوب أزرق', barcode: 'CUP-123456');
+    Shift::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id,
+        'opened_by' => $this->user->id, 'opening_cash' => 0, 'opened_at' => now(), 'status' => 'open']);
+
+    Livewire::test('pages::tenant.pos.sales')->call('submitMobileProductSearch', 'AB-998877')
+        ->assertSet('showMissingBarcodeModal', true)->assertSet('missingBarcode', 'AB-998877')->assertSet('productSearchQuery', '');
+
+    $page = Livewire::test('pages::tenant.pos.sales')->call('submitMobileProductSearch', 'شاي')
+        ->assertSet('showMissingBarcodeModal', false)
+        ->assertSeeHtml('data-pos-mobile-link-barcode')->assertSee('كباركود');
+    $page->call('linkMobileSearchAsBarcode')
+        ->assertSet('showMissingBarcodeModal', true)->assertSet('missingBarcode', 'شاي')->assertSet('productSearchQuery', '');
+});
+
+test('the phone barcode row has a small price box that filters by selling price', function (): void {
+    $page = Livewire::test('pages::tenant.pos.sales');
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$page->html(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $box = (new DOMXPath($dom))->query('//*[@data-pos-barcode-entry]/input[@data-pos-mobile-price]');
+
+    expect($box->length)->toBe(1)
+        ->and($box->item(0)->getAttribute('wire:model.live.debounce.300ms'))->toBe('productPriceSearch')
+        ->and($box->item(0)->getAttribute('inputmode'))->toBe('decimal')
+        ->and(file_get_contents(resource_path('css/pos.css')))->toContain('.pos-barcode-entry > .pos-mobile-price-box { order: 3; display: block;');
+});

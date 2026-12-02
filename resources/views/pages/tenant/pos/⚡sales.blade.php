@@ -1189,7 +1189,27 @@ new class extends Component {
         $this->productSearchQuery = $value;
         $this->selectedCategoryId = null;
         $this->loadQuickProducts(force: true, refreshRemoteCatalog: true);
+        // A code with letters and digits that matches nothing is an unknown barcode: offer to add or link it, as on the computer.
+        if ($this->quickProducts === [] && trim($this->productPriceSearch) === '' && preg_match('/^[A-Za-z0-9._\/-]+$/D', $barcode) && preg_match('/\d/', $barcode)) {
+            $this->productSearchQuery = '';
+            $this->scanBarcode($value);
+
+            return;
+        }
         $this->dispatch('pos-mobile-search-ready', componentId: $this->getId(), query: $value);
+    }
+
+    /** From the empty mobile search results: treats what was typed as a barcode, so an unknown one can be added or linked. */
+    public function linkMobileSearchAsBarcode(): void
+    {
+        $value = trim($this->productSearchQuery);
+        if ($this->invoiceIsLocked() || $value === '' || mb_strlen($value) > 100) {
+            return;
+        }
+        $this->productSearchQuery = '';
+        $this->productPriceSearch = '';
+        $this->dispatch('pos-search-cleared', componentId: $this->getId());
+        $this->scanBarcode($value);
     }
 
     public function clearMobileProductSearch(): void
