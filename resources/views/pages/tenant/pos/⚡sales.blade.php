@@ -3493,7 +3493,7 @@ new class extends Component {
         $lineKeys = [];
 
         foreach ($this->cart as $lineKey => $item) {
-            if (empty($item['is_gift']) && (int) $item['quantity'] > 0 && (float) $item['price'] < (float) ($item['cost_price'] ?? 0)) {
+            if (empty($item['is_gift']) && (float) $item['quantity'] > 0 && (float) $item['price'] < (float) ($item['cost_price'] ?? 0)) {
                 $lineKeys[] = (string) $lineKey;
             }
         }

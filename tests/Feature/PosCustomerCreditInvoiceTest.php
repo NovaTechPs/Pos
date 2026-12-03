@@ -269,3 +269,28 @@ test('the remove button clears the customer before checkout', function (): void 
         ->assertSet('selectedCustomerId', null)
         ->assertDontSee('إزالة الزبون');
 });
+
+test('the cost window and the below-cost warning count fractional quantities', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر الكميات العشرية']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    Shift::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'opening_cash' => 0, 'status' => 'open', 'opened_at' => now(), 'opened_by' => $user->id]);
+    $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'جبنة بالكيلو', 'cost_price' => 4]);
+    BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'product_id' => $product->id, 'stock_quantity' => 50, 'retail_price' => 10]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    $component = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $product->id);
+    $lineKey = array_key_first($component->get('cart'));
+
+    // 2.5 kg × 4 = 10.00 cost and 25.00 − 10.00 = 15.00 profit, not 2 kg × 4 = 8.00 and 17.00.
+    $component->call('updateCartField', $lineKey, 'quantity', '2.5')
+        ->call('openCostModal')
+        ->assertSeeHtml('<td class="p-2 text-center font-mono text-rose-700">10.00</td>')
+        ->assertSeeHtml('text-emerald-700">15.00</td>')
+        ->assertSet('expected_profit', 15.0);
+
+    // Half a kilo sold below cost is still below cost.
+    $component->call('updateCartField', $lineKey, 'quantity', '0.5')
+        ->call('updateCartField', $lineKey, 'price', '3')
+        ->assertSet('has_below_cost_item', true);
+});

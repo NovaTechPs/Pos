@@ -26,7 +26,7 @@
                     <thead class="sticky top-0 bg-slate-100"><tr><th class="p-2">الصنف</th><th class="p-2 text-center">الكمية</th><th class="p-2 text-center">السعر</th><th class="p-2 text-center">التكلفة</th><th class="p-2 text-center">إجمالي التكلفة</th><th class="p-2 text-center">الربح</th></tr></thead>
                     <tbody x-ref="costLines" class="divide-y divide-slate-100">
                         @foreach ($cart as $item)
-                            @php $cost = (float) ($item['cost_price'] ?? 0); $itemCost = $cost * (int) $item['quantity']; $profit = (float) $item['subtotal'] - $itemCost; @endphp
+                            @php $cost = (float) ($item['cost_price'] ?? 0); $itemCost = $cost * (float) $item['quantity']; $profit = (float) $item['subtotal'] - $itemCost; @endphp
                             <tr data-pos-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-400' : 'hover:bg-slate-50'" x-bind:aria-selected="activeLine === {{ $loop->index }}"><td class="p-2 font-black">{{ $item['name'] }}</td><td class="p-2 text-center font-mono">{{ $item['quantity'] }}</td><td class="p-2 text-center font-mono">{{ number_format($item['price'],2) }}</td><td class="p-2 text-center font-mono">{{ number_format($cost,2) }}</td><td class="p-2 text-center font-mono text-rose-700">{{ number_format($itemCost,2) }}</td><td class="p-2 text-center font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit,2) }}</td></tr>
                         @endforeach
                     </tbody>
