@@ -312,7 +312,8 @@ test('branch-bound users cannot widen reports or import a different tenant from 
     $this->user->save();
     $service = new ReportingService($this->user, $this->otherBranch->id);
     expect($service->tenantId)->toBe($this->tenant->id)->and($service->branchId)->toBe($this->branch->id);
-    expect($service->prepare('sales', $this->filters)['query']->count())->toBe(0);
+    // Only the user's own branch: its 25 sale, never the other branch's 500.
+    expect((float) $service->prepare('sales', $this->filters)['summary']['صافي المبيعات'])->toBe(25.0);
     // Shared parties remain available to their branch without allocating global opening balances.
     $statement = $service->prepare('statement', array_replace($this->filters, ['party_id' => $this->customer->id]));
     expect((float) $statement['summary']['رصيد آخر الفترة'])->toBe(25.0);
@@ -326,7 +327,7 @@ test('shop sales report includes only walk-in point-of-sale invoices and returns
     ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'type' => 'return', 'invoice_number' => 'SHOP-RETURN-1', 'total' => -10]);
     ($this->makeOrder)(['customer_id' => $this->customer->id, 'source' => 'pos', 'type' => 'return', 'invoice_number' => 'NAMED-RETURN-1', 'total' => -15]);
 
-    $report = (new ReportingService($this->user))->prepare('sales', $this->filters);
+    $report = (new ReportingService($this->user))->prepare('sales', array_replace($this->filters, ['invoice_scope' => 'walk_in']));
     $rows = $report['query']->get();
 
     expect($rows)->toHaveCount(1)
@@ -342,7 +343,9 @@ test('point-of-sale reports include invoices sold from the cashier app', functio
     ($this->makeOrder)(['customer_id' => null, 'source' => 'api', 'type' => 'wholesale', 'invoice_number' => 'APP-WHOLESALE-1', 'total' => 300]);
     $service = new ReportingService($this->user);
 
-    expect((float) $service->prepare('sales', $this->filters)['summary']['صافي المبيعات'])->toBe(130.0)
+    expect((float) $service->prepare('sales', array_replace($this->filters, ['invoice_scope' => 'walk_in']))['summary']['صافي المبيعات'])->toBe(130.0)
+        // By default the daily summary counts every invoice, the wholesale one included.
+        ->and((float) $service->prepare('sales', $this->filters)['summary']['صافي المبيعات'])->toBe(430.0)
         ->and($service->prepare('pos-invoices', $this->filters)['query']->pluck('reference')->sort()->values()->all())->toBe(['APP-POS-1', 'WEB-POS-1'])
         ->and($service->prepare('sales', array_replace($this->filters, ['source' => 'pos', 'invoice_scope' => 'all']))['summary']['صافي المبيعات'])->toEqual(130);
 });
@@ -354,16 +357,22 @@ test('the daily sales summary can show walk-in, customer-linked or all invoices'
     ($this->makeOrder)(['customer_id' => $this->customer->id, 'source' => 'pos', 'type' => 'return', 'invoice_number' => 'SCOPE-NAMED-RETURN', 'total' => -15]);
     $net = fn (string $scope): float => (float) (new ReportingService($this->user))->prepare('sales', array_replace($this->filters, ['invoice_scope' => $scope]))['summary']['صافي المبيعات'];
 
-    expect($net(''))->toBe(80.0)
+    // The summary starts on every invoice; «all» from older links still means every invoice.
+    expect($net(''))->toBe(385.0)
+        ->and($net('all'))->toBe(385.0)
         ->and($net('walk_in'))->toBe(80.0)
-        ->and($net('customer'))->toBe(305.0)
-        ->and($net('all'))->toBe(385.0);
+        ->and($net('customer'))->toBe(305.0);
 
     Livewire::test('pages::tenant.reports.center')->set('report', 'sales')
         ->assertSeeHtml('data-report-invoice-scope')->assertSee('فواتير مربوطة بزبون')
+        ->assertSeeHtml('<option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون العام</option>')
         ->set('from', $this->filters['from'])->set('to', $this->filters['to'])
+        ->call('applyFilters')
+        ->assertSee('385.00')->assertSee('كل فواتير البيع المكتملة')
         ->set('invoiceScope', 'customer')->call('applyFilters')
-        ->assertSee('305.00')->assertSee('المرتبطة بزبون مسجل');
+        ->assertSee('305.00')->assertSee('المرتبطة بزبون مسجل')
+        ->set('invoiceScope', 'walk_in')->call('applyFilters')
+        ->assertSee('80.00')->assertSee('للزبون العام فقط');
 
     $posInvoices = fn (string $scope): array => (new ReportingService($this->user))->prepare('pos-invoices', array_replace($this->filters, ['invoice_scope' => $scope]))['query']->pluck('reference')->sort()->values()->all();
     expect($posInvoices(''))->toBe(['SCOPE-NAMED-POS', 'SCOPE-NAMED-RETURN', 'SCOPE-WALKIN'])

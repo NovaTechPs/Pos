@@ -131,7 +131,7 @@ new class extends Component
 
     public string $saleKind = '';
 
-    /** Daily sales summary: walk-in POS invoices (default), invoices linked to a customer, or all. */
+    /** Daily sales summary: every invoice (default), walk-in POS invoices, or invoices linked to a customer. */
     public string $invoiceScope = '';
 
     public string $costMethod = 'recorded';
@@ -850,7 +850,7 @@ new class extends Component
         @if (in_array($report, ['sales', 'product-sales', 'product-profit', 'customer-invoice-profit', 'customer-profit', 'profit', 'shifts', 'tax', 'branches']))
             <div @class(['grid gap-4', 'sm:grid-cols-3' => $report === 'sales', 'sm:grid-cols-2' => $report !== 'sales'])>
                 @if ($report === 'sales')
-                    <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">فواتير الزبون العام</option><option value="customer">فواتير مربوطة بزبون</option><option value="all">كل الفواتير</option></flux:select>
+                    <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون العام</option><option value="customer">فواتير مربوطة بزبون</option></flux:select>
                 @endif
                 <flux:select label="مصدر الفاتورة" wire:model="source"><option value="">الكل</option><option value="pos">نقطة البيع (زبون نقدي)</option><option value="web">فواتير المبيعات (تشمل فواتير نقطة البيع لزبون)</option><option value="api">التطبيق / API</option><option value="online">المتجر الإلكتروني</option></flux:select>
                 <flux:select label="نوع البيع" wire:model="saleKind"><option value="">الكل</option><option value="retail">مفرق</option><option value="wholesale">جملة</option></flux:select>

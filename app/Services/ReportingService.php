@@ -560,8 +560,8 @@ class ReportingService
     }
 
     /**
-     * Day-by-day sales. By default only walk-in POS invoices; the «الفواتير» filter can show the
-     * invoices issued to a registered customer (from the POS or as sales invoices) or every invoice.
+     * Day-by-day sales. By default every completed sales invoice; the «الفواتير» filter can narrow it to
+     * walk-in POS invoices or to the invoices issued to a registered customer (from the POS or as sales invoices).
      *
      * @return ReportDefinition
      */
@@ -570,8 +570,8 @@ class ReportingService
         $scope = $this->filters['invoice_scope'] ?? '';
         $orders = match ($scope) {
             'customer' => $this->orders()->whereNotNull('orders.customer_id'),
-            'all' => $this->orders(),
-            default => $this->shopSalesOrders(),
+            'walk_in' => $this->shopSalesOrders(),
+            default => $this->orders(),
         };
         $query = $orders->selectRaw("DATE(orders.created_at) as day, SUM(CASE WHEN type != 'return' THEN 1 ELSE 0 END) as invoices, SUM(CASE WHEN type != 'return' THEN ABS(total) ELSE 0 END) as sales, SUM(CASE WHEN type = 'return' THEN ABS(total) ELSE 0 END) as returns, SUM(CASE WHEN type = 'return' THEN -ABS(total) ELSE total END) as net")
             ->groupByRaw('DATE(orders.created_at)')->orderBy('day');
@@ -579,8 +579,8 @@ class ReportingService
 
         return $this->definition($query, ['day' => 'التاريخ', 'invoices' => 'عدد فواتير البيع', 'sales' => 'المبيعات', 'returns' => 'المردودات', 'net' => 'صافي المبيعات'], ['إجمالي المبيعات' => $totals->sales, 'المردودات' => $totals->returns, 'صافي المبيعات' => $totals->net], [match ($scope) {
             'customer' => 'فواتير البيع المكتملة المرتبطة بزبون مسجل، من نقطة البيع أو فواتير المبيعات؛ مرتجعاتهم تُخصم من الصافي.',
-            'all' => 'كل فواتير البيع المكتملة: الزبون العام والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
-            default => 'فواتير نقطة البيع للزبون العام فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
+            'walk_in' => 'فواتير نقطة البيع للزبون العام فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
+            default => 'كل فواتير البيع المكتملة: الزبون العام والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
         }, 'صافي المبيعات يشمل الضريبة ورسوم التوصيل كما في الفاتورة.']);
     }
 
