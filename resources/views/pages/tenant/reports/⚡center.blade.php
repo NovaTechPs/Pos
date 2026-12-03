@@ -499,8 +499,12 @@ new class extends Component
         $this->statementPartyType = 'all';
         $this->statementBalanceFilter = 'all';
         $this->appliedStatementSignature = null;
+        // The account and item searches start empty in every report, so a name typed in one is not left in the next.
         $this->partyId = null;
+        $this->partySearch = '';
         $this->productId = null;
+        $this->productSearch = '';
+        $this->resetStatementPartiesLimit();
         $this->voucherType = '';
         $this->paymentMethod = '';
         if ($this->report === 'expiring') {

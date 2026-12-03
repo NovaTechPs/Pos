@@ -1264,3 +1264,18 @@ test('with a branch chosen the report customer list includes customers of other 
         ->set('branchId', '')
         ->assertSeeHtml('wire:key="report-party-'.$elsewhere->id.'"');
 });
+
+test('a name typed in one report search is not left in the next report', function (): void {
+    Livewire::test('pages::tenant.reports.center', ['report' => 'statement'])
+        ->set('partySearch', 'زبون التقرير')
+        ->call('selectStatementParty', $this->customer->id)
+        ->call('selectReport', 'customer-invoice-profit')
+        ->assertSet('partySearch', '')
+        ->assertSet('partyId', null)
+        ->set('partySearch', 'مورد')
+        ->set('productSearch', 'قهوة')
+        ->call('selectReport', 'statement')
+        ->assertSet('partySearch', '')
+        ->assertSet('productSearch', '')
+        ->assertSee($this->customer->name);
+});
