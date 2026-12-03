@@ -584,8 +584,13 @@ new class extends Component
         $products = collect();
         $customerReport = in_array($this->report, ['customer-invoice-profit', 'product-sales', 'product-profit'], true);
         if (in_array($this->report, ['statement', 'balances', 'aging', 'cashflow', 'customer-invoice-profit', 'product-sales', 'product-profit'], true)) {
+            // With a branch chosen, a party is listed when it belongs to that branch, to no branch, or has
+            // documents there: a customer of another branch may still buy here (from the cashier app).
             $parties = Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
-                ->when($service->branchId, fn ($q) => $q->where(fn ($q) => $q->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
+                ->when($service->branchId, fn ($q) => $q->where(fn ($q) => $q->where('branch_id', $service->branchId)->orWhereNull('branch_id')
+                    ->orWhereIn('id', DB::table('orders')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('customer_id')->select('customer_id'))
+                    ->orWhereIn('id', DB::table('purchases')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('supplier_id')->select('supplier_id'))
+                    ->orWhereIn('id', DB::table('payments')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('party_id')->select('party_id'))))
                 ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->partySearch.'%')->orWhere('code', 'like', '%'.$this->partySearch.'%')->orWhere('phone', 'like', '%'.$this->partySearch.'%')))
                 ->when($customerReport, fn ($q) => $q->whereIn('type', ['customer', 'both']))
                 ->orderBy('name')->limit(100)->get(['id', 'name', 'type']);

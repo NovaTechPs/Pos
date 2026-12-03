@@ -1248,3 +1248,19 @@ test('only the store owner sees and uses the statement balance correction', func
 
     expect((float) $this->customer->fresh()->current_balance)->toBe(5.0);
 });
+
+test('with a branch chosen the report customer list includes customers of other branches who bought there', function (): void {
+    $here = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->otherBranch->id, 'name' => 'زبون الجملة المسجل هنا', 'type' => 'customer']);
+    $boughtHere = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'name' => 'زبون فرع آخر اشترى هنا', 'type' => 'customer']);
+    $elsewhere = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'name' => 'زبون لم يشتر من هنا', 'type' => 'customer']);
+    // A cashier app sale in the wholesale branch to a customer registered in another branch.
+    ($this->makeOrder)(['branch_id' => $this->otherBranch->id, 'customer_id' => $boughtHere->id, 'invoice_number' => 'A3-33', 'total' => 1600, 'created_at' => '2026-10-15 12:00:00']);
+
+    Livewire::test('pages::tenant.reports.center', ['report' => 'product-sales'])
+        ->set('branchId', $this->otherBranch->id)
+        ->assertSeeHtml('wire:key="report-party-'.$here->id.'"')
+        ->assertSeeHtml('wire:key="report-party-'.$boughtHere->id.'"')
+        ->assertDontSeeHtml('wire:key="report-party-'.$elsewhere->id.'"')
+        ->set('branchId', '')
+        ->assertSeeHtml('wire:key="report-party-'.$elsewhere->id.'"');
+});
