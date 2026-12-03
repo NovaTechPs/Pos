@@ -26,6 +26,12 @@ test('cost preview excludes delivery fees from expected profit', function (): vo
         ->call('selectInlineProduct', $product->id)
         ->call('openCostModal')
         ->assertSet('showCostModal', true)
+        // Arrow keys move a row highlight inside the popup and stop there, so they never reach the cart behind it.
+        ->assertSeeHtml('lineCount: 1,')
+        ->assertSeeHtml('x-on:keydown.arrow-down.prevent.stop="moveLine(activeLine + 1)"')
+        ->assertSeeHtml('x-on:keydown.arrow-up.prevent.stop="moveLine(activeLine - 1)"')
+        ->assertSeeHtml('x-ref="costLines"')
+        ->assertSeeHtml('data-pos-cost-modal-keys')
         ->assertSet('expected_profit', 6.0)
         ->set('delivery_fee', 5)
         ->assertSet('total', 15.0)
