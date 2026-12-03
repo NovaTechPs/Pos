@@ -250,7 +250,14 @@ test('the sales invoice cost popup shows the cost and profit of every line', fun
         ->call('openCostModal')
         ->assertSet('showCostModal', true)
         ->assertSeeHtml('data-sales-cost-modal')
-        ->assertSee('تحليل التكلفة والربح');
+        ->assertSee('تحليل التكلفة والربح')
+        // Arrow keys move a row highlight inside the popup and stop there, so they never reach the invoice behind it.
+        ->assertSeeHtml('lineCount: 2,')
+        ->assertSeeHtml('x-on:keydown.arrow-down.prevent.stop="moveLine(activeLine + 1)"')
+        ->assertSeeHtml('x-on:keydown.arrow-up.prevent.stop="moveLine(activeLine - 1)"')
+        ->assertSeeHtml('x-on:keydown.end.prevent.stop="moveLine(lineCount - 1)"')
+        ->assertSeeHtml('x-ref="costLines"')
+        ->assertSeeHtml('data-cost-modal-keys');
 
     // 3 × 10 = 30 sold, 4 units (bonus included) × 2 = 8 cost → 22 profit; 2 × 10 = 20 sold, 2 × 12 = 24 cost → -4.
     expect(array_column($component->instance()->costBreakdownLines(), 'profit'))->toBe([22.0, -4.0]);

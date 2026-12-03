@@ -3560,7 +3560,26 @@ new class extends Component {
             $netInvoiceDiscount = round($invoiceDiscount / (1 + $this->chargedTaxPercent() / 100), 2);
         @endphp
         <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
-            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" dir="rtl">
+            {{-- Arrow keys move a highlight between the item rows; they stay inside this window instead of reaching the invoice behind it. --}}
+            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" tabindex="-1" data-cost-modal-dialog class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none" dir="rtl"
+                x-data="{
+                    activeLine: 0,
+                    lineCount: {{ count($costLines) }},
+                    moveLine(target) {
+                        if (this.lineCount === 0) return;
+                        this.activeLine = Math.max(0, Math.min(this.lineCount - 1, target));
+                        this.$refs.costLines?.children[this.activeLine]?.scrollIntoView({ block: 'nearest' });
+                    },
+                }"
+                x-init="$nextTick(() => $el.focus())"
+                x-on:keydown.arrow-down.prevent.stop="moveLine(activeLine + 1)"
+                x-on:keydown.arrow-up.prevent.stop="moveLine(activeLine - 1)"
+                x-on:keydown.page-down.prevent.stop="moveLine(activeLine + 10)"
+                x-on:keydown.page-up.prevent.stop="moveLine(activeLine - 10)"
+                x-on:keydown.home.prevent.stop="moveLine(0)"
+                x-on:keydown.end.prevent.stop="moveLine(lineCount - 1)"
+                x-on:keydown.arrow-left.stop
+                x-on:keydown.arrow-right.stop>
                 <div class="flex items-center justify-between bg-indigo-700 px-5 py-3 text-white">
                     <h2 id="sales-cost-title" class="text-base font-black">تحليل التكلفة والربح</h2>
                     <button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق" class="rounded-lg p-1.5 hover:bg-white/10">✕</button>
@@ -3582,9 +3601,9 @@ new class extends Component {
                                 <th class="p-2 text-center">نسبة الربح</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody x-ref="costLines" class="divide-y divide-slate-100">
                             @foreach ($costLines as $line)
-                                <tr data-cost-line>
+                                <tr data-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-400' : 'hover:bg-slate-50'" x-bind:aria-selected="activeLine === {{ $loop->index }}">
                                     <td class="p-2 font-mono text-slate-500">{{ $loop->iteration }}</td>
                                     <td class="p-2 font-bold text-slate-900">{{ $line['name'] }}</td>
                                     <td class="p-2 text-center font-mono">{{ number_format($line['quantity'], 2) }}</td>
@@ -3612,7 +3631,8 @@ new class extends Component {
                     @endif
                     <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span></div>
                 </div>
-                <div class="flex justify-end border-t border-slate-200 px-5 py-3">
+                <div class="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+                    <span data-cost-modal-keys class="text-xs font-bold text-slate-500">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
                     <button type="button" wire:click="$set('showCostModal', false)" class="rounded-lg bg-slate-800 px-5 py-2 text-sm font-black text-white hover:bg-slate-900">إغلاق</button>
                 </div>
             </div>
