@@ -369,6 +369,34 @@ new class extends Component
     }
 
     /**
+     * Sets the open statement party's stored balance (shown in the accounts list) to what its
+     * documents add up to across every branch. Only the store owner may do it; the previous
+     * balance is kept in party_balance_corrections.
+     */
+    public function reconcileStatementParty(): void
+    {
+        $user = auth()->user();
+        abort_unless($user?->isTenantOwner() || $user?->isSaaSAdmin(), 403);
+        abort_unless($this->report === 'statement' && $this->partyId !== null && $this->branchId === null, 422);
+
+        $tenantId = $this->service()->tenantId;
+        $party = DB::transaction(function () use ($user, $tenantId): Party {
+            $party = Party::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->lockForUpdate()->findOrFail($this->partyId);
+            $previous = round((float) $party->current_balance, 2);
+            $party->current_balance = (new ReportingService($user, null, false))->partyLedgerBalance($party->id);
+            $party->save();
+            DB::table('party_balance_corrections')->insert([
+                'tenant_id' => $tenantId, 'party_id' => $party->id, 'previous_balance' => $previous,
+                'corrected_balance' => $party->current_balance, 'reason' => 'reports-statement-reconcile', 'created_at' => now(),
+            ]);
+
+            return $party;
+        });
+
+        $this->dispatch('toast', type: 'success', message: 'تمت تسوية رصيد '.$party->name.' حسب الكشف: '.number_format((float) $party->current_balance, 2));
+    }
+
+    /**
      * Opens the invoice, return or voucher behind a statement row in its own workspace tab, loaded and ready to view, edit or delete.
      */
     public function openStatementDocument(int $sourceOrder, int $sourceId): void

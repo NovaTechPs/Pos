@@ -49,3 +49,20 @@
 @if ($rows->hasPages())
     <div class="reports-statement-pages">{{ $rows->links() }}</div>
 @endif
+{{-- The accounts list shows the stored balance; when it differs from what the documents add up to, the owner can set it to the statement. --}}
+@if ($hasParty && abs((float) ($summary['فرق المطابقة الحالي'] ?? 0)) > 0.009)
+    <div data-statement-balance-difference role="status" class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+        <div class="flex items-start gap-2">
+            <flux:icon.exclamation-triangle class="size-5 shrink-0" aria-hidden="true" />
+            <div>
+                <div class="font-black">يوجد اختلاف في الرصيد</div>
+                <div>الرصيد المسجل (في قائمة الحسابات) <b dir="ltr">{{ $money($summary['الرصيد المسجل حالياً']) }}</b> يختلف عن رصيد الكشف <b dir="ltr">{{ $money($summary['الرصيد المسجل حالياً'] + $summary['فرق المطابقة الحالي']) }}</b> بمقدار <b dir="ltr">{{ $money(abs($summary['فرق المطابقة الحالي'])) }}</b>.</div>
+            </div>
+        </div>
+        @if (auth()->user()?->isTenantOwner() || auth()->user()?->isSaaSAdmin())
+            <button type="button" data-statement-reconcile wire:click="reconcileStatementParty" wire:loading.attr="disabled" wire:target="reconcileStatementParty"
+                wire:confirm="سيصبح الرصيد في قائمة الحسابات {{ $money($summary['الرصيد المسجل حالياً'] + $summary['فرق المطابقة الحالي']) }} مثل الكشف، ويُحفظ الرصيد القديم في سجل التصحيحات. هل تريد المتابعة؟"
+                class="min-h-11 rounded-lg bg-amber-700 px-4 py-2 font-bold text-white hover:bg-amber-800 disabled:opacity-60">تسوية الرصيد حسب الكشف</button>
+        @endif
+    </div>
+@endif

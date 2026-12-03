@@ -1201,3 +1201,50 @@ test('a long statement shows every movement on one page so its last balance equa
     expect($page->viewData('rows')->count())->toBe(35)
         ->and($page->viewData('rows')->hasPages())->toBeFalse();
 });
+
+test('the owner can set a party stored balance to its statement from the account statement', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'DRIFT-SALE', 'total' => 200]);
+    // A receipt deleted without restoring the balance left the stored figure 593 below the documents.
+    DB::table('parties')->where('id', $this->customer->id)->update(['current_balance' => 210 - 593]);
+
+    $component = Livewire::test('pages::tenant.reports.center', ['report' => 'statement'])
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')
+        ->call('showStatementParty', $this->customer->id)
+        ->assertSeeHtml('data-statement-balance-difference')
+        ->assertSeeHtml('data-statement-reconcile')
+        ->assertSee('593.00')
+        ->call('reconcileStatementParty')
+        ->assertDispatched('toast')
+        ->assertDontSeeHtml('data-statement-balance-difference');
+
+    expect((float) $this->customer->fresh()->current_balance)->toBe(210.0)
+        ->and(DB::table('party_balance_corrections')->where('party_id', $this->customer->id)->first())
+        ->previous_balance->toEqual(-383)
+        ->corrected_balance->toEqual(210)
+        ->reason->toBe('reports-statement-reconcile');
+
+    // A statement of one branch cannot change the balance every branch shares.
+    DB::table('parties')->where('id', $this->customer->id)->update(['current_balance' => 0]);
+    $component->set('branchId', $this->branch->id)->call('reconcileStatementParty')->assertStatus(422);
+    expect((float) $this->customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('only the store owner sees and uses the statement balance correction', function (): void {
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Statements']);
+    foreach (['reports.analytics', 'reports.sales', 'customers.statement'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'reports'])->id);
+    }
+    $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => $this->branch->id, 'is_owner' => false, 'type' => 'tenant_user']);
+    ($this->makeOrder)(['invoice_number' => 'STAFF-DRIFT', 'total' => 200]);
+    DB::table('parties')->where('id', $this->customer->id)->update(['current_balance' => 5]);
+
+    Livewire::actingAs($staff)->test('pages::tenant.reports.center', ['report' => 'statement'])
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')
+        ->call('showStatementParty', $this->customer->id)
+        ->assertSeeHtml('data-statement-balance-difference')
+        ->assertDontSeeHtml('data-statement-reconcile')
+        ->call('reconcileStatementParty')
+        ->assertForbidden();
+
+    expect((float) $this->customer->fresh()->current_balance)->toBe(5.0);
+});
