@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,4 +96,61 @@ test('the reports tab hides the side menu on computer screens and opens sections
         ->and($css)->toContain('body.workspace-wide-active .workspace-menu.workspace-menu-pos-only { display: block; }')
         ->and($css)->toContain('body.workspace-wide-active [data-tenant-navigation-trigger] { display: none !important; }')
         ->and(file_get_contents(resource_path('js/workspace-tabs.js')))->toContain("classList.toggle('workspace-wide-active', workspaceUsesWideLayout(activeUrl))");
+});
+
+test('computer screens get a top bar with the same menu groups as the side menu', function (): void {
+    $html = $this->get('/dashboard')->assertSuccessful()->getContent();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+
+    $topnav = $xpath->query('//*[@data-workspace-tabs]/nav[@data-tenant-topnav]');
+    expect($topnav->length)->toBe(1);
+    $sideGroups = $xpath->query('//*[@data-flux-sidebar]//*[@data-tenant-navigation-group]')->length;
+    $topGroups = $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-button]')->length
+        + $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-link]')->length;
+    expect($sideGroups)->toBeGreaterThan(3)->and($topGroups)->toBe($sideGroups);
+
+    // Every page is a link the tab system opens, named by its title and not its description.
+    $sideLinks = [];
+    foreach ($xpath->query('//*[@data-flux-sidebar]//a[@data-flux-sidebar-item]') as $link) {
+        $sideLinks[] = $link->getAttribute('href');
+    }
+    $topLinks = [];
+    foreach ($xpath->query('//nav[@data-tenant-topnav]//a[@data-topnav-item]') as $link) {
+        expect($link->hasAttribute('wire:navigate'))->toBeTrue()->and($link->getAttribute('data-workspace-title'))->not->toBe('');
+        $topLinks[] = $link->getAttribute('href');
+    }
+    sort($sideLinks);
+    sort($topLinks);
+    expect($topLinks)->toBe($sideLinks);
+
+    // The store and branch switcher and the account menu are in the bar too.
+    expect($xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-context]')->length)->toBe(1)
+        ->and($xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-user]')->length)->toBe(1);
+
+    $css = file_get_contents(resource_path('css/workspace-tabs.css'));
+    $desktop = Str::after($css, '@media screen and (min-width: 1280px) {');
+    expect($css)->toContain('[data-tenant-topnav] { display: none; }')
+        ->and($desktop)->toContain('body:has([data-tenant-topnav]) > [data-flux-sidebar],')
+        ->and($desktop)->toContain('body.workspace-pos-active .tenant-topnav .tenant-topnav-label,');
+});
+
+test('the top bar lists only the pages the employee may open', function (): void {
+    $tenant = Tenant::query()->first();
+    $role = Role::create(['tenant_id' => $tenant->id, 'name' => 'Cashier']);
+    foreach (['dashboard.view', 'pos.view'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'pos'])->id);
+    }
+    $cashier = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => Branch::query()->first()->id, 'role_id' => $role->id, 'is_owner' => false, 'type' => 'tenant_user']);
+
+    $html = $this->actingAs($cashier)->get('/dashboard')->assertSuccessful()->getContent();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $links = [];
+    foreach ((new DOMXPath($dom))->query('//nav[@data-tenant-topnav]//a[@data-topnav-item]') as $link) {
+        $links[] = parse_url($link->getAttribute('href'), PHP_URL_PATH);
+    }
+
+    expect($links)->toContain('/dashboard', '/dashboard/pos')->not->toContain('/dashboard/reports', '/dashboard/branch');
 });

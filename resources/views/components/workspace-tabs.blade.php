@@ -4,6 +4,9 @@
     {{ $slot }}
 @else
     <div data-workspace-tabs @if ($shellMain) data-flux-main @endif class="workspace-shell app-shell-main" data-home-url="{{ route(auth()->user()?->isSaaSAdmin() && ! session('active_tenant_id') ? 'admin.dashboard' : 'tenant.dashboard') }}" data-persistence-key="workspace-tabs:{{ auth()->id() }}:{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}" data-initial-title="{{ $title ?? $pageTitle ?? config('app.name') }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        @if ($shellMain && ! (auth()->user()?->isSaaSAdmin() && ! session('active_tenant_id')))
+            @include('layouts.tenant.topnav')
+        @endif
         <div class="workspace-toolbar">
             @if ($shellMain)
                 <flux:sidebar.toggle

@@ -27,7 +27,7 @@ test('sidebar selection follows workspace tab switching closing and restored URL
     const purchases = link(base + '/purchases', invoiceGroup);
     const external = link('https://other.example/dashboard/sales', null);
     const links = [home, sales, purchases, external];
-    const page = {querySelectorAll: () => links};
+    const page = {querySelectorAll: selector => selector.includes('data-tenant-topnav') ? [] : links};
     const state = new WorkspaceTabState(base, 'Home');
     function draw(expected) {
         syncWorkspaceNavigation(page, state.tabs.find(tab => tab.id === state.active)?.url);
@@ -353,6 +353,62 @@ test('a document opened from a statement always gets a new tab and leaves open t
     // A plain section link still reuses the section tab.
     assert.equal(needsOwnDocumentTab(state, base + '/sale-invoices', base), false);
     assert.equal(state.open(base + '/sale-invoices', 'Sales').id, openInvoices.id);
+    JAVASCRIPT;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
+    $process->run();
+
+    expect($process->getErrorOutput())->toBe('');
+    expect($process->isSuccessful())->toBeTrue();
+});
+
+test('top bar cards open tabs under their own title and mark the open page and its group', function (): void {
+    $script = <<<'JAVASCRIPT'
+    import fs from 'node:fs';
+    import assert from 'node:assert/strict';
+    const source = fs.readFileSync('resources/js/workspace-tabs.js', 'utf8');
+    const { workspaceLinkTitle, interceptWorkspaceNavigation, syncWorkspaceNavigation } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    const base = 'https://pos.example/dashboard';
+    const closed = [];
+    const topnav = {dispatchEvent: event => closed.push(event.type)};
+    function element(attributes, text = '', closestMap = {}) {
+        const attrs = new Map(Object.entries(attributes));
+        return {
+            textContent: text,
+            dataset: attrs.has('data-workspace-title') ? {workspaceTitle: attrs.get('data-workspace-title')} : {},
+            getAttribute: key => attrs.get(key), hasAttribute: key => attrs.has(key),
+            setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key),
+            toggleAttribute: (key, enabled) => enabled ? attrs.set(key, '') : attrs.delete(key),
+            closest: selector => selector === 'a[href]' ? closestMap.self : (closestMap[selector] ?? null),
+        };
+    }
+
+    // A card holds a title and a description; only the title names the tab.
+    const card = element({href: base + '/sale-invoices', 'wire:navigate': '', 'data-workspace-title': 'فواتير المبيعات'}, 'فواتير المبيعات فواتير الزبائن', {'[data-tenant-topnav]': topnav});
+    card.closest = selector => selector === 'a[href]' ? card : (selector === '[data-tenant-topnav]' ? topnav : null);
+    assert.equal(workspaceLinkTitle(card), 'فواتير المبيعات');
+    assert.equal(workspaceLinkTitle(element({}, '  الفروع  ')), 'الفروع');
+
+    const opened = [];
+    const event = {type: 'click', button: 0, target: card, defaultPrevented: false, preventDefault() {}, stopImmediatePropagation() {}};
+    assert.equal(interceptWorkspaceNavigation(event, base, (url, title) => opened.push([url, title])), true);
+    assert.deepEqual(opened, [[base + '/sale-invoices', 'فواتير المبيعات']]);
+    assert.deepEqual(closed, ['tenant-topnav-close'], 'Opening a page closes the top bar menu');
+
+    // The open page and its group are marked in the top bar.
+    const sales = element({href: base + '/sale-invoices'});
+    const purchases = element({href: base + '/purchase-invoices'});
+    const button = element({});
+    const invoices = {querySelector: selector => selector === '[data-tenant-topnav-button]' ? button : ([sales, purchases].find(link => link.hasAttribute('data-current')) ?? null)};
+    const page = {querySelectorAll: selector => selector.includes('[data-tenant-topnav-group]') ? [invoices] : (selector.includes('data-tenant-topnav') ? [sales, purchases] : [])};
+    syncWorkspaceNavigation(page, base + '/sale-invoices?invoice=4');
+    assert.equal(sales.hasAttribute('data-current'), true);
+    assert.equal(sales.getAttribute('aria-current'), 'page');
+    assert.equal(purchases.hasAttribute('data-current'), false);
+    assert.equal(button.hasAttribute('data-current'), true);
+    syncWorkspaceNavigation(page, base + '/reports');
+    assert.equal(sales.hasAttribute('data-current'), false);
+    assert.equal(button.hasAttribute('data-current'), false);
     JAVASCRIPT;
 
     $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));

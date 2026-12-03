@@ -1,0 +1,141 @@
+@php
+    $topnavGroups = \App\Services\TenantNavigation::groups(auth()->user());
+    $topnavBranch = \App\Models\Branch::query()->where('id', session('active_branch_id'))->where('tenant_id', session('active_tenant_id'))->value('name');
+    /** Icon tile colours, one per page in a group, like the store's own app icons. */
+    $topnavTiles = ['bg-blue-50 text-blue-600', 'bg-violet-50 text-violet-600', 'bg-emerald-50 text-emerald-600', 'bg-orange-50 text-orange-600', 'bg-sky-50 text-sky-600', 'bg-rose-50 text-rose-600', 'bg-amber-50 text-amber-600', 'bg-teal-50 text-teal-600'];
+@endphp
+
+{{--
+    The main menu as a top bar on computer screens (1280px and wider); smaller screens keep the side menu.
+    Groups open on click (not hover, for touch screens) and work with the keyboard: ↓ opens a group,
+    arrows move between pages, Esc closes. A page opens in its own tab, so the tab system closes the bar.
+--}}
+<nav data-tenant-topnav aria-label="التنقل الرئيسي" class="tenant-topnav"
+    x-data="{
+        open: null,
+        toggle(index) { this.open = this.open === index ? null : index },
+        close(focusGroup = false) {
+            const index = this.open;
+            this.open = null;
+            if (focusGroup && index !== null) this.$root.querySelector(`[data-tenant-topnav-button='${index}']`)?.focus();
+        },
+        openAndFocus(index) {
+            this.open = index;
+            this.$nextTick(() => this.panelItems()[0]?.focus());
+        },
+        panelItems() {
+            return [...this.$root.querySelectorAll(`[data-tenant-topnav-panel='${this.open}'] [data-topnav-item]`)];
+        },
+        moveItem(step) {
+            const items = this.panelItems();
+            if (! items.length) return;
+            const index = items.indexOf(document.activeElement);
+            items[(index + step + items.length) % items.length].focus();
+        },
+        moveGroup(step) {
+            const buttons = [...this.$root.querySelectorAll('[data-tenant-topnav-button]')];
+            const index = buttons.indexOf(document.activeElement);
+            if (index === -1) return;
+            buttons[(index + step + buttons.length) % buttons.length].focus();
+            if (this.open !== null) this.open = Number(buttons[(index + step + buttons.length) % buttons.length].dataset.tenantTopnavButton);
+        },
+    }"
+    x-on:click.outside="close()"
+    x-on:blur.window="close()"
+    x-on:keydown.escape="close(true)"
+    x-on:tenant-topnav-close="close()">
+    <a href="{{ route('tenant.dashboard') }}" wire:navigate data-workspace-title="{{ __('Dashboard') }}" class="tenant-topnav-brand" aria-label="WaslaPOS — {{ __('Dashboard') }}">
+        <img src="{{ asset('wasla-mark.svg') }}" class="size-8" alt="">
+        <span class="tenant-topnav-label">WaslaPOS</span>
+    </a>
+
+    <div class="tenant-topnav-groups">
+        @foreach ($topnavGroups as $group)
+            @if (count($group['items']) === 1)
+                @php($item = $group['items'][0])
+                <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item data-tenant-topnav-link
+                    class="tenant-topnav-button" title="{{ $item['label'] }}"
+                    @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
+                    <flux:icon :name="$group['icon']" class="size-5 shrink-0" aria-hidden="true" />
+                    <span class="tenant-topnav-label">{{ $group['label'] }}</span>
+                </a>
+            @else
+                @php($groupIndex = $loop->index)
+                <div data-tenant-topnav-group class="tenant-topnav-group">
+                    <button type="button" class="tenant-topnav-button" data-tenant-topnav-button="{{ $groupIndex }}" title="{{ $group['label'] }}"
+                        aria-haspopup="true" aria-controls="tenant-topnav-panel-{{ $groupIndex }}"
+                        x-bind:aria-expanded="open === {{ $groupIndex }}" x-bind:data-open="open === {{ $groupIndex }}"
+                        x-on:click="toggle({{ $groupIndex }})"
+                        x-on:keydown.arrow-down.prevent="openAndFocus({{ $groupIndex }})"
+                        x-on:keydown.arrow-left.prevent="moveGroup(1)"
+                        x-on:keydown.arrow-right.prevent="moveGroup(-1)"
+                        @if (collect($group['items'])->contains(fn (array $item): bool => request()->routeIs($item['route']))) data-current @endif>
+                        <flux:icon :name="$group['icon']" class="size-5 shrink-0" aria-hidden="true" />
+                        <span class="tenant-topnav-label">{{ $group['label'] }}</span>
+                        <flux:icon.chevron-down class="tenant-topnav-chevron size-4 shrink-0" aria-hidden="true" />
+                    </button>
+
+                    <div id="tenant-topnav-panel-{{ $groupIndex }}" data-tenant-topnav-panel="{{ $groupIndex }}" x-cloak x-show="open === {{ $groupIndex }}"
+                        x-transition.opacity.duration.150ms
+                        @class(['tenant-topnav-panel', 'tenant-topnav-panel-end' => $loop->remaining < 3])
+                        style="--tenant-topnav-columns: {{ min(4, count($group['items'])) }}"
+                        x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-left.prevent="moveItem(1)"
+                        x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(-1)">
+                        @foreach ($group['items'] as $item)
+                            <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item
+                                class="tenant-topnav-card" @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
+                                <span class="tenant-topnav-tile {{ $topnavTiles[$loop->index % count($topnavTiles)] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
+                                <span class="tenant-topnav-card-title">{{ $item['label'] }}</span>
+                                <span class="tenant-topnav-card-text">{{ $item['description'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endforeach
+    </div>
+
+    <div class="tenant-topnav-end">
+        {{-- Store and branch: the same switcher, stock alerts and language as the side menu. --}}
+        <div data-tenant-topnav-group class="tenant-topnav-group">
+            <button type="button" class="tenant-topnav-button tenant-topnav-context" data-tenant-topnav-context title="المتجر والفرع"
+                aria-haspopup="true" aria-controls="tenant-topnav-panel-context"
+                x-bind:aria-expanded="open === 'context'" x-bind:data-open="open === 'context'" x-on:click="toggle('context')">
+                <flux:icon.building-storefront class="size-5 shrink-0" aria-hidden="true" />
+                <span class="tenant-topnav-label">{{ $topnavBranch ?? 'المتجر والفرع' }}</span>
+                <flux:icon.chevron-down class="tenant-topnav-chevron size-4 shrink-0" aria-hidden="true" />
+            </button>
+            <div id="tenant-topnav-panel-context" data-tenant-topnav-panel="context" x-cloak x-show="open === 'context'" x-transition.opacity.duration.150ms
+                class="tenant-topnav-panel tenant-topnav-panel-end tenant-topnav-context-panel">
+                <livewire:tenant-switcher />
+                <livewire:stock-alerts />
+                <div class="border-t border-slate-200 pt-2 dark:border-zinc-700">
+                    <livewire:layouts::partials.language-switcher />
+                </div>
+            </div>
+        </div>
+
+        <flux:dropdown position="bottom" align="end">
+            <button type="button" class="tenant-topnav-button tenant-topnav-user" data-tenant-topnav-user title="{{ auth()->user()->name }}">
+                <flux:avatar size="sm" :name="auth()->user()->name" :initials="auth()->user()->initials()" />
+                <span class="tenant-topnav-label">{{ auth()->user()->name }}</span>
+                <flux:icon.chevron-down class="tenant-topnav-chevron size-4 shrink-0" aria-hidden="true" />
+            </button>
+            <flux:menu>
+                <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                    <flux:avatar :name="auth()->user()->name" :initials="auth()->user()->initials()" />
+                    <div class="grid flex-1 text-start text-sm leading-tight">
+                        <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
+                        <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                    </div>
+                </div>
+                <flux:menu.separator />
+                <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item>
+                <form method="POST" action="{{ route('logout') }}" class="w-full">
+                    @csrf
+                    <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">{{ __('Log out') }}</flux:menu.item>
+                </form>
+            </flux:menu>
+        </flux:dropdown>
+    </div>
+</nav>

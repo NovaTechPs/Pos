@@ -50,7 +50,8 @@ test('POS invoices issued to a customer are reported with sales invoices and sta
     expect($revenue('pos'))->toBe(100.0)
         ->and($revenue('web'))->toBe(320.0)
         ->and($revenue(''))->toBe(420.0)
-        ->and((float) ($this->report)('sales')['summary']['صافي المبيعات'])->toBe(100.0)
+        ->and((float) ($this->report)('sales')['summary']['صافي المبيعات'])->toBe(420.0)
+        ->and((float) ($this->report)('sales', ['invoice_scope' => 'walk_in'])['summary']['صافي المبيعات'])->toBe(100.0)
         ->and($customerPos->fresh()->source)->toBe('pos');
 });
 

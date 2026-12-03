@@ -39,6 +39,11 @@ export function normalizeWorkspaceFrame(view) {
     return true;
 }
 
+/** A tab is named after its link; a menu card names itself, so its description stays out of the tab. */
+export function workspaceLinkTitle(link) {
+    return (link.dataset?.workspaceTitle || link.textContent).trim();
+}
+
 export function interceptWorkspaceNavigation(event, base, openPage) {
     const link = event.target.closest?.('a[href]');
     const plainActivation = event.type === 'keydown' ? event.key === 'Enter' : event.button === 0;
@@ -52,8 +57,9 @@ export function interceptWorkspaceNavigation(event, base, openPage) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'mousedown') return true;
-    openPage(url, link.textContent.trim());
+    openPage(url, workspaceLinkTitle(link));
     link.closest('[data-flux-sidebar][data-flux-sidebar-on-mobile]')?.querySelector('[data-flux-sidebar-collapse] button')?.click();
+    link.closest('[data-tenant-topnav]')?.dispatchEvent(new CustomEvent('tenant-topnav-close'));
     return true;
 }
 
@@ -68,7 +74,8 @@ export function openWorkspaceLinkInTab(event, base, openPage) {
     if (!url) return false;
     event.preventDefault();
     event.stopImmediatePropagation();
-    openPage(url, link.textContent.trim(), true);
+    openPage(url, workspaceLinkTitle(link), true);
+    link.closest('[data-tenant-topnav]')?.dispatchEvent(new CustomEvent('tenant-topnav-close'));
     return true;
 }
 
@@ -97,6 +104,16 @@ export function syncWorkspaceNavigation(page, activeUrl) {
         } else {
             link.removeAttribute('aria-current');
         }
+    }
+    // The top bar marks the open page and its group.
+    for (const link of page.querySelectorAll('[data-tenant-topnav] a[data-topnav-item][href]')) {
+        const target = new URL(link.getAttribute('href'), active);
+        const selected = target.origin === active.origin && target.pathname.replace(/\/$/, '') === path;
+        link.toggleAttribute('data-current', selected);
+        if (selected) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    }
+    for (const group of page.querySelectorAll('[data-tenant-topnav] [data-tenant-topnav-group]')) {
+        group.querySelector('[data-tenant-topnav-button]')?.toggleAttribute('data-current', Boolean(group.querySelector('a[data-topnav-item][data-current]')));
     }
 }
 

@@ -163,3 +163,70 @@
     html[data-workspace-frame] .workspace-initial { height: auto !important; overflow: visible !important; margin: 0 !important; }
     html[data-workspace-frame] body.pos-shell { display: flex !important; flex-direction: column; height: 100dvh; }
 }
+
+/* ===== Top bar: the main menu on computer screens (1280px and wider); smaller screens keep the side menu. ===== */
+[data-tenant-topnav] { display: none; }
+
+@media screen and (min-width: 1280px) {
+    body:has([data-tenant-topnav]) > [data-flux-sidebar],
+    body:has([data-tenant-topnav]) > [data-flux-sidebar-backdrop] { display: none !important; }
+    body:has([data-tenant-topnav]):has(> .workspace-shell) { grid-template-columns: 0 minmax(0, 1fr) 0 !important; }
+    body:has([data-tenant-topnav]) [data-tenant-navigation-trigger],
+    body:has([data-tenant-topnav]) .workspace-menu.workspace-menu-pos-only { display: none !important; }
+
+    .tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 8px 8px 0; padding: .375rem .5rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 6px 20px rgb(15 23 42 / .06); }
+    .tenant-topnav-brand { display: inline-flex; flex: none; align-items: center; gap: .5rem; padding-inline: .25rem .5rem; color: #0f172a; font-size: 1.0625rem; font-weight: 800; }
+    .tenant-topnav-groups { display: flex; flex: 1; min-width: 0; align-items: center; gap: .375rem; }
+    .tenant-topnav-end { display: flex; flex: none; align-items: center; gap: .375rem; margin-inline-start: auto; }
+    .tenant-topnav-group { position: relative; }
+    .tenant-topnav-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .375rem .75rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; color: #1e293b; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+    .tenant-topnav-button > svg:first-child { color: #2563eb; }
+    .tenant-topnav-button:hover { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .tenant-topnav-button[data-current] { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .tenant-topnav-button[data-open="true"] { border-color: #2563eb; background: #2563eb; color: #fff; box-shadow: 0 6px 16px rgb(37 99 235 / .3); }
+    .tenant-topnav-button[data-open="true"] > svg { color: #fff; }
+    .tenant-topnav-chevron { color: #94a3b8; transition: transform .15s; }
+    .tenant-topnav-button[data-open="true"] .tenant-topnav-chevron { transform: rotate(180deg); }
+    .tenant-topnav-user { padding-inline: .375rem .625rem; }
+    .tenant-topnav-context .tenant-topnav-label { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
+
+    .tenant-topnav-panel { position: absolute; top: calc(100% + .5rem); inset-inline-start: 0; display: grid; grid-template-columns: repeat(var(--tenant-topnav-columns, 3), minmax(9.5rem, 1fr)); gap: .25rem; width: max-content; max-width: min(46rem, calc(100vw - 2rem)); padding: .75rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 18px 45px rgb(15 23 42 / .16); }
+    .tenant-topnav-panel-end { inset-inline-start: auto; inset-inline-end: 0; }
+    .tenant-topnav-context-panel { display: block; width: 18rem; }
+    .tenant-topnav-context-panel > * + * { margin-top: .5rem; }
+    .tenant-topnav-card { display: flex; flex-direction: column; align-items: center; gap: .375rem; padding: .75rem .5rem; border-radius: .875rem; color: #0f172a; text-align: center; transition: background-color .15s; }
+    .tenant-topnav-card:not(:first-child) { box-shadow: inset -1px 0 0 #f1f5f9; }
+    .tenant-topnav-card:hover, .tenant-topnav-card:focus-visible { background: #f1f5f9; }
+    .tenant-topnav-card[data-current] { background: #eff6ff; }
+    .tenant-topnav-tile { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 9999px; }
+    .tenant-topnav-card-title { font-size: .875rem; font-weight: 800; line-height: 1.3; }
+    .tenant-topnav-card-text { color: #64748b; font-size: .75rem; font-weight: 600; line-height: 1.3; }
+    .tenant-topnav :is(a, button):focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+
+    /* Up to 1760px the group names need the room: the brand, branch and user show icons only and the group buttons drop their icons. */
+    @media (max-width: 1759.98px) {
+        .tenant-topnav-brand .tenant-topnav-label,
+        .tenant-topnav-end .tenant-topnav-label,
+        .tenant-topnav-groups .tenant-topnav-button > svg:first-child { display: none; }
+        .tenant-topnav-groups { gap: .25rem; }
+        .tenant-topnav-groups .tenant-topnav-button { padding-inline: .5rem; }
+    }
+
+    /* The point of sale keeps its height: the bar is thinner and shows icons only (names stay as tooltips). */
+    body.workspace-pos-active .tenant-topnav { margin: 4px 6px 0; padding: .25rem .375rem; }
+    body.workspace-pos-active .tenant-topnav-button { min-height: 2.5rem; padding: .25rem .5rem; }
+    body.workspace-pos-active .tenant-topnav .tenant-topnav-label,
+    body.workspace-pos-active .tenant-topnav-button .tenant-topnav-chevron { display: none; }
+    body.workspace-pos-active .tenant-topnav-brand img { width: 1.75rem; height: 1.75rem; }
+
+    .dark .tenant-topnav, .dark .tenant-topnav-panel, .dark .tenant-topnav-button { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }
+    .dark .tenant-topnav-brand, .dark .tenant-topnav-card { color: #f4f4f5; }
+    .dark .tenant-topnav-button:hover, .dark .tenant-topnav-button[data-current], .dark .tenant-topnav-card:hover, .dark .tenant-topnav-card[data-current] { background: #1e293b; color: #bfdbfe; }
+    .dark .tenant-topnav-button[data-open="true"] { background: #2563eb; color: #fff; }
+    .dark .tenant-topnav-card-text { color: #a1a1aa; }
+    .dark .tenant-topnav-card:not(:first-child) { box-shadow: inset -1px 0 0 #27272a; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tenant-topnav-button, .tenant-topnav-chevron, .tenant-topnav-card { transition: none; }
+}
