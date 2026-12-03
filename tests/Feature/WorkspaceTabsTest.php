@@ -136,6 +136,31 @@ test('computer screens get a top bar with the same menu groups as the side menu'
         ->and($desktop)->toContain('body.workspace-pos-active .tenant-topnav .tenant-topnav-label,');
 });
 
+test('the top bar store button names the branch the user is working in', function (): void {
+    $tenant = Tenant::query()->first();
+    // The owner's branch switcher keeps the chosen branch only for a store the owner owns.
+    $tenant->update(['owner_id' => auth()->id()]);
+    $other = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'فرع الجملة']);
+    $contextLabel = function (): string {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return trim((new DOMXPath($dom))->query('//*[@data-tenant-topnav-context]//*[contains(@class, "tenant-topnav-label")]')->item(0)->textContent);
+    };
+
+    expect($contextLabel())->toBe('الرئيسي');
+
+    $this->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $other->id]);
+    expect($contextLabel())->toBe('فرع الجملة');
+
+    // An employee whose session has no chosen branch sees their own branch.
+    $role = Role::create(['tenant_id' => $tenant->id, 'name' => 'Viewer']);
+    $role->permissions()->attach(Permission::firstOrCreate(['name' => 'dashboard.view'], ['display_name' => 'dashboard.view', 'group' => 'dashboard'])->id);
+    $employee = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $other->id, 'role_id' => $role->id, 'is_owner' => false, 'type' => 'tenant_user']);
+    $this->actingAs($employee)->flushSession()->withSession(['active_tenant_id' => $tenant->id]);
+    expect($contextLabel())->toBe('فرع الجملة');
+});
+
 test('the top bar lists only the pages the employee may open', function (): void {
     $tenant = Tenant::query()->first();
     $role = Role::create(['tenant_id' => $tenant->id, 'name' => 'Cashier']);

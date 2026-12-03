@@ -1,6 +1,6 @@
 @php
     $topnavGroups = \App\Services\TenantNavigation::groups(auth()->user());
-    $topnavBranch = \App\Models\Branch::query()->where('id', session('active_branch_id'))->where('tenant_id', session('active_tenant_id'))->value('name');
+    $topnavBranch = \App\Models\Branch::query()->where('id', session('active_branch_id') ?: auth()->user()->branch_id)->where('tenant_id', session('active_tenant_id'))->value('name');
     /** Icon tile colours, one per page in a group, like the store's own app icons. */
     $topnavTiles = ['bg-blue-50 text-blue-600', 'bg-violet-50 text-violet-600', 'bg-emerald-50 text-emerald-600', 'bg-orange-50 text-orange-600', 'bg-sky-50 text-sky-600', 'bg-rose-50 text-rose-600', 'bg-amber-50 text-amber-600', 'bg-teal-50 text-teal-600'];
 @endphp
