@@ -133,7 +133,8 @@ test('computer screens get a top bar with the same menu groups as the side menu'
     $desktop = Str::after($css, '@media screen and (min-width: 1280px) {');
     expect($css)->toContain('[data-tenant-topnav] { display: none; }')
         ->and($desktop)->toContain('body:has([data-tenant-topnav]) > [data-flux-sidebar],')
-        ->and($desktop)->toContain('body.workspace-pos-active .tenant-topnav .tenant-topnav-label,');
+        // The point of sale shows the same bar as every other page, names included.
+        ->and($desktop)->not->toContain('body.workspace-pos-active .tenant-topnav');
 });
 
 test('the top bar store button names the branch the user is working in', function (): void {

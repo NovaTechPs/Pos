@@ -212,13 +212,6 @@
         .tenant-topnav-groups .tenant-topnav-button { padding-inline: .5rem; }
     }
 
-    /* The point of sale keeps its height: the bar is thinner and shows icons only (names stay as tooltips). */
-    body.workspace-pos-active .tenant-topnav { margin: 4px 6px 0; padding: .25rem .375rem; }
-    body.workspace-pos-active .tenant-topnav-button { min-height: 2.5rem; padding: .25rem .5rem; }
-    body.workspace-pos-active .tenant-topnav .tenant-topnav-label,
-    body.workspace-pos-active .tenant-topnav-button .tenant-topnav-chevron { display: none; }
-    body.workspace-pos-active .tenant-topnav-brand img { width: 1.75rem; height: 1.75rem; }
-
     .dark .tenant-topnav, .dark .tenant-topnav-panel, .dark .tenant-topnav-button { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }
     .dark .tenant-topnav-brand, .dark .tenant-topnav-card { color: #f4f4f5; }
     .dark .tenant-topnav-button:hover, .dark .tenant-topnav-button[data-current], .dark .tenant-topnav-card:hover, .dark .tenant-topnav-card[data-current] { background: #1e293b; color: #bfdbfe; }
