@@ -176,7 +176,8 @@
 
     .tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 8px 8px 0; padding: .375rem .5rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 6px 20px rgb(15 23 42 / .06); }
     .tenant-topnav-brand { display: inline-flex; flex: none; align-items: center; gap: .5rem; padding-inline: .25rem .5rem; color: #0f172a; font-size: 1.0625rem; font-weight: 800; }
-    .tenant-topnav-groups { display: flex; flex: 1; min-width: 0; align-items: center; gap: .375rem; }
+    /* The groups sit in the middle of the bar, between the brand and the store, search and user buttons. */
+    .tenant-topnav-groups { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: safe center; gap: .375rem; }
     .tenant-topnav-end { display: flex; flex: none; align-items: center; gap: .375rem; margin-inline-start: auto; }
     .tenant-topnav-group { position: relative; }
     .tenant-topnav-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .375rem .75rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; color: #1e293b; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
@@ -219,17 +220,26 @@
     .tenant-topnav-search-tile { display: flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; }
     .tenant-topnav-search-empty { padding: 1rem .5rem; color: #64748b; font-size: .875rem; font-weight: 600; text-align: center; }
 
-    /* Up to 1760px the group names need the room: the brand and user show icons only and the group buttons drop their icons.
+    /* Up to 1760px the group names need the room: the brand, search and user show icons only.
        The branch keeps a short name, so the cashier always sees which branch a sale goes to. */
     @media (max-width: 1759.98px) {
         .tenant-topnav-brand .tenant-topnav-label,
         .tenant-topnav-user .tenant-topnav-label,
         .tenant-topnav-search .tenant-topnav-label,
-        .tenant-topnav-search .tenant-topnav-kbd,
-        .tenant-topnav-groups .tenant-topnav-button > svg:first-child { display: none; }
+        .tenant-topnav-search .tenant-topnav-kbd { display: none; }
         .tenant-topnav-context .tenant-topnav-label { max-width: 7rem; }
         .tenant-topnav-groups { gap: .25rem; }
         .tenant-topnav-groups .tenant-topnav-button { padding-inline: .5rem; }
+    }
+
+    /* Group icons need about 180px more; below 1536px there is not that much room (with a long branch name), so the names stay alone. */
+    @media (max-width: 1535.98px) {
+        .tenant-topnav-groups .tenant-topnav-button > svg:first-child { display: none; }
+    }
+
+    /* Near 1280px a long branch name would push the groups out of the bar; it is cut shorter (the full name shows on hover). */
+    @media (max-width: 1365.98px) {
+        .tenant-topnav-context .tenant-topnav-label { max-width: 5rem; }
     }
 
     .dark .tenant-topnav, .dark .tenant-topnav-panel, .dark .tenant-topnav-button { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }

@@ -185,7 +185,7 @@
 
         {{-- Store and branch: the same switcher, stock alerts and language as the side menu. --}}
         <div data-tenant-topnav-group class="tenant-topnav-group" x-on:focusout="closeWhenFocusLeaves($event)">
-            <button type="button" class="tenant-topnav-button tenant-topnav-context" data-tenant-topnav-context title="المتجر والفرع"
+            <button type="button" class="tenant-topnav-button tenant-topnav-context" data-tenant-topnav-context title="{{ $topnavBranch ? 'المتجر والفرع: '.$topnavBranch : 'المتجر والفرع' }}"
                 aria-controls="tenant-topnav-panel-context"
                 x-bind:aria-expanded="open === 'context'" x-bind:data-open="open === 'context'" x-on:click="toggle('context')">
                 <flux:icon.building-storefront class="size-5 shrink-0" aria-hidden="true" />

@@ -348,3 +348,20 @@ test('the top bar search matches Arabic page names loosely', function (): void {
 
     expect(json_decode(trim($process->getOutput())))->toBe([true, true, true, true, true, true, false]);
 });
+
+test('the top bar groups sit in the middle and keep their icons where there is room', function (): void {
+    $css = file_get_contents(resource_path('css/workspace-tabs.css'));
+    $midScreens = Str::before(Str::after($css, '@media (max-width: 1759.98px) {'), '}');
+    $narrowScreens = Str::before(Str::after($css, '@media (max-width: 1535.98px) {'), '}');
+
+    expect($css)->toContain('.tenant-topnav-groups { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: safe center;')
+        // From 1536px wide the group buttons show their icons; only narrower screens hide them for room.
+        ->and($midScreens)->not->toContain('svg:first-child')
+        ->and($narrowScreens)->toContain('.tenant-topnav-groups .tenant-topnav-button > svg:first-child { display: none;')
+        // Near 1280px a long branch name is cut shorter so the groups still fit; its full name shows on hover.
+        ->and(Str::after($css, '@media (max-width: 1365.98px) {'))->toStartWith("\n        .tenant-topnav-context .tenant-topnav-label { max-width: 5rem; }");
+
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    expect((new DOMXPath($dom))->query('//*[@data-tenant-topnav-context]')->item(0)->getAttribute('title'))->toBe('المتجر والفرع: الرئيسي');
+});
