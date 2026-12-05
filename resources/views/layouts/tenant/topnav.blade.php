@@ -1,8 +1,17 @@
 @php
     $topnavGroups = \App\Services\TenantNavigation::groups(auth()->user());
     $topnavBranch = \App\Models\Branch::query()->where('id', session('active_branch_id') ?: auth()->user()->branch_id)->where('tenant_id', session('active_tenant_id'))->value('name');
-    /** Icon tile colours, one per page in a group, like the store's own app icons. */
-    $topnavTiles = ['bg-blue-50 text-blue-600', 'bg-violet-50 text-violet-600', 'bg-emerald-50 text-emerald-600', 'bg-orange-50 text-orange-600', 'bg-sky-50 text-sky-600', 'bg-rose-50 text-rose-600', 'bg-amber-50 text-amber-600', 'bg-teal-50 text-teal-600'];
+    /** Icon tile colours by each page's own tone (see TenantNavigation), with soft tints for dark mode. */
+    $topnavTiles = [
+        'blue' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300',
+        'violet' => 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
+        'emerald' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+        'orange' => 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300',
+        'sky' => 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+        'rose' => 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+        'amber' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+        'teal' => 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300',
+    ];
 @endphp
 
 {{--
@@ -20,6 +29,8 @@
             this.open = null;
             if (focusGroup && index !== null) this.$root.querySelector(`[data-tenant-topnav-button='${index}']`)?.focus();
         },
+        {{-- The «next» arrow follows the reading direction: ← in Arabic, → in English. --}}
+        isRtl() { return getComputedStyle(this.$root).direction === 'rtl' },
         closeWhenFocusLeaves(event) {
             {{-- A click on plain text in a panel blurs with no new target; only moving focus elsewhere (Tab) closes it. --}}
             if (event.relatedTarget && ! event.currentTarget.contains(event.relatedTarget)) this.close();
@@ -72,8 +83,8 @@
                         x-bind:aria-expanded="open === {{ $groupIndex }}" x-bind:data-open="open === {{ $groupIndex }}"
                         x-on:click="toggle({{ $groupIndex }})"
                         x-on:keydown.arrow-down.prevent="openAndFocus({{ $groupIndex }})"
-                        x-on:keydown.arrow-left.prevent="moveGroup(1)"
-                        x-on:keydown.arrow-right.prevent="moveGroup(-1)"
+                        x-on:keydown.arrow-left.prevent="moveGroup(isRtl() ? 1 : -1)"
+                        x-on:keydown.arrow-right.prevent="moveGroup(isRtl() ? -1 : 1)"
                         @if (collect($group['items'])->contains(fn (array $item): bool => request()->routeIs($item['route']))) data-current @endif>
                         <flux:icon :name="$group['icon']" class="size-5 shrink-0" aria-hidden="true" />
                         <span class="tenant-topnav-label">{{ $group['label'] }}</span>
@@ -84,12 +95,12 @@
                         x-transition.opacity.duration.150ms
                         @class(['tenant-topnav-panel', 'tenant-topnav-panel-end' => $loop->remaining < 3])
                         style="--tenant-topnav-columns: {{ min(4, count($group['items'])) }}"
-                        x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-left.prevent="moveItem(1)"
-                        x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(-1)">
+                        x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-left.prevent="moveItem(isRtl() ? 1 : -1)"
+                        x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)">
                         @foreach ($group['items'] as $item)
                             <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item
                                 class="tenant-topnav-card" @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
-                                <span class="tenant-topnav-tile {{ $topnavTiles[$loop->index % count($topnavTiles)] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
+                                <span class="tenant-topnav-tile {{ $topnavTiles[$item['tone']] ?? $topnavTiles['blue'] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
                                 <span class="tenant-topnav-card-title">{{ $item['label'] }}</span>
                                 <span class="tenant-topnav-card-text">{{ $item['description'] }}</span>
                             </a>

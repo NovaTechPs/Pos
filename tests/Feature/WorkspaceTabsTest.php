@@ -225,3 +225,50 @@ test('the top bar keeps the branch name on mid-sized computer screens', function
         ->toContain('.tenant-topnav-context .tenant-topnav-label { max-width: 7rem;')
         ->not->toContain('.tenant-topnav-end .tenant-topnav-label');
 });
+
+test('a page keeps its tile colour whatever pages the role hides', function (): void {
+    $tileFor = function (string $path): string {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        foreach ((new DOMXPath($dom))->query('//nav[@data-tenant-topnav]//a[@data-topnav-item]') as $link) {
+            if (parse_url($link->getAttribute('href'), PHP_URL_PATH) === $path) {
+                return (new DOMXPath($dom))->query('.//*[contains(@class, "tenant-topnav-tile")]', $link)->item(0)?->getAttribute('class') ?? '';
+            }
+        }
+
+        return '';
+    };
+    $salesInvoices = parse_url(route('tenant.sale-invoices'), PHP_URL_PATH);
+    $ownerTile = $tileFor($salesInvoices);
+
+    // Without the point of sale, the sales invoices are first in their group but keep the same colour.
+    $tenant = Tenant::query()->first();
+    $role = Role::create(['tenant_id' => $tenant->id, 'name' => 'Sales clerk']);
+    foreach (['dashboard.view', 'sales_invoices.view', 'returns.view'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'sales'])->id);
+    }
+    $clerk = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => Branch::query()->first()->id, 'role_id' => $role->id, 'is_owner' => false, 'type' => 'tenant_user']);
+    $this->actingAs($clerk);
+
+    expect($ownerTile)->toContain('bg-violet-50', 'dark:bg-violet-500/15')
+        ->and($tileFor($salesInvoices))->toBe($ownerTile);
+
+    foreach (TenantNavigation::groups(auth()->user()) as $group) {
+        foreach ($group['items'] as $item) {
+            expect($item['tone'])->toBeIn(['blue', 'violet', 'emerald', 'orange', 'sky', 'rose', 'amber', 'teal']);
+        }
+    }
+});
+
+test('the top bar marks the current page apart from hover and follows the reading direction', function (): void {
+    $css = file_get_contents(resource_path('css/workspace-tabs.css'));
+    expect($css)->toContain('.tenant-topnav-button:hover { border-color: #cbd5e1; background: #f8fafc;')
+        ->toContain('.tenant-topnav-button[data-current]::after')
+        ->toContain('.tenant-topnav-card[data-current] { background: #eff6ff; box-shadow: inset 0 0 0 2px #93c5fd; }');
+
+    $view = file_get_contents(resource_path('views/layouts/tenant/topnav.blade.php'));
+    expect($view)->toContain("isRtl() { return getComputedStyle(this.\$root).direction === 'rtl' }")
+        ->toContain('x-on:keydown.arrow-left.prevent="moveGroup(isRtl() ? 1 : -1)"')
+        ->toContain('x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)"')
+        ->not->toContain('moveGroup(1)"');
+});

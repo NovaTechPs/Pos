@@ -13,82 +13,83 @@ class TenantNavigation
 {
     /**
      * Every group with its pages, before permissions are checked. Labels are translation keys.
+     * Each page keeps its own tile colour (tone), so it looks the same whatever pages a role hides.
      *
-     * @var list<array{label: string, icon: string, items: list<array{permission: string, route: string, label: string, icon: string, description: string}>}>
+     * @var list<array{label: string, icon: string, items: list<array{permission: string, route: string, label: string, icon: string, description: string, tone: string}>}>
      */
     private const GROUPS = [
         [
             'label' => 'Home',
             'icon' => 'squares-2x2',
             'items' => [
-                ['permission' => 'dashboard.view', 'route' => 'tenant.dashboard', 'label' => 'Dashboard', 'icon' => 'squares-2x2', 'description' => 'ملخص اليوم'],
+                ['permission' => 'dashboard.view', 'route' => 'tenant.dashboard', 'label' => 'Dashboard', 'icon' => 'squares-2x2', 'description' => 'ملخص اليوم', 'tone' => 'blue'],
             ],
         ],
         [
             'label' => 'People and Access',
             'icon' => 'shield-check',
             'items' => [
-                ['permission' => 'branches.view', 'route' => 'tenant.branch', 'label' => 'Branches', 'icon' => 'building-office-2', 'description' => 'فروع المتجر'],
-                ['permission' => 'roles.view', 'route' => 'tenant.role', 'label' => 'Roles', 'icon' => 'shield-check', 'description' => 'من يرى ماذا'],
-                ['permission' => 'employees.view', 'route' => 'tenant.employees', 'label' => 'Employees', 'icon' => 'user-group', 'description' => 'الحسابات والدوام'],
+                ['permission' => 'branches.view', 'route' => 'tenant.branch', 'label' => 'Branches', 'icon' => 'building-office-2', 'description' => 'فروع المتجر', 'tone' => 'blue'],
+                ['permission' => 'roles.view', 'route' => 'tenant.role', 'label' => 'Roles', 'icon' => 'shield-check', 'description' => 'من يرى ماذا', 'tone' => 'violet'],
+                ['permission' => 'employees.view', 'route' => 'tenant.employees', 'label' => 'Employees', 'icon' => 'user-group', 'description' => 'الحسابات والدوام', 'tone' => 'emerald'],
             ],
         ],
         [
             'label' => 'Customers and Suppliers',
             'icon' => 'users',
             'items' => [
-                ['permission' => 'customers.view', 'route' => 'tenant.customer', 'label' => 'Customers', 'icon' => 'users', 'description' => 'الأرصدة وكشوف الحساب'],
-                ['permission' => 'customer_visits.manage', 'route' => 'tenant.customer-visits', 'label' => 'زيارات المندوبين', 'icon' => 'map', 'description' => 'خطوط سير المندوبين'],
+                ['permission' => 'customers.view', 'route' => 'tenant.customer', 'label' => 'Customers', 'icon' => 'users', 'description' => 'الأرصدة وكشوف الحساب', 'tone' => 'blue'],
+                ['permission' => 'customer_visits.manage', 'route' => 'tenant.customer-visits', 'label' => 'زيارات المندوبين', 'icon' => 'map', 'description' => 'خطوط سير المندوبين', 'tone' => 'violet'],
             ],
         ],
         [
             'label' => 'Inventory and Products',
             'icon' => 'cube',
             'items' => [
-                ['permission' => 'categories.view', 'route' => 'tenant.category', 'label' => 'Categories', 'icon' => 'tag', 'description' => 'تقسيم الأصناف'],
-                ['permission' => 'products.view', 'route' => 'tenant.product', 'label' => 'Products', 'icon' => 'cube', 'description' => 'الأصناف والأسعار'],
-                ['permission' => 'products.view', 'route' => 'tenant.offers', 'label' => 'Offers', 'icon' => 'tag', 'description' => 'الخصومات والعروض'],
-                ['permission' => 'products.barcode.manage', 'route' => 'tenant.barcode.printer', 'label' => 'Barcode Printer', 'icon' => 'printer', 'description' => 'ملصقات الأصناف'],
-                ['permission' => 'products.view', 'route' => 'tenant.stock-movements', 'label' => 'Stock Movements', 'icon' => 'arrows-right-left', 'description' => 'دخول وخروج كل صنف'],
-                ['permission' => 'products.stock.adjust', 'route' => 'tenant.stock-vouchers', 'label' => 'Stock In / Out Vouchers', 'icon' => 'document-plus', 'description' => 'إدخال وإخراج يدوي'],
-                ['permission' => 'products.stock.adjust', 'route' => 'tenant.stock-counts', 'label' => 'الجرد بالجوال', 'icon' => 'clipboard-document-check', 'description' => 'عدّ المخزون بالجوال'],
-                ['permission' => 'stock_transfers.view', 'route' => 'tenant.tenant.stock-transfers', 'label' => 'Stock Transfers', 'icon' => 'arrows-right-left', 'description' => 'بين الفروع'],
+                ['permission' => 'categories.view', 'route' => 'tenant.category', 'label' => 'Categories', 'icon' => 'tag', 'description' => 'تقسيم الأصناف', 'tone' => 'blue'],
+                ['permission' => 'products.view', 'route' => 'tenant.product', 'label' => 'Products', 'icon' => 'cube', 'description' => 'الأصناف والأسعار', 'tone' => 'violet'],
+                ['permission' => 'products.view', 'route' => 'tenant.offers', 'label' => 'Offers', 'icon' => 'tag', 'description' => 'الخصومات والعروض', 'tone' => 'emerald'],
+                ['permission' => 'products.barcode.manage', 'route' => 'tenant.barcode.printer', 'label' => 'Barcode Printer', 'icon' => 'printer', 'description' => 'ملصقات الأصناف', 'tone' => 'orange'],
+                ['permission' => 'products.view', 'route' => 'tenant.stock-movements', 'label' => 'Stock Movements', 'icon' => 'arrows-right-left', 'description' => 'دخول وخروج كل صنف', 'tone' => 'sky'],
+                ['permission' => 'products.stock.adjust', 'route' => 'tenant.stock-vouchers', 'label' => 'Stock In / Out Vouchers', 'icon' => 'document-plus', 'description' => 'إدخال وإخراج يدوي', 'tone' => 'rose'],
+                ['permission' => 'products.stock.adjust', 'route' => 'tenant.stock-counts', 'label' => 'الجرد بالجوال', 'icon' => 'clipboard-document-check', 'description' => 'عدّ المخزون بالجوال', 'tone' => 'amber'],
+                ['permission' => 'stock_transfers.view', 'route' => 'tenant.tenant.stock-transfers', 'label' => 'Stock Transfers', 'icon' => 'arrows-right-left', 'description' => 'بين الفروع', 'tone' => 'teal'],
             ],
         ],
         [
             'label' => 'Invoices',
             'icon' => 'document-text',
             'items' => [
-                ['permission' => 'pos.view', 'route' => 'tenant.pos', 'label' => 'POS', 'icon' => 'calculator', 'description' => 'البيع السريع'],
-                ['permission' => 'sales_invoices.view', 'route' => 'tenant.sale-invoices', 'label' => 'Sales Invoices', 'icon' => 'document-text', 'description' => 'فواتير الزبائن'],
-                ['permission' => 'returns.view', 'route' => 'tenant.sales-returns', 'label' => 'Sales Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع من الزبائن'],
-                ['permission' => 'purchases.view', 'route' => 'tenant.purchase-invoices', 'label' => 'Purchase Invoices', 'icon' => 'arrow-down-tray', 'description' => 'فواتير الموردين'],
-                ['permission' => 'returns.view', 'route' => 'tenant.purchase-returns', 'label' => 'Purchase Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع للموردين'],
-                ['permission' => 'store.orders.view', 'route' => 'tenant.online-orders', 'label' => 'Online Orders', 'icon' => 'shopping-cart', 'description' => 'طلبات المتجر الإلكتروني'],
-                ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن'],
-                ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف'],
+                ['permission' => 'pos.view', 'route' => 'tenant.pos', 'label' => 'POS', 'icon' => 'calculator', 'description' => 'البيع السريع', 'tone' => 'blue'],
+                ['permission' => 'sales_invoices.view', 'route' => 'tenant.sale-invoices', 'label' => 'Sales Invoices', 'icon' => 'document-text', 'description' => 'فواتير الزبائن', 'tone' => 'violet'],
+                ['permission' => 'returns.view', 'route' => 'tenant.sales-returns', 'label' => 'Sales Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع من الزبائن', 'tone' => 'emerald'],
+                ['permission' => 'purchases.view', 'route' => 'tenant.purchase-invoices', 'label' => 'Purchase Invoices', 'icon' => 'arrow-down-tray', 'description' => 'فواتير الموردين', 'tone' => 'orange'],
+                ['permission' => 'returns.view', 'route' => 'tenant.purchase-returns', 'label' => 'Purchase Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع للموردين', 'tone' => 'sky'],
+                ['permission' => 'store.orders.view', 'route' => 'tenant.online-orders', 'label' => 'Online Orders', 'icon' => 'shopping-cart', 'description' => 'طلبات المتجر الإلكتروني', 'tone' => 'rose'],
+                ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن', 'tone' => 'amber'],
+                ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف', 'tone' => 'teal'],
             ],
         ],
         [
             'label' => 'Reports and Accounts',
             'icon' => 'chart-bar-square',
             'items' => [
-                ['permission' => 'reports.analytics', 'route' => 'tenant.reports', 'label' => 'التقارير / Reports', 'icon' => 'chart-bar-square', 'description' => 'المبيعات والأرباح والكشوف'],
-                ['permission' => 'reports.daily_settlement', 'route' => 'tenant.daily-settlement', 'label' => 'Daily Settlement', 'icon' => 'scale', 'description' => 'إغلاق الصندوق'],
-                ['permission' => 'currency_rates.manage', 'route' => 'tenant.currency-rates', 'label' => 'أسعار الصرف / Exchange Rates', 'icon' => 'currency-dollar', 'description' => 'الدولار والدينار'],
-                ['permission' => 'payroll.view', 'route' => 'tenant.payroll-manager', 'label' => 'Payroll', 'icon' => 'banknotes', 'description' => 'رواتب الموظفين'],
-                ['permission' => 'tasks.access', 'route' => 'tenant.employee-tasks', 'label' => 'Employee Tasks', 'icon' => 'clipboard-document-check', 'description' => 'المهام والمتابعة'],
+                ['permission' => 'reports.analytics', 'route' => 'tenant.reports', 'label' => 'التقارير / Reports', 'icon' => 'chart-bar-square', 'description' => 'المبيعات والأرباح والكشوف', 'tone' => 'blue'],
+                ['permission' => 'reports.daily_settlement', 'route' => 'tenant.daily-settlement', 'label' => 'Daily Settlement', 'icon' => 'scale', 'description' => 'إغلاق الصندوق', 'tone' => 'violet'],
+                ['permission' => 'currency_rates.manage', 'route' => 'tenant.currency-rates', 'label' => 'أسعار الصرف / Exchange Rates', 'icon' => 'currency-dollar', 'description' => 'الدولار والدينار', 'tone' => 'emerald'],
+                ['permission' => 'payroll.view', 'route' => 'tenant.payroll-manager', 'label' => 'Payroll', 'icon' => 'banknotes', 'description' => 'رواتب الموظفين', 'tone' => 'orange'],
+                ['permission' => 'tasks.access', 'route' => 'tenant.employee-tasks', 'label' => 'Employee Tasks', 'icon' => 'clipboard-document-check', 'description' => 'المهام والمتابعة', 'tone' => 'sky'],
             ],
         ],
         [
             'label' => 'Store and Tools',
             'icon' => 'cog',
             'items' => [
-                ['permission' => 'store.view', 'route' => 'tenant.store', 'label' => 'Store', 'icon' => 'building-storefront', 'description' => 'المتجر الإلكتروني'],
-                ['permission' => 'excel.manage', 'route' => 'tenant.excel', 'label' => 'Excel Import Export', 'icon' => 'document-arrow-up', 'description' => 'رفع وتنزيل البيانات'],
-                ['permission' => 'backup.view', 'route' => 'tenant.tenant-backups', 'label' => 'نسخ المتجر واستعادته', 'icon' => 'server-stack', 'description' => 'نسخة من بيانات المتجر'],
-                ['permission' => 'backup.view', 'route' => 'tenant.backup', 'label' => 'Backup', 'icon' => 'server-stack', 'description' => 'نسخ النظام'],
-                ['permission' => 'logs.view', 'route' => 'tenant.logs', 'label' => 'Activity Log', 'icon' => 'clipboard-document-list', 'description' => 'من عمل ماذا ومتى'],
+                ['permission' => 'store.view', 'route' => 'tenant.store', 'label' => 'Store', 'icon' => 'building-storefront', 'description' => 'المتجر الإلكتروني', 'tone' => 'blue'],
+                ['permission' => 'excel.manage', 'route' => 'tenant.excel', 'label' => 'Excel Import Export', 'icon' => 'document-arrow-up', 'description' => 'رفع وتنزيل البيانات', 'tone' => 'violet'],
+                ['permission' => 'backup.view', 'route' => 'tenant.tenant-backups', 'label' => 'نسخ المتجر واستعادته', 'icon' => 'server-stack', 'description' => 'نسخة من بيانات المتجر', 'tone' => 'emerald'],
+                ['permission' => 'backup.view', 'route' => 'tenant.backup', 'label' => 'Backup', 'icon' => 'server-stack', 'description' => 'نسخ النظام', 'tone' => 'orange'],
+                ['permission' => 'logs.view', 'route' => 'tenant.logs', 'label' => 'Activity Log', 'icon' => 'clipboard-document-list', 'description' => 'من عمل ماذا ومتى', 'tone' => 'sky'],
             ],
         ],
     ];
@@ -96,7 +97,7 @@ class TenantNavigation
     /**
      * The groups and pages this user may open, each page with its address. Empty groups are left out.
      *
-     * @return list<array{label: string, icon: string, items: list<array{route: string, url: string, label: string, icon: string, description: string}>}>
+     * @return list<array{label: string, icon: string, items: list<array{route: string, url: string, label: string, icon: string, description: string, tone: string}>}>
      */
     public static function groups(?User $user): array
     {
@@ -121,6 +122,7 @@ class TenantNavigation
                     'label' => __($item['label']),
                     'icon' => $item['icon'],
                     'description' => $item['description'],
+                    'tone' => $item['tone'],
                 ];
             }
 
