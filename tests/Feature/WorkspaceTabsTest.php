@@ -5,6 +5,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\PaymentVoucherAccess;
+use App\Services\TenantNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 
@@ -137,6 +139,17 @@ test('computer screens get a top bar with the same menu groups as the side menu'
         ->and($desktop)->not->toContain('body.workspace-pos-active .tenant-topnav');
 });
 
+test('receipts and payment vouchers are listed with the invoices', function (): void {
+    $routes = collect(TenantNavigation::groups(auth()->user()))
+        ->mapWithKeys(fn (array $group): array => [$group['label'] => array_column($group['items'], 'route')]);
+
+    expect($routes[__('Invoices')])->toContain('tenant.receipts')
+        ->and($routes[__('Reports and Accounts')])->not->toContain('tenant.receipts', 'tenant.payment');
+    if (app(PaymentVoucherAccess::class)->available()) {
+        expect($routes[__('Invoices')])->toContain('tenant.payment');
+    }
+});
+
 test('the top bar store button names the branch the user is working in', function (): void {
     $tenant = Tenant::query()->first();
     // The owner's branch switcher keeps the chosen branch only for a store the owner owns.
@@ -179,4 +192,36 @@ test('the top bar lists only the pages the employee may open', function (): void
     }
 
     expect($links)->toContain('/dashboard', '/dashboard/pos')->not->toContain('/dashboard/reports', '/dashboard/branch');
+});
+
+test('the top bar groups are disclosures that close when focus leaves them', function (): void {
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+
+    // The panels hold plain links, so screen readers must not announce a menu.
+    $buttons = $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-button or @data-tenant-topnav-context]');
+    expect($buttons->length)->toBeGreaterThan(1);
+    foreach ($buttons as $button) {
+        expect($button->hasAttribute('aria-haspopup'))->toBeFalse()
+            ->and($button->hasAttribute('aria-controls'))->toBeTrue()
+            ->and($button->hasAttribute('x-bind:aria-expanded'))->toBeTrue();
+    }
+
+    // Tabbing out of an open group closes it instead of leaving its panel over the page.
+    $groups = $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-group]');
+    foreach ($groups as $group) {
+        expect($group->getAttribute('x-on:focusout'))->toBe('closeWhenFocusLeaves($event)');
+    }
+    expect($xpath->query('//nav[@data-tenant-topnav]')->item(0)->getAttribute('x-data'))
+        ->toContain('if (event.relatedTarget && ! event.currentTarget.contains(event.relatedTarget)) this.close();');
+});
+
+test('the top bar keeps the branch name on mid-sized computer screens', function (): void {
+    $css = file_get_contents(resource_path('css/workspace-tabs.css'));
+    $midScreens = Str::before(Str::after($css, '@media (max-width: 1759.98px) {'), '.dark .tenant-topnav');
+
+    expect($midScreens)->toContain('.tenant-topnav-user .tenant-topnav-label')
+        ->toContain('.tenant-topnav-context .tenant-topnav-label { max-width: 7rem;')
+        ->not->toContain('.tenant-topnav-end .tenant-topnav-label');
 });

@@ -8,7 +8,8 @@
 {{--
     The main menu as a top bar on computer screens (1280px and wider); smaller screens keep the side menu.
     Groups open on click (not hover, for touch screens) and work with the keyboard: ↓ opens a group,
-    arrows move between pages, Esc closes. A page opens in its own tab, so the tab system closes the bar.
+    arrows move between pages, Esc or tabbing out closes. Buttons are disclosures (aria-expanded), not menus,
+    because their panels hold plain links. A page opens in its own tab, so the tab system closes the bar.
 --}}
 <nav data-tenant-topnav aria-label="التنقل الرئيسي" class="tenant-topnav"
     x-data="{
@@ -18,6 +19,10 @@
             const index = this.open;
             this.open = null;
             if (focusGroup && index !== null) this.$root.querySelector(`[data-tenant-topnav-button='${index}']`)?.focus();
+        },
+        closeWhenFocusLeaves(event) {
+            {{-- A click on plain text in a panel blurs with no new target; only moving focus elsewhere (Tab) closes it. --}}
+            if (event.relatedTarget && ! event.currentTarget.contains(event.relatedTarget)) this.close();
         },
         openAndFocus(index) {
             this.open = index;
@@ -61,9 +66,9 @@
                 </a>
             @else
                 @php($groupIndex = $loop->index)
-                <div data-tenant-topnav-group class="tenant-topnav-group">
+                <div data-tenant-topnav-group class="tenant-topnav-group" x-on:focusout="closeWhenFocusLeaves($event)">
                     <button type="button" class="tenant-topnav-button" data-tenant-topnav-button="{{ $groupIndex }}" title="{{ $group['label'] }}"
-                        aria-haspopup="true" aria-controls="tenant-topnav-panel-{{ $groupIndex }}"
+                        aria-controls="tenant-topnav-panel-{{ $groupIndex }}"
                         x-bind:aria-expanded="open === {{ $groupIndex }}" x-bind:data-open="open === {{ $groupIndex }}"
                         x-on:click="toggle({{ $groupIndex }})"
                         x-on:keydown.arrow-down.prevent="openAndFocus({{ $groupIndex }})"
@@ -97,9 +102,9 @@
 
     <div class="tenant-topnav-end">
         {{-- Store and branch: the same switcher, stock alerts and language as the side menu. --}}
-        <div data-tenant-topnav-group class="tenant-topnav-group">
+        <div data-tenant-topnav-group class="tenant-topnav-group" x-on:focusout="closeWhenFocusLeaves($event)">
             <button type="button" class="tenant-topnav-button tenant-topnav-context" data-tenant-topnav-context title="المتجر والفرع"
-                aria-haspopup="true" aria-controls="tenant-topnav-panel-context"
+                aria-controls="tenant-topnav-panel-context"
                 x-bind:aria-expanded="open === 'context'" x-bind:data-open="open === 'context'" x-on:click="toggle('context')">
                 <flux:icon.building-storefront class="size-5 shrink-0" aria-hidden="true" />
                 <span class="tenant-topnav-label">{{ $topnavBranch ?? 'المتجر والفرع' }}</span>

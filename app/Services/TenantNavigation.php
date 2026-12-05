@@ -65,6 +65,8 @@ class TenantNavigation
                 ['permission' => 'purchases.view', 'route' => 'tenant.purchase-invoices', 'label' => 'Purchase Invoices', 'icon' => 'arrow-down-tray', 'description' => 'فواتير الموردين'],
                 ['permission' => 'returns.view', 'route' => 'tenant.purchase-returns', 'label' => 'Purchase Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع للموردين'],
                 ['permission' => 'store.orders.view', 'route' => 'tenant.online-orders', 'label' => 'Online Orders', 'icon' => 'shopping-cart', 'description' => 'طلبات المتجر الإلكتروني'],
+                ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن'],
+                ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف'],
             ],
         ],
         [
@@ -73,9 +75,7 @@ class TenantNavigation
             'items' => [
                 ['permission' => 'reports.analytics', 'route' => 'tenant.reports', 'label' => 'التقارير / Reports', 'icon' => 'chart-bar-square', 'description' => 'المبيعات والأرباح والكشوف'],
                 ['permission' => 'reports.daily_settlement', 'route' => 'tenant.daily-settlement', 'label' => 'Daily Settlement', 'icon' => 'scale', 'description' => 'إغلاق الصندوق'],
-                ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف'],
                 ['permission' => 'currency_rates.manage', 'route' => 'tenant.currency-rates', 'label' => 'أسعار الصرف / Exchange Rates', 'icon' => 'currency-dollar', 'description' => 'الدولار والدينار'],
-                ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن'],
                 ['permission' => 'payroll.view', 'route' => 'tenant.payroll-manager', 'label' => 'Payroll', 'icon' => 'banknotes', 'description' => 'رواتب الموظفين'],
                 ['permission' => 'tasks.access', 'route' => 'tenant.employee-tasks', 'label' => 'Employee Tasks', 'icon' => 'clipboard-document-check', 'description' => 'المهام والمتابعة'],
             ],

@@ -203,11 +203,13 @@
     .tenant-topnav-card-text { color: #64748b; font-size: .75rem; font-weight: 600; line-height: 1.3; }
     .tenant-topnav :is(a, button):focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
 
-    /* Up to 1760px the group names need the room: the brand, branch and user show icons only and the group buttons drop their icons. */
+    /* Up to 1760px the group names need the room: the brand and user show icons only and the group buttons drop their icons.
+       The branch keeps a short name, so the cashier always sees which branch a sale goes to. */
     @media (max-width: 1759.98px) {
         .tenant-topnav-brand .tenant-topnav-label,
-        .tenant-topnav-end .tenant-topnav-label,
+        .tenant-topnav-user .tenant-topnav-label,
         .tenant-topnav-groups .tenant-topnav-button > svg:first-child { display: none; }
+        .tenant-topnav-context .tenant-topnav-label { max-width: 7rem; }
         .tenant-topnav-groups { gap: .25rem; }
         .tenant-topnav-groups .tenant-topnav-button { padding-inline: .5rem; }
     }
