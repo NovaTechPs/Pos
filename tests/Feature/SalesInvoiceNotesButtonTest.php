@@ -18,30 +18,43 @@ beforeEach(function (): void {
         'subtotal' => 100, 'total' => 100, 'tax_amount' => 0, 'discount' => 0, 'delivery_fee' => 0, 'paid_amount' => 0, 'payment_status' => 'unpaid']);
 });
 
-test('notes open from the toolbar button instead of a box at the bottom', function (): void {
-    Livewire::test('pages::tenant.sales.invoices')
-        ->assertSeeHtml('data-sales-notes-button')->assertDontSeeHtml('id="sales-invoice-notes"')
-        ->call('$set', 'showNotesModal', true)
-        ->assertSeeHtml('data-sales-notes-modal')->assertSeeHtml('id="sales-invoice-notes"')
-        ->assertSee('ملاحظات الفاتورة')->assertDontSeeHtml('data-sales-delivery-details')
-        ->set('notes', 'تسليم بعد العصر')->assertSeeHtml('aria-label="توجد ملاحظة"')
-        ->call('$set', 'showNotesModal', false)->assertDontSeeHtml('data-sales-notes-modal');
+test('notes are typed in the invoice summary like the purchase invoice', function (): void {
+    $component = Livewire::test('pages::tenant.sales.invoices')
+        ->assertSeeHtml('id="sales-invoice-notes"')->assertDontSeeHtml('data-sales-delivery-button')
+        ->call('$set', 'showNotesModal', true)->assertDontSeeHtml('data-sales-notes-modal')
+        ->set('notes', 'تسليم بعد العصر');
+
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$component->html(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $field = (new DOMXPath($dom))->query('//*[@data-sales-invoice-summary]//input[@id="sales-invoice-notes"]');
+    expect($field->length)->toBe(1)
+        ->and($field->item(0)->getAttribute('wire:model'))->toBe('notes')
+        ->and($field->item(0)->hasAttribute('readonly'))->toBeFalse();
 });
 
-test('a delivery invoice opens its delivery details from the same button', function (): void {
+test('a saved invoice shows its note read-only until it is edited', function (): void {
+    $order = ($this->makeOrder)(['notes' => 'ملاحظة محفوظة']);
+
+    $html = Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $order->id)
+        ->assertSet('notes', 'ملاحظة محفوظة')->html();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    expect((new DOMXPath($dom))->query('//input[@id="sales-invoice-notes"]')->item(0)->hasAttribute('readonly'))->toBeTrue();
+});
+
+test('a delivery invoice opens its delivery details from the delivery button', function (): void {
     $company = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'شركة السهم', 'type' => 'supplier', 'is_active' => true]);
     $delivery = ($this->makeOrder)(['total' => 110, 'delivery_fee' => 10, 'delivery_party_id' => $company->id, 'customer_name' => 'نعمة البدوي',
         'customer_phone' => '0505210395', 'customer_address' => 'الداخل جسر الزرقاء', 'notes' => 'ملاحظة التوصيل: الباب الخلفي']);
     $plain = ($this->makeOrder)(['notes' => 'ملاحظة عادية']);
 
     Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $delivery->id)
-        ->assertSee('التوصيل')
+        ->assertSeeHtml('data-sales-delivery-button')
         ->call('$set', 'showNotesModal', true)
-        ->assertSee(['بيانات التوصيل', 'نعمة البدوي', '0505210395', 'الداخل جسر الزرقاء', 'شركة السهم', '10.00'])
+        ->assertSee(['بيانات التوصيل', 'نعمة البدوي', '0505210395', 'الداخل جسر الزرقاء', 'شركة السهم', '10.00', 'ملاحظة التوصيل: الباب الخلفي'])
         ->assertSet('notes', 'ملاحظة التوصيل: الباب الخلفي')
         ->call('openInvoiceFromSearch', $plain->id)
         ->assertSet('showNotesModal', false)
-        ->call('$set', 'showNotesModal', true)
-        ->assertSee('ملاحظات الفاتورة')->assertDontSeeHtml('data-sales-delivery-details')
+        ->assertDontSeeHtml('data-sales-delivery-button')
         ->assertSet('notes', 'ملاحظة عادية');
 });

@@ -2687,16 +2687,12 @@ new class extends Component {
                             <flux:icon.chart-bar class="size-4" /> التكلفة والربح
                         </button>
                     @endif
-                    <button type="button" data-sales-notes-button wire:click="$set('showNotesModal', true)" class="relative inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
-                        @if ($toolbarDelivery)
+                    {{-- Notes are typed in the summary at the bottom; a delivery invoice also shows who and where it goes. --}}
+                    @if ($toolbarDelivery)
+                        <button type="button" data-sales-delivery-button wire:click="$set('showNotesModal', true)" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
                             <flux:icon.truck class="size-4 text-indigo-600" /> التوصيل
-                        @else
-                            <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات
-                        @endif
-                        @if (filled($notes))
-                            <span class="absolute -left-1 -top-1 size-2.5 rounded-full bg-blue-600" aria-label="توجد ملاحظة"></span>
-                        @endif
-                    </button>
+                        </button>
+                    @endif
                     <div class="relative" x-data="{ toolsOpen: false }" x-on:click.outside="toolsOpen = false" x-on:keydown.escape.stop="toolsOpen = false">
                         <button type="button" x-on:click="toolsOpen = ! toolsOpen" x-bind:aria-expanded="toolsOpen" aria-haspopup="menu" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
                             أدوات
@@ -2704,7 +2700,7 @@ new class extends Component {
                         </button>
 
                         <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-bold text-slate-700 shadow-xl">
-                            <button type="button" role="menuitem" wire:click="$set('showNotesModal', true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
+                            <button type="button" role="menuitem" x-on:click="document.getElementById('sales-invoice-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
                                 <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات الفاتورة
                             </button>
 
@@ -3407,7 +3403,7 @@ new class extends Component {
 
         <div data-sales-invoice-summary class="shrink-0 space-y-1.5 xl:mt-auto">
 
-            {{-- سندات القبض المرتبطة (الملاحظات تفتح من زر «ملاحظات» في الأعلى) --}}
+            {{-- سندات القبض المرتبطة --}}
             @if ($currentOrderId && $linkedReceipts->isNotEmpty())
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($linkedReceipts as $linkedReceipt)
@@ -3421,7 +3417,7 @@ new class extends Component {
 
             <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:flex-row">
                 {{-- الأرقام وحقول الخصم والضريبة --}}
-                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ match (true) { $showTax && $canViewCost => 'xl:grid-cols-9', $showTax || $canViewCost => 'xl:grid-cols-7', default => 'xl:grid-cols-5' } }}">
+                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ match (true) { $showTax && $canViewCost => 'xl:grid-cols-10', $showTax || $canViewCost => 'xl:grid-cols-8', default => 'xl:grid-cols-6' } }}">
                     <div class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">عدد الأصناف</span>
                         <span class="{{ $summaryValue }}">{{ count($cart) }}</span>
@@ -3467,6 +3463,12 @@ new class extends Component {
                             <span class="font-mono text-base font-black tabular-nums {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span>
                         </button>
                     @endif
+                    {{-- Like the purchase invoice: the note is typed right here and saved with the invoice. --}}
+                    <label for="sales-invoice-notes" class="{{ $summaryCell }} col-span-2 sm:col-span-3 xl:col-span-1">
+                        <span class="{{ $summaryLabel }}">ملاحظات</span>
+                        <input id="sales-invoice-notes" type="text" wire:model="notes" @readonly($currentOrderId && ! $invoiceEditMode) placeholder="اختياري..." title="{{ $notes }}"
+                            class="h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 outline-none read-only:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                    </label>
                 </div>
 
                 {{-- الإجمالي النهائي --}}
@@ -3638,34 +3640,30 @@ new class extends Component {
             </div>
         </div>
     @endif
-    @if ($showNotesModal)
-        @php $noteDelivery = $this->currentDeliveryDetails(); @endphp
+    {{-- The delivery window: who and where a delivery invoice goes (its notes are typed in the summary at the bottom). --}}
+    @if ($showNotesModal && ($noteDelivery = $this->currentDeliveryDetails()))
         <div data-sales-notes-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showNotesModal', false)" wire:click.self="$set('showNotesModal', false)">
             <div role="dialog" aria-modal="true" aria-labelledby="sales-notes-title" class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl" dir="rtl">
                 <div class="mb-3 flex items-center justify-between">
                     <h2 id="sales-notes-title" class="flex items-center gap-2 text-lg font-black text-slate-900">
-                        @if ($noteDelivery)
-                            <flux:icon.truck class="size-5 text-indigo-600" /> بيانات التوصيل
-                        @else
-                            <flux:icon.chat-bubble-left-ellipsis class="size-5 text-slate-500" /> ملاحظات الفاتورة
-                        @endif
+                        <flux:icon.truck class="size-5 text-indigo-600" /> بيانات التوصيل
+
                     </h2>
                     <button type="button" wire:click="$set('showNotesModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
                 </div>
-                @if ($noteDelivery)
-                    <dl data-sales-delivery-details class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm">
+                <dl data-sales-delivery-details class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm">
                         <div><dt class="text-xs font-bold text-slate-500">المستلم</dt><dd class="font-black text-slate-900">{{ $noteDelivery['name'] ?: '—' }}</dd></div>
                         <div><dt class="text-xs font-bold text-slate-500">الهاتف</dt><dd class="font-mono font-bold text-slate-900" dir="ltr">{{ $noteDelivery['phone'] ?: '—' }}</dd></div>
                         <div class="col-span-2"><dt class="text-xs font-bold text-slate-500">العنوان</dt><dd class="font-bold text-slate-900">{{ $noteDelivery['address'] ?: '—' }}</dd></div>
                         <div><dt class="text-xs font-bold text-slate-500">شركة التوصيل</dt><dd class="font-bold text-slate-900">{{ $noteDelivery['company'] ?: '—' }}</dd></div>
                         <div><dt class="text-xs font-bold text-slate-500">رسوم التوصيل</dt><dd class="font-mono font-black text-indigo-700">{{ number_format($noteDelivery['fee'], 2) }}</dd></div>
                     </dl>
+                @if (filled($notes))
+                    <div data-sales-delivery-notes class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                        <div class="text-xs font-bold text-slate-500">ملاحظات الفاتورة</div>
+                        <p class="whitespace-pre-line font-semibold text-slate-800">{{ $notes }}</p>
+                    </div>
                 @endif
-                <label for="sales-invoice-notes" class="mb-1 block text-sm font-black text-slate-800">{{ $noteDelivery ? 'ملاحظات التوصيل والفاتورة' : 'الملاحظة' }}</label>
-                <textarea id="sales-invoice-notes" wire:model="notes" @readonly($currentOrderId && ! $invoiceEditMode) rows="4" x-init="$nextTick(() => $el.focus())"
-                    placeholder="اكتب ملاحظة على الفاتورة أو شروط البيع..."
-                    class="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
-                <p class="mt-1 text-xs text-slate-500">تُحفظ الملاحظة مع الفاتورة عند الضغط على حفظ.</p>
                 <div class="mt-4 flex justify-end">
                     <button type="button" wire:click="$set('showNotesModal', false)" class="rounded-lg bg-blue-700 px-5 py-2 text-sm font-black text-white hover:bg-blue-800">تم</button>
                 </div>

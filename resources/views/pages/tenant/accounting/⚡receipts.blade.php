@@ -730,8 +730,6 @@ new class extends Component {
 
             : 'تم إنشاء سند القبض بنجاح.';
 
-        $this->showForm = false;
-
         $this->dispatch(
 
             'toast',
@@ -742,7 +740,8 @@ new class extends Component {
 
         );
 
-        $this->resetForm();
+        // Like a sales invoice: after saving, a new voucher is ready.
+        $this->openCreate();
 
         $this->resetPage();
 
@@ -826,7 +825,7 @@ new class extends Component {
         $this->showDeleteModal = false;
 
         if ($this->paymentId === $this->deleteId) {
-            $this->resetForm();
+            $this->openCreate();
         }
 
         $this->deleteId = null;
@@ -1043,6 +1042,8 @@ new class extends Component {
 
     <div>
 
+        {{-- The page is the voucher itself; the list of saved vouchers shows only from «استعلام». --}}
+        @unless ($showForm)
         <div class="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
 
             @include(
@@ -1070,6 +1071,7 @@ new class extends Component {
             )
 
         </div>
+        @endunless
 
         @include(
 

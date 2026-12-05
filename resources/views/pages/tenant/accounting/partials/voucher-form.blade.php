@@ -36,32 +36,15 @@
 
 @if($showForm)
 
+    {{-- Like a sales invoice, the voucher is the page itself (not a window over the list). --}}
     <div
-        x-data="{ open: @entangle('showForm') }"
-        x-cloak
         data-voucher-form
-        class="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4"
+        class="mx-auto w-full max-w-3xl p-3 sm:p-4 lg:py-6"
     >
 
-        {{-- Backdrop --}}
         <div
-            class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
-            x-show="open"
-            x-transition.opacity
-            wire:click="$set('showForm', false)"
-        ></div>
-
-        {{-- Drawer --}}
-        <div
-            class="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl"
+            class="relative flex w-full flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
             data-voucher-compact
-            x-show="open"
-            x-transition:enter="transform transition ease-out duration-200"
-            x-transition:enter-start="scale-95 opacity-0"
-            x-transition:enter-end="scale-100 opacity-100"
-            x-transition:leave="transform transition ease-in duration-150"
-            x-transition:leave-start="scale-100 opacity-100"
-            x-transition:leave-end="scale-95 opacity-0"
         >
 
             {{-- Header --}}
@@ -130,27 +113,6 @@
 
                         </div>
                     </div>
-
-                    <button
-                        type="button"
-                        wire:click="$set('showForm', false)"
-                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                        aria-label="إغلاق"
-                    >
-                        <svg
-                            class="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M6 6l12 12M18 6L6 18"
-                            />
-                        </svg>
-                    </button>
 
                 </div>
             </div>
@@ -895,10 +857,11 @@
 
                     <button
                         type="button"
-                        wire:click="$set('showForm', false)"
+                        data-voucher-cancel
+                        wire:click="openCreate"
                         class="w-full rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
                     >
-                        إلغاء
+                        {{ $paymentId ? 'سند جديد' : 'إلغاء' }}
                     </button>
 
                     @if ($voucherLocked && $paymentId)

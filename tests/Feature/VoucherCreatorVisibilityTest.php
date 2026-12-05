@@ -39,11 +39,12 @@ test('employees see, reopen, print and delete only the vouchers they created', f
     $other = $this->{$type.'Other'};
 
     $component = Livewire::test('pages::tenant.accounting.'.$page)
+        ->set('voucherArchiveSearch', '')->call('searchVoucherArchive')
         ->assertSee($own->voucher_number)->assertDontSee($other->voucher_number)
         ->call('edit', $own->id)->assertSet('paymentId', $own->id);
     $component->call('edit', $other->id)->assertNotFound();
     Livewire::test('pages::tenant.accounting.'.$page)->call('print', $other->id)->assertNotFound();
-    Livewire::test('pages::tenant.accounting.'.$page)->set('tableSearch', $other->voucher_number)->assertDontSee($other->voucher_number);
+    Livewire::test('pages::tenant.accounting.'.$page)->set('voucherArchiveSearch', '')->call('searchVoucherArchive')->set('tableSearch', $other->voucher_number)->assertDontSee($other->voucher_number);
 
     $this->get(route('tenant.vouchers.pdf', [$type, $other->id]))->assertNotFound();
     $this->get(route('tenant.vouchers.pdf', [$type, $own->id]))->assertOk();
@@ -55,6 +56,7 @@ test('the store owner still sees every voucher', function (string $page, string 
     $this->actingAs($this->owner)->withSession(['active_tenant_id' => $this->tenant->id]);
 
     Livewire::test('pages::tenant.accounting.'.$page)
+        ->set('voucherArchiveSearch', '')->call('searchVoucherArchive')
         ->assertSee($this->{$type.'Own'}->voucher_number)->assertSee($this->{$type.'Other'}->voucher_number)
         ->call('edit', $this->{$type.'Other'}->id)->assertSet('paymentId', $this->{$type.'Other'}->id);
 })->with([['receipts', 'receipt'], ['payment', 'payment']]);

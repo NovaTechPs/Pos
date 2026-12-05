@@ -157,7 +157,7 @@ test('voucher filters combine dates method amount and source and can be cleared'
         $payment = Payment::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'type' => $type, 'voucher_number' => 'FILTER-'.$index, 'amount' => $amount, 'payment_method' => $method, 'payment_date' => $date, 'order_id' => $orderId]);
         $matching ??= $payment;
     }
-    $component = Livewire::test($page)->assertSee('مصدر السند')->call('setPage', 2)
+    $component = Livewire::test($page)->set('voucherArchiveSearch', '')->call('searchVoucherArchive')->assertSee('مصدر السند')->call('setPage', 2)
         ->set('filterDateFrom', '2026-10-20')->assertSet('paginators.page', 1)->set('filterDateTo', '2026-10-20')
         ->set('filterMethod', 'card')->set('filterMinAmount', '0')->set('filterMaxAmount', '25')->set('filterSource', 'invoice');
     expect($component->get('items')->pluck('id')->all())->toBe([$matching->id]);

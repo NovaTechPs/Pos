@@ -413,15 +413,14 @@ new class extends Component
             default => 'تم إنشاء سند الصرف بنجاح.',
         };
 
-        $this->showForm = false;
-
         $this->dispatch(
             'toast',
             type: 'success',
             message: $message
         );
 
-        $this->resetForm();
+        // Like a sales invoice: after saving, a new voucher is ready.
+        $this->openCreate();
         $this->resetPage();
     }
 
@@ -476,7 +475,7 @@ new class extends Component
 
         $this->showDeleteModal = false;
         if ($this->paymentId === $this->deleteId) {
-            $this->resetForm();
+            $this->openCreate();
         }
         $this->deleteId = null;
 
@@ -607,6 +606,8 @@ new class extends Component
 
 <flux:main class="space-y-6">
     <div>
+        {{-- The page is the voucher itself; the list of saved vouchers shows only from «استعلام». --}}
+        @unless ($showForm)
         <div class="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
             @include('pages.tenant.accounting.partials.voucher-table', [
                 'mode' => 'payment',
@@ -618,6 +619,7 @@ new class extends Component
                 'createLabel' => 'سند صرف',
             ])
         </div>
+        @endunless
 
         @include('pages.tenant.accounting.partials.voucher-form', [
             'mode' => 'payment',

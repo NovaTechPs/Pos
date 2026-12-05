@@ -58,7 +58,8 @@ test('a receipt opened from a voucher link can be deleted after unlocking its fo
     $component->call('confirmDelete', $receipt->id)
         ->call('delete')
         ->assertSet('showDeleteModal', false)
-        ->assertSet('showForm', false)
+        // The deleted voucher gives way to a new one, like a sales invoice.
+        ->assertSet('showForm', true)
         ->assertSet('paymentId', null)
         ->assertSet('deleteId', null)
         ->assertDispatched('toast');
@@ -87,25 +88,33 @@ test('voucher amount is a plain numeric field and accepts decimal amounts', func
     ['payment', 'savePayment', 'supplier'],
 ]);
 
-test('voucher pages use the financial voucher workspace and centered creation form', function (string $page, string $title): void {
+test('voucher pages open on the voucher itself and show the list of vouchers only from «استعلام»', function (string $page, string $title): void {
     $page = Livewire::test('pages::tenant.accounting.'.$page)
-        ->assertSeeHtml('data-voucher-workspace')
-        ->assertSee('فلاتر متقدمة')
-        ->assertSee($title)
-        ->call('openCreate')
+        // Like a sales invoice: the page is the voucher, not a window over the list.
         ->assertSeeHtml('data-voucher-form')
+        ->assertDontSeeHtml('data-voucher-workspace')
+        ->assertDontSeeHtml('fixed inset-0 z-[90]')
         ->assertSeeHtml('data-voucher-mode')
         ->assertDontSeeHtml('h-14 w-full')
         ->assertSeeHtml('value="bank_transfer"')
         ->assertSeeHtml('value="cheque"');
 
     expect($page->html())->toContain('max-w-3xl')->toContain('data-voucher-compact')->toContain('إنشاء '.$title);
+
+    $page->set('voucherArchiveSearch', '')->call('searchVoucherArchive')
+        ->assertSet('showForm', false)
+        ->assertSeeHtml('data-voucher-workspace')
+        ->assertSee('فلاتر متقدمة')
+        ->assertDontSeeHtml('data-voucher-form')
+        ->call('openCreate')
+        ->assertSeeHtml('data-voucher-form')
+        ->assertDontSeeHtml('data-voucher-workspace');
 })->with([
     ['receipts', 'سند قبض'],
     ['payment', 'سند صرف'],
 ]);
 
-test('saving a payment voucher closes the form and dispatches one success notice', function (): void {
+test('saving a payment voucher starts a new voucher and dispatches one success notice', function (): void {
     $supplier = Party::query()->create([
         'tenant_id' => $this->tenant->id,
         'name' => 'Voucher supplier',
@@ -113,20 +122,23 @@ test('saving a payment voucher closes the form and dispatches one success notice
         'is_active' => true,
     ]);
 
-    Livewire::test('pages::tenant.accounting.payment')
+    $component = Livewire::test('pages::tenant.accounting.payment')
         ->call('openCreate')
         ->call('selectParty', $supplier->id)
         ->set('amount', '40')
         ->call('savePayment')
-        ->assertSet('showForm', false)
+        ->assertSet('showForm', true)
+        ->assertSet('paymentId', null)
+        ->assertSet('partyId', null)
         ->assertSet('amount', '')
-        ->assertDontSee('id="payment-voucher-form"', false)
+        ->assertSee('id="payment-voucher-form"', false)
         ->assertDispatched('toast');
 
-    expect(Payment::query()->where('tenant_id', $this->tenant->id)->where('type', 'payment')->count())->toBe(1);
+    $saved = Payment::query()->where('tenant_id', $this->tenant->id)->where('type', 'payment')->sole();
+    expect($component->get('voucherNumber'))->not->toBe('')->not->toBe($saved->voucher_number);
 });
 
-test('saving a receipt voucher closes the form and dispatches one success notice', function (): void {
+test('saving a receipt voucher starts a new voucher and dispatches one success notice', function (): void {
     $customer = Party::query()->create([
         'tenant_id' => $this->tenant->id,
         'name' => 'Voucher customer',
@@ -134,17 +146,20 @@ test('saving a receipt voucher closes the form and dispatches one success notice
         'is_active' => true,
     ]);
 
-    Livewire::test('pages::tenant.accounting.receipts')
+    $component = Livewire::test('pages::tenant.accounting.receipts')
         ->call('openCreate')
         ->call('selectParty', $customer->id)
         ->set('amount', '25')
         ->call('saveReceipt')
-        ->assertSet('showForm', false)
+        ->assertSet('showForm', true)
+        ->assertSet('paymentId', null)
+        ->assertSet('partyId', null)
         ->assertSet('amount', '')
-        ->assertDontSee('id="receipt-voucher-form"', false)
+        ->assertSee('id="receipt-voucher-form"', false)
         ->assertDispatched('toast');
 
-    expect(Payment::query()->where('tenant_id', $this->tenant->id)->where('type', 'receipt')->count())->toBe(1);
+    $saved = Payment::query()->where('tenant_id', $this->tenant->id)->where('type', 'receipt')->sole();
+    expect($component->get('voucherNumber'))->not->toBe('')->not->toBe($saved->voucher_number);
 });
 
 test('receipt voucher created from a sales invoice is linked and updates its paid amount', function (): void {
@@ -259,7 +274,7 @@ test('legacy POS receipt linked to an anonymous invoice can be edited without ch
         ->set('amount', '45')
         ->call('saveReceipt')
         ->assertHasNoErrors()
-        ->assertSet('showForm', false);
+        ->assertSet('showForm', true)->assertSet('paymentId', null);
 
     expect((float) $receipt->fresh()->amount)->toBe(45.0)
         ->and((int) $receipt->fresh()->party_id)->toBe($customer->id)
@@ -307,7 +322,7 @@ test('legacy POS receipt without a party can be corrected by assigning a custome
         ->set('amount', '45')
         ->call('saveReceipt')
         ->assertHasNoErrors()
-        ->assertSet('showForm', false);
+        ->assertSet('showForm', true)->assertSet('paymentId', null);
 
     expect((float) $receipt->fresh()->amount)->toBe(45.0)
         ->and((int) $receipt->fresh()->party_id)->toBe($customer->id)
@@ -350,13 +365,14 @@ test('linked receipt vouchers can be edited and deleted while keeping the invoic
     ]);
 
     $component = Livewire::test('pages::tenant.accounting.receipts')
+        ->set('voucherArchiveSearch', '')->call('searchVoucherArchive')
         ->assertSee('wire:click="editVoucherNow('.$receipt->id.')"', false)
         ->assertSee('wire:click="confirmDelete('.$receipt->id.')"', false)
         ->call('editVoucherNow', $receipt->id)
         ->set('amount', '40')
         ->call('saveReceipt')
         ->assertHasNoErrors()
-        ->assertSet('showForm', false);
+        ->assertSet('showForm', true)->assertSet('paymentId', null);
 
     expect((float) $customer->fresh()->current_balance)->toBe(-40.0)
         ->and((float) $order->fresh()->paid_amount)->toBe(40.0)
@@ -703,11 +719,13 @@ test('a saved voucher can be deleted straight from its header without unlocking 
     Livewire::withQueryParams(['voucher' => $voucher->id])->test('pages::tenant.accounting.'.$page)
         ->assertSet('voucherLocked', true)
         ->assertSeeHtml('data-voucher-header-delete')
-        ->assertSeeHtml('data-voucher-row-delete')
+        // The vouchers list (with its row delete buttons) is not behind the open voucher.
+        ->assertDontSeeHtml('data-voucher-row-delete')
         ->call('confirmDelete', $voucher->id)->assertSet('showDeleteModal', true)
         ->call('delete')
         ->assertSet('showDeleteModal', false)
-        ->assertSet('paymentId', null);
+        ->assertSet('paymentId', null)
+        ->assertSet('showForm', true);
 
     expect(Payment::withTrashed()->findOrFail($voucher->id)->trashed())->toBeTrue()
         ->and((float) $party->fresh()->current_balance)->toBe($balanceAfter);
