@@ -322,6 +322,54 @@ test('keys pressed on the workspace shell reach the active page frame', function
     expect($process->getOutput())->toContain('WORKSPACE_KEY_FORWARD_OK');
 });
 
+test('Ctrl+K opens the top bar page search when the bar is shown', function (): void {
+    $script = <<<'JAVASCRIPT'
+    import fs from 'node:fs';
+    import assert from 'node:assert/strict';
+    const source = fs.readFileSync('resources/js/workspace-tabs.js', 'utf8');
+    const { openTopnavSearch } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+
+    const opened = [];
+    const topnav = {shown: true, getClientRects() { return this.shown ? [{}] : []; }, dispatchEvent: event => opened.push(event.type)};
+    const shell = {querySelector: selector => selector === '[data-tenant-topnav]' ? topnav : null, defaultView: {CustomEvent}};
+    const press = extra => {
+        const event = {prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra};
+        return [openTopnavSearch(event, shell), event];
+    };
+
+    // Ctrl+K, ⌘K and the K key on an Arabic layout («ن») all open it and keep the browser's own shortcut away.
+    for (const keys of [{ctrlKey: true, key: 'k', code: 'KeyK'}, {metaKey: true, key: 'K', code: 'KeyK'}, {ctrlKey: true, key: 'ن', code: 'KeyK'}]) {
+        const [handled, event] = press(keys);
+        assert.equal(handled, true);
+        assert.ok(event.prevented && event.stopped);
+    }
+    assert.deepEqual(opened, ['tenant-topnav-search', 'tenant-topnav-search', 'tenant-topnav-search']);
+
+    // Other keys, extra modifiers and typing an Arabic «ن» stay with the page.
+    assert.equal(press({key: 'k', code: 'KeyK'})[0], false);
+    assert.equal(press({ctrlKey: true, shiftKey: true, key: 'K', code: 'KeyK'})[0], false);
+    assert.equal(press({ctrlKey: true, key: 'j', code: 'KeyJ'})[0], false);
+    assert.equal(press({ctrlKey: true, key: 'k', code: 'KeyK', isComposing: true})[0], false);
+
+    // Smaller screens hide the bar, so the browser keeps Ctrl+K there.
+    topnav.shown = false;
+    const [handled, event] = press({ctrlKey: true, key: 'k', code: 'KeyK'});
+    assert.equal(handled, false);
+    assert.equal(event.prevented, false);
+    assert.equal(opened.length, 3);
+
+    // Both the shell and every page tab listen for it.
+    assert.ok(source.includes("if (openTopnavSearch(event, document)) return;"));
+    assert.ok(source.includes("if (event.type === 'keydown' && openTopnavSearch(event, document)) return;"));
+    console.log('TOPNAV_SEARCH_SHORTCUT_OK');
+    JAVASCRIPT;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
+    $process->mustRun();
+
+    expect($process->getOutput())->toContain('TOPNAV_SEARCH_SHORTCUT_OK');
+});
+
 test('a document opened from a statement always gets a new tab and leaves open tabs as they are', function (): void {
     $script = <<<'JAVASCRIPT'
     import fs from 'node:fs';

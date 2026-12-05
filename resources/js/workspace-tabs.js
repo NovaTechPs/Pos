@@ -220,6 +220,25 @@ export function cycleWorkspaceTab(event, state, onSelect) {
 }
 
 /**
+ * Ctrl+K (⌘K on a Mac) opens the top bar's page search, also while focus is inside a page tab.
+ * The physical K key counts too, so it works with an Arabic keyboard layout. Phones and smaller
+ * screens have no top bar, so the browser keeps the shortcut there. Returns true when it opened.
+ */
+export function openTopnavSearch(event, shellDocument) {
+    const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+        && (event.code === 'KeyK' || event.key?.toLowerCase() === 'k');
+    if (!shortcut || event.isComposing) return false;
+    const topnav = shellDocument.querySelector('[data-tenant-topnav]');
+    if (!topnav || !topnav.getClientRects().length) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const CustomEventType = shellDocument.defaultView?.CustomEvent ?? CustomEvent;
+    topnav.dispatchEvent(new CustomEventType('tenant-topnav-search'));
+
+    return true;
+}
+
+/**
  * Sends a key pressed in the workspace shell to the active page frame.
  *
  * When focus sits on the shell itself (nothing focused, or a tab button for F-keys),
@@ -466,6 +485,7 @@ function mountWorkspace(root) {
                     const click = event => intercept(event, childUrl.href);
                     const contextMenu = event => openWorkspaceLinkInTab(event, childUrl.href, openPage);
                     const press = event => {
+                        if (event.type === 'keydown' && openTopnavSearch(event, document)) return;
                         if (event.type === 'keydown' && cycleWorkspaceTab(event, state, id => { draw(); focusPage(id); })) return;
                         if (event.type !== 'keydown' || event.key === 'Enter') intercept(event, childUrl.href);
                     };
@@ -520,6 +540,7 @@ function mountWorkspace(root) {
         if (event.type !== 'keydown' || event.key === 'Enter') intercept(event);
     };
     const key = event => {
+        if (openTopnavSearch(event, document)) return;
         if (cycleWorkspaceTab(event, state, id => { draw(); focusPage(id); })) return;
         // Keys pressed while the shell has focus belong to the active page (barcode scans, F-keys).
         if (state.active !== 'initial' && forwardWorkspaceKey(event, views.get(state.active), document)) return;

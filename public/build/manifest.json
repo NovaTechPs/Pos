@@ -168,7 +168,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BZtzFh9T.css",
+    "file": "assets/app-CZgnKjxX.css",
     "name": "app",
     "names": [
       "app.css"
@@ -211,7 +211,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-B53Y-xM0.js",
+    "file": "assets/app-Bf96b1LW.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

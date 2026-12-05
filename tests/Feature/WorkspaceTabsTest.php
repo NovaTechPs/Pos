@@ -9,6 +9,7 @@ use App\Services\PaymentVoucherAccess;
 use App\Services\TenantNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 
 uses(RefreshDatabase::class);
 
@@ -271,4 +272,79 @@ test('the top bar marks the current page apart from hover and follows the readin
         ->toContain('x-on:keydown.arrow-left.prevent="moveGroup(isRtl() ? 1 : -1)"')
         ->toContain('x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)"')
         ->not->toContain('moveGroup(1)"');
+});
+
+test('the top bar searches every page the user may open', function (): void {
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+
+    $button = $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-search]')->item(0);
+    expect($button)->not->toBeNull()
+        ->and($button->getAttribute('aria-controls'))->toBe('tenant-topnav-panel-search')
+        ->and($button->getAttribute('aria-keyshortcuts'))->toBe('Control+K')
+        ->and($xpath->query('//nav[@data-tenant-topnav]')->item(0)->getAttribute('x-on:tenant-topnav-search'))->toBe('openSearch()')
+        ->and($xpath->query('//*[@id="tenant-topnav-panel-search"]//input[@data-tenant-topnav-search-input]')->length)->toBe(1);
+
+    // The results are the same pages as the groups, each once, opening in a tab under its own title,
+    // and they are not menu items, so the tab system does not mark the search as the current group.
+    $menuLinks = [];
+    foreach ($xpath->query('//nav[@data-tenant-topnav]//a[@data-topnav-item]') as $link) {
+        $menuLinks[] = $link->getAttribute('href');
+    }
+    $searchLinks = [];
+    foreach ($xpath->query('//*[@id="tenant-topnav-panel-search"]//a[@data-topnav-search-item]') as $link) {
+        expect($link->hasAttribute('wire:navigate'))->toBeTrue()
+            ->and($link->hasAttribute('data-topnav-item'))->toBeFalse()
+            ->and($link->getAttribute('x-show'))->toBe('matches($el.dataset.search)')
+            ->and($link->getAttribute('data-search'))->toContain($link->getAttribute('data-workspace-title'));
+        $searchLinks[] = $link->getAttribute('href');
+    }
+    sort($menuLinks);
+    sort($searchLinks);
+    expect($searchLinks)->toBe($menuLinks)
+        ->and($xpath->query('//*[@id="tenant-topnav-panel-search"]//*[@role="status"]')->item(0)->getAttribute('x-show'))->toBe('! hasResults()');
+});
+
+test('top bar panels support Home, End and going back up, and separate cards only within a row', function (): void {
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+
+    $panels = $xpath->query('//nav[@data-tenant-topnav]//*[@data-tenant-topnav-panel][contains(@class, "tenant-topnav-panel")][not(@data-tenant-topnav-panel="search")][not(@data-tenant-topnav-panel="context")]');
+    expect($panels->length)->toBeGreaterThan(1);
+    foreach ($panels as $panel) {
+        expect($panel->getAttribute('x-on:keydown.home.prevent'))->toBe('focusItem(0)')
+            ->and($panel->getAttribute('x-on:keydown.end.prevent'))->toBe('focusItem(-1)');
+        $columns = min(4, $xpath->query('.//a[@data-topnav-item]', $panel)->length);
+        foreach ($xpath->query('.//a[@data-topnav-item]', $panel) as $index => $card) {
+            expect($card->hasAttribute('data-row-start'))->toBe($index % $columns === 0);
+        }
+    }
+
+    $view = file_get_contents(resource_path('views/layouts/tenant/topnav.blade.php'));
+    expect($view)->toContain("(this.open === 'search' ? this.\$refs.searchInput : this.ownerOf(this.open))?.focus();");
+
+    $css = file_get_contents(resource_path('css/workspace-tabs.css'));
+    expect($css)->toContain('.tenant-topnav-card:not([data-row-start])::before')
+        ->not->toContain('.tenant-topnav-card:not(:first-child)')
+        // An open group is outlined, not filled with the same blue as the active tab.
+        ->toContain('.tenant-topnav-button[data-open="true"] { border-color: #2563eb; background: #fff;');
+});
+
+test('the top bar search matches Arabic page names loosely', function (): void {
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $component = (new DOMXPath($dom))->query('//nav[@data-tenant-topnav]')->item(0)->getAttribute('x-data');
+
+    // The rendered Alpine component must be valid JavaScript; its search ignores diacritics and hamza forms.
+    $script = 'const topnav = (new Function("return (" + process.argv[1] + ")"))();'
+        .'const check = (query, text) => { topnav.query = query; return topnav.matches(text); };'
+        .'const results = [check("", "فواتير المبيعات"), check("فاتوره", "فاتورة"), check("اسعار", "أسعار الصرف"), check("مبيعات فواتير", "فواتير المبيعات"),'
+        .'check("SALES", "Sales Invoices"), check("مُوردين", "فواتير الموردين"), check("رواتب", "فواتير المبيعات")];'
+        .'console.log(JSON.stringify(results));';
+    $process = new Process(['node', '-e', $script, $component], base_path());
+    $process->mustRun();
+
+    expect(json_decode(trim($process->getOutput())))->toBe([true, true, true, true, true, true, false]);
 });

@@ -17,17 +17,38 @@
 {{--
     The main menu as a top bar on computer screens (1280px and wider); smaller screens keep the side menu.
     Groups open on click (not hover, for touch screens) and work with the keyboard: ↓ opens a group,
-    arrows move between pages, Esc or tabbing out closes. Buttons are disclosures (aria-expanded), not menus,
+    arrows move between pages, Home/End jump to the first/last page, ↑ on the first page goes back to
+    its button, and Esc or tabbing out closes. Ctrl+K opens the page search (see openTopnavSearch). Buttons are disclosures (aria-expanded), not menus,
     because their panels hold plain links. A page opens in its own tab, so the tab system closes the bar.
 --}}
 <nav data-tenant-topnav aria-label="التنقل الرئيسي" class="tenant-topnav"
     x-data="{
         open: null,
+        query: '',
         toggle(index) { this.open = this.open === index ? null : index },
         close(focusGroup = false) {
             const index = this.open;
             this.open = null;
-            if (focusGroup && index !== null) this.$root.querySelector(`[data-tenant-topnav-button='${index}']`)?.focus();
+            if (focusGroup && index !== null) this.ownerOf(index)?.focus();
+        },
+        ownerOf(index) {
+            return this.$root.querySelector(`[aria-controls='tenant-topnav-panel-${index}']`);
+        },
+        openSearch() {
+            this.query = '';
+            this.open = 'search';
+            this.$nextTick(() => this.$refs.searchInput?.focus());
+        },
+        {{-- Arabic letters are compared without diacritics, and أ إ آ / ة / ى match ا / ه / ي. --}}
+        normalize(text) {
+            return (text || '').toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+        },
+        matches(text) {
+            const haystack = this.normalize(text);
+            return this.normalize(this.query).split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
+        },
+        hasResults() {
+            return [...this.$root.querySelectorAll('[data-topnav-search-item]')].some(item => this.matches(item.dataset.search));
         },
         {{-- The «next» arrow follows the reading direction: ← in Arabic, → in English. --}}
         isRtl() { return getComputedStyle(this.$root).direction === 'rtl' },
@@ -40,13 +61,22 @@
             this.$nextTick(() => this.panelItems()[0]?.focus());
         },
         panelItems() {
-            return [...this.$root.querySelectorAll(`[data-tenant-topnav-panel='${this.open}'] [data-topnav-item]`)];
+            return [...this.$root.querySelectorAll(`[data-tenant-topnav-panel='${this.open}'] :is([data-topnav-item], [data-topnav-search-item])`)]
+                .filter(item => item.getClientRects().length);
         },
         moveItem(step) {
             const items = this.panelItems();
             if (! items.length) return;
             const index = items.indexOf(document.activeElement);
+            {{-- ↑ on the first page goes back to the group button (or the search field), with the panel still open. --}}
+            if (step === -1 && index === 0) {
+                (this.open === 'search' ? this.$refs.searchInput : this.ownerOf(this.open))?.focus();
+                return;
+            }
             items[(index + step + items.length) % items.length].focus();
+        },
+        focusItem(position) {
+            this.panelItems().at(position)?.focus();
         },
         moveGroup(step) {
             const buttons = [...this.$root.querySelectorAll('[data-tenant-topnav-button]')];
@@ -59,7 +89,8 @@
     x-on:click.outside="close()"
     x-on:blur.window="close()"
     x-on:keydown.escape="close(true)"
-    x-on:tenant-topnav-close="close()">
+    x-on:tenant-topnav-close="close()"
+    x-on:tenant-topnav-search="openSearch()">
     <a href="{{ route('tenant.dashboard') }}" wire:navigate data-workspace-title="{{ __('Dashboard') }}" class="tenant-topnav-brand" aria-label="WaslaPOS — {{ __('Dashboard') }}">
         <img src="{{ asset('wasla-mark.svg') }}" class="size-8" alt="">
         <span class="tenant-topnav-label">WaslaPOS</span>
@@ -96,10 +127,12 @@
                         @class(['tenant-topnav-panel', 'tenant-topnav-panel-end' => $loop->remaining < 3])
                         style="--tenant-topnav-columns: {{ min(4, count($group['items'])) }}"
                         x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-left.prevent="moveItem(isRtl() ? 1 : -1)"
-                        x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)">
+                        x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)"
+                        x-on:keydown.home.prevent="focusItem(0)" x-on:keydown.end.prevent="focusItem(-1)">
+                        @php($panelColumns = min(4, count($group['items'])))
                         @foreach ($group['items'] as $item)
                             <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item
-                                class="tenant-topnav-card" @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
+                                class="tenant-topnav-card" @if ($loop->index % $panelColumns === 0) data-row-start @endif @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
                                 <span class="tenant-topnav-tile {{ $topnavTiles[$item['tone']] ?? $topnavTiles['blue'] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
                                 <span class="tenant-topnav-card-title">{{ $item['label'] }}</span>
                                 <span class="tenant-topnav-card-text">{{ $item['description'] }}</span>
@@ -112,6 +145,44 @@
     </div>
 
     <div class="tenant-topnav-end">
+        {{-- Page search: every page the user may open, by name, description or group. --}}
+        <div data-tenant-topnav-group class="tenant-topnav-group" x-on:focusout="closeWhenFocusLeaves($event)">
+            <button type="button" class="tenant-topnav-button tenant-topnav-search" data-tenant-topnav-search title="ابحث عن صفحة (Ctrl+K)"
+                aria-controls="tenant-topnav-panel-search" aria-keyshortcuts="Control+K"
+                x-bind:aria-expanded="open === 'search'" x-bind:data-open="open === 'search'"
+                x-on:click="open === 'search' ? close() : openSearch()">
+                <flux:icon.magnifying-glass class="size-5 shrink-0" aria-hidden="true" />
+                <span class="tenant-topnav-label">بحث</span>
+                <kbd class="tenant-topnav-kbd" dir="ltr">Ctrl K</kbd>
+            </button>
+            <div id="tenant-topnav-panel-search" data-tenant-topnav-panel="search" x-cloak x-show="open === 'search'" x-transition.opacity.duration.150ms
+                class="tenant-topnav-panel tenant-topnav-panel-end tenant-topnav-search-panel">
+                <input type="search" x-ref="searchInput" x-model="query" data-tenant-topnav-search-input
+                    aria-label="ابحث عن صفحة" aria-controls="tenant-topnav-search-results" placeholder="ابحث عن صفحة..." autocomplete="off"
+                    x-on:keydown.arrow-down.prevent="moveItem(1)"
+                    x-on:keydown.enter.prevent="panelItems()[0]?.click()"
+                    class="tenant-topnav-search-input" />
+                <div id="tenant-topnav-search-results" class="tenant-topnav-search-results"
+                    x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-up.prevent="moveItem(-1)"
+                    x-on:keydown.home.prevent="focusItem(0)" x-on:keydown.end.prevent="focusItem(-1)">
+                    @foreach ($topnavGroups as $group)
+                        @foreach ($group['items'] as $item)
+                            <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-search-item
+                                data-search="{{ $item['label'] }} {{ $item['description'] }} {{ $group['label'] }}" x-show="matches($el.dataset.search)"
+                                class="tenant-topnav-search-item">
+                                <span class="tenant-topnav-search-tile {{ $topnavTiles[$item['tone']] ?? $topnavTiles['blue'] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-5" /></span>
+                                <span class="min-w-0">
+                                    <span class="tenant-topnav-card-title block truncate">{{ $item['label'] }}</span>
+                                    <span class="tenant-topnav-card-text block truncate">{{ $group['label'] }} · {{ $item['description'] }}</span>
+                                </span>
+                            </a>
+                        @endforeach
+                    @endforeach
+                    <p x-show="! hasResults()" class="tenant-topnav-search-empty" role="status">لا توجد صفحة بهذا الاسم</p>
+                </div>
+            </div>
+        </div>
+
         {{-- Store and branch: the same switcher, stock alerts and language as the side menu. --}}
         <div data-tenant-topnav-group class="tenant-topnav-group" x-on:focusout="closeWhenFocusLeaves($event)">
             <button type="button" class="tenant-topnav-button tenant-topnav-context" data-tenant-topnav-context title="المتجر والفرع"
