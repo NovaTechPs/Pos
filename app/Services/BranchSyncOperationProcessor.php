@@ -312,6 +312,15 @@ class BranchSyncOperationProcessor
             }
 
             $quantity = (float) $item['quantity'];
+            // A device whose local catalog had no cost for the product sends 0; the sale is then
+            // recorded at the product's cost here, so reports do not show it as pure profit.
+            // Returns keep what they sent: a return not put back in stock has no cost on purpose.
+            if ($quantity > 0 && (float) $item['cost_price'] <= 0 && (float) $product->cost_price > 0) {
+                $item['cost_price'] = (float) $product->cost_price;
+                $item['total_cost'] = round((float) $product->cost_price * $quantity, 2);
+                $orderData['total_cost'] = round((float) $orderData['total_cost'] + $item['total_cost'], 2);
+                $orderData['total_profit'] = round((float) $orderData['total_profit'] - $item['total_cost'], 2);
+            }
             $quantitiesByProduct[$product->id] = ($quantitiesByProduct[$product->id] ?? 0) + $quantity;
             $items[] = [$item, $branchProduct, $quantity];
         }

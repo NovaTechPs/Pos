@@ -62,6 +62,23 @@ test('central shared stock synchronization consumes local stock then another bra
         ->and((float) $remote->fresh()->stock_quantity)->toBe(9.0);
 });
 
+test('a device sale sent with no cost is recorded at the product cost', function (): void {
+    [$tenant, $branch] = branchSyncFixtures();
+    $payload = branchSyncSalePayload($tenant, $branch);
+    $payload['order'] = array_replace($payload['order'], ['total_cost' => 0, 'total_profit' => 25]);
+    $payload['items'][0] = array_replace($payload['items'][0], ['cost_price' => 0, 'total_cost' => 0]);
+    $operation = BranchSyncOperation::create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id,
+        'operation_uuid' => (string) Str::uuid(), 'operation_type' => 'sale.upsert', 'payload' => $payload]);
+    app(BranchSyncOperationProcessor::class)->process($operation);
+
+    $order = Order::query()->sole();
+    $item = $order->items()->sole();
+    expect((float) $item->cost_price)->toBe(5.0)
+        ->and((float) $item->total_cost)->toBe(10.0)
+        ->and((float) $order->total_cost)->toBe(10.0)
+        ->and((float) $order->total_profit)->toBe(15.0);
+});
+
 function branchSyncFixtures(): array
 {
     $tenant = Tenant::query()->create(['name' => 'متجر المزامنة']);
