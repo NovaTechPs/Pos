@@ -514,6 +514,41 @@ test('print streams the complete report rather than just the visible page and sa
     expect($html)->toContain('PRINT-35')->toContain('&lt;script&gt;unsafe&lt;/script&gt;')->not->toContain('<script>unsafe</script>');
 });
 
+test('the printable report opens a preview that chooses its sections columns and rows before printing', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'PREVIEW-DEBT']);
+    $html = $this->get(route('tenant.reports.print', ['report' => 'balances'] + $this->filters))->assertOk()->streamedContent();
+
+    expect($html)->toContain('data-rp-panel')->toContain('معاينة الطباعة')->toContain('window.reportPrintPreview.open()')
+        ->toContain("'report-print:' + \"balances\"")->toContain('localStorage')->toContain('@media print')
+        ->toContain('إخفاء الصفوف الصفرية')->toContain('data-rp-print')->toContain('data-rp-cancel')
+        ->and(substr_count($html, '<aside class="rp-panel"'))->toBe(1)
+        ->and($html)->toContain($this->customer->name);
+    foreach (['header', 'summary', 'notes', 'table', 'footer'] as $section) {
+        expect($html)->toContain('data-print-section="'.$section.'"')->toContain('data-rp-section="'.$section.'"');
+    }
+    foreach (['code', 'name', 'party_kind', 'phone', 'debit', 'credit', 'balance'] as $column) {
+        expect($html)->toContain('<th data-col="'.$column.'">')->toContain('data-rp-column="'.$column.'"');
+    }
+    expect($html)->toContain('<td data-col="debit" data-num >')->toContain('<td data-col="name">')
+        ->and(strpos($html, '<aside class="rp-panel"'))->toBeGreaterThan(strpos($html, '<td data-col="name">'.$this->customer->name));
+});
+
+test('the print preview leaves out the zero row choice and empty sections when a report has neither', function (): void {
+    $html = $this->get(route('tenant.reports.print', ['report' => 'statement'] + array_replace($this->filters, ['party_id' => $this->customer->id])))->assertOk()->streamedContent();
+
+    expect(ReportingService::isNumericColumn('debit'))->toBeTrue()->and(ReportingService::isNumericColumn('quantity'))->toBeTrue()
+        ->and(ReportingService::isNumericColumn('phone'))->toBeFalse()->and(ReportingService::isNumericColumn('code'))->toBeFalse()
+        ->and($html)->toContain('data-rp-panel')->toContain('<input type="checkbox" data-rp-hide-zero>');
+
+    $definition = (new ReportingService($this->user))->prepare('balances', $this->filters);
+    $definition['summary'] = [];
+    $definition['notes'] = [];
+    $definition['columns'] = ['name' => 'الطرف'];
+    $preview = view('pages.tenant.reports.print-preview', ['report' => 'balances', 'definition' => $definition])->render();
+    expect($preview)->not->toContain('data-rp-section="summary"')->not->toContain('data-rp-section="notes"')
+        ->not->toContain('<input type="checkbox" data-rp-hide-zero>')->toContain('data-rp-section="table"');
+});
+
 test('CSV neutralizes spreadsheet formulas without translating product names as statuses', function (): void {
     expect(ReportingService::csvValue('name', '=HYPERLINK("bad")'))->toStartWith("'")
         ->and(ReportingService::csvValue('reference', '  +CMD'))->toStartWith("'")

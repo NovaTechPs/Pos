@@ -26,7 +26,7 @@ class ReportPrintController extends Controller
         $report = $request->string('report')->toString();
         $service = new ReportingService($request->user(), $branchId, ! $hasBranchFilter, $report);
         $definition = $service->prepare($report, $request->only(ReportingService::FILTER_KEYS));
-        $data = ['title' => ReportingService::REPORTS[$report][0], 'definition' => $definition,
+        $data = ['report' => $report, 'title' => ReportingService::REPORTS[$report][0], 'definition' => $definition,
             'from' => $request->string('from')->toString(), 'to' => $request->string('to')->toString(),
             'tenantName' => DB::table('tenants')->where('id', $service->tenantId)->value('name'),
             'branchName' => $service->branchId ? DB::table('branches')->where('tenant_id', $service->tenantId)->where('id', $service->branchId)->value('name') : 'كل الفروع'];
@@ -49,7 +49,9 @@ class ReportPrintController extends Controller
             foreach ($definition['query']->cursor() as $row) {
                 echo view('pages.tenant.reports.print-row', ['row' => $row, 'columns' => $definition['columns']])->render();
             }
-            echo '</tbody></table><footer>تم الإنشاء: '.e(now()->format('Y-m-d H:i')).' — '.e(config('app.timezone')).'</footer></body></html>';
+            echo '</tbody></table><footer data-print-section="footer">تم الإنشاء: '.e(now()->format('Y-m-d H:i')).' — '.e(config('app.timezone')).'</footer>';
+            echo view('pages.tenant.reports.print-preview', $data)->render();
+            echo '</body></html>';
         }, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 

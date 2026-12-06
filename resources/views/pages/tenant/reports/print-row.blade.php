@@ -1,1 +1,1 @@
-<tr>@foreach ($columns as $key => $label)<td>{{ \App\Services\ReportingService::formatCell($key, $row->{$key} ?? null) }}</td>@endforeach</tr>
+<tr>@foreach ($columns as $key => $label)<td data-col="{{ $key }}"@if (\App\Services\ReportingService::isNumericColumn($key)) data-num @endif>{{ \App\Services\ReportingService::formatCell($key, $row->{$key} ?? null) }}</td>@endforeach</tr>

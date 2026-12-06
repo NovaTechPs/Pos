@@ -327,19 +327,29 @@ class ReportingService
         return $result;
     }
 
+    /** Columns printed as quantities with three decimals. */
+    private const QUANTITY_COLUMNS = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity'];
+
+    /** Columns printed as money with two decimals. */
+    private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'expenses', 'net_profit', 'average_invoice',
+        'cash_in', 'cash_out', 'net_cash', 'card_in', 'transfer_in', 'cheque_in', 'total_in', 'total_out', 'net_total', 'taxable', 'output_tax', 'input_tax', 'total',
+        'age_0_30', 'age_31_60', 'age_61_90', 'age_over_90', 'purchases_total', 'delivery_fees', 'tax_amount', 'total_sales', 'total_returns', 'total_cash', 'total_card', 'profit_margin'];
+
+    /** Whether a column holds an amount or quantity, so a row of zeros in it can be left out of a print. */
+    public static function isNumericColumn(string $column): bool
+    {
+        return in_array($column, self::QUANTITY_COLUMNS, true) || in_array($column, self::MONEY_COLUMNS, true);
+    }
+
     public static function formatCell(string $column, mixed $value): string
     {
         if ($value === null) {
             return '—';
         }
-        $quantity = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity'];
-        $money = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'expenses', 'net_profit', 'average_invoice',
-            'cash_in', 'cash_out', 'net_cash', 'card_in', 'transfer_in', 'cheque_in', 'total_in', 'total_out', 'net_total', 'taxable', 'output_tax', 'input_tax', 'total',
-            'age_0_30', 'age_31_60', 'age_61_90', 'age_over_90', 'purchases_total', 'delivery_fees', 'tax_amount', 'total_sales', 'total_returns', 'total_cash', 'total_card', 'profit_margin'];
-        if (in_array($column, $quantity, true)) {
+        if (in_array($column, self::QUANTITY_COLUMNS, true)) {
             return number_format((float) $value, 3, '.', '');
         }
-        if (in_array($column, $money, true)) {
+        if (in_array($column, self::MONEY_COLUMNS, true)) {
             return number_format((float) $value, 2, '.', '');
         }
         if (! in_array($column, ['status', 'payment_method', 'source_type'], true)) {
