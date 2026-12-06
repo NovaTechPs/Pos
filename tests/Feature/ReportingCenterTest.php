@@ -520,7 +520,7 @@ test('the printable report opens a preview that chooses its sections columns and
 
     expect($html)->toContain('data-rp-panel')->toContain('معاينة الطباعة')->toContain('window.reportPrintPreview.open()')
         ->toContain("'report-print:' + \"balances\"")->toContain('localStorage')->toContain('@media print')
-        ->toContain('إخفاء الصفوف الصفرية')->toContain('data-rp-print')->toContain('data-rp-reset')->toContain('إعادة الضبط')->toContain('@page{size:A4 portrait')->toContain('td[data-num]{white-space:nowrap')->toContain('max-width:190mm')->not->toContain('A4 landscape')
+        ->toContain('إخفاء الصفوف الصفرية')->toContain('data-rp-print')->toContain('data-rp-reset')->toContain('إعادة الضبط')->toContain('@page{size:A4 portrait')->toContain('td[data-num]{white-space:nowrap')->toContain('max-width:210mm;padding:10mm')->toContain('calc(320px + max(24px, (100vw - 320px - 210mm) / 2))')->not->toContain('A4 landscape')
         ->and(substr_count($html, '<aside class="rp-panel"'))->toBe(1)
         ->and($html)->toContain('    open();
 })();')
