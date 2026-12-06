@@ -48,7 +48,8 @@ function posInvoiceReceipt(object $context): Payment
 test('POS soft deletes saved invoice and payment while restoring stock and hiding it from navigation and search', function (): void {
     $payment = posInvoiceReceipt($this);
     $this->pos->call('loadInvoice', $this->order->id)->assertSee('حذف الفاتورة')
-        ->call('deleteInvoice')->assertSet('errorMessage', null)->assertSet('currentInvoiceId', null)->assertSet('cart', []);
+        ->call('deleteInvoice')->assertSet('showDeleteReceiptsModal', true)->assertSeeHtml('data-pos-delete-receipts-modal')
+        ->call('deleteInvoice', true)->assertSet('errorMessage', null)->assertSet('currentInvoiceId', null)->assertSet('cart', []);
     $this->assertSoftDeleted($this->order);
     $this->assertSoftDeleted($payment);
     expect($this->order->items()->count())->toBe(1)
@@ -115,7 +116,7 @@ test('missing stock rolls back invoice and payment deletion', function (): void 
     posInvoiceReceipt($this);
     BranchProduct::addGlobalScope('missing-stock', fn ($query) => $query->whereKeyNot($this->stock->id));
     $this->beforeApplicationDestroyed(fn () => BranchProduct::clearBootedModels());
-    $this->pos->set('currentInvoiceId', $this->order->id)->call('deleteInvoice');
+    $this->pos->set('currentInvoiceId', $this->order->id)->call('deleteInvoice', true);
     expect($this->pos->get('errorMessage'))->not->toBeNull();
     $this->assertDatabaseHas('orders', ['id' => $this->order->id, 'deleted_at' => null]);
     expect(Payment::query()->where('order_id', $this->order->id)->count())->toBe(1);

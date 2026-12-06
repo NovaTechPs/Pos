@@ -14,6 +14,26 @@
     </div>
 @endif
 
+@if ($showDeleteReceiptsModal)
+    <div data-pos-delete-receipts-modal class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.prevent.stop="$wire.set('showDeleteReceiptsModal', false)">
+        <section role="dialog" aria-modal="true" aria-labelledby="delete-receipts-title" x-on:keydown.stop class="w-full max-w-lg rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl" dir="rtl">
+            <div class="flex items-start justify-between gap-3">
+                <h2 id="delete-receipts-title" class="text-lg font-black text-rose-800">حذف سندات القبض؟</h2>
+                <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" aria-label="إلغاء (Esc)" title="إلغاء (Esc)" class="rounded-lg px-2 text-xl font-black leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600">×</button>
+            </div>
+            <p class="mt-4 text-sm text-slate-700">
+                مرتبط بهذه الفاتورة {{ $deleteReceiptsCount }} سند قبض بمبلغ {{ number_format($deleteReceiptsAmount, 2) }}. هل تريد حذفها مع الفاتورة؟
+                إذا اخترت «لا» تبقى سندات عادية للزبون غير مرتبطة بأي فاتورة.
+            </p>
+            <div class="mt-6 flex gap-3">
+                <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700">إلغاء</button>
+                <button type="button" data-pos-delete-keep-receipts wire:click="deleteInvoice(false)" wire:loading.attr="disabled" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800">لا، أبقِ السندات</button>
+                <button type="button" data-pos-delete-with-receipts wire:click="deleteInvoice(true)" wire:loading.attr="disabled" class="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white">نعم، احذف السندات</button>
+            </div>
+        </section>
+    </div>
+@endif
+
 @if ($showHoldNotesModal)
     <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.prevent.stop="$wire.cancelInvoiceDialogs()">
         <section role="dialog" aria-modal="true" aria-labelledby="hold-note-title" x-on:keydown.stop class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" dir="rtl">

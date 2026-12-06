@@ -138,6 +138,9 @@ new class extends Component {
 
     public bool $showCostModal = false;
 
+    /** Asks, before deleting an invoice that has receipt vouchers, whether they go too or stay as standalone vouchers. */
+    public bool $showDeleteReceiptsModal = false;
+
     /**
      * Recipient, phone, address, company and fee of the loaded invoice when it was delivered.
      *
@@ -2257,11 +2260,14 @@ new class extends Component {
     }
 
     /**
-     * Deletes the open sales invoice: its stock comes back, its receipt vouchers are removed and the
-     * customer's balance drops by what the invoice still owed.
+     * Deletes the open sales invoice and gives its stock back. When it has receipt vouchers the user
+     * is asked first: with $deleteReceipts they are deleted, without it they stay as standalone
+     * vouchers of the customer, no longer linked to the invoice. The customer's balance follows.
      */
-    public function deleteInvoice(): void
+    public function deleteInvoice(?bool $deleteReceipts = null): void
     {
+        $this->showDeleteReceiptsModal = false;
+
         try {
             $this->authorize('sales_invoices.delete');
         } catch (\Illuminate\Auth\Access\AuthorizationException) {
@@ -2279,8 +2285,14 @@ new class extends Component {
             return;
         }
 
+        if ($deleteReceipts === null && Payment::query()->where('tenant_id', $tenantId)->where('order_id', $this->currentOrderId)->exists()) {
+            $this->showDeleteReceiptsModal = true;
+
+            return;
+        }
+
         try {
-            $number = DB::transaction(function () use ($tenantId): string {
+            $number = DB::transaction(function () use ($tenantId, $deleteReceipts): string {
                 $order = Order::query()->where('tenant_id', $tenantId)->whereKey($this->currentOrderId)
                     ->lockForUpdate()->first();
                 if ($order && ! $this->mayChangeInvoice($order)) {
@@ -2290,28 +2302,46 @@ new class extends Component {
                 if (! $order) {
                     throw new \DomainException('الفاتورة غير موجودة أو حُذفت من قبل.');
                 }
-                if ($order->type !== 'wholesale') {
-                    throw new \DomainException('فواتير نقطة البيع تُحذف من شاشة نقطة البيع.');
+                if (! in_array($order->type, ['wholesale', 'pos'], true)) {
+                    throw new \DomainException('لا يمكن حذف هذا النوع من الفواتير من شاشة المبيعات.');
                 }
                 if ($order->returns()->withTrashed()->exists() || Order::query()->where('tenant_id', $tenantId)->where('original_order_id', $order->id)->exists()) {
                     throw new \DomainException('لا يمكن حذف فاتورة مرتبطة بمرتجعات.');
                 }
 
-                app(\App\Services\BranchStockAllocator::class)->reverseRecorded($order);
+                $linkedVouchers = Payment::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)->lockForUpdate()->get();
+                $linkedReceived = (float) $linkedVouchers->where('type', 'receipt')->sum(fn (Payment $payment): float => (float) $payment->amount)
+                    - (float) $linkedVouchers->where('type', 'payment')->sum(fn (Payment $payment): float => (float) $payment->amount);
 
-                $receipts = Payment::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)->lockForUpdate()->get();
-                $received = (float) $receipts->where('type', 'receipt')->sum(fn (Payment $payment): float => (float) $payment->amount)
-                    - (float) $receipts->where('type', 'payment')->sum(fn (Payment $payment): float => (float) $payment->amount);
-                $outstanding = max(0, abs((float) $order->total) - (float) $order->delivery_fee) - $received;
+                $outstanding = $order->type === 'pos'
+                    ? $this->reversePosInvoice($order)
+                    : $this->reverseWholesaleInvoice($order, $linkedReceived);
 
-                if ($order->customer_id) {
+                if ($deleteReceipts) {
+                    $linkedVouchers->each(fn (Payment $payment) => $payment->delete());
+                    if ($order->type === 'pos') {
+                        Payment::query()->where('tenant_id', $tenantId)->where('branch_id', $order->branch_id)
+                            ->whereNull('order_id')->where('voucher_number', 'PAY-'.$order->invoice_number)
+                            ->lockForUpdate()->get()->each(fn (Payment $payment) => $payment->delete());
+                    }
+                } else {
+                    // The kept vouchers still settle the customer's account, so the balance also drops by what they paid.
+                    $outstanding += $linkedReceived;
+                    $linkedVouchers->each(fn (Payment $payment) => $payment->update([
+                        'order_id' => null,
+                        'party_id' => $payment->party_id ?? $order->customer_id,
+                        'branch_id' => $payment->branch_id ?? $order->branch_id,
+                        'notes' => trim(($payment->notes ? $payment->notes.' — ' : '').'كان مرتبطاً بالفاتورة المحذوفة '.$order->invoice_number),
+                    ]));
+                }
+
+                if ($order->customer_id && abs($outstanding) >= 0.005) {
                     $customer = Party::query()->where('tenant_id', $tenantId)->lockForUpdate()->find($order->customer_id);
-                    if ($customer && abs($outstanding) >= 0.005) {
+                    if ($customer) {
                         app(\App\Services\PartyBalance::class)->applySale($customer, -$outstanding);
                     }
                 }
 
-                $receipts->each(fn (Payment $payment) => $payment->delete());
                 \App\Models\CustomerOrder::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)
                     ->update(['order_id' => null, 'status' => 'processing', 'updated_at' => now()]);
                 $order->delete();
@@ -2326,8 +2356,38 @@ new class extends Component {
         }
 
         $this->startNewInvoice(false);
-        $this->successMessage = 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها وتعديل رصيد الزبون.';
+        $this->successMessage = $deleteReceipts === false
+            ? 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها، وبقيت سندات القبض كسندات عادية غير مرتبطة بفاتورة.'
+            : 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها وتعديل رصيد الزبون.';
         $this->dispatch('toast', type: 'success', message: $this->successMessage);
+    }
+
+    /**
+     * Gives back the stock of a POS invoice being deleted, even when its shift is closed, and returns
+     * what the customer still owed on it.
+     */
+    private function reversePosInvoice(Order $order): float
+    {
+        if (config('branch-sync.mode') === 'edge') {
+            throw new \DomainException('حذف الفواتير المحفوظة غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.');
+        }
+        if (! in_array($order->status, ['completed', 'pending'], true)) {
+            throw new \DomainException('حالة الفاتورة لا تسمح بالحذف.');
+        }
+
+        if ($order->status === 'completed') {
+            app(\App\Services\BranchStockAllocator::class)->restore($order);
+        }
+
+        return app(\App\Services\PartyBalance::class)->saleOutstanding($order);
+    }
+
+    /** Gives back the stock of a wholesale invoice being deleted and returns what the customer still owed on it. */
+    private function reverseWholesaleInvoice(Order $order, float $linkedReceived): float
+    {
+        app(\App\Services\BranchStockAllocator::class)->reverseRecorded($order);
+
+        return max(0, abs((float) $order->total) - (float) $order->delivery_fee) - $linkedReceived;
     }
 
     public function editLoadedInvoice(): void
@@ -2762,7 +2822,7 @@ new class extends Component {
 
                     @if ($currentOrderId)
                         @can('sales_invoices.delete')
-                            <button type="button" data-delete-invoice wire:click="deleteInvoice" wire:confirm="حذف فاتورة المبيعات نهائياً؟ سيرجع مخزونها وتُحذف سندات القبض المرتبطة بها ويتعدّل رصيد الزبون." wire:loading.attr="disabled" wire:target="deleteInvoice" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-sm font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 disabled:opacity-50">
+                            <button type="button" data-delete-invoice wire:click="deleteInvoice" @if ($linkedReceipts->isEmpty()) wire:confirm="حذف فاتورة المبيعات نهائياً؟ سيرجع مخزونها ويتعدّل رصيد الزبون." @endif wire:loading.attr="disabled" wire:target="deleteInvoice" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-sm font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 disabled:opacity-50">
                                 <flux:icon.trash class="size-4" /> حذف
                             </button>
                         @endcan
@@ -3636,6 +3696,28 @@ new class extends Component {
                 <div class="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
                     <span data-cost-modal-keys class="text-xs font-bold text-slate-500">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
                     <button type="button" wire:click="$set('showCostModal', false)" class="rounded-lg bg-slate-800 px-5 py-2 text-sm font-black text-white hover:bg-slate-900">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    @endif
+    {{-- Deleting an invoice with receipt vouchers: delete them too, or keep them as standalone vouchers. --}}
+    @if ($showDeleteReceiptsModal)
+        <div data-delete-receipts-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showDeleteReceiptsModal', false)" wire:click.self="$set('showDeleteReceiptsModal', false)">
+            <div role="dialog" aria-modal="true" aria-labelledby="delete-receipts-title" class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl" dir="rtl">
+                <div class="mb-3 flex items-center justify-between">
+                    <h2 id="delete-receipts-title" class="flex items-center gap-2 text-lg font-black text-slate-900">
+                        <flux:icon.trash class="size-5 text-rose-600" /> حذف الفاتورة {{ $invoiceNumber }}
+                    </h2>
+                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
+                </div>
+                <p class="mb-4 text-sm font-semibold text-slate-700">
+                    مرتبط بهذه الفاتورة {{ $linkedReceipts->count() }} سند قبض بمبلغ {{ number_format($linkedReceiptAmount, 2) }}. هل تريد حذف سندات القبض أيضاً؟
+                    إذا اخترت «لا» تبقى سندات عادية للزبون غير مرتبطة بأي فاتورة.
+                </p>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-black text-slate-600 hover:bg-slate-50">إلغاء</button>
+                    <button type="button" data-delete-keep-receipts wire:click="deleteInvoice(false)" wire:loading.attr="disabled" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-black text-slate-800 hover:bg-slate-50 disabled:opacity-50">لا، أبقِ السندات</button>
+                    <button type="button" data-delete-with-receipts wire:click="deleteInvoice(true)" wire:loading.attr="disabled" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-black text-white hover:bg-rose-700 disabled:opacity-50">نعم، احذف السندات</button>
                 </div>
             </div>
         </div>

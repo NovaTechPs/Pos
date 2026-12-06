@@ -57,8 +57,82 @@ test('POS credit sale, edit and deletion', function (): void {
     $edit->call('updateItemQuantity', array_key_first($edit->get('cart')), 3)->call('saveInvoice')->assertSet('errorMessage', null);
     expectBalanced($this, $this->customer, 470.0, 'pos invoice edited to 300 on the sales invoices page');
 
-    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $order->id)->call('deleteInvoice')->assertSet('errorMessage', null);
+    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $order->id)->call('deleteInvoice', true)->assertSet('errorMessage', null);
     expectBalanced($this, $this->customer, 200.0, 'pos invoice deleted');
+});
+
+/** A POS credit sale of one unit to the first customer, paid 30 at the till. */
+function posCreditSale(object $context): Order
+{
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $context->product->id)
+        ->call('selectCustomer', $context->customer->id)->set('paid_amount', 30)->call('checkout');
+    if ($pos->get('showCustomerPaymentModal')) {
+        $pos->call('setCustomerPaymentAmount', 30)->call('confirmCustomerPayment');
+    }
+
+    return Order::query()->sole();
+}
+
+test('a POS invoice is deleted from the sales invoices page like from the POS screen', function (): void {
+    $order = posCreditSale($this);
+    $stock = BranchProduct::query()->sole();
+    expect((float) $stock->stock_quantity)->toBe(49.0);
+    expectBalanced($this, $this->customer, 270.0, 'pos sale 100 paid 30');
+
+    Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $order->id)
+        ->call('deleteInvoice', true)->assertSet('errorMessage', null)->assertSet('currentOrderId', null);
+
+    $this->assertSoftDeleted($order);
+    expect(Payment::query()->count())->toBe(0)
+        ->and((float) $stock->fresh()->stock_quantity)->toBe(50.0);
+    expectBalanced($this, $this->customer, 200.0, 'pos invoice deleted from the sales invoices page');
+});
+
+test('a POS invoice deleted from the sales invoices page can keep its receipt as a standalone voucher', function (): void {
+    $order = posCreditSale($this);
+    $receipt = Payment::query()->where('order_id', $order->id)->sole();
+
+    Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $order->id)
+        ->call('deleteInvoice')->assertSet('showDeleteReceiptsModal', true)
+        ->call('deleteInvoice', false)->assertSet('errorMessage', null)->assertSet('currentOrderId', null);
+
+    $receipt->refresh();
+    $this->assertSoftDeleted($order);
+    expect($receipt->trashed())->toBeFalse()
+        ->and($receipt->order_id)->toBeNull()
+        ->and($receipt->party_id)->toBe($this->customer->id)
+        ->and((float) BranchProduct::query()->sole()->stock_quantity)->toBe(50.0);
+    expectBalanced($this, $this->customer, 170.0, 'pos invoice deleted, its 30 receipt kept');
+});
+
+test('the POS screen asks about receipts and can keep them as standalone vouchers', function (): void {
+    $order = posCreditSale($this);
+    $receipt = Payment::query()->where('order_id', $order->id)->sole();
+
+    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $order->id)
+        ->call('deleteInvoice')->assertSet('showDeleteReceiptsModal', true)
+        ->assertSet('deleteReceiptsCount', 1)->assertSet('deleteReceiptsAmount', 30.0)
+        ->call('deleteInvoice', false)->assertSet('errorMessage', null)->assertSet('showDeleteReceiptsModal', false);
+
+    $receipt->refresh();
+    $this->assertSoftDeleted($order);
+    expect($receipt->trashed())->toBeFalse()
+        ->and($receipt->order_id)->toBeNull()
+        ->and($receipt->party_id)->toBe($this->customer->id)
+        ->and((float) BranchProduct::query()->sole()->stock_quantity)->toBe(50.0);
+    expectBalanced($this, $this->customer, 170.0, 'pos invoice deleted on the POS screen, its 30 receipt kept');
+});
+
+test('the sales invoices page deletes a POS invoice of a closed shift', function (): void {
+    $order = posCreditSale($this);
+    Shift::query()->update(['status' => 'closed']);
+
+    Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $order->id)
+        ->call('deleteInvoice', true)->assertSet('errorMessage', null);
+
+    $this->assertSoftDeleted($order);
+    expect((float) BranchProduct::query()->sole()->stock_quantity)->toBe(50.0);
+    expectBalanced($this, $this->customer, 200.0, 'closed shift invoice deleted');
 });
 
 test('sales invoice page credit sale, partial payment, edit and customer change', function (): void {

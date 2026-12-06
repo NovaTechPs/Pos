@@ -49,7 +49,7 @@ test('a POS credit sale adds the unpaid part to the customer and deleting it rem
         ->and((float) $this->customer->fresh()->current_balance)->toBe(70.0)
         ->and(ledgerBalance($this))->toBe(70.0);
 
-    $pos->call('loadInvoice', $order->id)->call('deleteInvoice')->assertSet('errorMessage', null);
+    $pos->call('loadInvoice', $order->id)->call('deleteInvoice', true)->assertSet('errorMessage', null);
 
     expect((float) $this->customer->fresh()->current_balance)->toBe(0.0)
         ->and(ledgerBalance($this))->toBe(0.0);
@@ -118,7 +118,7 @@ test('a delivery company that buys on credit owes the goods only, not the delive
         ->and(ledgerBalance($this))->toBe(100.0)
         ->and($statement['query']->pluck('description')->all())->toBe(['فاتورة مبيعات']);
 
-    $pos->call('loadInvoice', $order->id)->call('deleteInvoice')->assertSet('errorMessage', null);
+    $pos->call('loadInvoice', $order->id)->call('deleteInvoice', true)->assertSet('errorMessage', null);
 
     expect((float) $this->customer->fresh()->current_balance)->toBe(0.0);
 });

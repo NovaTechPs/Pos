@@ -125,7 +125,7 @@
         <button type="button" data-pos-delete-invoice wire:click="deleteInvoice"
             @disabled(!$canDeleteInvoice || !$currentInvoiceId)
             title="{{ $deleteInvoiceHint }}"
-            wire:confirm="هل تريد حذف هذه الفاتورة وإلغاء سنداتها وإعادة كمياتها للمخزون؟"
+            wire:confirm="هل تريد حذف هذه الفاتورة وإعادة كمياتها للمخزون؟"
             wire:loading.attr="disabled" wire:target="deleteInvoice"
             class="flex h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 px-4 text-xs font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
             <span>حذف الفاتورة</span>

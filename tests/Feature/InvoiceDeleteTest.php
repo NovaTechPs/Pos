@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\ReportingService;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -41,6 +42,11 @@ test('deleting a sales invoice returns its stock, removes its receipts and clear
         ->call('loadOrder', $order)
         ->assertSeeHtml('data-delete-invoice')
         ->call('deleteInvoice')
+        ->assertSet('showDeleteReceiptsModal', true)
+        ->assertSet('currentOrderId', $order->id)
+        ->assertSeeHtml('data-delete-receipts-modal')
+        ->call('deleteInvoice', true)
+        ->assertSet('showDeleteReceiptsModal', false)
         ->assertSet('currentOrderId', null)
         ->assertSet('errorMessage', null);
 
@@ -49,6 +55,45 @@ test('deleting a sales invoice returns its stock, removes its receipts and clear
         ->and(Payment::query()->count())->toBe(0)
         ->and((float) $this->stock->fresh()->stock_quantity)->toBe(50.0)
         ->and((float) $customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('deleting a sales invoice can keep its receipts as standalone vouchers of the customer', function (): void {
+    $customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون الإبقاء', 'type' => 'customer', 'current_balance' => 0]);
+
+    Livewire::test('pages::tenant.sales.invoices')
+        ->call('selectCustomer', $customer->id)
+        ->call('selectProduct', $this->product->id)
+        ->set('selectedQuantity', 5)
+        ->call('commitRowToCart')
+        ->set('paidAmount', 20)
+        ->call('saveInvoice');
+    $order = Order::query()->sole();
+    $receipt = Payment::query()->sole();
+    expect((float) $customer->fresh()->current_balance)->toBe(30.0);
+
+    Livewire::test('pages::tenant.sales.invoices')
+        ->call('loadOrder', $order)
+        ->call('deleteInvoice', false)
+        ->assertSet('currentOrderId', null)
+        ->assertSet('errorMessage', null);
+
+    $receipt->refresh();
+    $this->assertSoftDeleted($order);
+    expect($receipt->trashed())->toBeFalse()
+        ->and($receipt->order_id)->toBeNull()
+        ->and($receipt->party_id)->toBe($customer->id)
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(50.0)
+        ->and((float) $customer->fresh()->current_balance)->toBe(-20.0)
+        ->and((new ReportingService($this->user, null, false))->partyLedgerBalance($customer->id))->toBe(-20.0);
+});
+
+test('deleting a sales invoice without receipts does not ask about them', function (): void {
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'DEL-3', 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 0, 'created_by' => $this->user->id]);
+
+    Livewire::test('pages::tenant.sales.invoices')->set('currentOrderId', $order->id)->call('deleteInvoice')
+        ->assertSet('showDeleteReceiptsModal', false)->assertSet('errorMessage', null);
+
+    $this->assertSoftDeleted($order);
 });
 
 test('a sales invoice with returns cannot be deleted', function (): void {

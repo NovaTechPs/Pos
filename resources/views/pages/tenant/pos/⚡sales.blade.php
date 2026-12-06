@@ -173,6 +173,11 @@ new class extends Component {
     public bool $showCostModal = false;
     public bool $showBelowCostModal = false;
 
+    /** Asks, before deleting an invoice that has receipt vouchers, whether they go too or stay as standalone vouchers. */
+    public bool $showDeleteReceiptsModal = false;
+    public int $deleteReceiptsCount = 0;
+    public float $deleteReceiptsAmount = 0;
+
     /** @var list<string> Cart lines already announced as sold below cost, so the alarm plays once per line. */
     #[Locked]
     public array $announcedBelowCostLines = [];
@@ -2730,11 +2735,17 @@ new class extends Component {
         $this->successMessage = null;
     }
 
-    public function deleteInvoice(): void
+    /**
+     * Deletes the open saved invoice and gives its stock back. When it has receipt vouchers the user
+     * is asked first: with $deleteReceipts they are deleted, without it they stay as standalone
+     * vouchers of the customer, no longer linked to the invoice. The customer's balance follows.
+     */
+    public function deleteInvoice(?bool $deleteReceipts = null): void
     {
         $this->authorize('sales_invoices.delete');
         $this->errorMessage = null;
         $this->successMessage = null;
+        $this->showDeleteReceiptsModal = false;
 
         if (config('branch-sync.mode') === 'edge') {
             $this->errorMessage = 'حذف الفواتير المحفوظة غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.';
@@ -2751,8 +2762,23 @@ new class extends Component {
             return;
         }
 
+        $receipts = $deleteReceipts === null ? $this->deletableInvoiceReceipts($invoice)->get(['type', 'amount']) : collect();
+        if ($receipts->isNotEmpty()) {
+            $refusal = $this->invoiceDeletionRefusal($invoice);
+            if ($refusal !== null) {
+                $this->errorMessage = $refusal;
+
+                return;
+            }
+            $this->deleteReceiptsCount = $receipts->count();
+            $this->deleteReceiptsAmount = round((float) $receipts->sum(fn (Payment $payment): float => $payment->type === 'payment' ? -(float) $payment->amount : (float) $payment->amount), 2);
+            $this->showDeleteReceiptsModal = true;
+
+            return;
+        }
+
         try {
-            DB::transaction(function () use ($invoice): void {
+            DB::transaction(function () use ($invoice, $deleteReceipts): void {
                 $shift = $invoice->shift_id ? Shift::query()
                     ->where('tenant_id', $this->tenantId())
                     ->where('branch_id', $this->getActiveBranchId())
@@ -2776,16 +2802,24 @@ new class extends Component {
                     app(\App\Services\BranchStockAllocator::class)->restore($order);
                 }
 
-                foreach (Payment::query()->where('tenant_id', $this->tenantId())
-                    ->where('branch_id', $order->branch_id)
-                    ->where(function ($query) use ($order): void {
-                        $query->where('order_id', $order->id)
-                            ->orWhere('voucher_number', 'PAY-' . $order->invoice_number);
-                    })->lockForUpdate()->get() as $payment) {
-                    $payment->delete();
+                $outstanding = app(\App\Services\PartyBalance::class)->saleOutstanding($order);
+                $vouchers = $this->deletableInvoiceReceipts($order)->lockForUpdate()->get();
+                if ($deleteReceipts === false) {
+                    // Vouchers linked to the invoice stay and still settle the customer's account, so the
+                    // balance also drops by what they paid; a PAY- voucher without the link is left as it is.
+                    $linked = $vouchers->where('order_id', $order->id);
+                    $outstanding += (float) $linked->sum(fn (Payment $payment): float => $payment->type === 'payment' ? -(float) $payment->amount : (float) $payment->amount);
+                    $linked->each(fn (Payment $payment) => $payment->update([
+                        'order_id' => null,
+                        'party_id' => $payment->party_id ?? $order->customer_id,
+                        'branch_id' => $payment->branch_id ?? $order->branch_id,
+                        'notes' => trim(($payment->notes ? $payment->notes.' — ' : '').'كان مرتبطاً بالفاتورة المحذوفة '.$order->invoice_number),
+                    ]));
+                } else {
+                    $vouchers->each(fn (Payment $payment) => $payment->delete());
                 }
                 app(\App\Services\PartyBalance::class)->moveSaleOutstanding((int) $this->tenantId(),
-                    $order->customer_id ? (int) $order->customer_id : null, app(\App\Services\PartyBalance::class)->saleOutstanding($order), null, 0);
+                    $order->customer_id ? (int) $order->customer_id : null, $outstanding, null, 0);
                 $order->delete();
             });
         } catch (\RuntimeException|\DomainException $exception) {
@@ -2797,8 +2831,39 @@ new class extends Component {
         $this->invalidateActiveShiftCache();
         $this->loadHeldInvoices();
         $this->loadQuickProducts();
-        $this->successMessage = "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها. لن تظهر في قوائم الفواتير.";
+        $this->successMessage = $deleteReceipts === false
+            ? "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها، وبقيت سندات القبض كسندات عادية غير مرتبطة بفاتورة."
+            : "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها. لن تظهر في قوائم الفواتير.";
         $this->dispatch('toast', type: 'success', message: 'تم حذف الفاتورة '.$invoice->invoice_number.'.');
+    }
+
+    /**
+     * The receipt vouchers of an invoice being deleted: those linked to it and its «PAY-» voucher.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Payment>
+     */
+    private function deletableInvoiceReceipts(Order $order)
+    {
+        return Payment::query()->where('tenant_id', $this->tenantId())
+            ->where('branch_id', $order->branch_id)
+            ->where(fn ($query) => $query->where('order_id', $order->id)->orWhere('voucher_number', 'PAY-'.$order->invoice_number));
+    }
+
+    /** Why the invoice cannot be deleted, checked before asking about its receipts; null when it can. */
+    private function invoiceDeletionRefusal(Order $invoice): ?string
+    {
+        if ($invoice->shift_id && Shift::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
+            ->whereKey($invoice->shift_id)->value('status') !== 'open') {
+            return 'لا يمكن حذف فاتورة من شفت مغلق.';
+        }
+        if ($invoice->type === 'return' || $invoice->returns()->withTrashed()->exists()) {
+            return 'لا يمكن حذف مرتجع أو فاتورة مرتبطة بمرتجعات.';
+        }
+        if (! in_array($invoice->status, ['completed', 'pending'], true)) {
+            return 'حالة الفاتورة لا تسمح بالحذف.';
+        }
+
+        return null;
     }
 
     /** The number of a deleted POS invoice or return of this branch, or null when it was never deleted. */
