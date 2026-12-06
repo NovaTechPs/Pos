@@ -74,6 +74,9 @@ new class extends Component
 
     public string $productSearch = '';
 
+    /** The product number or barcode typed in its own box, like the sales invoice entry row. */
+    public string $productLookup = '';
+
     public array $productResults = [];
 
     public ?int $selectedProductId = null;
@@ -137,6 +140,7 @@ new class extends Component
         $this->partySearch = '';
         $this->partyResults = [];
         $this->productSearch = '';
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->lines = [];
@@ -173,6 +177,7 @@ new class extends Component
         $this->partySearch = '';
         $this->partyResults = [];
         $this->productSearch = '';
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->lines = [];
@@ -191,6 +196,8 @@ new class extends Component
         $this->selectedBranchId = $this->branchId();
 
         $this->productSearch = '';
+
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->lines = [];
@@ -240,6 +247,7 @@ new class extends Component
         $this->partySearch = $party->name;
         $this->partyResults = [];
         $this->productSearch = '';
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->lines = [];
@@ -263,6 +271,7 @@ new class extends Component
         $this->partySearch = '';
         $this->partyResults = [];
         $this->productSearch = '';
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->lines = [];
@@ -272,6 +281,7 @@ new class extends Component
     {
         if ($this->selectedProductId && trim($this->productSearch) !== $this->selectedProductName) {
             $this->resetProductSelection();
+            $this->productLookup = '';
         }
 
         $this->searchProducts();
@@ -309,11 +319,40 @@ new class extends Component
                     'product_number' => $product->product_number,
                     'stock' => (float) ($stock?->stock_quantity ?? 0),
                     'available' => $available,
+                    'product' => $product,
                 ];
             })->filter(fn (array $product): bool => $product['available'] > 0)
             ->take(12)
+            // The price the line would get (the party's last price), shown in the results like the invoice search.
+            ->map(fn (array $product): array => array_merge(\Illuminate\Support\Arr::except($product, 'product'), [
+                'price' => $this->latestPrice($product['id'], (int) $this->selectedPartyId, $product['product']),
+            ]))
             ->values()
             ->all();
+    }
+
+    /**
+     * The number/barcode box: Enter picks the product whose barcode or product number matches exactly,
+     * then moves on to its quantity, like the sales invoice entry row.
+     */
+    public function selectProductByCode(): void
+    {
+        $code = trim(strtr(trim($this->productLookup), array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), str_split('01234567890123456789'))));
+        if ($code === '') {
+            return;
+        }
+        $productId = Product::query()->where('tenant_id', $this->tenantId())
+            ->whereHas('branchProducts', fn ($query) => $query->where('branch_id', $this->branchId()))
+            ->where(fn ($query) => $query->where('product_number', $code)
+                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $this->tenantId())->where('barcode', $code)))
+            ->value('id');
+        if (! $productId) {
+            $this->errorMessage = 'لا يوجد صنف بهذا الرقم أو الباركود في هذا الفرع.';
+
+            return;
+        }
+
+        $this->selectProduct((int) $productId);
     }
 
     public function addFirstProduct(): void
@@ -376,6 +415,7 @@ new class extends Component
         $this->selectedQuantity = 1;
         $this->selectedPrice = $this->latestPrice($productId, $this->selectedPartyId, $product);
         $this->productSearch = $product->name;
+        $this->productLookup = (string) ($product->product_number ?? '');
         $this->productResults = [];
         $this->dispatch('return-product-selected');
     }
@@ -527,6 +567,8 @@ new class extends Component
         }
 
         $this->productSearch = '';
+
+        $this->productLookup = '';
         $this->productResults = [];
         $this->resetProductSelection();
         $this->dispatch('return-product-added');
@@ -667,15 +709,45 @@ new class extends Component
         $this->successMessage = 'عدّل الفاتورة ثم اضغط حفظ التعديلات.';
     }
 
+    /** The search text with Arabic and Persian digits turned into Western ones, like the invoice search. */
+    private function normalizedReturnSearch(): string
+    {
+        return trim(strtr(trim($this->returnSearch), array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), str_split('01234567890123456789'))));
+    }
+
+    /** Saved returns matching the search by number, or by the customer's / supplier's name or phone, like the invoice search. */
+    private function matchingReturns(): Builder
+    {
+        $search = $this->normalizedReturnSearch();
+        $numberColumn = $this->kind === 'sale' ? 'invoice_number' : 'reference_number';
+        $partyColumn = $this->kind === 'sale' ? 'customer_id' : 'supplier_id';
+
+        return $this->returnQuery()->when($search !== '', function (Builder $query) use ($search, $numberColumn, $partyColumn): void {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+            $query->where(function (Builder $matches) use ($search, $escaped, $numberColumn, $partyColumn): void {
+                $matches->whereRaw("{$numberColumn} LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
+                    ->orWhereIn($partyColumn, DB::table('parties')->select('id')->where('tenant_id', $this->tenantId())
+                        ->where(fn (Builder $party) => $party->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
+                            ->orWhereRaw("phone LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])));
+                if (ctype_digit($search)) {
+                    $matches->orWhere('id', (int) $search);
+                }
+            })->orderByRaw("CASE WHEN {$numberColumn} = ? THEN 0 ELSE 1 END", [$search]);
+        })->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     public function searchReturn(): void
     {
         Gate::authorize('returns.view');
-        $column = $this->kind === 'sale' ? 'invoice_number' : 'reference_number';
-        $id = $this->returnQuery()->where($column, trim($this->returnSearch))->value('id');
+        if ($this->normalizedReturnSearch() === '') {
+            return;
+        }
+        $id = $this->matchingReturns()->value('id');
         if ($id) {
             $this->loadReturn((int) $id);
+            $this->returnSearch = '';
         } else {
-            $this->errorMessage = 'لم يتم العثور على المردود بهذا الرقم.';
+            $this->errorMessage = $this->kind === 'sale' ? 'لم يتم العثور على مردود مبيعات مطابق.' : 'لم يتم العثور على مردود مشتريات مطابق.';
         }
     }
 
@@ -1093,11 +1165,12 @@ new class extends Component
 
     public function render(): View
     {
-        $column = $this->kind === 'sale' ? 'invoice_number' : 'reference_number';
-        $recentReturns = $this->returnQuery()->when(trim($this->returnSearch) !== '', fn ($query) => $query->where($column, 'like', '%'.trim($this->returnSearch).'%'))->orderByDesc('id')->limit(20)->get();
+        $recentReturns = $this->showReturnSearch ? $this->matchingReturns()->limit(100)->get() : collect();
         $partyColumn = $this->kind === 'sale' ? 'customer_id' : 'supplier_id';
         $returnPartyNames = Party::query()->where('tenant_id', $this->tenantId())
             ->whereIn('id', $recentReturns->pluck($partyColumn)->filter()->unique())->pluck('name', 'id');
+        $returnBranchNames = \App\Models\Branch::query()->where('tenant_id', $this->tenantId())
+            ->whereIn('id', $recentReturns->pluck('branch_id')->filter()->unique())->pluck('name', 'id');
         $selectedParty = $this->selectedPartyId
             ? Party::query()->where('tenant_id', $this->tenantId())->find($this->selectedPartyId, ['id', 'name', 'phone', 'current_balance'])
             : null;
@@ -1105,6 +1178,7 @@ new class extends Component
         return $this->view([
             'recentReturns' => $recentReturns,
             'returnPartyNames' => $returnPartyNames,
+            'returnBranchNames' => $returnBranchNames,
             'partyColumn' => $partyColumn,
             'selectedParty' => $selectedParty,
             'totals' => $this->totals(),
@@ -1139,7 +1213,7 @@ new class extends Component
         x-on:keydown.f3.window.prevent="$wire.saveReturn()"
         x-on:keydown.f6.window.prevent="$wire.saveReturn(true)"
         x-on:keydown.f7.window.prevent="$wire.toggleReturnSearch()"
-        x-on:keydown.f9.window.prevent="document.getElementById('return-product-search')?.focus()"
+        x-on:keydown.f9.window.prevent="document.getElementById('return-product-code')?.focus()"
         x-on:keydown.shift.f2.window.prevent="$wire.startNewReturn()">
 
         {{-- ================================================================
@@ -1265,30 +1339,35 @@ new class extends Component
         ================================================================= --}}
         @if ($showReturnSearch)
             <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="return-search-title" x-on:keydown.escape.window="$wire.set('showReturnSearch', false)">
-                <div class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                {{-- The same look, search and columns as the invoice search. --}}
+                <div data-return-search class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                     <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
                         <div>
                             <h2 id="return-search-title" class="text-base font-black text-slate-900">{{ $isSale ? 'استعلام عن مردودات المبيعات السابقة' : 'استعلام عن مردودات المشتريات السابقة' }}</h2>
-                            <p class="mt-1 text-xs font-semibold text-slate-500">اختر مردوداً من النتائج لفتحه.</p>
+                            <p class="mt-1 text-xs font-semibold text-slate-500">{{ $isSale ? 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المبيعات.' : 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المشتريات.' }}</p>
                         </div>
                         <button type="button" wire:click="$set('showReturnSearch', false)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-600 hover:bg-slate-100" aria-label="إغلاق">✕</button>
                     </div>
                     <div class="grid gap-2 border-b border-slate-200 p-3 sm:grid-cols-[1fr_auto] sm:p-4">
-                        <input type="search" x-init="$nextTick(() => $el.focus())" wire:model.live.debounce.300ms="returnSearch" wire:keydown.enter="searchReturn" placeholder="رقم المردود..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-400 focus:bg-white" />
-                        <button type="button" wire:click="searchReturn" class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">فتح المطابق</button>
+                        <input id="return-search-input" type="search" x-init="$nextTick(() => $el.focus())" wire:model.live.debounce.250ms="returnSearch" wire:keydown.enter="searchReturn" placeholder="{{ $isSale ? 'ابحث برقم المردود أو اسم الزبون أو هاتفه...' : 'ابحث برقم المردود أو اسم المورد أو هاتفه...' }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-400 focus:bg-white" />
+                        <button type="button" wire:click="searchReturn" class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">فتح المطابقة الأولى</button>
                     </div>
-                    <div class="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
-                        @forelse ($recentReturns as $savedReturn)
-                            <button type="button" wire:key="return-result-{{ $savedReturn->id }}" wire:click="loadReturn({{ $savedReturn->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50 sm:grid-cols-[1.2fr_1.4fr_1fr_1fr_auto] sm:gap-4">
-                                <span class="font-mono text-sm font-black text-indigo-700">{{ $isSale ? $savedReturn->invoice_number : $savedReturn->reference_number }}</span>
-                                <span class="truncate text-sm font-bold text-slate-800">{{ $returnPartyNames[$savedReturn->{$partyColumn}] ?? '—' }}</span>
-                                <span class="text-xs font-semibold text-slate-500">{{ \Illuminate\Support\Carbon::parse($savedReturn->created_at)->format('Y-m-d') }}</span>
-                                <span class="text-xs font-bold text-slate-700">الإجمالي: {{ number_format(abs((float) $savedReturn->total), 2) }}</span>
-                                <span class="hidden rounded-lg bg-indigo-100 px-3 py-2 text-xs font-black text-indigo-700 sm:inline-flex">فتح</span>
-                            </button>
-                        @empty
-                            <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm font-bold text-slate-500">لا توجد مردودات مطابقة.</div>
-                        @endforelse
+                    <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+                        <div class="mb-2 text-xs font-bold text-slate-500">أحدث {{ $recentReturns->count() }} مردود (حتى 100 نتيجة)</div>
+                        <div class="space-y-2">
+                            @forelse ($recentReturns as $savedReturn)
+                                <button type="button" data-return-result wire:key="return-result-{{ $savedReturn->id }}" wire:click="loadReturn({{ $savedReturn->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50 sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
+                                    <span class="font-mono text-sm font-black text-indigo-700">{{ $isSale ? $savedReturn->invoice_number : $savedReturn->reference_number }}</span>
+                                    <span class="truncate text-sm font-bold text-slate-800">{{ $returnPartyNames[$savedReturn->{$partyColumn}] ?? '—' }}</span>
+                                    <span class="text-xs font-semibold text-slate-500">{{ \Illuminate\Support\Carbon::parse($savedReturn->created_at)->format('Y-m-d') }}</span>
+                                    <span class="hidden truncate text-xs font-semibold text-slate-500 sm:block">{{ $returnBranchNames[$savedReturn->branch_id] ?? '—' }}</span>
+                                    <span class="text-xs font-bold text-slate-700">الإجمالي: {{ number_format(abs((float) $savedReturn->total), 2) }}</span>
+                                    <span class="hidden rounded-lg bg-indigo-100 px-3 py-2 text-xs font-black text-indigo-700 sm:inline-flex">فتح</span>
+                                </button>
+                            @empty
+                                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm font-bold text-slate-500">لا توجد مردودات مطابقة للبحث.</div>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1375,7 +1454,10 @@ new class extends Component
             ================================================================= --}}
             {{-- On desktop the card keeps room for several lines (the page scrolls on short screens), and the newest line is scrolled into view above the sticky entry row. --}}
             <div data-return-lines-card class="relative z-30 mb-3 flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
-                x-data="{ active: 0, rows() { return [...(this.$refs.returnResults?.querySelectorAll('[data-return-product]') ?? [])] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() }, scrollLinesToNewest() { const area = this.$refs.returnLinesScroll; area?.scrollTo({ top: area.scrollHeight }); } }"
+                x-data="{ active: 0, dropUp: false, offset: 0, maxHeight: 320,
+                    /* Opens the suggestions under the name box, or above it when there is more room there, like the sales invoice. */
+                    place(input) { const rect = input.getBoundingClientRect(); const card = this.$el.getBoundingClientRect(); const header = this.$el.querySelector('thead')?.getBoundingClientRect().height ?? 0; const bottom = window.innerWidth >= 1280 ? card.bottom : window.innerHeight; const below = bottom - rect.bottom - 8; const above = rect.top - card.top - header - 8; this.dropUp = above > below; this.maxHeight = Math.max(80, Math.min(360, this.dropUp ? above : below)); this.offset = this.dropUp ? card.bottom - rect.top + 4 : rect.bottom - card.top + 4; },
+                    rows() { return [...(this.$refs.returnResults?.querySelectorAll('[data-return-product]') ?? [])] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() }, scrollLinesToNewest() { const area = this.$refs.returnLinesScroll; area?.scrollTo({ top: area.scrollHeight }); } }"
                 x-on:return-product-selected.window="$nextTick(() => { $refs.returnQuantity?.focus(); $refs.returnQuantity?.select() })"
                 x-on:return-product-added.window="$nextTick(() => { scrollLinesToNewest(); $refs.returnProductSearch?.focus({ preventScroll: true }) })">
                 <div x-ref="returnLinesScroll" data-return-lines-scroll class="app-table-scroll max-h-[62vh] min-h-0 flex-1 overflow-auto rounded-xl xl:max-h-none" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
@@ -1425,17 +1507,27 @@ new class extends Component
                         <tfoot class="sticky bottom-0 z-20">
                             <tr class="bg-blue-50 [&>td]:shadow-[inset_0_2px_0_0_#93c5fd]">
                                 <td class="px-2 py-2 text-center">
-                                    <button type="button" x-on:click="$refs.returnProductSearch?.focus(); $refs.returnProductSearch?.select()" title="إضافة صنف (F9)" aria-label="إضافة صنف" class="inline-flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-500"><flux:icon.plus class="size-5" /></button>
+                                    <button type="button" x-on:click="$refs.returnProductLookup?.focus(); $refs.returnProductLookup?.select()" title="إضافة صنف (F9)" aria-label="إضافة صنف" class="inline-flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-500"><flux:icon.plus class="size-5" /></button>
                                 </td>
-                                <td colspan="2" class="px-2 py-2">
+                                {{-- Like the sales invoice: the number or barcode in its own box, the name in the next one. --}}
+                                <td class="px-2 py-2">
+                                    <div class="relative">
+                                        <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-4 -translate-y-1/2 text-slate-500" />
+                                        <input id="return-product-code" x-ref="returnProductLookup" type="text" wire:model="productLookup" maxlength="100" dir="ltr" autocomplete="off"
+                                            x-on:keydown.enter.prevent="if ($el.value.trim() === '') { $refs.returnProductSearch?.focus(); $refs.returnProductSearch?.select() } else { $wire.selectProductByCode() }"
+                                            @disabled(! $selectedPartyId) aria-label="رقم الصنف أو الباركود" placeholder="الرقم أو الباركود"
+                                            class="h-9 w-full rounded-md border border-blue-300 bg-white px-3 pr-8 text-center text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
+                                    </div>
+                                </td>
+                                <td class="px-2 py-2">
                                     <div class="relative">
                                         <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-5 -translate-y-1/2 text-slate-500" />
                                         <button type="button" aria-label="أسعار الصنف والتكلفة (F2)" title="أسعار الصنف والتكلفة (F2)" @disabled(! $selectedProductId) x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $selectedProductId ?? 'null' }}, customerId: {{ $selectedPartyId ?? 'null' }} })" class="absolute left-1.5 top-1/2 z-10 -translate-y-1/2 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">الأسعار F2</button>
                                         <input id="return-product-search" x-ref="returnProductSearch" type="text" wire:model.live.debounce.120ms="productSearch"
                                             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)"
-                                            x-on:keydown.enter.prevent="rows().length ? choose() : $wire.addFirstProduct()" x-on:input="active = 0"
-                                            @disabled(! $selectedPartyId) autocomplete="off" aria-label="رقم الصنف / الباركود / اسم الصنف"
-                                            placeholder="{{ $selectedPartyId ? 'رقم الصنف / الباركود / اسم الصنف ثم Enter...' : 'اختر '.$partyLabel.' أولاً' }}"
+                                            x-on:keydown.enter.prevent="rows().length ? choose() : $wire.addFirstProduct()" x-on:input="active = 0; place($el)" x-on:focus="place($el)"
+                                            @disabled(! $selectedPartyId) autocomplete="off" aria-label="اسم الصنف"
+                                            placeholder="{{ $selectedPartyId ? 'اسم الصنف ثم Enter...' : 'اختر '.$partyLabel.' أولاً' }}"
                                             class="h-9 w-full rounded-md border border-blue-300 bg-white pl-24 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
                                     </div>
                                 </td>
@@ -1469,22 +1561,27 @@ new class extends Component
                 </div>
 
                 @if ($productSearch !== '' && ! $selectedProductId)
-                    {{-- On desktop the suggestions float above the entry row so they never squeeze the lines table. --}}
-                    <div x-ref="returnResults" data-return-results class="max-h-72 overflow-auto border-t-2 border-blue-200 bg-white xl:absolute xl:inset-x-2 xl:bottom-16 xl:z-40 xl:max-h-[min(18rem,calc(100%-6rem))] xl:rounded-xl xl:border-2 xl:shadow-2xl">
-                        <table class="w-full text-right text-sm">
-                            <thead class="sticky top-0 bg-slate-100 text-xs font-black text-slate-600"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2 text-center">المتاح للإرجاع</th></tr></thead>
-                            <tbody>
-                                @forelse ($productResults as $product)
-                                    <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t hover:bg-indigo-50">
-                                        <td class="p-2 font-mono">{{ $product['product_number'] ?: $product['id'] }}</td>
-                                        <td class="p-2 font-bold">{{ $product['name'] }}</td>
-                                        <td class="p-2 text-center tabular-nums">{{ ($product['available'] ?? 0) >= 99999999 ? 'مفتوح' : number_format($product['available'] ?? $product['stock'], 2) }}</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="3" class="p-4 text-center text-xs font-bold text-slate-400">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    {{-- Like the sales invoice: the suggestions float under the name box (or above it when there is no room below) over the lines. --}}
+                    <div data-return-results x-bind:style="dropUp ? { bottom: offset + 'px' } : { top: offset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                        <div x-ref="returnResults" class="overflow-auto" x-bind:style="{ maxHeight: maxHeight + 'px' }">
+                            @if (empty($productResults))
+                                <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</div>
+                            @else
+                                <table class="w-full text-right text-sm">
+                                    <thead class="sticky top-0 bg-slate-800 text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($productResults as $product)
+                                            <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50">
+                                                <td class="p-2 font-mono">{{ $product['product_number'] ?: $product['id'] }}</td>
+                                                <td class="p-2 font-bold">{{ $product['name'] }}</td>
+                                                <td class="p-2 font-mono">{{ number_format((float) ($product['price'] ?? 0), 2) }}</td>
+                                                <td class="p-2 tabular-nums">{{ ($product['available'] ?? 0) >= 99999999 ? 'مفتوح' : number_format($product['available'] ?? $product['stock'], 2) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>

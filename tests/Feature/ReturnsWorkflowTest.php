@@ -180,6 +180,29 @@ function editableReturnFixture(string $kind): array
     return compact('tenant', 'branch', 'user', 'party', 'product', 'stock', 'component');
 }
 
+test('the return entry row searches like the sales invoice: a number or barcode box and a name box with prices', function (string $kind): void {
+    extract(editableReturnFixture($kind));
+    ProductBarcode::create(['tenant_id' => $tenant->id, 'product_id' => $product->id, 'barcode' => '6290001112223']);
+
+    $component->call('removeLine', 0)
+        ->assertSeeHtml('id="return-product-code"')->assertSeeHtml('id="return-product-search"')
+        // The number box picks the product by its exact number, then by barcode (Arabic digits too).
+        ->set('productLookup', 'RET-PRODUCT')->call('selectProductByCode')
+        ->assertSet('selectedProductId', $product->id)->assertSet('productSearch', $product->name)
+        ->call('addSelectedProduct')->call('removeLine', 0)
+        ->assertSet('productLookup', '')
+        ->set('productLookup', '٦٢٩٠٠٠١١١٢٢٢٣')->call('selectProductByCode')->assertSet('selectedProductId', $product->id)
+        ->assertSet('productLookup', 'RET-PRODUCT');
+    $component->call('startNewReturn')->call('selectParty', $party->id)
+        ->set('productLookup', 'NO-SUCH')->call('selectProductByCode')
+        ->assertSet('selectedProductId', null)->assertSet('errorMessage', 'لا يوجد صنف بهذا الرقم أو الباركود في هذا الفرع.');
+
+    // The name results show the price the line would get, under a dark header like the invoice search.
+    $component->set('productSearch', 'Return')
+        ->assertViewHas('productResults', fn ($results): bool => count($results) === 1 && $results[0]['price'] === 10.0)
+        ->assertSeeHtml('bg-slate-800 text-xs text-white')->assertSee('المتاح للإرجاع')->assertSee('10.00');
+})->with(['sale', 'purchase']);
+
 test('return pages select products before adding chosen quantities and prices', function (string $kind): void {
     extract(editableReturnFixture($kind));
 
@@ -206,7 +229,8 @@ test('return lines stay reachable on desktop while product suggestions are open'
     expect($html)
         ->toMatch('/data-return-lines-card[^>]*xl:min-h-96 xl:flex-1/')
         ->toMatch('/x-ref="returnLinesScroll" data-return-lines-scroll[^>]*min-h-0 flex-1 overflow-auto/')
-        ->toMatch('/data-return-results[^>]*xl:absolute[^>]*xl:bottom-16/')
+        // Like the sales invoice, the suggestions float over the lines under (or above) the name box.
+        ->toMatch('/data-return-results[^>]*class="absolute right-12 z-50/')
         ->toContain('x-on:return-product-added.window="$nextTick(() => { scrollLinesToNewest();');
 })->with(['sale', 'purchase']);
 
@@ -372,7 +396,7 @@ test('return invoices use the invoice layout with a search window, party balance
         ->assertSee('عدد الأصناف')->assertSee('إجمالي الكمية')->assertSee('الخصم الإجمالي')->assertSee('إجمالي المردود')
         ->assertSee('الرصيد الحالي')->assertSee('200.00')->assertSee('اختصارات لوحة المفاتيح')
         ->assertSee('id="return-notes" type="text"', false)->assertSee('xl:grid-cols-5', false)
-        ->assertSee('رقم الصنف / الباركود / اسم الصنف ثم Enter...')
+        ->assertSee('الرقم أو الباركود')->assertSee('اسم الصنف ثم Enter...')
         ->call('saveReturn')->assertHasNoErrors();
     $number = $component->get('lastSavedNumber');
 
@@ -382,6 +406,28 @@ test('return invoices use the invoice layout with a search window, party balance
         ->set('returnSearch', $number)->call('searchReturn')
         ->assertSet('showReturnSearch', false)->assertSet('invoiceNumber', $number)
         ->assertSet('editing', false)->assertSee('محفوظ');
+})->with(['sale', 'purchase']);
+
+test('the return search works like the invoice search: by number, account name or phone, with branch and count', function (string $kind): void {
+    ['party' => $party, 'component' => $component] = editableReturnFixture($kind);
+    $party->update(['phone' => '0599123456']);
+    $component->call('saveReturn')->assertHasNoErrors();
+    $id = $component->get('lastSavedReturnId');
+    $number = $component->get('lastSavedNumber');
+    $branchName = DB::table($kind === 'sale' ? 'orders' : 'purchase_returns')->join('branches', 'branches.id', '=', 'branch_id')
+        ->where($kind === 'sale' ? 'orders.id' : 'purchase_returns.id', $id)->value('branches.name');
+
+    $component->call('startNewReturn')->call('toggleReturnSearch')
+        ->assertSeeHtml('data-return-search')->assertSee('فتح المطابقة الأولى')->assertSee('أحدث 1 مردود (حتى 100 نتيجة)')
+        ->assertSee($branchName)
+        ->set('returnSearch', 'لا يوجد')->assertSee('لا توجد مردودات مطابقة للبحث.')
+        ->set('returnSearch', mb_substr($party->name, 0, 4))->assertSee($number)
+        // The phone typed in Arabic digits finds it too, and Enter opens the match.
+        ->set('returnSearch', '٠٥٩٩١٢٣')->assertSee($number)
+        ->call('searchReturn')->assertSet('currentReturnId', $id)->assertSet('showReturnSearch', false)->assertSet('returnSearch', '');
+
+    $component->call('startNewReturn')->set('returnSearch', 'لا يوجد')->call('searchReturn')
+        ->assertSet('currentReturnId', null)->assertSet('errorMessage', $kind === 'sale' ? 'لم يتم العثور على مردود مبيعات مطابق.' : 'لم يتم العثور على مردود مشتريات مطابق.');
 })->with(['sale', 'purchase']);
 
 test('returns accept products the party never bought here once the store allows returns without history', function (string $kind, string $partyType, float $price, float $stockAfter, float $wholesalePrice = 0): void {
