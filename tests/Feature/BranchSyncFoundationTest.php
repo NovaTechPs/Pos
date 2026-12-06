@@ -554,3 +554,31 @@ test('barcodes linked at a branch are added to the central product once and neve
         ->and(fn () => app(BranchSyncOperationProcessor::class)->process($operation('TAKEN')))->toThrow(RuntimeException::class);
     expect(ProductBarcode::query()->where('barcode', 'TAKEN')->sole()->product_id)->toBe($other->id);
 });
+
+test('saved synced sales with no cost are given the product cost once, leaving web sales', function (): void {
+    [$tenant, $branch] = branchSyncFixtures();
+    $payload = branchSyncSalePayload($tenant, $branch);
+    $operation = BranchSyncOperation::create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id,
+        'operation_uuid' => (string) Str::uuid(), 'operation_type' => 'sale.upsert', 'payload' => $payload]);
+    app(BranchSyncOperationProcessor::class)->process($operation);
+    $synced = Order::query()->sole();
+    // As saved before the fix: the device sent cost 0.
+    $synced->items()->update(['cost_price' => 0, 'total_cost' => 0]);
+    $synced->forceFill(['total_cost' => 0, 'total_profit' => 25])->save();
+    $web = $synced->replicate(['sync_uuid'])->fill(['invoice_number' => 'WEB-1', 'sync_uuid' => (string) Str::uuid()]);
+    $web->save();
+    $web->items()->create(['tenant_id' => $tenant->id, 'product_id' => $synced->items()->sole()->product_id, 'quantity' => 1, 'unit_price' => 12.5,
+        'total_price' => 12.5, 'cost_price' => 0, 'total_cost' => 0, 'discount' => 0]);
+
+    $this->artisan('orders:fill-synced-costs')->assertSuccessful();
+    expect((float) $synced->fresh()->total_cost)->toBe(0.0);
+
+    $this->artisan('orders:fill-synced-costs', ['--fix' => true])->assertSuccessful();
+    $this->artisan('orders:fill-synced-costs', ['--fix' => true])->assertSuccessful();
+    $synced->refresh();
+    expect((float) $synced->items()->sole()->cost_price)->toBe(5.0)
+        ->and((float) $synced->items()->sole()->total_cost)->toBe(10.0)
+        ->and((float) $synced->total_cost)->toBe(10.0)
+        ->and((float) $synced->total_profit)->toBe(15.0)
+        ->and((float) $web->items()->sole()->cost_price)->toBe(0.0);
+});
