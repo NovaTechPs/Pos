@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AppUpdateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BranchSyncCatalogController;
@@ -30,6 +31,8 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/theme', [ThemeController::class, 'show'])->name('api.theme');
+    Route::get('/app-update', [AppUpdateController::class, 'latest'])->middleware('throttle:30,1');
+    Route::get('/app-update/download', [AppUpdateController::class, 'download'])->middleware('throttle:6,1');
     Route::get('/branches', [BranchController::class, 'index'])->middleware('can:branches.view');
 
     Route::get('/pos/invoices', [PosController::class, 'invoice'])->middleware('can:pos.invoice.search');

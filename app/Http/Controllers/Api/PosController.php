@@ -168,11 +168,13 @@ class PosController extends Controller
     }
 
     /** @return array{total: float, quantity: float|null, price: float|null} */
-    private function offerLineTotal(int $tenantId, int $branchId, int $productId, float $quantity, float $price): array
+    /** @param  \DateTimeInterface|null  $at  when the sale happened; an offline sale keeps the offer of that moment */
+    private function offerLineTotal(int $tenantId, int $branchId, int $productId, float $quantity, float $price, ?\DateTimeInterface $at = null): array
     {
+        $moment = $at ?? now();
         $offer = ProductOffer::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
-            ->where('product_id', $productId)->where('is_active', true)->where('start_at', '<=', now())
-            ->where(fn ($query) => $query->whereNull('end_at')->orWhere('end_at', '>=', now()))->latest('start_at')->first();
+            ->where('product_id', $productId)->where('is_active', true)->where('start_at', '<=', $moment)
+            ->where(fn ($query) => $query->whereNull('end_at')->orWhere('end_at', '>=', $moment))->latest('start_at')->first();
         $settings = $offer ?? BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
             ->where('product_id', $productId)->first();
         $offerQuantity = (float) ($settings->offer_quantity ?? 0);
@@ -700,17 +702,19 @@ class PosController extends Controller
                 $standardPrice = (float) $branchProduct->retail_price;
                 $isGift = (bool) ($item['is_gift'] ?? false);
                 $price = $isGift ? 0.0 : (float) ($item['price'] ?? $standardPrice);
-                if (! $isGift && abs($price - $standardPrice) > 0.005 && ! $user->hasPermission('pos.price.edit')) {
+                // A sale made offline already happened at the price, cost and offer of that moment;
+                // the ones in place when it syncs can differ, so they never refuse it (as with stock).
+                if ($soldAt === null && ! $isGift && abs($price - $standardPrice) > 0.005 && ! $user->hasPermission('pos.price.edit')) {
                     throw ValidationException::withMessages(['items' => "ليس لديك صلاحية تغيير سعر {$product->name}."]);
                 }
 
                 $offer = ! $isGift && ! empty($item['use_offer'])
-                    ? $this->offerLineTotal($tenantId, $branchId, $product->id, $quantity, $price)
+                    ? $this->offerLineTotal($tenantId, $branchId, $product->id, $quantity, $price, $soldAt)
                     : null;
                 $lineTotal = $offer['total'] ?? round($quantity * $price, 2);
                 $subtotal += $lineTotal;
                 $cost = (float) $product->cost_price;
-                if (! $isGift && $price < $cost && ! $user->hasPermission('pos.sell_below_cost')) {
+                if ($soldAt === null && ! $isGift && $price < $cost && ! $user->hasPermission('pos.sell_below_cost')) {
                     throw ValidationException::withMessages(['items' => 'لا تملك صلاحية البيع بأقل من التكلفة.']);
                 }
                 $totalCost += $cost * $quantity;
@@ -720,7 +724,7 @@ class PosController extends Controller
             $subtotal = round($subtotal, 2);
             $tax = round((float) ($validated['tax_amount'] ?? 0), 2);
             $discount = round((float) ($validated['discount'] ?? 0), 2);
-            if ($discount > 0 && ! $user->hasPermission('pos.discount.use')) {
+            if ($soldAt === null && $discount > 0 && ! $user->hasPermission('pos.discount.use')) {
                 throw ValidationException::withMessages(['discount' => 'ليس لديك صلاحية تطبيق خصم.']);
             }
             if ($discount > $subtotal) {
@@ -778,6 +782,9 @@ class PosController extends Controller
             ]);
             if ($soldAt) {
                 $order->created_at = $soldAt;
+            } elseif ($held && ! $editing) {
+                // A held invoice becomes a sale now: it is dated the day it was sold, not the day it was held.
+                $order->created_at = now();
             }
             $order->save();
             if ($held || $editing) {
@@ -931,7 +938,8 @@ class PosController extends Controller
                 'created_by' => $user->id, 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
                 'invoice_number' => 'RET-CASH-'.Str::uuid(), 'invoice_date' => ($soldAt ?? now())->toDateString(),
-                'type' => 'return', 'source' => 'api', 'sale_kind' => 'retail', 'status' => 'completed',
+                // «pos» like the web cash return, so the point-of-sale reports count it.
+                'type' => 'return', 'source' => 'pos', 'sale_kind' => 'retail', 'status' => 'completed',
                 'subtotal' => -$total, 'total' => -$total, 'tax_amount' => 0,
                 'discount' => 0, 'discount_type' => 'fixed', 'discount_rate' => 0, 'delivery_fee' => 0,
                 'total_cost' => -$totalCost, 'total_profit' => round(-$total + $totalCost, 2),

@@ -231,6 +231,16 @@ test('a held invoice is updated and converted atomically without a second invoic
     expect(Order::count())->toBe(1)->and((float) $this->stock->fresh()->stock_quantity)->toBe(18.0);
 });
 
+test('a held invoice completed days later is dated the day it was sold', function (): void {
+    $this->travelTo(now()->setDate(2026, 12, 3)->setTime(10, 29));
+    $held = $this->postJson('/api/pos/held', $this->payload)->assertCreated()->json('order.id');
+    // Held on Thursday, sold on Saturday.
+    $this->travelTo(now()->setDate(2026, 12, 5)->setTime(13, 10));
+    $sale = array_replace($this->payload, ['held_order_id' => $held, 'operation_uuid' => (string) Str::uuid()]);
+    $this->postJson('/api/pos/orders', $sale)->assertCreated()->assertJsonPath('order.id', $held);
+    expect(Order::query()->sole()->created_at->format('Y-m-d H:i'))->toBe('2026-12-05 13:10');
+});
+
 test('catalog prices a customer from another branch at the selling branch', function (): void {
     $otherBranch = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Other']);
     $customer = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $otherBranch->id,

@@ -56,4 +56,11 @@ return [
         'error_quiet_minutes' => (int) env('TELEGRAM_ERROR_QUIET_MINUTES', 30),
     ],
 
+    // The cashier app's GitHub releases, built by its Release workflow. A token only raises
+    // GitHub's rate limit; the repository is public.
+    'app_updates' => [
+        'repository' => env('APP_UPDATES_REPOSITORY', 'NovaTechPs/Pos-app'),
+        'token' => env('APP_UPDATES_GITHUB_TOKEN'),
+    ],
+
 ];
