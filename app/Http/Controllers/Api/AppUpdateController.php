@@ -3,21 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * New versions of the cashier app. The owner uploads the built files, with the names the build gives
- * them, to storage/app/private/app-updates on the server; the app asks for the newest one for its
- * platform and installs it over itself, keeping its data.
+ * New versions of the cashier app. Its Release workflow builds the Windows zip and Android APK and
+ * publishes them as a GitHub release; the app asks here for the newest one for its platform and
+ * downloads it through this server, so nobody uploads files by hand.
  */
 class AppUpdateController extends Controller
 {
-    public const DIRECTORY = 'app-updates';
-
     private const PATTERNS = [
         'windows' => '/^WaslaPOS-windows-(\d+\.\d+\.\d+)-build(\d+)\.zip$/',
         'android' => '/^WaslaPOS-(\d+\.\d+\.\d+)-build(\d+)\.apk$/',
@@ -26,24 +25,14 @@ class AppUpdateController extends Controller
     public function latest(Request $request): JsonResponse
     {
         $latest = $this->newest($this->platform($request));
-        if ($latest === null) {
-            return response()->json(['latest' => null]);
-        }
-        $disk = Storage::disk('local');
-        $size = $disk->size($latest['path']);
-        $sha256 = Cache::remember(
-            'app-update:'.$latest['file'].':'.$size.':'.$disk->lastModified($latest['path']),
-            now()->addDays(30),
-            fn (): string => hash_file('sha256', $disk->path($latest['path'])),
-        );
 
-        return response()->json(['latest' => [
+        return response()->json(['latest' => $latest === null ? null : [
             'platform' => $latest['platform'],
             'version' => $latest['version'],
             'build' => $latest['build'],
             'file' => $latest['file'],
-            'size' => $size,
-            'sha256' => $sha256,
+            'size' => $latest['size'],
+            'sha256' => $latest['sha256'],
         ]]);
     }
 
@@ -51,9 +40,19 @@ class AppUpdateController extends Controller
     {
         $latest = $this->newest($this->platform($request));
         abort_if($latest === null, 404);
+        $body = Http::withOptions(['stream' => true])->timeout(600)
+            ->get($latest['url'])->throw()->toPsrResponse()->getBody();
 
-        return Storage::disk('local')->download($latest['path'], $latest['file'], [
+        return response()->stream(function () use ($body): void {
+            while (! $body->eof()) {
+                echo $body->read(262144);
+                flush();
+            }
+        }, 200, [
             'Content-Type' => 'application/octet-stream',
+            'Content-Length' => (string) $latest['size'],
+            'Content-Disposition' => 'attachment; filename="'.$latest['file'].'"',
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 
@@ -64,21 +63,68 @@ class AppUpdateController extends Controller
         ])['platform'];
     }
 
-    /** @return array{platform: string, version: string, build: int, file: string, path: string}|null */
+    /** @return array{platform: string, version: string, build: int, file: string, size: int, sha256: string, url: string}|null */
     private function newest(string $platform): ?array
     {
-        $newest = null;
-        foreach (Storage::disk('local')->files(self::DIRECTORY) as $path) {
-            $file = basename($path);
-            if (! preg_match(self::PATTERNS[$platform], $file, $match)) {
-                continue;
-            }
-            $build = (int) $match[2];
-            if ($newest === null || $build > $newest['build']) {
-                $newest = ['platform' => $platform, 'version' => $match[1], 'build' => $build, 'file' => $file, 'path' => $path];
+        foreach ($this->release() as $asset) {
+            if (preg_match(self::PATTERNS[$platform], $asset['file'], $match)) {
+                return ['platform' => $platform, 'version' => $match[1], 'build' => (int) $match[2]] + $asset;
             }
         }
 
-        return $newest;
+        return null;
+    }
+
+    /**
+     * The newest release's app files with their checksums, asked of GitHub at most every ten minutes.
+     *
+     * @return list<array{file: string, size: int, sha256: string, url: string}>
+     */
+    private function release(): array
+    {
+        $key = 'app-update:release:'.config('services.app_updates.repository');
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $response = $this->github()->get('https://api.github.com/repos/'.config('services.app_updates.repository').'/releases/latest');
+        if ($response->status() === 404) {
+            return [];
+        }
+        abort_unless($response->successful(), 503, 'تعذر الوصول إلى خادم التحديثات.');
+
+        $assets = collect($response->json('assets', []));
+        $sums = [];
+        $list = $assets->firstWhere('name', 'SHA256SUMS.txt');
+        if ($list !== null) {
+            foreach (preg_split('/\R/', (string) $this->github()->get($list['browser_download_url'])->body()) as $line) {
+                if (preg_match('/^([a-f0-9]{64})\s+\*?(\S+)$/i', trim($line), $match)) {
+                    $sums[$match[2]] = strtolower($match[1]);
+                }
+            }
+        }
+        $files = $assets->map(function (array $asset) use ($sums): ?array {
+            $digest = is_string($asset['digest'] ?? null) && str_starts_with($asset['digest'], 'sha256:')
+                ? substr($asset['digest'], 7) : null;
+            $sha256 = $sums[$asset['name']] ?? $digest;
+
+            return $sha256 === null ? null : [
+                'file' => $asset['name'],
+                'size' => (int) $asset['size'],
+                'sha256' => strtolower($sha256),
+                'url' => $asset['browser_download_url'],
+            ];
+        })->filter()->values()->all();
+        Cache::put($key, $files, now()->addMinutes(10));
+
+        return $files;
+    }
+
+    private function github(): PendingRequest
+    {
+        $request = Http::timeout(20)->withHeaders(['Accept' => 'application/vnd.github+json', 'User-Agent' => 'WaslaPOS-server']);
+        $token = config('services.app_updates.token');
+
+        return $token ? $request->withToken($token) : $request;
     }
 }
