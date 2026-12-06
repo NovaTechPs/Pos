@@ -1,7 +1,7 @@
 @php
     /*
-     * The print preview shared by every report: the page itself becomes the preview while the panel is open,
-     * and what is left unticked is hidden only then and on paper, never on the page as normally shown.
+     * The print preview shared by every report: it is always open, so the page shows the report exactly as it
+     * will print on an A4 portrait sheet, and what is left unticked is left off the paper.
      */
     $sections = array_filter([
         'header' => 'العنوان واسم المتجر والفرع',
@@ -29,7 +29,7 @@ body.rp-active .rp-panel{display:block}
 @media (max-width:760px){body.rp-active{margin-left:24px}}
 @media print{.rp-panel,.rp-pick{display:none!important}body.rp-active{margin:0}body.rp-active tr.rp-row-off{display:none!important}}
 </style>
-<aside class="rp-panel" data-rp-panel role="dialog" aria-modal="false" aria-labelledby="rp-title">
+<aside class="rp-panel" data-rp-panel role="complementary" aria-labelledby="rp-title">
     <h2 id="rp-title">معاينة الطباعة</h2>
     <p>اختر ما يُطبع؛ الصفحة تعرض النتيجة كما ستخرج على الورق.</p>
 
@@ -54,7 +54,7 @@ body.rp-active .rp-panel{display:block}
         <p data-rp-count style="margin-top:8px;font-weight:bold"></p>
     </div>
 
-    <div class="rp-buttons"><button type="button" data-rp-print>طباعة</button><button type="button" data-rp-cancel>إلغاء</button></div>
+    <div class="rp-buttons"><button type="button" data-rp-print>طباعة</button><button type="button" data-rp-reset>إعادة الضبط</button></div>
 </aside>
 <script>
 (function () {
@@ -66,7 +66,6 @@ body.rp-active .rp-panel{display:block}
     var columnStyle = document.createElement('style');
     document.head.appendChild(columnStyle);
     var picksAdded = false;
-    var returnFocus = null;
 
     function readSaved() {
         try { return JSON.parse(window.localStorage.getItem(storageKey) || '{}') || {}; } catch (error) { return {}; }
@@ -160,15 +159,17 @@ body.rp-active .rp-panel{display:block}
     function open() {
         addRowPicks();
         restore();
-        returnFocus = document.activeElement;
         body.classList.add('rp-active');
         apply();
-        panel.querySelector('[data-rp-print]').focus();
     }
 
-    function close() {
-        body.classList.remove('rp-active');
-        if (returnFocus && returnFocus.focus) { returnFocus.focus(); }
+    function reset() {
+        panel.querySelectorAll('[data-rp-section], [data-rp-column]').forEach(function (box) { box.checked = true; });
+        var zero = panel.querySelector('[data-rp-hide-zero]');
+        if (zero) { zero.checked = false; }
+        rows.forEach(function (row) { var box = row.querySelector('[data-rp-row]'); if (box) { box.checked = true; } });
+        save();
+        apply();
     }
 
     panel.addEventListener('change', function (event) {
@@ -194,16 +195,9 @@ body.rp-active .rp-panel{display:block}
         });
     });
     panel.querySelector('[data-rp-print]').addEventListener('click', function () { window.print(); });
-    panel.querySelector('[data-rp-cancel]').addEventListener('click', close);
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && body.classList.contains('rp-active')) { close(); }
-        if ((event.ctrlKey || event.metaKey) && (event.key === 'p' || event.key === 'P') && !body.classList.contains('rp-active')) {
-            event.preventDefault();
-            open();
-        }
-    });
-    window.addEventListener('afterprint', function () { if (body.classList.contains('rp-active')) { close(); } });
+    panel.querySelector('[data-rp-reset]').addEventListener('click', reset);
 
-    window.reportPrintPreview = { open: open, close: close };
+    window.reportPrintPreview = { open: open, reset: reset };
+    open();
 })();
 </script>
