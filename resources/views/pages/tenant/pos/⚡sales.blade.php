@@ -491,7 +491,20 @@ new class extends Component {
             return;
         }
         if ($invoice?->type === 'return') {
-            $this->editCashReturn((int) $invoice->id, true);
+            if ($this->isPosCashReturn($invoice)) {
+                $this->editCashReturn((int) $invoice->id, true);
+
+                return;
+            }
+            // A return saved on the sales returns page is edited there, not in the POS cart.
+            if ($invoice->source === 'web' && ! $invoice->original_order_id && ! $invoice->shift_id && auth()->user()?->can('returns.view')) {
+                $this->redirectRoute('tenant.sales-returns', ['return' => $invoice->id], navigate: true);
+
+                return;
+            }
+            $this->errorMessage = 'هذا المرتجع لم يُسجَّل من نقطة البيع، لذا لا يُعدَّل هنا. عدّله من صفحة مردودات المبيعات أو من فاتورته الأصلية.';
+            $this->dispatch('pos-sound', type: 'error');
+
             return;
         }
 
@@ -1524,6 +1537,12 @@ new class extends Component {
             ->latest('id')->limit(10)->get();
     }
 
+    /** Whether the return was recorded in the POS itself (a direct cash return), the only kind the POS edits. */
+    private function isPosCashReturn(Order $order): bool
+    {
+        return $order->type === 'return' && ! $order->original_order_id && str_starts_with((string) $order->invoice_number, 'RET-CASH-');
+    }
+
     public function editCashReturn(int $orderId, bool $useCart = false): void
     {
         $this->authorize('returns.create');
@@ -1534,7 +1553,12 @@ new class extends Component {
         }
         $order = Order::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
             ->where('type', 'return')->whereNull('original_order_id')
-            ->where('invoice_number', 'like', 'RET-CASH-%')->with('items.product')->findOrFail($orderId);
+            ->where('invoice_number', 'like', 'RET-CASH-%')->with('items.product')->find($orderId);
+        if (! $order) {
+            $this->errorMessage = 'هذا المرتجع لم يُسجَّل من نقطة البيع، لذا لا يُعدَّل هنا. عدّله من صفحة مردودات المبيعات أو من فاتورته الأصلية.';
+
+            return;
+        }
         if (! $this->mayChangePosInvoice($order)) {
             $this->errorMessage = DataScope::refusal('pos');
             return;

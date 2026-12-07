@@ -231,3 +231,27 @@ test('a POS return for a chosen customer is saved under the customer and credite
         ->and((float) $customer->fresh()->current_balance)->toBe(32.0)
         ->and(ApiShiftLedger::summary($this->shift)['expected_cash'])->toBe(88.0);
 });
+
+test('editing a return not recorded in the POS opens it on its own page or explains why instead of a not found page', function (): void {
+    $webReturn = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'created_by' => $this->user->id,
+        'invoice_number' => 'R'.$this->branch->id.'-1', 'type' => 'return', 'source' => 'web', 'status' => 'completed',
+        'subtotal' => -10, 'total' => -10, 'paid_amount' => 0]);
+    $sale = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'created_by' => $this->user->id,
+        'invoice_number' => 'A'.$this->branch->id.'-1', 'type' => 'pos', 'source' => 'pos', 'status' => 'completed',
+        'subtotal' => 10, 'total' => 10, 'paid_amount' => 10]);
+    $linkedReturn = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'created_by' => $this->user->id,
+        'invoice_number' => 'R'.$this->branch->id.'-2', 'type' => 'return', 'source' => 'pos', 'status' => 'completed',
+        'original_order_id' => $sale->id, 'subtotal' => -10, 'total' => -10, 'paid_amount' => 0]);
+
+    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $webReturn->id)
+        ->call('editLoadedInvoice')->assertStatus(200)
+        ->assertRedirect(route('tenant.sales-returns', ['return' => $webReturn->id]));
+
+    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $linkedReturn->id)
+        ->call('editLoadedInvoice')->assertStatus(200)->assertNoRedirect()
+        ->assertSet('invoiceEditMode', false)
+        ->assertSet('errorMessage', fn (?string $message): bool => str_contains((string) $message, 'مردودات المبيعات'));
+
+    Livewire::test('pages::tenant.pos.sales')->call('editCashReturn', $webReturn->id)->assertStatus(200)
+        ->assertSet('cashReturnOrderId', null);
+});
