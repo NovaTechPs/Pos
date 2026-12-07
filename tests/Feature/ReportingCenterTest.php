@@ -1325,3 +1325,7 @@ test('a name typed in one report search is not left in the next report', functio
         ->assertSet('productSearch', '')
         ->assertSee($this->customer->name);
 });
+
+it('labels a reversed sale as a sales return', function () {
+    expect(ReportingService::formatCell('source_type', 'sale_reversal'))->toBe('مردود مبيعات');
+});

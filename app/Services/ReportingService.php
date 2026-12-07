@@ -361,7 +361,7 @@ class ReportingService
             'cash' => 'نقدي', 'card' => 'بطاقة', 'bank_transfer' => 'تحويل', 'cheque', 'check' => 'شيك',
             'opening' => 'افتتاحي', 'manual' => 'تصحيح', 'order' => 'بيع', 'purchase' => 'شراء',
             'sales_return' => 'مردود بيع', 'purchase_return' => 'مردود شراء', 'stock_in' => 'سند إدخال', 'stock_out' => 'سند إخراج', 'stock_transfer' => 'تحويل مخزون', 'stock_count' => 'جرد',
-            'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'عكس بيع', 'sync' => 'مزامنة',
+            'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'مردود مبيعات', 'sync' => 'مزامنة',
             'open' => 'مفتوح', 'closed' => 'مغلق',
             default => (string) $value,
         };

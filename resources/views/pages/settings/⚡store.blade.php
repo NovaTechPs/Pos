@@ -4,6 +4,7 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Services\ExemptSalesTax;
 use App\Services\InvoiceBonus;
+use App\Services\InvoicePrintOptions;
 use App\Services\MovingAverageCost;
 use App\Services\PrintPaper;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +53,9 @@ new class extends Component
     /** @var list<int> Branches whose invoices leave out the bonus field. */
     public array $bonusHiddenBranches = [];
 
+    /** @var array<string, bool> What the printed invoices show, by InvoicePrintOptions key. */
+    public array $printOptions = [];
+
     /** Every permission and branch opened to every employee while the system is being tried out; owner only. */
     public bool $openPermissions = false;
 
@@ -87,6 +91,7 @@ new class extends Component
         $this->roundTotalToHalf = TenantSetting::getBool($tenant->id, 'pos_round_total_to_half');
         $this->returnsWithoutHistory = TenantSetting::getBool($tenant->id, 'returns_without_history');
         $this->bonusHiddenBranches = array_map('strval', InvoiceBonus::hiddenBranchIds($tenant->id));
+        $this->printOptions = InvoicePrintOptions::forTenant($tenant->id);
         $this->openPermissions = TenantSetting::getBool($tenant->id, \App\Models\User::OPEN_PERMISSIONS_SETTING);
     }
 
@@ -113,6 +118,8 @@ new class extends Component
             'bonusHiddenBranches' => ['array'],
             'bonusHiddenBranches.*' => ['integer', Rule::exists('branches', 'id')->where('tenant_id', $this->tenantId)],
             'openPermissions' => ['boolean'],
+            'printOptions' => ['array'],
+            'printOptions.*' => ['boolean'],
         ]);
 
         DB::transaction(function () use ($validated): void {
@@ -137,6 +144,7 @@ new class extends Component
             TenantSetting::setBool($this->tenantId, 'pos_round_total_to_half', $validated['roundTotalToHalf']);
             TenantSetting::setBool($this->tenantId, 'returns_without_history', $validated['returnsWithoutHistory']);
             InvoiceBonus::setHiddenBranchIds($this->tenantId, $validated['bonusHiddenBranches'] ?? []);
+            InvoicePrintOptions::save($this->tenantId, $validated['printOptions'] ?? []);
             // Only the owner opens or closes every permission: an employee holding them all cannot.
             if (Auth::user()?->isTenantOwner()) {
                 TenantSetting::setBool($this->tenantId, \App\Models\User::OPEN_PERMISSIONS_SETTING, $validated['openPermissions']);
@@ -332,6 +340,18 @@ new class extends Component
                     <span class="block text-xs font-normal text-zinc-500">اختر الحرارية إذا لم تتوفر طابعة A4: تُطبع فواتير المبيعات والمشتريات والمرتجعات وكشوفات الحساب بعرض الإيصال.</span>
                     @error('printPaper') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </label>
+            </div>
+            <div data-invoice-print-options class="mt-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <strong class="block">ما يظهر في طباعة الفواتير / Printed invoice fields</strong>
+                <span class="mt-1 block text-sm leading-6 text-zinc-500">تنطبق على طباعة فواتير المبيعات والمشتريات ومردوداتها، على ورق A4 والحراري. ألغِ تحديد ما لا تريد طباعته.</span>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    @foreach (InvoicePrintOptions::OPTIONS as $option => [$optionLabel, $optionHint])
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50 dark:border-zinc-700 dark:has-[:checked]:bg-indigo-950">
+                            <input type="checkbox" wire:model="printOptions.{{ $option }}" data-print-option="{{ $option }}" class="mt-0.5 size-4 rounded border-zinc-300 text-indigo-600">
+                            <span><strong class="block">{{ $optionLabel }}</strong><span class="block text-xs leading-5 text-zinc-500">{{ $optionHint }}</span></span>
+                        </label>
+                    @endforeach
+                </div>
             </div>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                 <p>تغيير عملة العرض لا يعيد تسعير المنتجات أو يعدّل الفواتير السابقة.</p>
