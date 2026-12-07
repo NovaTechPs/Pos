@@ -3620,10 +3620,12 @@ new class extends Component {
             $linesProfit = array_sum(array_column($costLines, 'profit'));
             $hasIncludedTax = $taxAmount > 0;
             $netInvoiceDiscount = round($invoiceDiscount / (1 + $this->chargedTaxPercent() / 100), 2);
+            $costCardCell = 'max-sm:flex max-sm:flex-col max-sm:gap-0.5 max-sm:p-0 max-sm:text-sm max-sm:before:font-sans max-sm:before:text-[11px] max-sm:before:font-bold max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)]';
         @endphp
-        <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
+        <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-2 sm:items-center sm:p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
             {{-- Arrow keys move a highlight between the item rows; they stay inside this window instead of reaching the invoice behind it. --}}
-            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" tabindex="-1" data-cost-modal-dialog class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none" dir="rtl"
+            {{-- Colours are set explicitly so a phone in dark mode never paints white text on this white window. --}}
+            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" tabindex="-1" data-cost-modal-dialog class="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl outline-none [color-scheme:light] sm:max-h-[90vh]" dir="rtl"
                 x-data="{
                     activeLine: 0,
                     lineCount: {{ count($costLines) }},
@@ -3644,11 +3646,12 @@ new class extends Component {
                 x-on:keydown.arrow-right.stop>
                 <div class="flex items-center justify-between bg-indigo-700 px-5 py-3 text-white">
                     <h2 id="sales-cost-title" class="text-base font-black">تحليل التكلفة والربح</h2>
-                    <button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق" class="rounded-lg p-1.5 hover:bg-white/10">✕</button>
+                    <button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق" class="flex size-11 items-center justify-center rounded-lg hover:bg-white/10">✕</button>
                 </div>
-                <div class="flex-1 overflow-auto p-3">
-                    <table class="w-full text-right text-sm">
-                        <thead class="sticky top-0 bg-slate-100 text-xs text-slate-600">
+                <div class="min-h-0 flex-1 overflow-auto bg-white p-3 max-sm:bg-slate-50">
+                    {{-- Below the sm breakpoint each item becomes a card: its number and name on top, then labelled figures. --}}
+                    <table class="pos-cost-table w-full text-right text-sm text-slate-900 max-sm:block">
+                        <thead class="sticky top-0 bg-slate-100 text-xs text-slate-700 max-sm:hidden">
                             <tr>
                                 <th class="p-2">#</th>
                                 <th class="p-2">الصنف</th>
@@ -3663,39 +3666,39 @@ new class extends Component {
                                 <th class="p-2 text-center">نسبة الربح</th>
                             </tr>
                         </thead>
-                        <tbody x-ref="costLines" class="divide-y divide-slate-100">
+                        <tbody x-ref="costLines" class="divide-y divide-slate-100 max-sm:block max-sm:space-y-2 max-sm:divide-y-0">
                             @foreach ($costLines as $line)
-                                <tr data-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-400' : 'hover:bg-slate-50'" x-bind:aria-selected="activeLine === {{ $loop->index }}">
-                                    <td class="p-2 font-mono text-slate-500">{{ $loop->iteration }}</td>
-                                    <td class="p-2 font-bold text-slate-900">{{ $line['name'] }}</td>
-                                    <td class="p-2 text-center font-mono">{{ number_format($line['quantity'], 2) }}</td>
-                                    @if ($showBonus)<td class="p-2 text-center font-mono text-slate-500">{{ number_format($line['bonus'], 2) }}</td>@endif
-                                    <td class="p-2 text-center font-mono">{{ number_format($line['price'], 2) }}</td>
-                                    <td class="p-2 text-center font-mono">{{ number_format($line['cost'], 2) }}</td>
-                                    <td class="p-2 text-center font-mono">{{ number_format($line['line_total'], 2) }}</td>
-                                    @if ($hasIncludedTax)<td data-cost-line-net class="p-2 text-center font-mono text-slate-600">{{ number_format($line['net_total'], 2) }}</td>@endif
-                                    <td class="p-2 text-center font-mono text-rose-700">{{ number_format($line['line_cost'], 2) }}</td>
-                                    <td data-cost-line-profit class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($line['profit'], 2) }}</td>
-                                    <td class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ $line['net_total'] > 0 ? number_format($line['profit'] / $line['net_total'] * 100, 1).'%' : '—' }}</td>
+                                <tr data-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer bg-white max-sm:grid max-sm:grid-cols-4 max-sm:gap-x-1 max-sm:gap-y-2 max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:p-3 max-sm:shadow-sm" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-400 max-sm:outline-0' : 'hover:bg-slate-50'" x-bind:aria-selected="activeLine === {{ $loop->index }}">
+                                    <td class="p-2 font-mono text-slate-600 max-sm:p-0 max-sm:text-xs">{{ $loop->iteration }}</td>
+                                    <td class="p-2 font-bold text-slate-900 max-sm:col-span-3 max-sm:p-0">{{ $line['name'] }}</td>
+                                    <td data-label="الكمية" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['quantity'], 2) }}</td>
+                                    @if ($showBonus)<td data-label="بونص" class="p-2 text-center font-mono text-slate-600 {{ $costCardCell }}">{{ number_format($line['bonus'], 2) }}</td>@endif
+                                    <td data-label="سعر البيع" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['price'], 2) }}</td>
+                                    <td data-label="تكلفة الوحدة" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['cost'], 2) }}</td>
+                                    <td data-label="المجموع" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['line_total'], 2) }}</td>
+                                    @if ($hasIncludedTax)<td data-cost-line-net data-label="بدون ضريبة" class="p-2 text-center font-mono text-slate-700 {{ $costCardCell }}">{{ number_format($line['net_total'], 2) }}</td>@endif
+                                    <td data-label="إ. التكلفة" class="p-2 text-center font-mono text-rose-700 {{ $costCardCell }}">{{ number_format($line['line_cost'], 2) }}</td>
+                                    <td data-cost-line-profit data-label="الربح" class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} {{ $costCardCell }}" dir="ltr">{{ number_format($line['profit'], 2) }}</td>
+                                    <td data-label="نسبة الربح" class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} {{ $costCardCell }}" dir="ltr">{{ $line['net_total'] > 0 ? number_format($line['profit'] / $line['net_total'] * 100, 1).'%' : '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="grid grid-cols-2 gap-x-6 gap-y-1 border-t border-slate-200 bg-slate-50 px-5 py-3 text-sm font-bold sm:grid-cols-4">
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">إجمالي التكلفة</span><span class="font-mono text-rose-700">{{ number_format($totalCost, 2) }}</span></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">ربح الأصناف</span><span class="font-mono">{{ number_format($linesProfit, 2) }}</span></div>
+                <div class="grid shrink-0 grid-cols-1 gap-x-6 gap-y-1.5 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 min-[420px]:grid-cols-2 sm:grid-cols-4 sm:px-5">
+                    <div class="flex justify-between gap-2"><span class="text-slate-600">إجمالي التكلفة</span><span class="font-mono text-rose-700">{{ number_format($totalCost, 2) }}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-600">ربح الأصناف</span><span class="font-mono" dir="ltr">{{ number_format($linesProfit, 2) }}</span></div>
                     @if ($invoiceDiscount > 0)
-                        <div class="flex justify-between gap-2"><span class="text-slate-500">− خصم إضافي{{ $hasIncludedTax ? ' (بدون ضريبة)' : '' }}</span><span class="font-mono">{{ number_format($netInvoiceDiscount, 2) }}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-600">− خصم إضافي{{ $hasIncludedTax ? ' (بدون ضريبة)' : '' }}</span><span class="font-mono">{{ number_format($netInvoiceDiscount, 2) }}</span></div>
                     @endif
                     @if ($hasIncludedTax)
-                        <div data-cost-modal-tax class="flex justify-between gap-2"><span class="text-slate-400">الضريبة المضمنة (للعلم)</span><span class="font-mono text-slate-400">{{ number_format($taxAmount, 2) }}</span></div>
+                        <div data-cost-modal-tax class="flex justify-between gap-2"><span class="text-slate-600">الضريبة المضمنة (للعلم)</span><span class="font-mono text-slate-600">{{ number_format($taxAmount, 2) }}</span></div>
                     @endif
-                    <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span></div>
+                    <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ number_format($profit, 2) }}</span></div>
                 </div>
-                <div class="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
-                    <span data-cost-modal-keys class="text-xs font-bold text-slate-500">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
-                    <button type="button" wire:click="$set('showCostModal', false)" class="rounded-lg bg-slate-800 px-5 py-2 text-sm font-black text-white hover:bg-slate-900">إغلاق</button>
+                <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
+                    <span data-cost-modal-keys class="text-xs font-bold text-slate-600 max-sm:hidden">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
+                    <button type="button" wire:click="$set('showCostModal', false)" class="rounded-lg bg-slate-800 px-5 py-2 text-sm font-black text-white hover:bg-slate-900 min-h-11 max-sm:w-full">إغلاق</button>
                 </div>
             </div>
         </div>

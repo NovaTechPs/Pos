@@ -32,6 +32,10 @@ test('cost preview excludes delivery fees from expected profit', function (): vo
         ->assertSeeHtml('x-on:keydown.arrow-up.prevent.stop="moveLine(activeLine - 1)"')
         ->assertSeeHtml('x-ref="costLines"')
         ->assertSeeHtml('data-pos-cost-modal-keys')
+        // Explicit light colours and a card layout keep the popup readable on a phone in dark mode.
+        ->assertSeeHtml('pos-cost-table')
+        ->assertSeeHtml('data-label="الربح"')
+        ->assertSeeHtml('[color-scheme:light]')
         ->assertSet('expected_profit', 6.0)
         ->set('delivery_fee', 5)
         ->assertSet('total', 15.0)
@@ -330,8 +334,9 @@ test('the cost window and the below-cost warning count fractional quantities', f
     // 2.5 kg × 4 = 10.00 cost and 25.00 − 10.00 = 15.00 profit, not 2 kg × 4 = 8.00 and 17.00.
     $component->call('updateCartField', $lineKey, 'quantity', '2.5')
         ->call('openCostModal')
-        ->assertSeeHtml('<td class="p-2 text-center font-mono text-rose-700">10.00</td>')
-        ->assertSeeHtml('text-emerald-700">15.00</td>')
+        ->assertSeeHtml('data-label="إ. التكلفة" class="p-2 text-center font-mono text-rose-700')
+        ->assertSeeHtml('max-sm:before:content-[attr(data-label)]">10.00</td>')
+        ->assertSeeHtml('max-sm:before:content-[attr(data-label)]" dir="ltr">15.00</td>')
         ->assertSet('expected_profit', 15.0);
 
     // Half a kilo sold below cost is still below cost.

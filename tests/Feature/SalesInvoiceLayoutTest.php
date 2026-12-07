@@ -257,7 +257,11 @@ test('the sales invoice cost popup shows the cost and profit of every line', fun
         ->assertSeeHtml('x-on:keydown.arrow-up.prevent.stop="moveLine(activeLine - 1)"')
         ->assertSeeHtml('x-on:keydown.end.prevent.stop="moveLine(lineCount - 1)"')
         ->assertSeeHtml('x-ref="costLines"')
-        ->assertSeeHtml('data-cost-modal-keys');
+        ->assertSeeHtml('data-cost-modal-keys')
+        // Explicit light colours and a card layout keep the popup readable on a phone in dark mode.
+        ->assertSeeHtml('pos-cost-table')
+        ->assertSeeHtml('[color-scheme:light]')
+        ->assertSeeHtml('data-label="نسبة الربح"');
 
     // 3 × 10 = 30 sold, 4 units (bonus included) × 2 = 8 cost → 22 profit; 2 × 10 = 20 sold, 2 × 12 = 24 cost → -4.
     expect(array_column($component->instance()->costBreakdownLines(), 'profit'))->toBe([22.0, -4.0]);
