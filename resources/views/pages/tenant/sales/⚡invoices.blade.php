@@ -4020,7 +4020,11 @@ new class extends Component {
             if (!target) return false;
             target.focus({ preventScroll: true });
             target.select();
-            target.closest('tr')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            const row = target.closest('tr');
+            if (row) {
+                // Clear of the sticky header and entry row, so the chosen item stays visible.
+                window.revealInvoiceRow ? window.revealInvoiceRow(row) : row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
             return true;
         },
 

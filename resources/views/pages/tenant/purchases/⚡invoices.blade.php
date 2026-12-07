@@ -3462,7 +3462,8 @@ new class extends Component {
                         // Move actual DOM focus; CSS :focus-within highlights ONLY its row.
                         next.focus({ preventScroll: true });
                         next.select();
-                        destinationRow.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                        // Clear of the sticky header and entry row, so the chosen item stays visible.
+                        window.revealInvoiceRow ? window.revealInvoiceRow(destinationRow) : destinationRow.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                     }
                     return;
                 }
