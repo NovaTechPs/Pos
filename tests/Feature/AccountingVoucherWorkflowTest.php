@@ -621,6 +621,38 @@ test('a saved voucher opened from the archive is edited after pressing «تعد�
     ['payment', 'savePayment', 'supplier', 'payment'],
 ]);
 
+test('a voucher whose account was deleted shows the account and can be saved or moved to another account', function (string $page, string $save, string $type, string $voucherType): void {
+    $deletedParty = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب محذوف', 'type' => $type, 'is_active' => true, 'current_balance' => 0]);
+    $otherParty = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب بديل', 'type' => $type, 'is_active' => true, 'current_balance' => 0]);
+    $voucher = Payment::query()->create([
+        'tenant_id' => $this->tenant->id, 'party_id' => $deletedParty->id, 'created_by' => $this->user->id,
+        'type' => $voucherType, 'voucher_number' => 'DEL-'.$voucherType, 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20,
+    ]);
+    $deletedParty->delete();
+
+    $component = Livewire::withQueryParams(['voucher' => $voucher->id])
+        ->test('pages::tenant.accounting.'.$page)
+        ->call('unlockVoucher')
+        ->assertSee('حساب محذوف')
+        ->assertSeeHtml('data-voucher-party-deleted')
+        ->set('amount', '30')->call($save)->assertHasNoErrors();
+
+    expect((float) $voucher->fresh()->amount)->toBe(30.0);
+
+    $component->call('previousVoucher')->call('unlockVoucher')
+        ->call('clearParty')
+        ->set('partySearch', 'بديل')
+        ->assertSee('حساب بديل')
+        ->call('selectParty', $otherParty->id)
+        ->call($save)->assertHasNoErrors();
+
+    expect($voucher->fresh()->party_id)->toBe($otherParty->id)
+        ->and((float) $otherParty->fresh()->current_balance)->not->toBe(0.0);
+})->with([
+    ['receipts', 'saveReceipt', 'customer', 'receipt'],
+    ['payment', 'savePayment', 'supplier', 'payment'],
+]);
+
 test('voucher pages open on a new voucher and the inquiry finds old ones by number or account', function (string $page, string $save, string $type): void {
     $single = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'حساب وحيد', 'phone' => '0599111222', 'type' => $type, 'is_active' => true]);
     $repeated = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'حساب متكرر', 'type' => $type, 'is_active' => true]);

@@ -289,6 +289,9 @@
 
                                             <p class="truncate text-sm font-bold text-slate-900">
                                                 {{ $selectedParty->name }}
+                                                @if ($selectedParty->trashed())
+                                                    <span data-voucher-party-deleted class="ms-1 rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-rose-700">محذوف</span>
+                                                @endif
                                             </p>
 
                                             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">

@@ -156,7 +156,7 @@ new class extends Component
     {
         $tenantId = $this->getTenantId();
 
-        if (!$tenantId || !$this->showForm || $this->partyId) {
+        if (!$tenantId || !$this->showForm || $this->selectedParty) {
             return collect();
         }
 
@@ -186,8 +186,19 @@ new class extends Component
         }
 
         return Party::query()
+            ->withTrashed()
             ->where('tenant_id', $this->getTenantId())
             ->find($this->partyId);
+    }
+
+    /**
+     * Whether the voucher being edited keeps the account it was saved with,
+     * which may since have been deleted or deactivated.
+     */
+    private function keepsVoucherParty(int $tenantId, int $partyId): bool
+    {
+        return $this->paymentId !== null
+            && (int) Payment::query()->where('tenant_id', $tenantId)->whereKey($this->paymentId)->value('party_id') === $partyId;
     }
 
     public function updatedTableSearch(): void
@@ -330,8 +341,11 @@ new class extends Component
             $balances = app(\App\Services\PartyBalance::class);
             $newParty = $isExpense ? null : Party::query()
                 ->where('tenant_id', $tenantId)
-                ->where('is_active', true)
-                ->whereIn('type', ['customer', 'supplier', 'both'])
+                ->when(
+                    $this->keepsVoucherParty($tenantId, (int) $validated['partyId']),
+                    fn ($query) => $query->withTrashed(),
+                    fn ($query) => $query->where('is_active', true)->whereIn('type', ['customer', 'supplier', 'both']),
+                )
                 ->lockForUpdate()
                 ->findOrFail($validated['partyId']);
 
@@ -359,7 +373,7 @@ new class extends Component
                 } else {
                     // إعادة تأثير السند القديم لمورده (إن وُجد) ثم تطبيقه على المورد الجديد (إن وُجد)
                     if ($oldPartyId) {
-                        $balances->applyPurchase(Party::query()->where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($oldPartyId), $oldAmount);
+                        $balances->applyPurchase(Party::query()->withTrashed()->where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($oldPartyId), $oldAmount);
                     }
                     if ($newParty) {
                         $balances->applyPurchase($newParty, -($newAmount));
