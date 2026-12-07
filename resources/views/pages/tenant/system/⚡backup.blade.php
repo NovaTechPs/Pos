@@ -53,7 +53,7 @@ new class extends Component {
             </p>
 
             <button wire:click="downloadBackup" wire:loading.attr="disabled"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow transition duration-150 ease-in-out disabled:opacity-50 flex items-center gap-2">
+                class="px-4 py-2 bg-wp-primary hover:bg-wp-primary-hover text-white font-medium rounded-lg shadow transition duration-150 ease-in-out disabled:opacity-50 flex items-center gap-2">
                 <span wire:loading.remove wire:target="downloadBackup">
                     💾 تحميل النسخة الاحتياطية (ZIP)
                 </span>

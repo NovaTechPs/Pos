@@ -538,7 +538,7 @@ new class extends Component {
 };
 ?>
 
-<flux:main data-search-nav class="space-y-6">
+<flux:main data-search-nav class="space-y-6 bg-wp-bg">
 
     <div
         class="mx-auto max-w-7xl space-y-6 p-4 sm:p-6"
@@ -548,13 +548,13 @@ new class extends Component {
         {{-- =========================================================
              HEADER
         ========================================================== --}}
-        <div class="flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-4 border-b border-wp-border pb-6 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
 
             <div>
 
                 <div class="flex items-center gap-3">
 
-                    <div class="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                    <div class="flex size-11 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
 
                         <flux:icon
                             name="shopping-bag"
@@ -586,7 +586,7 @@ new class extends Component {
         ========================================================== --}}
         @if(session()->has('message'))
 
-            <div class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-400">
+            <div class="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-400">
 
                 <flux:icon
                     name="check-circle"
@@ -607,7 +607,7 @@ new class extends Component {
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-6">
 
             {{-- Total --}}
-            <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
                 <div class="flex items-center justify-between">
 
@@ -634,7 +634,7 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="$set('statusFilter', 'pending')"
-                class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-amber-900/60 dark:bg-amber-950/20"
+                class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-amber-900/60 dark:bg-amber-950/20"
             >
 
                 <div class="flex items-center justify-between">
@@ -660,23 +660,23 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="$set('statusFilter', 'processing')"
-                class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-blue-900/60 dark:bg-blue-950/20"
+                class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-blue-900/60 dark:bg-blue-950/20"
             >
 
                 <div class="flex items-center justify-between">
 
-                    <span class="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                    <span class="text-xs font-semibold text-wp-primary dark:text-blue-400">
                         جاري التحضير
                     </span>
 
                     <flux:icon
                         name="arrow-path"
-                        class="size-4 text-blue-600"
+                        class="size-4 text-wp-primary"
                     />
 
                 </div>
 
-                <div class="mt-3 text-2xl font-black text-blue-700 dark:text-blue-400">
+                <div class="mt-3 text-2xl font-black text-wp-primary dark:text-blue-400">
                     {{ number_format($stats['processing']) }}
                 </div>
 
@@ -686,7 +686,7 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="$set('statusFilter', 'completed')"
-                class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-emerald-900/60 dark:bg-emerald-950/20"
+                class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-emerald-900/60 dark:bg-emerald-950/20"
             >
 
                 <div class="flex items-center justify-between">
@@ -712,7 +712,7 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="$set('statusFilter', 'cancelled')"
-                class="rounded-2xl border border-red-200 bg-red-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-red-900/60 dark:bg-red-950/20"
+                class="rounded-lg border border-red-200 bg-red-50 p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-red-900/60 dark:bg-red-950/20"
             >
 
                 <div class="flex items-center justify-between">
@@ -735,22 +735,22 @@ new class extends Component {
             </button>
 
             {{-- Sales --}}
-            <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+            <div class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
 
                 <div class="flex items-center justify-between">
 
-                    <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-400">
+                    <span class="text-xs font-semibold text-wp-primary dark:text-indigo-400">
                         مبيعات مكتملة
                     </span>
 
                     <flux:icon
                         name="banknotes"
-                        class="size-4 text-indigo-600"
+                        class="size-4 text-wp-primary"
                     />
 
                 </div>
 
-                <div class="mt-3 text-xl font-black text-indigo-700 dark:text-indigo-400">
+                <div class="mt-3 text-xl font-black text-wp-primary dark:text-indigo-400">
 
                     {{ number_format(
                         $stats['totalSales'],
@@ -770,7 +770,7 @@ new class extends Component {
         {{-- =========================================================
              FILTERS
         ========================================================== --}}
-        <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
             <div class="flex flex-col gap-3 lg:flex-row">
 
@@ -902,35 +902,35 @@ new class extends Component {
 
                 <table class="w-full min-w-[950px] text-right text-sm">
 
-                    <thead class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/60">
+                    <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                         <tr>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 الطلب
                             </th>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 الزبون
                             </th>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 العنوان
                             </th>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 الإجمالي
                             </th>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 الحالة
                             </th>
 
-                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 font-bold text-white">
                                 التاريخ
                             </th>
 
-                            <th class="px-4 py-3 text-center font-semibold text-zinc-500">
+                            <th class="px-4 py-2.5 text-center font-bold text-white">
                                 الإجراءات
                             </th>
 
@@ -949,7 +949,7 @@ new class extends Component {
 
                                     <div class="flex items-center gap-3">
 
-                                        <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                                        <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
 
                                             <flux:icon
                                                 name="shopping-bag"
@@ -960,11 +960,11 @@ new class extends Component {
 
                                         <div>
 
-                                            <div class="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400">
+                                            <div class="font-mono text-xs font-black text-wp-primary dark:text-indigo-400">
                                                 {{ $order->invoice_number }}
                                             </div>
 
-                                            <div class="mt-1 text-[11px] text-zinc-400">
+                                            <div class="mt-1 text-xs text-zinc-400">
                                                 #{{ $order->id }}
                                             </div>
 
@@ -1013,7 +1013,7 @@ new class extends Component {
                                             2
                                         ) }}
 
-                                        <span class="text-[10px]">
+                                        <span class="text-xs">
                                             ₪
                                         </span>
 
@@ -1075,7 +1075,7 @@ new class extends Component {
                                         {{ $order->created_at->format('Y-m-d') }}
                                     </div>
 
-                                    <div class="mt-1 text-[11px] text-zinc-400">
+                                    <div class="mt-1 text-xs text-zinc-400">
                                         {{ $order->created_at->format('H:i') }}
                                     </div>
 
@@ -1124,7 +1124,7 @@ new class extends Component {
                                     class="px-6 py-16 text-center"
                                 >
 
-                                    <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+                                    <div class="mx-auto flex size-14 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
 
                                         <flux:icon
                                             name="shopping-bag"
@@ -1146,7 +1146,7 @@ new class extends Component {
                                         <button
                                             type="button"
                                             wire:click="clearFilters"
-                                            class="mt-4 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white dark:bg-white dark:text-zinc-900"
+                                            class="wp-btn wp-btn-primary mt-4"
                                         >
                                             عرض جميع الطلبات
                                         </button>
@@ -1169,7 +1169,7 @@ new class extends Component {
             {{-- Pagination --}}
             @if($orders->hasPages())
 
-                <div class="border-t border-zinc-200 p-4 dark:border-zinc-800">
+                <div class="border-t border-wp-border p-4 dark:border-zinc-800">
 
                     {{ $orders->links() }}
 
@@ -1186,13 +1186,13 @@ new class extends Component {
 
             @foreach($orders as $order)
 
-                <div data-search-option class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <div data-search-option class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
                     <div class="flex items-start justify-between gap-3">
 
                         <div>
 
-                            <div class="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400">
+                            <div class="font-mono text-xs font-black text-wp-primary dark:text-indigo-400">
                                 {{ $order->invoice_number }}
                             </div>
 
@@ -1251,7 +1251,7 @@ new class extends Component {
 
                         <div>
 
-                            <div class="text-[10px] text-zinc-400">
+                            <div class="text-xs text-zinc-400">
                                 الإجمالي
                             </div>
 
@@ -1264,7 +1264,7 @@ new class extends Component {
 
                         <div>
 
-                            <div class="text-[10px] text-zinc-400">
+                            <div class="text-xs text-zinc-400">
                                 التاريخ
                             </div>
 
@@ -1324,7 +1324,7 @@ new class extends Component {
                 <div class="space-y-6">
 
                     {{-- Modal Header --}}
-                    <div class="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+                    <div class="flex items-start justify-between gap-4 border-b border-wp-border pb-4 dark:border-zinc-800">
 
                         <div>
 
@@ -1334,7 +1334,7 @@ new class extends Component {
                                     تفاصيل الطلب
                                 </flux:heading>
 
-                                <span class="rounded-lg bg-indigo-50 px-2 py-1 font-mono text-xs font-bold text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                                <span class="rounded-lg bg-wp-primary-soft px-2 py-1 font-mono text-xs font-bold text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
                                     {{ $selectedOrder->invoice_number }}
                                 </span>
 
@@ -1357,7 +1357,7 @@ new class extends Component {
                     {{-- Customer --}}
                     <div class="grid gap-4 md:grid-cols-2">
 
-                        <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
+                        <div class="rounded-lg border border-wp-border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
 
                             <div class="mb-3 text-xs font-semibold text-zinc-400">
                                 بيانات الزبون
@@ -1381,7 +1381,7 @@ new class extends Component {
                         </div>
 
                         {{-- Status --}}
-                        <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
+                        <div class="rounded-lg border border-wp-border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
 
                             <div class="mb-3 text-xs font-semibold text-zinc-400">
                                 حالة الطلب
@@ -1423,7 +1423,7 @@ new class extends Component {
 
                             </div>
 
-                            <div class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                            <div class="mt-4 border-t border-wp-border pt-4 dark:border-zinc-700">
 
                                 <flux:button
                                     size="sm"
@@ -1456,7 +1456,7 @@ new class extends Component {
 
                         </div>
 
-                        <div class="overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                        <div class="overflow-hidden rounded-lg border border-wp-border dark:border-zinc-800">
 
                             <div class="overflow-x-auto">
 
@@ -1464,23 +1464,23 @@ new class extends Component {
 
                                 <table class="w-full min-w-[600px] text-right text-sm">
 
-                                    <thead class="bg-zinc-50 dark:bg-zinc-800/60">
+                                    <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                                         <tr>
 
-                                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                                            <th class="px-4 py-2.5 font-bold text-white">
                                                 المنتج
                                             </th>
 
-                                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                                            <th class="px-4 py-2.5 font-bold text-white">
                                                 السعر
                                             </th>
 
-                                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                                            <th class="px-4 py-2.5 font-bold text-white">
                                                 الكمية
                                             </th>
 
-                                            <th class="px-4 py-3 font-semibold text-zinc-500">
+                                            <th class="px-4 py-2.5 font-bold text-white">
                                                 الإجمالي
                                             </th>
 
@@ -1553,7 +1553,7 @@ new class extends Component {
                     </div>
 
                     {{-- Summary --}}
-                    <div class="rounded-2xl bg-zinc-900 p-5 text-white dark:bg-zinc-800">
+                    <div class="rounded-lg bg-wp-navy p-5 text-white dark:bg-zinc-800">
 
                         <div class="flex items-center justify-between">
 

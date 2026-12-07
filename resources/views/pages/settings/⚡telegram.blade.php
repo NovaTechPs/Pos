@@ -139,7 +139,7 @@ new #[Title('Telegram')] class extends Component
             </div>
 
             @if ($startUrl)
-                <div class="space-y-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700" data-telegram-start-url>
+                <div class="space-y-2 rounded-xl border border-wp-border p-3 dark:border-zinc-700" data-telegram-start-url>
                     <p class="text-sm">افتح الرابط واضغط <b>Start</b> في البوت لإكمال الربط:</p>
                     <a href="{{ $startUrl }}" target="_blank" rel="noopener" class="inline-flex rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700">✈️ فتح البوت في تيليجرام</a>
                 </div>
@@ -148,7 +148,7 @@ new #[Title('Telegram')] class extends Component
 
             <div class="flex flex-wrap gap-2">
                 @if ($link?->isLinked())
-                    <flux:button variant="primary" wire:click="saveNotifications">حفظ الإشعارات</flux:button>
+                    <flux:button variant="primary" data-wp-save wire:click="saveNotifications">حفظ الإشعارات</flux:button>
                     <flux:button variant="danger" wire:click="unlink" wire:confirm="فك ربط تيليجرام؟">فك الربط</flux:button>
                 @else
                     <flux:button variant="primary" wire:click="createLink" :disabled="! $botReady">ربط تيليجرام</flux:button>
@@ -156,7 +156,7 @@ new #[Title('Telegram')] class extends Component
             </div>
 
             @if (auth()->user()->isTenantOwner())
-                <div class="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-700" data-telegram-customer-settings>
+                <div class="space-y-2 border-t border-wp-border pt-4 dark:border-zinc-700" data-telegram-customer-settings>
                     <flux:heading size="sm">للزبائن المربوطين</flux:heading>
                     <flux:checkbox wire:model.live="monthlyStatements" label="إرسال كشف الحساب الشهري PDF أول كل شهر" />
                     <p class="text-xs text-zinc-500">الفواتير والمردودات وسندات القبض تصل الزبون PDF تلقائياً، ويُطبع على فاتورته رمز QR ليربط تيليجرام بنفسه.</p>
@@ -168,7 +168,7 @@ new #[Title('Telegram')] class extends Component
                     </flux:select>
                 </div>
 
-                <div class="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-700" data-telegram-store-settings>
+                <div class="space-y-2 border-t border-wp-border pt-4 dark:border-zinc-700" data-telegram-store-settings>
                     <flux:heading size="sm">تنبيهات المراجعة</flux:heading>
                     <flux:input type="number" min="0" max="100" wire:model="discountAlertPercent" label="نبّهني عن الفاتورة إذا وصل خصمها إلى (%)" description="0 لإيقاف تنبيه الخصم؛ البيع بأقل من التكلفة يُنبَّه عنه دائماً." />
                     <flux:button size="sm" wire:click="saveStoreSettings">حفظ إعدادات المتجر</flux:button>

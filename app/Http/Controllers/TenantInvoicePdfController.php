@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Services\DataScope;
 use App\Services\InvoiceBalanceSummary;
+use App\Services\InvoicePrintOptions;
 use App\Services\PaymentVoucherAccess;
 use App\Services\PdfFilename;
 use App\Services\PrintPaper;
@@ -53,16 +54,7 @@ class TenantInvoicePdfController extends Controller
     private function thermalSale(Order $order, string $storeName): array
     {
         $summary = InvoiceBalanceSummary::forOrder($order, max(0, (float) ($order->collected_amount ?? $order->paid_amount ?? 0)));
-        $totals = [
-            ['label' => 'المجموع', 'value' => $this->money($summary['total'])],
-            ['label' => 'الخصم', 'value' => $this->money($summary['discount'])],
-            ['label' => 'الصافي', 'value' => $this->money($summary['total'] - $summary['discount']), 'final' => true],
-            ['label' => 'دفعة', 'value' => $this->money($summary['payment'])],
-        ];
-        if ($summary['previous_balance'] !== null) {
-            $totals[] = ['label' => 'رصيد سابق', 'value' => $this->money($summary['previous_balance'])];
-            $totals[] = ['label' => 'رصيد جديد', 'value' => $this->money($summary['new_balance']), 'final' => true];
-        }
+        $options = InvoicePrintOptions::forTenant((int) $order->tenant_id);
 
         return [
             'title' => $order->type === 'return' ? 'فاتورة مرتجع' : 'فاتورة مبيعات',
@@ -75,12 +67,30 @@ class TenantInvoicePdfController extends Controller
             'lineHeaders' => ['الكمية', 'السعر', 'المجموع'],
             'lines' => $order->items->map(fn ($item): array => [
                 'name' => ($item->product?->name ?? 'منتج غير محدد').($item->is_gift ? ' (هدية)' : ''),
-                'extra' => (float) ($item->bonus_quantity ?? 0) > 0 ? 'بونص: '.$this->quantity($item->bonus_quantity) : null,
+                'extra' => $this->thermalBonus($options, $item->bonus_quantity ?? 0),
                 'values' => [$this->quantity($item->quantity), $this->money($item->unit_price), $this->money($item->total_price)],
             ])->all(),
-            'totals' => $totals,
-            'notes' => $order->notes,
+            'totals' => $this->thermalTotals(InvoicePrintOptions::totals($options, $summary['total'], $summary['discount'], $summary['payment'],
+                round((float) ($order->tax_amount ?? 0), 2), $summary['previous_balance'], $summary['new_balance'])),
+            'notes' => $options['notes'] ? $order->notes : null,
         ];
+    }
+
+    /**
+     * @param  array<string, bool>  $options
+     */
+    private function thermalBonus(array $options, mixed $bonusQuantity): ?string
+    {
+        return $options['bonus'] && abs((float) $bonusQuantity) > 0 ? 'بونص: '.$this->quantity($bonusQuantity) : null;
+    }
+
+    /**
+     * @param  list<array{label: string, value: float, final?: bool, attribute?: string}>  $rows
+     * @return list<array{label: string, value: string, final: bool}>
+     */
+    private function thermalTotals(array $rows): array
+    {
+        return array_map(fn (array $row): array => ['label' => $row['label'], 'value' => $this->money($row['value']), 'final' => $row['final'] ?? false], $rows);
     }
 
     private function money(mixed $value): string
@@ -115,14 +125,23 @@ class TenantInvoicePdfController extends Controller
             ->whereKey($purchase->branch_id)
             ->value('name');
 
-        $accountBalance = $purchase->supplier_id ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->value('current_balance') : null;
+        $supplier = $purchase->supplier_id ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->first() : null;
+        $accountBalance = $supplier?->current_balance;
+        $balanceDirection = $supplier?->purchaseBalanceDirection() ?? 1;
+        $options = InvoicePrintOptions::forTenant((int) $purchase->tenant_id);
+        $subtotal = $items->sum(fn ($item): float => (float) $item->subtotal);
+        $discount = round(max(0, $subtotal + (float) ($purchase->tax_amount ?? 0) - (float) $purchase->total), 2);
+        $newBalance = $accountBalance !== null ? round((float) $accountBalance, 2) : null;
+        $previousBalance = $newBalance !== null ? round($newBalance - $balanceDirection * ((float) $purchase->total - (float) $purchase->paid_amount), 2) : null;
         $storeName = $branchName ?: Tenant::query()->whereKey($purchase->tenant_id)->value('name') ?: 'المتجر';
 
         return $this->pdfResponse($request, 'pages.tenant.purchases.partials.invoice-pdf', [
             'purchase' => $purchase,
             'items' => $items,
             'supplierName' => $supplierName ?: 'مورد عام',
+            'supplierPhone' => $supplier?->phone,
             'accountBalance' => $accountBalance,
+            'balanceDirection' => $balanceDirection,
             'storeName' => $storeName,
         ], PdfFilename::forDocument($supplierName, $purchase->reference_number, 'مورد عام', 'فاتورة مشتريات'),
             fn (): array => [
@@ -136,17 +155,12 @@ class TenantInvoicePdfController extends Controller
                 'lineHeaders' => ['الكمية', 'التكلفة', 'المجموع'],
                 'lines' => $items->map(fn ($item): array => [
                     'name' => $item->product_name ?: 'مادة غير محددة',
-                    'extra' => (float) ($item->bonus_quantity ?? 0) > 0 ? 'بونص: '.$this->quantity($item->bonus_quantity) : null,
+                    'extra' => $this->thermalBonus($options, $item->bonus_quantity ?? 0),
                     'values' => [$this->quantity($item->quantity), $this->money($item->unit_cost), $this->money($item->subtotal)],
                 ])->all(),
-                'totals' => array_values(array_filter([
-                    ['label' => 'المجموع', 'value' => $this->money($items->sum(fn ($item): float => (float) $item->subtotal))],
-                    ['label' => 'الإجمالي النهائي', 'value' => $this->money($purchase->total), 'final' => true],
-                    ['label' => 'المدفوع', 'value' => $this->money($purchase->paid_amount)],
-                    ['label' => 'المتبقي', 'value' => $this->money(max(0, (float) $purchase->total - (float) $purchase->paid_amount))],
-                    $accountBalance !== null ? ['label' => 'رصيد الحساب بعد الفاتورة', 'value' => $this->money($accountBalance)] : null,
-                ])),
-                'notes' => $purchase->notes ?? null,
+                'totals' => $this->thermalTotals(InvoicePrintOptions::totals($options, (float) $purchase->total + $discount, $discount, (float) $purchase->paid_amount,
+                    round((float) ($purchase->tax_amount ?? 0), 2), $previousBalance, $newBalance)),
+                'notes' => $options['notes'] ? ($purchase->notes ?? null) : null,
             ]);
     }
 
@@ -186,6 +200,13 @@ class TenantInvoicePdfController extends Controller
         $party = Party::query()->where('tenant_id', $tenantId)->find($kind === 'sale' ? $return->customer_id : $return->supplier_id);
         $branchName = Branch::query()->where('tenant_id', $tenantId)->whereKey($return->branch_id)->value('name');
         $showTax = TenantSetting::getBool($tenantId, 'show_tax', true);
+        $options = InvoicePrintOptions::forTenant($tenantId);
+        $returnTotal = abs((float) $return->total);
+        $returnDiscount = abs((float) $return->discount);
+        $returnPaid = abs((float) $return->paid_amount);
+        $newBalance = $party ? round((float) $party->current_balance, 2) : null;
+        $direction = $party ? ($kind === 'sale' ? $party->saleBalanceDirection() : $party->purchaseBalanceDirection()) : 1;
+        $previousBalance = $newBalance !== null ? round($newBalance + $direction * ($returnTotal - $returnPaid), 2) : null;
 
         return $this->pdfResponse($request, 'pages.tenant.returns.partials.invoice-pdf', compact('return', 'items', 'party', 'branchName', 'kind', 'showTax'),
             PdfFilename::forDocument($party?->name ?? ($kind === 'sale' ? ($return->customer_name ?? null) : null), $kind === 'sale' ? $return->invoice_number : $return->reference_number, $kind === 'sale' ? 'زبون' : 'مورد', $kind === 'sale' ? 'مردود مبيعات' : 'مردود مشتريات'),
@@ -200,18 +221,12 @@ class TenantInvoicePdfController extends Controller
                 'lineHeaders' => ['الكمية', 'السعر', 'الإجمالي'],
                 'lines' => $items->map(fn ($item): array => [
                     'name' => $item->name,
-                    'extra' => abs((float) ($item->bonus_quantity ?? 0)) > 0 ? 'بونص: '.$this->quantity($item->bonus_quantity) : null,
+                    'extra' => $this->thermalBonus($options, $item->bonus_quantity ?? 0),
                     'values' => [$this->quantity($item->quantity), $this->money($kind === 'sale' ? $item->unit_price : $item->unit_cost), $this->money(abs((float) ($kind === 'sale' ? $item->total_price : $item->subtotal)))],
                 ])->all(),
-                'totals' => array_values(array_filter([
-                    ['label' => 'المجموع الفرعي', 'value' => $this->money(abs((float) $return->subtotal))],
-                    ['label' => 'الخصم', 'value' => $this->money(abs((float) $return->discount))],
-                    $showTax ? ['label' => 'الضريبة المضمنة', 'value' => $this->money(abs((float) ($return->tax_amount ?? 0)))] : null,
-                    ['label' => 'إجمالي المردود', 'value' => $this->money(abs((float) $return->total)), 'final' => true],
-                    ['label' => 'الدفعة', 'value' => $this->money(abs((float) $return->paid_amount))],
-                    ['label' => 'رصيد الحساب الحالي', 'value' => $this->money($party?->current_balance ?? 0)],
-                ])),
-                'notes' => $return->notes ?? null,
+                'totals' => $this->thermalTotals(InvoicePrintOptions::totals($options, $returnTotal + $returnDiscount, $returnDiscount, $returnPaid,
+                    $showTax ? abs((float) ($return->tax_amount ?? 0)) : 0, $previousBalance, $newBalance)),
+                'notes' => $options['notes'] ? ($return->notes ?? null) : null,
             ]);
     }
 

@@ -647,22 +647,22 @@ new class extends Component
         ])
 
         @if($showDeleteModal)
-            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4">
-                <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-                    <h3 class="text-lg font-black text-slate-900">
+            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-wp-navy/55 p-4">
+                <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-wp-border bg-white p-5 shadow-2xl">
+                    <h3 class="text-base font-bold text-wp-text">
                         حذف سند الصرف
                     </h3>
 
-                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                    <p class="mt-2 text-sm leading-6 text-wp-text-muted">
                         هل أنت متأكد من حذف هذا السند؟
                         سيتم إعادة قيمة السند إلى رصيد المورد.
                     </p>
 
-                    <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <button
                             type="button"
                             wire:click="$set('showDeleteModal', false)"
-                            class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                            class="wp-btn wp-btn-secondary"
                         >
                             إلغاء
                         </button>
@@ -671,7 +671,7 @@ new class extends Component
                             type="button"
                             wire:click="delete"
                             wire:loading.attr="disabled"
-                            class="rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                            class="wp-btn wp-btn-danger"
                         >
                             حذف السند
                         </button>

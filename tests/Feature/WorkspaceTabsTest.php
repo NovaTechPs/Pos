@@ -263,9 +263,11 @@ test('a page keeps its tile colour whatever pages the role hides', function (): 
 
 test('the top bar marks the current page apart from hover and follows the reading direction', function (): void {
     $css = file_get_contents(resource_path('css/workspace-tabs.css'));
-    expect($css)->toContain('.tenant-topnav-button:hover { border-color: #cbd5e1; background: #f8fafc;')
+    // WaslaPOS theme: hover is a soft navy, the current page is filled blue and underlined.
+    expect($css)->toContain('.tenant-topnav-button:hover { border-color: transparent; background: var(--color-wp-navy-soft);')
+        ->toContain('.tenant-topnav-button[data-current] { border-color: var(--color-wp-primary); background: var(--color-wp-primary);')
         ->toContain('.tenant-topnav-button[data-current]::after')
-        ->toContain('.tenant-topnav-card[data-current] { background: #eff6ff; box-shadow: inset 0 0 0 2px #93c5fd; }');
+        ->toContain('.tenant-topnav-card[data-current] { background: #eaf1ff; box-shadow: inset 0 0 0 2px #2463d9; }');
 
     $view = file_get_contents(resource_path('views/layouts/tenant/topnav.blade.php'));
     expect($view)->toContain("isRtl() { return getComputedStyle(this.\$root).direction === 'rtl' }")
@@ -316,7 +318,7 @@ test('top bar panels support Home, End and going back up, and separate cards onl
     foreach ($panels as $panel) {
         expect($panel->getAttribute('x-on:keydown.home.prevent'))->toBe('focusItem(0)')
             ->and($panel->getAttribute('x-on:keydown.end.prevent'))->toBe('focusItem(-1)');
-        $columns = min(4, $xpath->query('.//a[@data-topnav-item]', $panel)->length);
+        $columns = min(3, $xpath->query('.//a[@data-topnav-item]', $panel)->length);
         foreach ($xpath->query('.//a[@data-topnav-item]', $panel) as $index => $card) {
             expect($card->hasAttribute('data-row-start'))->toBe($index % $columns === 0);
         }
@@ -328,8 +330,8 @@ test('top bar panels support Home, End and going back up, and separate cards onl
     $css = file_get_contents(resource_path('css/workspace-tabs.css'));
     expect($css)->toContain('.tenant-topnav-card:not([data-row-start])::before')
         ->not->toContain('.tenant-topnav-card:not(:first-child)')
-        // An open group is outlined, not filled with the same blue as the active tab.
-        ->toContain('.tenant-topnav-button[data-open="true"] { border-color: #2563eb; background: #fff;');
+        // An open group is outlined on the navy bar, not filled with the blue of the current page.
+        ->toContain('.tenant-topnav-button[data-open="true"] { border-color: #6f9cf0; background: var(--color-wp-navy-soft);');
 });
 
 test('the top bar search matches Arabic page names loosely', function (): void {

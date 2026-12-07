@@ -123,7 +123,7 @@ test('saved invoices and returns print without switching to edit mode', function
         'reference_number' => 'PR-VIEW', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 0, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('purchase_return_items')->insert(['tenant_id' => $this->tenant->id, 'purchase_return_id' => $returnId, 'product_id' => $this->product->id, 'quantity' => 1, 'unit_cost' => 10, 'subtotal' => 10, 'created_at' => now(), 'updated_at' => now()]);
     Livewire::test('pages::tenant.returns.index')->set('kind', 'purchase')->call('loadReturn', $returnId)->assertSet('editing', false)
-        ->assertSeeHtml('(F6)')->call('saveReturn', true)
+        ->assertSeeHtml('<kbd class="wp-kbd">F6</kbd>')->call('saveReturn', true)
         ->assertSet('errorMessage', null)->assertSet('editing', false)
         ->assertDispatched('print-pdf', url: route('tenant.returns.pdf', ['kind' => 'purchase', 'returnId' => $returnId]));
 });

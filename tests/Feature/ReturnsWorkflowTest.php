@@ -65,6 +65,30 @@ test('sales and purchase returns have separate invoice pages', function (): void
         ->assertDontSee('Return type');
 });
 
+test('return pages use the WaslaPOS theme: navy table head, green save, blue actions and visible shortcuts', function (string $kind): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر هوية المرتجعات']);
+    $user = returnsTestUser($tenant);
+
+    $html = Livewire::actingAs($user)->test('pages::tenant.returns.index')
+        ->set('kind', $kind)
+        ->assertSeeHtml('bg-wp-bg p-2! sm:p-3!')
+        ->assertSeeHtml('<tr data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">')
+        ->assertSeeHtml('aria-keyshortcuts="F3" class="wp-btn wp-btn-save px-5"')
+        ->assertSeeHtml('aria-keyshortcuts="F6" class="wp-btn wp-btn-secondary"')
+        ->assertSeeHtml('aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary"')
+        ->assertSeeHtml('<kbd class="wp-kbd">F3</kbd>')
+        ->assertSeeHtml('class="wp-btn wp-btn-primary wp-btn-icon size-9"')
+        ->assertSeeHtml('class="wp-input pl-3 pr-9 font-bold"')
+        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy')
+        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy')
+        ->html();
+
+    expect($html)->not->toContain('bg-slate-800')
+        ->not->toContain('text-[11px]')
+        ->not->toContain('text-[10px]')
+        ->not->toContain('<span class="text-xs text-slate-400">(F7)</span>');
+})->with(['sale', 'purchase']);
+
 test('a delayed party search update keeps the selected customer enabled for item entry', function (): void {
     $tenant = Tenant::query()->create(['name' => 'متجر اختيار الزبون']);
     $user = returnsTestUser($tenant);
@@ -200,7 +224,7 @@ test('the return entry row searches like the sales invoice: a number or barcode 
     // The name results show the price the line would get, under a dark header like the invoice search.
     $component->set('productSearch', 'Return')
         ->assertViewHas('productResults', fn ($results): bool => count($results) === 1 && $results[0]['price'] === 10.0)
-        ->assertSeeHtml('bg-slate-800 text-xs text-white')->assertSee('المتاح للإرجاع')->assertSee('10.00');
+        ->assertSeeHtml('bg-wp-navy text-xs text-white')->assertSee('المتاح للإرجاع')->assertSee('10.00');
 })->with(['sale', 'purchase']);
 
 test('return pages select products before adding chosen quantities and prices', function (string $kind): void {

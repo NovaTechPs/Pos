@@ -797,14 +797,14 @@
         @endif
 
         @if (in_array($activeTab, ['employees', 'attendance', 'departures', 'leaves', 'advances'], true))
-            <div class="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:bg-zinc-900">
+            <div class="flex flex-wrap items-end gap-3 rounded-xl border border-wp-border bg-white p-4 dark:bg-zinc-900">
                 @if ($activeTab === 'employees')
-                    <label class="min-w-[200px] flex-1 text-xs">بحث الموظفين<input data-search-input wire:model.live.debounce.300ms="employeeSearchFilter" placeholder="الاسم أو رقم الموظف أو الهاتف" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white p-2 text-sm dark:bg-zinc-800"></label>
-                    <label class="text-xs">الحالة<select wire:model.live="employeeStatusFilter" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white p-2 text-sm dark:bg-zinc-800"><option value="">الكل</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
+                    <label class="min-w-[200px] flex-1 text-xs">بحث الموظفين<input data-search-input wire:model.live.debounce.300ms="employeeSearchFilter" placeholder="الاسم أو رقم الموظف أو الهاتف" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"></label>
+                    <label class="text-xs">الحالة<select wire:model.live="employeeStatusFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"><option value="">الكل</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
                 @else
-                    <label class="min-w-[200px] flex-1 text-xs">الموظف<select wire:model.live="employeeListFilter" class="mt-1 w-full rounded-lg border border-zinc-200 bg-white p-2 text-sm dark:bg-zinc-800"><option value="">كل الموظفين</option>@foreach ($allEmployees as $filterEmployee)<option value="{{ $filterEmployee->id }}">{{ $filterEmployee->first_name }} {{ $filterEmployee->last_name }}</option>@endforeach</select></label>
+                    <label class="min-w-[200px] flex-1 text-xs">الموظف<select wire:model.live="employeeListFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"><option value="">كل الموظفين</option>@foreach ($allEmployees as $filterEmployee)<option value="{{ $filterEmployee->id }}">{{ $filterEmployee->first_name }} {{ $filterEmployee->last_name }}</option>@endforeach</select></label>
                 @endif
-                <button type="button" wire:click="clearListFilters" class="rounded-lg border border-zinc-200 p-2 text-sm">مسح الفلاتر</button>
+                <button type="button" wire:click="clearListFilters" class="rounded-lg border border-wp-border p-2 text-sm">مسح الفلاتر</button>
             </div>
         @endif
 
@@ -821,7 +821,7 @@
                 <flux:card class="p-0 overflow-hidden">
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead class="bg-gray-50 dark:bg-gray-800 border-b dark:border-gray-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                             <tr>
                                 <th class="p-3">الكود</th>
                                 <th class="p-3">الاسم</th>
@@ -886,7 +886,7 @@
                             <flux:input type="time" label="خروج" wire:model="check_out" />
                         </div>
 
-                        <flux:button type="submit" variant="primary" class="w-full">حفظ السجل</flux:button>
+                        <flux:button type="submit" variant="primary" data-wp-save class="w-full">حفظ السجل</flux:button>
                     </form>
                 </flux:card>
 
@@ -894,8 +894,8 @@
                     <flux:heading size="lg">سجل اليوم: {{ $attendance_date }}</flux:heading>
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead>
-                            <tr class="border-b dark:border-gray-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                            <tr>
                                 <th class="p-2">الموظف</th>
                                 <th class="p-2">الدخول</th>
                                 <th class="p-2">الخروج</th>
@@ -912,11 +912,11 @@
                                     <td class="p-2 font-medium">{{ $att->employee->first_name }} {{ $att->employee->last_name }}</td>
                                     <td class="p-2">{{ $att->check_in ?? '-' }}
                                         @foreach ($att->sessions as $session)
-                                            <div class="mt-1 text-xs"><button type="button" wire:click="editAttendanceSession({{ $session->id }})" class="text-indigo-600 underline">{{ $session->checked_in_at->format('H:i') }} ← {{ $session->checked_out_at?->format('m-d H:i') ?? 'جلسة مفتوحة' }}</button></div>
+                                            <div class="mt-1 text-xs"><button type="button" wire:click="editAttendanceSession({{ $session->id }})" class="text-wp-primary underline">{{ $session->checked_in_at->format('H:i') }} ← {{ $session->checked_out_at?->format('m-d H:i') ?? 'جلسة مفتوحة' }}</button></div>
                                         @endforeach
                                     </td>
                                     <td class="p-2">{{ $att->check_out ?? '-' }}</td>
-                                    <td class="p-2 font-bold text-indigo-600">
+                                    <td class="p-2 font-bold text-wp-primary">
                                         {{ $att->worked_hours > 0 ? $att->worked_hours . ' ساعة' : '-' }}
                                     </td>
                                     <td class="p-2 text-amber-600">
@@ -959,8 +959,8 @@
                 <flux:card>
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead>
-                            <tr class="border-b dark:border-gray-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                            <tr>
                                 <th class="p-2">الموظف</th>
                                 <th class="p-2">التاريخ</th>
                                 <th class="p-2">الوقت</th>
@@ -1008,8 +1008,8 @@
                 <flux:card>
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead>
-                            <tr class="border-b dark:border-gray-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                            <tr>
                                 <th class="p-2">الموظف</th>
                                 <th class="p-2">نوع الإجازة</th>
                                 <th class="p-2">الفترة</th>
@@ -1024,7 +1024,7 @@
                                     <td class="p-2 font-medium">{{ $leave->employee->first_name }} {{ $leave->employee->last_name }}</td>
                                     <td class="p-2"><flux:badge size="sm">{{ ['annual' => 'سنوية', 'sick' => 'مرضية', 'unpaid' => 'غير مدفوعة', 'emergency' => 'طارئة'][$leave->type] ?? $leave->type }}</flux:badge></td>
                                     <td class="p-2">{{ $leave->start_date }} إلى {{ $leave->end_date }}</td>
-                                    <td class="p-2 font-bold text-indigo-600">{{ $leave->total_days }} يوم</td>
+                                    <td class="p-2 font-bold text-wp-primary">{{ $leave->total_days }} يوم</td>
                                     <td class="p-2 text-gray-500">{{ $leave->reason ?? '-' }}</td>
                                     <td class="p-2"><flux:badge size="sm" color="green">{{ ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض'][$leave->status] ?? $leave->status }}</flux:badge>@if ($leave->status === 'pending')<div class="mt-2 flex gap-2"><flux:button size="xs" wire:click="reviewEmployeeRequest('leave', {{ $leave->id }}, true)">اعتماد</flux:button><flux:button size="xs" variant="danger" wire:click="reviewEmployeeRequest('leave', {{ $leave->id }}, false)">رفض</flux:button></div>@endif</td>
                                 </tr>
@@ -1051,8 +1051,8 @@
                 <flux:card>
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead>
-                            <tr class="border-b dark:border-gray-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                            <tr>
                                 <th class="p-2">الموظف</th>
                                 <th class="p-2">المبلغ الكلي</th>
                                 <th class="p-2">القسط الشهري</th>
@@ -1110,7 +1110,7 @@
                         <div class="grid grid-cols-4 gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center text-sm font-medium">
                             <div>
                                 <span class="block text-gray-500">أجر اليوم الواحد</span>
-                                <span class="font-bold text-indigo-600">{{ $ledgerData['daily_rate'] }} شيكل</span>
+                                <span class="font-bold text-wp-primary">{{ $ledgerData['daily_rate'] }} شيكل</span>
                             </div>
                             <div>
                                 <span class="block text-gray-500">أيام الحضور الفعلية</span>
@@ -1152,7 +1152,7 @@
                                 </tr>
                                 <tr class="bg-gray-50 dark:bg-gray-800 font-bold">
                                     <td class="p-3">صافي المستحق قبل الدفعات</td>
-                                    <td class="p-3 text-indigo-600">{{ number_format($ledgerData['net_due'], 2) }} شيكل</td>
+                                    <td class="p-3 text-wp-primary">{{ number_format($ledgerData['net_due'], 2) }} شيكل</td>
                                 </tr>
                                 <tr class="text-blue-600">
                                     <td class="p-3 font-medium">دفعتنا للموظف (المسدد) (-)</td>
@@ -1162,9 +1162,9 @@
                                     <td class="p-3 font-medium">دفعات راتب مقدمة مرحّلة (مكسور من الشهر السابق)</td>
                                     <td class="p-3 font-bold">{{ number_format($ledgerData['carryover_balance'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="bg-indigo-50 dark:bg-indigo-900/30 text-lg font-extrabold">
+                                <tr class="bg-wp-primary-soft dark:bg-indigo-900/30 text-lg font-extrabold">
                                     <td class="p-3">المتبقي له / عليه</td>
-                                    <td class="p-3 text-indigo-700 dark:text-indigo-300">{{ number_format($ledgerData['remaining'], 2) }} شيكل</td>
+                                    <td class="p-3 text-wp-primary dark:text-indigo-300">{{ number_format($ledgerData['remaining'], 2) }} شيكل</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1176,8 +1176,8 @@
                         <flux:heading size="md">سجل الدفعات المالية المسددة</flux:heading>
                         <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                         <table class="w-full text-right text-sm">
-                            <thead>
-                                <tr class="border-b dark:border-gray-700">
+                            <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                                <tr>
                                     <th class="p-2">التاريخ</th>
                                     <th class="p-2">المبلغ</th>
                                     <th class="p-2">طريقة الدفع</th>
@@ -1219,7 +1219,7 @@
                         @foreach($periods as $period)
                             <button
                                 wire:click="$set('selectedPeriodId', {{ $period->id }})"
-                                class="w-full text-right p-3 rounded-lg border transition {{ $selectedPeriodId == $period->id ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20' : 'border-gray-200 dark:border-gray-700' }}"
+                                class="w-full text-right p-3 rounded-lg border transition {{ $selectedPeriodId == $period->id ? 'border-wp-primary bg-wp-primary-soft dark:bg-indigo-900/20' : 'border-wp-border dark:border-gray-700' }}"
                             >
                                 <div class="font-bold text-sm">{{ $period->title }}</div>
                                 <div class="text-xs text-gray-500">{{ $period->start_date }} - {{ $period->end_date }}</div>
@@ -1243,7 +1243,7 @@
                                     <flux:button variant="filled" icon="arrow-path" wire:click="calculatePayroll">
                                         احتساب / تجديد الرواتب
                                     </flux:button>
-                                    <flux:button variant="primary" icon="check-circle" wire:click="approvePayroll" wire:confirm="هل أنت متأكد من اعتماد المسير؟ سيتم تثبيت أقساط السلف وترحيلات الرواتب.">
+                                    <flux:button variant="primary" data-wp-save icon="check-circle" wire:click="approvePayroll" wire:confirm="هل أنت متأكد من اعتماد المسير؟ سيتم تثبيت أقساط السلف وترحيلات الرواتب.">
                                         اعتماد المسير
                                     </flux:button>
                                 @endif
@@ -1253,8 +1253,8 @@
                         <flux:card>
                             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                             <table class="w-full text-right text-sm">
-                                <thead>
-                                    <tr class="border-b dark:border-gray-700">
+                                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                                    <tr>
                                         <th class="p-2">الموظف</th>
                                         <th class="p-2">الأساسي</th>
                                         <th class="p-2">البدلات</th>
@@ -1280,7 +1280,7 @@
                                             <td class="p-2 text-green-600">+{{ number_format($pr->total_allowances, 2) }}</td>
                                             <td class="p-2 text-red-600">-{{ number_format($pr->total_deductions, 2) }}</td>
                                             <td class="p-2 text-amber-600">-{{ number_format($pr->advance_deduction, 2) }}</td>
-                                            <td class="p-2 font-bold text-indigo-600">{{ number_format($pr->net_salary, 2) }}</td>
+                                            <td class="p-2 font-bold text-wp-primary">{{ number_format($pr->net_salary, 2) }}</td>
                                             <td class="p-2 text-green-600">{{ number_format($pr->paid_amount, 2) }}</td>
                                             <td class="p-2"><flux:badge size="sm" :color="$pr->payment_status === 'paid' ? 'green' : ($pr->payment_status === 'partial' ? 'amber' : 'zinc')">{{ $pr->payment_status }}</flux:badge></td>
                                         </tr>
@@ -1340,7 +1340,7 @@
 
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showEmployeeModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">حفظ الموظف</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>حفظ الموظف</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1367,7 +1367,7 @@
                 <flux:input type="number" min="0" step="0.001" label="وحدات الإنتاج المنجزة" wire:model="editProductionUnits" />
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showEditAttendanceModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">تحديث</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>تحديث</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1402,7 +1402,7 @@
 
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showDepartureModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">حفظ المغادرة</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>حفظ المغادرة</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1434,7 +1434,7 @@
 
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showLeaveModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">حفظ الإجازة</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>حفظ الإجازة</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1460,7 +1460,7 @@
 
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showAdvanceModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">حفظ وتأكيد</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>حفظ وتأكيد</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1500,7 +1500,7 @@
 
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showPaymentModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">تأكيد الصرف</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>تأكيد الصرف</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1516,7 +1516,7 @@
                 </div>
                 <div class="flex justify-end space-x-2 space-x-reverse">
                     <flux:button variant="ghost" wire:click="$set('showPeriodModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary">إنشاء</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save>إنشاء</flux:button>
                 </div>
             </form>
         </flux:modal>
@@ -1532,7 +1532,7 @@
                     <flux:input type="number" min="0" step="0.01" label="الراتب / أجر اليوم / الوحدة" wire:model="termsBasicSalary" />
                     <flux:input type="number" min="0" step="0.01" label="أجر الساعة" wire:model="termsHourlyRate" />
                 </div>
-                <flux:button variant="primary" wire:click="saveSalaryTerms">حفظ تعديل الراتب</flux:button>
+                <flux:button variant="primary" data-wp-save wire:click="saveSalaryTerms">حفظ تعديل الراتب</flux:button>
                 <div class="grid grid-cols-2 gap-3">
                     <flux:input label="اسم الدوام" wire:model="termsShiftName" /><flux:input type="number" min="0" label="فترة السماح بالدقائق" wire:model="termsGrace" />
                     <flux:input type="time" label="بداية الدوام" wire:model="termsStartTime" /><flux:input type="time" label="نهاية الدوام" wire:model="termsEndTime" />

@@ -81,6 +81,29 @@ test('the purchase invoice fits the screen and only the items table scrolls', fu
     expect(file_get_contents(resource_path('views/pages/tenant/purchases/⚡invoices.blade.php')))->toContain('fitToViewport()')->toContain("setProperty('--invoice-fit-height'")->not->toContain('main.style.height')->toContain('maxHeight: searchMaxHeight');
 });
 
+test('the purchase invoice uses the WaslaPOS theme: navy table head, green save, blue actions and visible shortcuts', function (): void {
+    $html = Livewire::test('pages::tenant.purchases.invoices')
+        ->call('selectProduct', $this->product->id)
+        ->call('commitRowWithValues', '2', '6', '0')
+        ->assertSeeHtml('bg-wp-bg p-2! sm:p-3!')
+        ->assertSeeHtml('<thead class="sticky top-0 z-20 bg-wp-navy">')
+        ->assertSeeHtml('<tr data-wp-table-head class="text-xs font-bold text-white">')
+        ->assertSeeHtml('aria-keyshortcuts="F3" class="wp-btn wp-btn-save px-5"')
+        ->assertSeeHtml('aria-keyshortcuts="F6" class="wp-btn wp-btn-secondary"')
+        ->assertSeeHtml('aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary"')
+        ->assertSeeHtml('<kbd class="wp-kbd">F3</kbd>')
+        ->assertSeeHtml('class="wp-btn wp-btn-primary wp-btn-icon size-9"')
+        ->assertSeeHtml('<span class="wp-badge wp-badge-success">')
+        ->assertSeeHtml('class="wp-input pl-3 pr-9 font-bold"')
+        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy')
+        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy')
+        ->html();
+
+    expect($html)->not->toContain('bg-slate-800')
+        ->not->toContain('text-[11px]')
+        ->not->toContain('<span class="text-xs text-slate-400">(F7)</span>');
+});
+
 test('purchase search results stay inside the items card', function (): void {
     Livewire::test('pages::tenant.purchases.invoices')
         ->assertSee('xl:min-h-56 xl:flex-1" data-invoice-search-group', false);

@@ -360,3 +360,26 @@
 .reports-statement-table tbody tr.is-marked td,.reports-marked-table tbody tr.is-marked td{background:#dbeafe!important;color:#1e3a8a!important}
 .reports-statement-table tbody tr:is(:hover,:focus,:focus-within,.is-selected) td,.reports-marked-table tbody tr:is(:hover,:focus,:focus-within) td{background:#1d4ed8!important;color:#fff!important}.reports-statement-table tbody tr:is(:hover,:focus,:focus-within,.is-selected) td *,.reports-marked-table tbody tr:is(:hover,:focus,:focus-within) td *{color:inherit}.reports-statement-table tbody tr:is(:hover,:focus,:focus-within,.is-selected) .reports-mark,.reports-marked-table tbody tr:is(:hover,:focus,:focus-within) .reports-mark{background:#fff}.reports-statement-table tbody tr:is(:hover,:focus,:focus-within,.is-selected) .reports-mark[aria-pressed=true],.reports-marked-table tbody tr:is(:hover,:focus,:focus-within) .reports-mark[aria-pressed=true]{color:#16a34a}
 .dark .reports-mark{background:#1e293b;border-color:#475569}.dark .reports-statement-table tbody tr.is-marked td,.dark .reports-marked-table tbody tr.is-marked td{background:#1e3a5f!important;color:#dbeafe!important}.dark .reports-statement-table tbody tr:is(:hover,:focus,:focus-within,.is-selected) td,.dark .reports-marked-table tbody tr:is(:hover,:focus,:focus-within) td{background:#1d4ed8!important;color:#fff!important}
+
+/* WaslaPOS theme on screen (resources/css/wasla-theme.css): the report center takes the shared palette, navy table heads
+   and the blue primary. Light mode only, and screen only, so the A4 print preview and PDF keep their own styles. */
+@media screen {
+html:not(.dark) .reports-center { --report-blue: var(--color-wp-primary); --report-border: var(--color-wp-border); --color-accent: var(--color-wp-primary); background: var(--color-wp-bg); color: var(--color-wp-text); }
+html:not(.dark) .reports-center :is(.reports-filter, .reports-result, .reports-account-directory, .reports-subnavigation) { border-color: var(--color-wp-border); border-radius: var(--wp-radius); box-shadow: var(--wp-shadow-sm); }
+html:not(.dark) .reports-center :is(.reports-section-title, .reports-menu h2, .reports-account-directory h2 svg) { color: var(--color-wp-navy); }
+html:not(.dark) .reports-center .reports-title-icon { border-radius: var(--wp-radius); background: var(--color-wp-primary-soft); color: var(--color-wp-primary); }
+html:not(.dark) .reports-center :is(.reports-category-tab, .reports-report-tab) { border-color: var(--color-wp-border); color: var(--color-wp-text); box-shadow: none; }
+html:not(.dark) .reports-center :is(.reports-category-tab, .reports-report-tab):hover { background: var(--color-wp-primary-soft); border-color: #bcd1fb; }
+html:not(.dark) .reports-center :is(.reports-category-tab, .reports-report-tab).is-active { background: var(--color-wp-primary); border-color: var(--color-wp-primary); color: #ffffff; box-shadow: none; }
+html:not(.dark) .reports-center .reports-category-tab.is-active { background: var(--color-wp-navy); border-color: var(--color-wp-navy); }
+html:not(.dark) .reports-center :is(button, a, input, select, summary):focus-visible { outline-color: var(--color-wp-primary); }
+html:not(.dark) .reports-center .reports-result thead,
+html:not(.dark) .reports-center :is(.reports-statement-table, .reports-data-scroll, .reports-marked-table) thead th { background: var(--color-wp-navy); color: #ffffff; font-weight: 700; }
+html:not(.dark) .reports-center .reports-result tbody tr:hover { background: var(--color-wp-primary-soft); }
+html:not(.dark) .reports-center .reports-statement-table tbody tr:is(:hover, :focus, :focus-within, .is-selected) td,
+html:not(.dark) .reports-center .reports-marked-table tbody tr:is(:hover, :focus, :focus-within) td { background: #123b86 !important; color: #ffffff !important; }
+html:not(.dark) .reports-center :is(.reports-account-types button.is-active) { background: var(--color-wp-primary); border-color: var(--color-wp-primary); }
+html:not(.dark) .reports-center .reports-account-row.is-selected { background: var(--color-wp-primary-soft); color: var(--color-wp-primary-hover); box-shadow: inset -3px 0 var(--color-wp-primary); }
+html:not(.dark) .reports-center .reports-document-link { color: var(--color-wp-primary); }
+html:not(.dark) .reports-center :is(.reports-directory-hint, .reports-account-end, .reports-account-row small) { font-size: 12px; }
+}

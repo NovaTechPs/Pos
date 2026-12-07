@@ -141,7 +141,7 @@ new class extends Component
             </flux:select>
             <flux:input label="ملاحظات" wire:model="notes" />
         </div>
-        <flux:button variant="primary" wire:click="save">تسجيل ودفع</flux:button>
+        <flux:button variant="primary" data-wp-save wire:click="save">تسجيل ودفع</flux:button>
     </flux:card>
 
     <flux:card class="space-y-3">
@@ -151,7 +151,7 @@ new class extends Component
         </div>
         <div class="app-table-scroll" role="region" aria-label="الأعمال المؤقتة" tabindex="0">
             <table class="w-full text-right text-sm">
-                <thead><tr class="border-b"><th class="p-2">التاريخ</th><th class="p-2">العامل</th><th class="p-2">العمل</th><th class="p-2">الأجرة</th><th class="p-2">السند</th><th class="p-2"></th></tr></thead>
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">التاريخ</th><th class="p-2">العامل</th><th class="p-2">العمل</th><th class="p-2">الأجرة</th><th class="p-2">السند</th><th class="p-2"></th></tr></thead>
                 <tbody>
                     @forelse ($jobs as $job)
                         <tr class="border-b" wire:key="casual-job-{{ $job->id }}">

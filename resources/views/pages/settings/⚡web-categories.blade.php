@@ -74,7 +74,7 @@ new class extends Component
     }
 };
 ?>
-<section id="web-categories" class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+<section id="web-categories" class="rounded-lg border border-wp-border bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
     <flux:heading size="lg">أقسام الويب</flux:heading>
     <flux:text class="mt-1">تصنيفات مستقلة لواجهة المتجر. اختر قسم الويب داخل بطاقة الصنف؛ لا يتغير تصنيفه الداخلي.</flux:text>
     @if(session('category_saved'))<p role="status" class="mt-3 text-sm text-emerald-600">{{ session('category_saved') }}</p>@endif
@@ -86,11 +86,11 @@ new class extends Component
             <label class="block text-sm">صورة القسم<input type="file" wire:model="image" accept="image/png,image/jpeg,image/webp" class="mt-2 block w-full"></label>
             <flux:error name="image" />
             @if($image && $image->isPreviewable())<img src="{{ $image->temporaryUrl() }}" alt="معاينة القسم" class="size-20 rounded-lg object-cover">@endif
-            <div class="flex gap-2"><flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveCategory,image">{{ $editingId ? 'حفظ التعديل' : 'إضافة قسم' }}</flux:button>@if($editingId)<flux:button type="button" wire:click="cancel">إلغاء</flux:button>@endif</div>
+            <div class="flex gap-2"><flux:button type="submit" variant="primary" data-wp-save wire:loading.attr="disabled" wire:target="saveCategory,image">{{ $editingId ? 'حفظ التعديل' : 'إضافة قسم' }}</flux:button>@if($editingId)<flux:button type="button" wire:click="cancel">إلغاء</flux:button>@endif</div>
         </form>
         <div class="space-y-2">
             @forelse($categories as $category)
-                <div wire:key="web-category-{{ $category->id }}" class="flex items-center gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                <div wire:key="web-category-{{ $category->id }}" class="flex items-center gap-3 rounded-xl border border-wp-border p-3 dark:border-zinc-700">
                     @if($category->image)<img src="{{ Storage::disk('public')->url($category->image) }}" alt="" class="size-12 rounded-lg object-cover">@endif
                     <div class="min-w-0 flex-1"><strong>{{ $category->name }}</strong><p class="text-xs text-zinc-500">ترتيب {{ $category->sort_order }} · {{ $category->is_active ? 'ظاهر' : 'مخفي' }}</p></div>
                     <flux:button size="sm" wire:click="edit({{ $category->id }})">تعديل</flux:button>

@@ -12,6 +12,7 @@
 @import './compact.css';
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
+@import './wasla-theme.css';
 
 @source '../views';
 
@@ -57,8 +58,9 @@ fieldset[data-invoice-lock]:disabled button { opacity: .55; }
     --theme-primary-600: #2563eb;
     --theme-primary-700: #1d4ed8;
     --theme-primary-800: #1e40af;
-    --color-accent: #2563eb;
-    --color-accent-content: #1d4ed8;
+    /* The WaslaPOS primary blue, so Flux buttons and links match the theme. */
+    --color-accent: #2463d9;
+    --color-accent-content: #1d4fb8;
     --color-accent-foreground: #ffffff;
 }
 

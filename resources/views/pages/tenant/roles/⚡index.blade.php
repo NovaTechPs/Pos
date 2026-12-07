@@ -584,7 +584,7 @@ new class extends Component
 
 ?>
 
-<flux:main data-search-nav class="space-y-6">
+<flux:main data-search-nav class="space-y-6 bg-wp-bg">
 
     <div
         dir="rtl"
@@ -596,7 +596,7 @@ new class extends Component
         ========================================================== --}}
 
         <div
-            class="flex flex-col gap-4 border-b border-zinc-200 pb-5
+            class="flex flex-col gap-4 border-b border-wp-border pb-5
                    sm:flex-row sm:items-center sm:justify-between
                    dark:border-zinc-800"
         >
@@ -605,7 +605,7 @@ new class extends Component
 
                 <div
                     class="flex h-11 w-11 shrink-0 items-center justify-center
-                           rounded-xl bg-zinc-900 text-white shadow-sm
+                           rounded-xl bg-wp-navy text-white shadow-sm
                            dark:bg-white dark:text-zinc-900"
                 >
                     <flux:icon
@@ -730,7 +730,7 @@ new class extends Component
 
                     <div
                         class="flex h-11 w-11 items-center justify-center
-                               rounded-xl bg-blue-50 text-blue-600
+                               rounded-xl bg-wp-primary-soft text-wp-primary
                                dark:bg-blue-950/40 dark:text-blue-400"
                     >
                         <flux:icon
@@ -1031,7 +1031,7 @@ new class extends Component
                                         <div
                                             class="flex h-14 w-14
                                                    items-center justify-center
-                                                   rounded-2xl bg-zinc-100
+                                                   rounded-lg bg-zinc-100
                                                    text-zinc-400
                                                    dark:bg-zinc-800"
                                         >
@@ -1120,7 +1120,7 @@ new class extends Component
                 {{-- Header --}}
 
                 <div
-                    class="border-b border-zinc-200 pb-4
+                    class="border-b border-wp-border pb-4
                            dark:border-zinc-800"
                 >
 
@@ -1264,7 +1264,7 @@ new class extends Component
                     <div
                         class="flex flex-wrap items-center
                                justify-between gap-2 rounded-xl
-                               border border-zinc-200
+                               border border-wp-border
                                bg-zinc-50 px-3 py-2
                                dark:border-zinc-800
                                dark:bg-zinc-900/50"
@@ -1282,8 +1282,8 @@ new class extends Component
                             type="button"
                             wire:click="toggleAllPermissions(@js($visiblePermissionIds))"
                             class="text-xs font-semibold
-                                   text-indigo-600
-                                   hover:text-indigo-700
+                                   text-wp-primary
+                                   hover:text-wp-primary
                                    dark:text-indigo-400"
                         >
                             تحديد / إلغاء تحديد الظاهر
@@ -1330,7 +1330,7 @@ new class extends Component
                             <div
                                 wire:key="permission-group-{{ md5($group) }}"
                                 class="overflow-hidden rounded-xl
-                                       border border-zinc-200
+                                       border border-wp-border
                                        bg-white
                                        dark:border-zinc-800
                                        dark:bg-zinc-900"
@@ -1340,7 +1340,7 @@ new class extends Component
 
                                 <div
                                     class="flex flex-col gap-2
-                                           border-b border-zinc-200
+                                           border-b border-wp-border
                                            bg-zinc-50 px-4 py-3
                                            sm:flex-row
                                            sm:items-center
@@ -1395,8 +1395,8 @@ new class extends Component
                                         type="button"
                                         wire:click="toggleGroup(@js($groupIds))"
                                         class="text-xs font-semibold
-                                               text-indigo-600
-                                               hover:text-indigo-700
+                                               text-wp-primary
+                                               hover:text-wp-primary
                                                dark:text-indigo-400"
                                     >
 
@@ -1437,8 +1437,8 @@ new class extends Component
                                                    rounded-xl border p-3
                                                    transition
                                                    {{ $isSelected
-                                                        ? 'border-indigo-300 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30'
-                                                        : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70'
+                                                        ? 'border-wp-primary/40 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30'
+                                                        : 'border-wp-border bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70'
                                                    }}"
                                         >
 
@@ -1448,8 +1448,8 @@ new class extends Component
                                                 value="{{ $permission->id }}"
                                                 class="mt-0.5 rounded
                                                        border-zinc-300
-                                                       text-indigo-600
-                                                       focus:ring-indigo-500
+                                                       text-wp-primary
+                                                       focus:ring-wp-primary
                                                        dark:border-zinc-600
                                                        dark:bg-zinc-800"
                                             >
@@ -1470,7 +1470,7 @@ new class extends Component
 
                                                     <div
                                                         class="mt-0.5 truncate
-                                                               text-[11px]
+                                                               text-xs
                                                                text-zinc-400"
                                                     >
                                                         {{ $permission->name }}
@@ -1487,7 +1487,7 @@ new class extends Component
                                 </div>
 
                                 @if ($groupPermissions->contains(fn ($permission) => str_starts_with((string) $permission->name, 'products.')) && $tenantBranches->isNotEmpty())
-                                    <div data-role-price-branches class="border-t border-zinc-200 p-3 dark:border-zinc-800">
+                                    <div data-role-price-branches class="border-t border-wp-border p-3 dark:border-zinc-800">
                                         <div class="mb-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">تعديل أسعار البيع حسب الفرع</div>
                                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             @foreach ($tenantBranches as $priceBranch)
@@ -1495,12 +1495,12 @@ new class extends Component
                                                     $branchSelected = in_array((string) $priceBranch->id, array_map('strval', $priceBranchIds), true);
                                                 @endphp
                                                 <label wire:key="role-price-branch-{{ $priceBranch->id }}"
-                                                    class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition {{ $branchSelected ? 'border-indigo-300 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30' : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70' }}">
+                                                    class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition {{ $branchSelected ? 'border-wp-primary/40 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30' : 'border-wp-border bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70' }}">
                                                     <input type="checkbox" wire:model="priceBranchIds" value="{{ $priceBranch->id }}"
-                                                        class="mt-0.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800">
+                                                        class="mt-0.5 rounded border-zinc-300 text-wp-primary focus:ring-wp-primary dark:border-zinc-600 dark:bg-zinc-800">
                                                     <div class="min-w-0">
                                                         <div class="text-sm font-medium text-zinc-800 dark:text-zinc-200">تعديل سعر البيع — {{ $priceBranch->name }}</div>
-                                                        <div class="mt-0.5 truncate text-[11px] text-zinc-400">products.branch_price.{{ $priceBranch->id }}</div>
+                                                        <div class="mt-0.5 truncate text-xs text-zinc-400">products.branch_price.{{ $priceBranch->id }}</div>
                                                     </div>
                                                 </label>
                                             @endforeach
@@ -1561,7 +1561,7 @@ new class extends Component
 
                 <div
                     class="flex flex-col-reverse gap-2 border-t
-                           border-zinc-200 pt-4
+                           border-wp-border pt-4
                            sm:flex-row sm:items-center
                            sm:justify-end
                            dark:border-zinc-800"
@@ -1578,7 +1578,7 @@ new class extends Component
 
                     <flux:button
                         type="submit"
-                        variant="primary"
+                        variant="primary" data-wp-save
                         wire:loading.attr="disabled"
                     >
 

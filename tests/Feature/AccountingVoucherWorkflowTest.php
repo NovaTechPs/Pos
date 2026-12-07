@@ -114,6 +114,28 @@ test('voucher pages open on the voucher itself and show the list of vouchers onl
     ['payment', 'سند صرف'],
 ]);
 
+test('voucher pages use the WaslaPOS theme: green save, themed fields and a navy list header', function (string $page): void {
+    $component = Livewire::test('pages::tenant.accounting.'.$page)
+        ->assertSeeHtml('data-voucher-save class="wp-btn wp-btn-save wp-btn-lg w-full sm:w-auto"')
+        ->assertSeeHtml('aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary"')
+        ->assertSeeHtml('<kbd class="wp-kbd">F7</kbd>')
+        ->assertSeeHtml('class="wp-input wp-input-number h-11 text-xl font-black')
+        ->assertSeeHtml('class="wp-textarea min-h-0 resize-none"')
+        ->assertSeeHtml('class="relative flex w-full flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm"');
+
+    expect($component->html())->not->toContain('rounded-[28px]')
+        ->not->toContain('text-[10px]')
+        ->not->toContain('text-[11px]')
+        ->not->toContain('bg-blue-600 hover:bg-blue-700');
+
+    $component->set('voucherArchiveSearch', '')->call('searchVoucherArchive')
+        ->assertSeeHtml('<button type="button" wire:click="openCreate" class="wp-btn wp-btn-primary shrink-0">');
+
+    expect(file_get_contents(resource_path('views/pages/tenant/accounting/partials/voucher-table.blade.php')))
+        ->toContain('<thead data-wp-table-head class="bg-wp-navy">')
+        ->not->toContain('rounded-3xl');
+})->with(['receipts', 'payment']);
+
 test('saving a payment voucher starts a new voucher and dispatches one success notice', function (): void {
     $supplier = Party::query()->create([
         'tenant_id' => $this->tenant->id,

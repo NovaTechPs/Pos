@@ -19,10 +19,10 @@ new #[Title('Appearance settings')] class extends Component {
                 <flux:radio value="system" icon="computer-desktop">{{ __('System') }}</flux:radio>
             </flux:radio.group>
 
-            <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm leading-6 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+            <div class="rounded-xl border border-wp-border bg-zinc-50 p-4 text-sm leading-6 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                 ألوان النظام تُدار من إعدادات المتجر وتُطبّق على جميع مستخدميه وفروعه.
                 @if (Auth::user()?->hasPermission('store.settings.manage'))
-                    <a href="{{ route('store.settings') }}" wire:navigate class="ms-1 font-bold text-indigo-700 underline dark:text-indigo-300">
+                    <a href="{{ route('store.settings') }}" wire:navigate class="ms-1 font-bold text-wp-primary underline dark:text-indigo-300">
                         إعدادات المتجر / Store settings
                     </a>
                 @endif

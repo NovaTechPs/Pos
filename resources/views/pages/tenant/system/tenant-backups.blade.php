@@ -16,17 +16,17 @@
                     <button class="rounded-lg bg-slate-800 px-4 py-2 text-white">عرض المتجر</button>
                 </form>
             @endif
-            <section class="rounded-2xl border border-slate-200 bg-white p-5">
+            <section class="rounded-lg border border-wp-border bg-white p-5">
                 <h2 class="mb-3 text-lg font-bold">نسخة احتياطية — {{ $tenant->name }}</h2>
                 <p class="mb-4 text-sm text-slate-600">الملف مشفّر ومخصص للاستعادة في هذا النظام ولن يحتوي بيانات المتاجر الأخرى. احتفظ بالملف خارج الاستضافة أيضاً، واحتفظ بمفتاح APP_KEY للخادم في مكان آمن؛ تغييره يمنع قراءة النسخ القديمة.</p>
                 @can('backup.create')
                     <form method="POST" action="{{ route('tenant.tenant-backups.create', $tenant) }}">@csrf
-                        <button class="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">إنشاء نسخة وتحميلها</button>
+                        <button class="rounded-xl bg-wp-primary px-5 py-3 font-bold text-white">إنشاء نسخة وتحميلها</button>
                     </form>
                 @endcan
             </section>
             @can('backup.restore')
-                <section class="rounded-2xl border border-slate-200 bg-white p-5">
+                <section class="rounded-lg border border-wp-border bg-white p-5">
                     <h2 class="mb-3 text-lg font-bold">استعادة بيانات المتجر</h2>
                     <p class="mb-4 text-sm text-slate-600">اختر ملف ZIP صادراً من هذه الميزة لنفس المتجر. سنفحص التوقيع والجداول والعلاقات أولاً. لا يحدث أي تغيير عند الفحص. الحد الأقصى للرفع 100 MB ضمن حدود الاستضافة.</p>
                     <form method="POST" enctype="multipart/form-data" action="{{ route('tenant.tenant-backups.preview', $tenant) }}" class="flex flex-wrap items-center gap-3">@csrf
@@ -51,12 +51,12 @@
                     @endif
                 </section>
             @endcan
-            <section class="rounded-2xl border border-slate-200 bg-white p-5">
+            <section class="rounded-lg border border-wp-border bg-white p-5">
                 <h2 class="mb-3 text-lg font-bold">النسخ المحفوظة على الخادم</h2>
                 <p class="mb-3 text-sm text-slate-600">هذه نسخ يدوية ونسخ أمان قبل الاستعادة. لا توجد جدولة تلقائية حالياً. التخزين المحلي للاستضافة قد يُفقد عند إعادة النشر؛ نزّل نسخة إلى جهازك.</p>
-                <div class="overflow-x-auto"><table class="w-full text-right text-sm"><thead><tr><th class="p-2">التاريخ</th><th class="p-2">نوع النسخة</th><th class="p-2">السجلات</th><th class="p-2">الملف</th></tr></thead><tbody>
+                <div class="overflow-x-auto"><table class="w-full text-right text-sm"><thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">التاريخ</th><th class="p-2">نوع النسخة</th><th class="p-2">السجلات</th><th class="p-2">الملف</th></tr></thead><tbody>
                     @forelse ($history as $item)
-                        <tr class="border-t"><td class="p-2"><bdi>{{ $item['created_at'] }}</bdi></td><td class="p-2">{{ $item['kind'] === 'before-restore' ? 'أمان قبل الاستعادة' : 'نسخة يدوية' }}</td><td class="p-2">{{ array_sum(array_column($item['tables'], 'count')) }}</td><td class="p-2">@can('backup.create')<a class="font-bold text-blue-700" href="{{ route('tenant.tenant-backups.download', ['tenant' => $tenant, 'backup' => $item['id']]) }}">تحميل ZIP</a>@endcan</td></tr>
+                        <tr class="border-t"><td class="p-2"><bdi>{{ $item['created_at'] }}</bdi></td><td class="p-2">{{ $item['kind'] === 'before-restore' ? 'أمان قبل الاستعادة' : 'نسخة يدوية' }}</td><td class="p-2">{{ array_sum(array_column($item['tables'], 'count')) }}</td><td class="p-2">@can('backup.create')<a class="font-bold text-wp-primary" href="{{ route('tenant.tenant-backups.download', ['tenant' => $tenant, 'backup' => $item['id']]) }}">تحميل ZIP</a>@endcan</td></tr>
                     @empty <tr><td colspan="4" class="p-3 text-slate-500">لم تُنشأ نسخة لهذا المتجر بعد.</td></tr>@endforelse
                 </tbody></table></div>
             </section>

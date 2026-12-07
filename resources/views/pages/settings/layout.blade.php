@@ -1,5 +1,5 @@
 <div class="flex items-start gap-8 max-md:flex-col">
-    <aside class="w-full shrink-0 rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900 md:w-[250px]">
+    <aside class="w-full shrink-0 rounded-lg border border-wp-border bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900 md:w-[250px]">
         <p class="px-3 pb-2 pt-1 text-xs font-black uppercase tracking-wide text-zinc-400">الحساب / Account</p>
         <flux:navlist aria-label="{{ __('Settings') }}">
             <flux:navlist.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate icon="user-circle">
