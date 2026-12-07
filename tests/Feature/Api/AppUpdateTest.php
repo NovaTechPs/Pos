@@ -3,7 +3,9 @@
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
@@ -51,6 +53,43 @@ test('GitHub out of reach is reported, not taken as no update', function (): voi
     Http::fake([$this->release => Http::response('', 502)]);
 
     $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertStatus(503);
+});
+
+test('a GitHub refusal serves the last release it gave and logs why', function (): void {
+    Http::fake([
+        $this->release => Http::sequence()
+            ->push(['assets' => $this->assets])
+            ->push(['message' => 'API rate limit exceeded'], 403, ['X-RateLimit-Remaining' => '0']),
+        '*/SHA256SUMS.txt' => Http::response(hash('sha256', 'windows').'  WaslaPOS-windows-1.0.68-build71.zip
+'),
+    ]);
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertOk()
+        ->assertJsonPath('latest.build', 71);
+    Cache::forget('app-update:release:NovaTechPs/Pos-app');
+    Log::spy();
+
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertOk()
+        ->assertJsonPath('latest.build', 71);
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=windows')->assertOk()
+        ->assertJsonPath('latest.build', 71);
+    // The refusal is remembered for a few minutes, so devices do not keep asking GitHub.
+    Http::assertSentCount(3);
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => str_contains($message, '403')
+        && $context['status'] === 403 && $context['rate_limit_remaining'] === '0'
+        && $context['message'] === 'API rate limit exceeded');
+});
+
+test('GitHub not answering also serves the last release it gave', function (): void {
+    Http::fake([$this->release => Http::sequence()
+        ->push(['assets' => $this->assets])
+        ->pushFailedConnection(),
+        '*/SHA256SUMS.txt' => Http::failedConnection(),
+    ]);
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertOk();
+    Cache::forget('app-update:release:NovaTechPs/Pos-app');
+
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertOk()
+        ->assertJsonPath('latest.build', 71);
 });
 
 test('the newest file is downloaded through the server by a signed-in user only', function (): void {

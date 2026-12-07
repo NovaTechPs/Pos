@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -77,27 +79,57 @@ class AppUpdateController extends Controller
 
     /**
      * The newest release's app files with their checksums, asked of GitHub at most every ten minutes.
+     * When GitHub refuses (its hourly limit, a bad token) or does not answer, the last release
+     * it gave is served instead, and GitHub is asked again only after a few minutes.
      *
      * @return list<array{file: string, size: int, sha256: string, url: string}>
      */
     private function release(): array
     {
-        $key = 'app-update:release:'.config('services.app_updates.repository');
+        $repository = config('services.app_updates.repository');
+        $key = 'app-update:release:'.$repository;
+        $lastKnownKey = 'app-update:last-known:'.$repository;
         $cached = Cache::get($key);
         if (is_array($cached)) {
             return $cached;
         }
-        $response = $this->github()->get('https://api.github.com/repos/'.config('services.app_updates.repository').'/releases/latest');
+        $failed = function (string $reason, array $context = []) use ($key, $lastKnownKey, $repository): array {
+            Log::warning('App updates: GitHub did not give the newest release. '.$reason, ['repository' => $repository] + $context);
+            $lastKnown = Cache::get($lastKnownKey);
+            abort_unless(is_array($lastKnown), 503, 'تعذر الوصول إلى خادم التحديثات.');
+            Cache::put($key, $lastKnown, now()->addMinutes(3));
+
+            return $lastKnown;
+        };
+        try {
+            $response = $this->github()->get('https://api.github.com/repos/'.$repository.'/releases/latest');
+        } catch (ConnectionException $error) {
+            return $failed('No answer.', ['error' => $error->getMessage()]);
+        }
         if ($response->status() === 404) {
             return [];
         }
-        abort_unless($response->successful(), 503, 'تعذر الوصول إلى خادم التحديثات.');
+        if (! $response->successful()) {
+            return $failed('GitHub answered '.$response->status().'.', [
+                'status' => $response->status(),
+                'message' => $response->json('message'),
+                'rate_limit_remaining' => $response->header('X-RateLimit-Remaining'),
+                'rate_limit_reset' => $response->header('X-RateLimit-Reset'),
+                'token_configured' => filled(config('services.app_updates.token')),
+            ]);
+        }
 
         $assets = collect($response->json('assets', []));
         $sums = [];
         $list = $assets->firstWhere('name', 'SHA256SUMS.txt');
-        if ($list !== null) {
-            foreach (preg_split('/\R/', (string) $this->github()->get($list['browser_download_url'])->body()) as $line) {
+        try {
+            // Without the list, the checksum GitHub keeps for each file is used.
+            $body = $list === null ? '' : (string) $this->github()->get($list['browser_download_url'])->body();
+        } catch (ConnectionException) {
+            $body = '';
+        }
+        if ($body !== '') {
+            foreach (preg_split('/\R/', $body) as $line) {
                 if (preg_match('/^([a-f0-9]{64})\s+\*?(\S+)$/i', trim($line), $match)) {
                     $sums[$match[2]] = strtolower($match[1]);
                 }
@@ -116,6 +148,7 @@ class AppUpdateController extends Controller
             ];
         })->filter()->values()->all();
         Cache::put($key, $files, now()->addMinutes(10));
+        Cache::forever($lastKnownKey, $files);
 
         return $files;
     }
