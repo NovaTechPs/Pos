@@ -2420,6 +2420,7 @@ new class extends Component {
     {
         $this->showClearInvoiceModal = false;
         $this->showHoldNotesModal = false;
+        $this->showCustomerPaymentModal = false;
         $this->holdNotes = '';
         $this->resetValidation('holdNotes');
         $this->dispatch('pos-focus-barcode');
@@ -5415,7 +5416,6 @@ new class extends Component {
                                         <span class="sr-only">بحث الأصناف</span>
                                         <input data-pos-product-panel-search
                                         x-on:pos-search-cleared.window="if ($event.detail.componentId === $wire.$id) $el.value = ''"
-                                        x-on:keydown.f2.window.prevent="$el.focus(); $el.select()"
                                         x-on:keydown.escape.prevent="$wire.set('productSearchQuery', ''); $el.focus()"
                                         x-on:input="$el.closest('aside')?.querySelector('[data-pos-products-panel]') && ($el.closest('aside').querySelector('[data-pos-products-panel]').dataset.selectedProductIndex = '0')"
                                         x-on:keydown.arrow-down.prevent="$nextTick(() => $el.closest('aside')?.querySelector('[data-pos-product]')?.focus())"
@@ -5447,7 +5447,7 @@ new class extends Component {
                                     </div>
                                     <div id="pos-search-help" class="sr-only">
                                         <span>الكلمات بأي ترتيب · يدعم اختلافات الألف والياء والتشكيل</span>
-                                        <span dir="ltr">F2 بحث · ↓ اختيار · Enter إضافة · Esc مسح</span>
+                                        <span dir="ltr">F10 بحث ·↓ اختيار · Enter إضافة · Esc مسح</span>
                                     </div>
                                     <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
                                 </div>
@@ -5867,20 +5867,20 @@ new class extends Component {
                 <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4"
                     wire:key="sales-customer-payment-modal">
                     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-                        dir="rtl" @click.stop>
+                        dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pos-customer-payment-title" @click.stop>
                         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                             <div>
-                                <div class="text-sm font-black text-slate-900">
+                                <div id="pos-customer-payment-title" class="text-sm font-black text-slate-900">
                                     كم دفع الزبون؟
                                 </div>
-                                <div class="mt-0.5 text-xs font-bold text-slate-400">
-                                    يمكنك تسجيل صفر، جزء من المبلغ، أو كامل الفاتورة
+                                <div class="mt-0.5 text-xs font-bold text-slate-500">
+                                    تُحفظ ضمن فواتير المبيعات، ويُسجّل في الشيفت المبلغ المدفوع فقط. أدخل صفرًا للبيع الآجل.
                                 </div>
                             </div>
 
-                            <button type="button" wire:click="$set('showCustomerPaymentModal', false)"
-                                class="rounded-lg px-2 py-1 text-lg font-black text-slate-400 hover:bg-slate-100">
-                                ×
+                            <button type="button" wire:click="$set('showCustomerPaymentModal', false)" aria-label="إغلاق نافذة الدفع"
+                                class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-500">
+                                <flux:icon.x-mark class="size-5" aria-hidden="true" />
                             </button>
                         </div>
 
@@ -5922,11 +5922,11 @@ new class extends Component {
                                 </button>
                             </div>
 
-                            <label class="mb-1 block text-xs font-black text-slate-600">
+                            <label for="pos-customer-payment-amount" class="mb-1 block text-xs font-black text-slate-600">
                                 أو أدخل المبلغ يدوياً
                             </label>
 
-                            <input type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
+                            <input id="pos-customer-payment-amount" type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
                                 inputmode="decimal" wire:model.live.debounce.300ms="customerPaymentAmount"
                                 class="h-12 w-full rounded-xl border-2 border-indigo-200 bg-white px-3 text-center font-mono text-xl font-black text-indigo-800 outline-none focus:border-indigo-500"
                                 autofocus>

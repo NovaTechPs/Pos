@@ -255,6 +255,51 @@ test('a customer picked by mistake can be removed from the payment prompt and th
         ->and((float) $customer->fresh()->current_balance)->toBe(0.0);
 });
 
+test('the customer payment dialog renders once, is labelled, and closes on escape without saving', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر نافذة الدفع']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    $customer = Party::query()->create(['tenant_id' => $tenant->id, 'name' => 'زبون النافذة', 'type' => 'customer', 'is_active' => true]);
+    Shift::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'opening_cash' => 0, 'status' => 'open', 'opened_at' => now(), 'opened_by' => $user->id]);
+    $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'صنف النافذة', 'cost_price' => 4]);
+    BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'product_id' => $product->id, 'stock_quantity' => 5, 'retail_price' => 10]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->call('selectInlineProduct', $product->id)
+        ->call('selectCustomer', $customer->id)
+        ->call('checkout')
+        ->assertSet('showCustomerPaymentModal', true);
+
+    $html = $component->html();
+
+    expect(substr_count($html, 'كم دفع الزبون؟'))->toBe(1)
+        ->and(substr_count($html, 'wire:model.live.debounce.300ms="customerPaymentAmount"'))->toBe(1)
+        ->and($html)->toContain('role="dialog"', 'aria-labelledby="pos-customer-payment-title"',
+            'aria-label="إغلاق نافذة الدفع"', 'for="pos-customer-payment-amount"', 'id="pos-customer-payment-amount"');
+
+    // Escape on the point of sale calls cancelInvoiceDialogs, which must also dismiss the payment dialog.
+    $component->call('cancelInvoiceDialogs')
+        ->assertSet('showCustomerPaymentModal', false)
+        ->assertCount('cart', 1);
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('F2 holds the invoice only, while F10 is the shortcut that focuses product search', function (): void {
+    $tenant = Tenant::query()->create(['name' => 'متجر الاختصارات']);
+    $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'is_owner' => true]);
+    Shift::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'opening_cash' => 0, 'status' => 'open', 'opened_at' => now(), 'opened_by' => $user->id]);
+    $this->actingAs($user)->withSession(['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id]);
+
+    $html = Livewire::test('pages::tenant.pos.sales')->html();
+
+    expect(substr_count(strtolower($html), '.f2.'))->toBe(1)
+        ->and($html)->toContain('x-on:keydown.window.f2.prevent', '$wire.holdInvoice()', 'F10 بحث')
+        ->and($html)->not->toContain('F2 بحث');
+});
+
 test('the remove button clears the customer before checkout', function (): void {
     $tenant = Tenant::query()->create(['name' => 'متجر مسح الزبون']);
     $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'الفرع']);
