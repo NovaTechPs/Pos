@@ -244,6 +244,7 @@
         ====================================================== --}}
         <button
             wire:click="holdInvoice"
+            aria-keyshortcuts="F2"
             @disabled(empty($cart) || $currentInvoiceId)
             class="flex h-[42px] items-center gap-2 rounded-xl border border-amber-300 bg-amber-300 px-4 text-xs font-black text-slate-900 shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition hover:border-amber-400 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
         >
@@ -266,6 +267,7 @@
         ====================================================== --}}
         <button
             wire:click="$set('showHeldModal', true)"
+            aria-keyshortcuts="F1"
             class="relative flex h-[42px] items-center gap-2 rounded-xl bg-slate-800 px-4 text-xs font-black text-white shadow-[0_4px_12px_rgba(15,23,42,0.15)] transition hover:bg-slate-900 active:scale-[0.98]"
         >
 

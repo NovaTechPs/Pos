@@ -189,7 +189,10 @@
                     </th>
 
                     {{-- حذف --}}
-                    <th class="w-10 px-2 py-2"></th>
+                    <th data-pos-remove-column class="w-10 px-1 py-2 text-center" title="حذف الصنف المحدد (F7)">
+                        <kbd aria-hidden="true" class="rounded bg-slate-200 px-1 py-0.5 font-mono text-xs font-black text-slate-700">F7</kbd>
+                        <span class="sr-only">حذف — F7 يحذف الصنف المحدد</span>
+                    </th>
 
                 </tr>
 
@@ -407,7 +410,7 @@
                                 </button>
                             @endcan
 
-                            <button type="button" data-pos-remove-line title="حذف الصنف (F7)" aria-label="حذف {{ $item['name'] ?? 'الصنف' }} من الفاتورة"
+                            <button type="button" data-pos-remove-line title="حذف الصنف (F7)" aria-keyshortcuts="F7" aria-label="حذف {{ $item['name'] ?? 'الصنف' }} من الفاتورة"
                                 wire:click="removeFromCart('{{ $lineKey }}')"
                                 wire:confirm="هل أنت متأكد من حذف هذا الصنف من الفاتورة؟"
                                 @disabled($invoiceLocked)

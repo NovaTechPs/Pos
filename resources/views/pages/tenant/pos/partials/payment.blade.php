@@ -732,6 +732,7 @@
                 dir="rtl"
                 @click.stop
                 data-pos-customer-picker
+                x-trap.inert.noscroll.noautofocus="true"
                 role="dialog"
                 aria-modal="true"
                 aria-label="اختيار الزبون"
@@ -861,6 +862,8 @@
         <div
             class="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/60 p-4"
             wire:key="customer-phone-modal"
+            x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))"
+            x-on:keydown.escape.prevent.stop="$wire.set('showCustomerPhoneModal', false)"
         >
             <div
                 class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
@@ -882,6 +885,7 @@
                     <input
                         type="text"
                         wire:model="customerPhoneInput"
+                        data-pos-dialog-initial-focus
                         aria-label="رقم هاتف الزبون"
                         inputmode="tel"
                         placeholder="رقم هاتف الزبون..."

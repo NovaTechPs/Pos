@@ -1,5 +1,5 @@
 @if ($showExpenseModal)
-    <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" dir="rtl">
+    <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" dir="rtl" x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))" x-on:keydown.escape.prevent.stop="$wire.set('showExpenseModal', false)">
         <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="pos-expense-title" aria-describedby="pos-expense-help">
             <div class="bg-rose-600 p-4 text-white">
                 <div id="pos-expense-title" class="text-sm font-black">تسجيل مصروف من الصندوق</div>
@@ -15,7 +15,7 @@
                 </div>
                 <div>
                     <label for="pos-expense-amount" class="mb-1 block text-xs font-black text-slate-700">المبلغ النقدي</label>
-                    <input id="pos-expense-amount" wire:model="expense_amount" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" autofocus class="w-full rounded-xl border-2 border-rose-200 bg-white px-3 py-3 text-center font-mono text-xl font-black text-rose-700 focus:border-rose-500 focus:outline-none">
+                    <input id="pos-expense-amount" data-pos-dialog-initial-focus wire:model="expense_amount" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" autofocus class="w-full rounded-xl border-2 border-rose-200 bg-white px-3 py-3 text-center font-mono text-xl font-black text-rose-700 focus:border-rose-500 focus:outline-none">
                     @error('expense_amount') <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div> @enderror
                 </div>
                 <div>

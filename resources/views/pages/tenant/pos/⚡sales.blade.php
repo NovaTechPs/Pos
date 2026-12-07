@@ -5889,7 +5889,8 @@ new class extends Component {
 
             @if ($showCustomerPaymentModal)
                 <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4"
-                    wire:key="sales-customer-payment-modal">
+                    wire:key="sales-customer-payment-modal" x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))"
+                    x-on:keydown.escape.prevent.stop="$wire.set('showCustomerPaymentModal', false)">
                     <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
                         dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pos-customer-payment-title" @click.stop>
                         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
@@ -5950,7 +5951,7 @@ new class extends Component {
                                 أو أدخل المبلغ يدوياً
                             </label>
 
-                            <input id="pos-customer-payment-amount" type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
+                            <input id="pos-customer-payment-amount" data-pos-dialog-initial-focus type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
                                 inputmode="decimal" wire:model.live.debounce.300ms="customerPaymentAmount"
                                 class="h-12 w-full rounded-xl border-2 border-indigo-200 bg-white px-3 text-center font-mono text-xl font-black text-indigo-800 outline-none focus:border-indigo-500"
                                 autofocus>

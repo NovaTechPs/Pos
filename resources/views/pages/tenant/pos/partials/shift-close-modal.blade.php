@@ -1,6 +1,6 @@
 @if ($showCloseShiftModal)
     @php $difference = round((float) $actual_cash - (float) $shift_expected_cash, 2); @endphp
-    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))" x-on:keydown.escape.prevent.stop="$wire.cancelCloseShift()">
         <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="pos-shift-close-title" aria-describedby="pos-shift-close-help">
             <div class="bg-slate-900 p-4 text-white">
                 <div id="pos-shift-close-title" class="flex items-center gap-1.5 text-sm font-black"><flux:icon.lock-closed class="size-4" aria-hidden="true" /> إغلاق الشيفت وتسوية الصندوق</div>
@@ -23,7 +23,7 @@
                 </div>
                 <div>
                     <label for="pos-actual-cash" class="mb-1 block text-xs font-black text-slate-700">المبلغ الفعلي</label>
-                    <input id="pos-actual-cash" wire:model.live.debounce.250ms="actual_cash" type="number" step="0.01" min="0" max="9999999999.99" inputmode="decimal" class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-3 text-center font-mono text-xl font-black focus:border-indigo-500 focus:outline-none">
+                    <input id="pos-actual-cash" data-pos-dialog-initial-focus wire:model.live.debounce.250ms="actual_cash" type="number" step="0.01" min="0" max="9999999999.99" inputmode="decimal" class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-3 text-center font-mono text-xl font-black focus:border-indigo-500 focus:outline-none">
                     @error('actual_cash')
                         <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div>
                     @enderror

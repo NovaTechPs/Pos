@@ -8,6 +8,7 @@
             <button
                 type="button"
                 wire:click="saveOrEditInvoice"
+                aria-keyshortcuts="F3"
                 @disabled(empty($cart) && !$invoiceLocked)
                 class="rounded-xl bg-slate-900 px-1.5 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400"
             >
@@ -29,6 +30,7 @@
             <button
                 type="button"
                 x-on:click="saveAndPrint()"
+                aria-keyshortcuts="F6"
                 x-bind:disabled="printInProgress || {{ empty($cart) ? 'true' : 'false' }}"
                 title="{{ $invoiceLocked ? 'طباعة الفاتورة القديمة' : 'حفظ الفاتورة وطباعة' }}"
                 class="rounded-xl px-1.5 py-2.5 text-xs font-black text-white shadow-sm transition disabled:bg-slate-200 disabled:text-slate-400
@@ -62,6 +64,7 @@
             <button
                 type="button"
                 wire:click="clearCart"
+                aria-keyshortcuts="F4"
                 @disabled(empty($cart))
                 class="rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-2.5 text-xs font-black text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
             >
@@ -88,7 +91,7 @@
             >
 
                 <span class="block">
-                    📄 PDF
+                    <flux:icon.document-arrow-down class="inline size-4 align-text-bottom" aria-hidden="true" /> PDF
                 </span>
 
                 <span class="mt-1 block text-xs font-bold text-red-600">
@@ -108,7 +111,7 @@
                 title="نسخ الفاتورة إلى فاتورة جديدة"
                 class="rounded-xl border border-violet-200 bg-violet-50 px-1.5 py-2.5 text-xs font-black text-violet-700 transition hover:bg-violet-100 disabled:opacity-40"
             >
-                <span class="block">📋 نسخ</span>
+                <span class="block"><flux:icon.document-duplicate class="inline size-4 align-text-bottom" aria-hidden="true" /> نسخ</span>
                 <span class="mt-1 block text-xs font-bold text-violet-600">فاتورة جديدة</span>
             </button>
 
@@ -124,7 +127,7 @@
                 title="حفظ الفاتورة أولاً ثم إرسال ملف PDF عبر واتساب"
                 class="rounded-xl border border-green-200 bg-green-50 px-1.5 py-2.5 text-xs font-black text-green-700 transition hover:bg-green-100 disabled:opacity-50"
             >
-                <span class="block">🟢 واتساب</span>
+                <span class="block"><flux:icon.chat-bubble-left-right class="inline size-4 align-text-bottom" aria-hidden="true" /> واتساب</span>
                 <span class="mt-1 block text-xs font-bold text-green-600">حفظ وإرسال</span>
             </button>
 
