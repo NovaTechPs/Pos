@@ -427,10 +427,10 @@ new class extends Component
                 type="file"
                 wire:model="file"
                 accept=".csv,.txt"
-                class="w-full border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-wp-primary"
             >
 
-            <div wire:loading wire:target="file" class="text-blue-500 text-xs mt-1">
+            <div wire:loading wire:target="file" class="text-wp-primary text-xs mt-1">
                 جاري رفع الملف المعاين...
             </div>
 
@@ -443,7 +443,7 @@ new class extends Component
             type="submit"
             wire:loading.attr="disabled"
             wire:target="file, import"
-            class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded-md transition duration-200"
+            class="w-full bg-wp-success-strong hover:bg-wp-success-hover disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded-md transition duration-200"
         >
             <span wire:loading.remove wire:target="import">رفع واستيراد البيانات</span>
             <span wire:loading wire:target="import">جاري الاستيراد والمعالجة...</span>

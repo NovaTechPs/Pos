@@ -121,7 +121,7 @@ new class extends Component
     }
 };
 ?>
-<section id="shop-appearance" class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+<section id="shop-appearance" class="rounded-lg border border-wp-border bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
     <flux:heading size="lg">هوية متجر كل فرع</flux:heading>
     <flux:text class="mt-1">اختر الفرع لتخصيص واجهته. الفروع غير المخصصة تستخدم الهوية الافتراضية، والأسعار والمخزون حسب الفرع.</flux:text>
     <div class="mt-4">
@@ -132,7 +132,7 @@ new class extends Component
     @if($selectedBranch)
     <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
         <span>{{ $selectedBranch->shop_branding === null ? 'يستخدم الهوية الافتراضية' : 'هوية خاصة بهذا الفرع' }}</span>
-        @if($selectedBranch->domain)<a href="{{ route('shop.home', ['shop' => $selectedBranch->domain]) }}" target="_blank" rel="noopener" class="text-blue-600 underline">معاينة متجر الفرع</a>@endif
+        @if($selectedBranch->domain)<a href="{{ route('shop.home', ['shop' => $selectedBranch->domain]) }}" target="_blank" rel="noopener" class="text-wp-primary underline">معاينة متجر الفرع</a>@endif
     </div>
     @if(session('appearance_saved'))<p role="status" class="mt-3 text-sm text-emerald-600">{{ session('appearance_saved') }}</p>@endif
     <form wire:submit="saveAppearance" class="mt-4 space-y-4" wire:key="appearance-{{ $branchId }}">
@@ -148,7 +148,7 @@ new class extends Component
         </div>
         <div class="grid gap-4 md:grid-cols-2">
             @foreach (['logo' => ['شعار المحل', $logoPath, '2 ميغابايت كحد أقصى؛ صورة مربعة بخلفية شفافة مناسبة.'], 'banner' => ['بانر المتجر', $bannerPath, '5 ميغابايت كحد أقصى؛ صورة أفقية عريضة مناسبة.']] as $kind => [$label, $path, $hint])
-                <div wire:key="shop-upload-{{ $kind }}" class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <div wire:key="shop-upload-{{ $kind }}" class="rounded-xl border border-wp-border p-4 dark:border-zinc-700">
                     <label class="block text-sm font-bold">{{ $label }}<input type="file" wire:model="{{ $kind }}" accept="image/png,image/jpeg,image/webp" class="mt-2 block w-full text-sm"></label>
                     <p class="mt-2 text-xs text-zinc-500">{{ $hint }}</p>
                     @if ($this->{$kind} && $this->{$kind}->isPreviewable())<img src="{{ $this->{$kind}->temporaryUrl() }}" alt="معاينة {{ $label }}" class="mt-3 h-28 w-full rounded-lg object-contain">
@@ -161,7 +161,7 @@ new class extends Component
         <flux:input wire:model="tagline" label="وصف قصير تحت اسم المحل" maxlength="100" />
         <flux:input wire:model="heroTitle" label="عنوان البانر" maxlength="100" />
         <flux:textarea wire:model="heroText" label="نص البانر" rows="2" maxlength="250" />
-        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveAppearance,logo,banner">حفظ هوية المتجر</flux:button>
+        <flux:button type="submit" variant="primary" data-wp-save wire:loading.attr="disabled" wire:target="saveAppearance,logo,banner">حفظ هوية المتجر</flux:button>
         <flux:button type="button" wire:click="resetAppearance" wire:confirm="استعادة الهوية الافتراضية لهذا الفرع فقط؟">استعادة الهوية الافتراضية</flux:button>
     </form>
     @endif

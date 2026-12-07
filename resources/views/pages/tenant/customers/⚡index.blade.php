@@ -1201,7 +1201,7 @@ new class extends Component {
 <flux:main class="space-y-6">
 
     <div
-        class="p-3 sm:p-6 bg-gray-50 dark:bg-gray-900 min-h-screen space-y-4 sm:space-y-6"
+        class="p-3 sm:p-4 bg-wp-bg dark:bg-gray-900 min-h-screen space-y-3 sm:space-y-4"
         dir="rtl"
     >
 
@@ -1218,13 +1218,13 @@ new class extends Component {
                 <div class="flex items-center gap-2">
 
                     <h1
-                        class="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white"
+                        class="text-lg font-bold text-wp-text dark:text-white"
                     >
                         الزباين والموردون
                     </h1>
 
                     <span
-                        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300"
+                        class="wp-badge wp-badge-neutral"
                     >
                         {{ $parties->total() }}
                     </span>
@@ -1243,7 +1243,7 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="openCreateModal"
-                class="w-full sm:w-auto justify-center bg-gray-900 hover:bg-black dark:bg-gray-700 dark:hover:bg-gray-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition"
+                class="wp-btn wp-btn-primary w-full sm:w-auto"
             >
 
                 <span>
@@ -1294,7 +1294,7 @@ new class extends Component {
         ========================================================== --}}
 
         <div
-            class="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700"
+            class="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border border-wp-border dark:border-gray-700"
         >
 
             <div
@@ -1310,14 +1310,11 @@ new class extends Component {
                         wire:model.live.debounce.300ms="search"
                         x-on:keydown.arrow-down.prevent="document.querySelector('[data-party-row]')?.focus()"
                         placeholder="ابحث بالرمز، الاسم، الهاتف، العنوان أو الرقم الضريبي..."
-                        class="w-full pl-4 pr-10 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600"
+                        class="wp-input pl-4 pr-10 dark:bg-gray-700 dark:text-white"
                     >
 
                     <span
-                        class="absolute right-3 top-2.5 text-gray-400"
-                    >
-                        🔍
-                    </span>
+                        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-wp-text-muted" aria-hidden="true"><flux:icon.magnifying-glass class="size-4" /></span>
 
                     @if (filled($search))
 
@@ -1347,7 +1344,7 @@ new class extends Component {
 
                     <select
                         wire:model.live="perPage"
-                        class="w-full sm:w-auto border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg text-sm p-2 text-gray-600 bg-white"
+                        class="wp-select w-full sm:w-auto dark:bg-gray-700 dark:text-white"
                     >
 
                         <option value="10">
@@ -1379,11 +1376,11 @@ new class extends Component {
         </div>
 
 
-        <div class="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-700 dark:bg-gray-800">
-            <label class="text-xs">نوع الطرف<select wire:model.live="typeFilter" class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-sm dark:bg-gray-700"><option value="">الكل</option><option value="customer">زبون</option><option value="supplier">مورد</option><option value="both">زبون ومورد</option></select></label>
-            <label class="text-xs">الحالة<select wire:model.live="statusFilter" class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-sm dark:bg-gray-700"><option value="">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
-            <label class="text-xs">الترتيب<select wire:model.live="sort" class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-sm dark:bg-gray-700"><option value="latest">الأحدث</option><option value="name">الاسم</option></select></label>
-            <button type="button" wire:click="clearFilters" class="self-end rounded-lg border border-gray-200 p-2 text-sm">مسح الفلاتر</button>
+        <div class="grid grid-cols-1 gap-3 rounded-lg border border-wp-border bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-700 dark:bg-gray-800">
+            <label class="wp-label">نوع الطرف<select wire:model.live="typeFilter" class="wp-select mt-1 dark:bg-gray-700"><option value="">الكل</option><option value="customer">زبون</option><option value="supplier">مورد</option><option value="both">زبون ومورد</option></select></label>
+            <label class="wp-label">الحالة<select wire:model.live="statusFilter" class="wp-select mt-1 dark:bg-gray-700"><option value="">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
+            <label class="wp-label">الترتيب<select wire:model.live="sort" class="wp-select mt-1 dark:bg-gray-700"><option value="latest">الأحدث</option><option value="name">الاسم</option></select></label>
+            <button type="button" wire:click="clearFilters" class="wp-btn wp-btn-secondary self-end">مسح الفلاتر</button>
         </div>
 
         {{-- =========================================================
@@ -1391,7 +1388,7 @@ new class extends Component {
         ========================================================== --}}
 
         <div
-            class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-x-auto"
+            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-wp-border dark:border-gray-700 overflow-x-auto"
         >
 
             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
@@ -1400,10 +1397,10 @@ new class extends Component {
                 class="w-full text-right border-collapse min-w-[900px] dark:text-gray-300"
             >
 
-                <thead>
+                <thead data-wp-table-head>
 
                     <tr
-                        class="bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-600 text-xs font-semibold text-gray-500 dark:text-gray-300"
+                        data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"
                     >
 
                         <th data-party-extra class="p-3 sm:p-4">
@@ -1474,7 +1471,7 @@ new class extends Component {
                                 @if ($party->email)
 
                                     <div
-                                        class="text-[11px] text-gray-400 mt-0.5"
+                                        class="text-xs text-gray-400 mt-0.5"
                                     >
                                         {{ $party->email }}
                                     </div>
@@ -1490,7 +1487,7 @@ new class extends Component {
 
                                     <span
                                         data-party-type-badge
-                                        class="bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 group-focus:bg-white! group-focus:text-[#123b86]! rounded-md dark:bg-blue-900/40 dark:text-blue-300"
+                                        class="bg-wp-primary-soft px-2 py-1 text-xs font-medium text-wp-primary group-focus:bg-white! group-focus:text-[#123b86]! rounded-md dark:bg-blue-900/40 dark:text-blue-300"
                                     >
                                         زبون
                                     </span>
@@ -1549,7 +1546,7 @@ new class extends Component {
                                         type="button"
                                         data-party-action="edit"
                                         wire:click="editParty({{ $party->id }})"
-                                        class="p-1.5 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition"
+                                        class="p-1.5 rounded-md text-gray-400 hover:text-wp-primary hover:bg-wp-primary-soft dark:hover:bg-blue-900/20 transition"
                                         title="تعديل"
                                     >
                                         ✏️
@@ -1662,7 +1659,7 @@ new class extends Component {
 
                 <div
                     role="dialog" aria-modal="true" aria-labelledby="customer-statement-title"
-                    class="customer-statement-dialog bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-6xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
+                    class="customer-statement-dialog bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
                 >
 
                     {{-- Header --}}
@@ -1683,12 +1680,12 @@ new class extends Component {
 
 
                                 <span
-                                    class="px-2 py-0.5 rounded-md text-[10px] font-semibold
+                                    class="px-2 py-0.5 rounded-md text-xs font-semibold
                                     {{ $selectedPartyForStatement->type === 'supplier'
                                         ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
                                         : ($selectedPartyForStatement->type === 'both'
                                             ? 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                                            : 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300') }}"
+                                            : 'bg-wp-primary-soft text-wp-primary dark:bg-blue-900/30 dark:text-blue-300') }}"
                                 >
                                     {{ $this->partyTypeLabel($selectedPartyForStatement->type) }}
                                 </span>
@@ -1747,7 +1744,7 @@ new class extends Component {
                             >
 
                                 <div
-                                    class="text-[11px] text-gray-500 dark:text-gray-400"
+                                    class="text-xs text-gray-500 dark:text-gray-400"
                                 >
                                     الرصيد الافتتاحي
                                 </div>
@@ -1765,17 +1762,17 @@ new class extends Component {
 
 
                             <div
-                                class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg"
+                                class="bg-wp-primary-soft dark:bg-blue-900/20 p-3 rounded-lg"
                             >
 
                                 <div
-                                    class="text-[11px] text-blue-600 dark:text-blue-400"
+                                    class="text-xs text-wp-primary dark:text-blue-400"
                                 >
                                     الرصيد الحالي
                                 </div>
 
                                 <div
-                                    dir="ltr" class="font-bold mt-1 text-blue-700 dark:text-blue-300"
+                                    dir="ltr" class="font-bold mt-1 text-wp-primary dark:text-blue-300"
                                 >
                                     {{ number_format(
                                         $statementData['current_balance'],
@@ -1791,7 +1788,7 @@ new class extends Component {
                             >
 
                                 <div
-                                    class="text-[11px] text-emerald-600 dark:text-emerald-400"
+                                    class="text-xs text-emerald-600 dark:text-emerald-400"
                                 >
                                     الرصيد المحسوب
                                 </div>
@@ -1858,10 +1855,10 @@ new class extends Component {
                             class="customer-statement-table w-full text-right text-xs dark:text-gray-300"
                             >
 
-                                <thead>
+                                <thead data-wp-table-head>
 
                                     <tr
-                                        class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                                        class="bg-wp-navy text-white"
                                     >
 
                                         <th class="p-3">
@@ -1970,7 +1967,7 @@ new class extends Component {
                                         <tr
                                             wire:key="customer-statement-{{ $item['source_type'] }}-{{ $item['source_id'] }}-{{ $loop->index }}" tabindex="0" data-nav-row data-statement-row x-on:keydown.enter.prevent="$el.click()"
                                             wire:click="openStatementDocument('{{ $item['source_type'] }}', {{ $item['source_id'] }})"
-                                            class="cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-950/30 focus:outline-none focus:bg-indigo-50 dark:focus:bg-indigo-950/30"
+                                            class="cursor-pointer hover:bg-wp-primary-soft dark:hover:bg-indigo-950/30 focus:outline-none focus:bg-wp-primary-soft dark:focus:bg-indigo-950/30"
                                         >
 
                                             <td data-label="التاريخ"
@@ -2082,13 +2079,11 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="sendStatementWhatsapp({{ $selectedPartyForStatement->id }})"
-                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition"
+                            class="wp-btn wp-btn-save"
                         >
                             <span>
                                 إرسال واتساب
-                            </span>
-
-                            💬
+                            </span> <flux:icon.chat-bubble-left-right class="size-4" />
                         </button>
 
 
@@ -2097,13 +2092,11 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="printStatementThermal({{ $selectedPartyForStatement->id }})"
-                            class="px-4 py-2 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition"
+                            class="wp-btn wp-btn-secondary"
                         >
                             <span>
                                 طباعة حرارية
-                            </span>
-
-                            🧾
+                            </span> <flux:icon.receipt-percent class="size-4" />
                         </button>
 
 
@@ -2140,7 +2133,7 @@ new class extends Component {
             >
 
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
+                    class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
                 >
 
                     {{-- Header --}}
@@ -2158,7 +2151,7 @@ new class extends Component {
                             </h3>
 
                             <p
-                                class="text-[11px] text-gray-400 mt-1"
+                                class="text-xs text-gray-400 mt-1"
                             >
                                 {{ $partyId
                                     ? 'تعديل البيانات الأساسية فقط.'
@@ -2406,7 +2399,7 @@ new class extends Component {
                                 </div>
 
                                 <p
-                                    class="text-[11px] text-gray-500 dark:text-gray-400 mt-1"
+                                    class="text-xs text-gray-500 dark:text-gray-400 mt-1"
                                 >
                                     @if ($partyId)
                                         عند تغيير الرصيد الافتتاحي يتحرك الرصيد الحالي بنفس الفرق.
@@ -2448,7 +2441,7 @@ new class extends Component {
                             <button
                                 type="button"
                                 wire:click="closeModal"
-                                class="px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                                class="wp-btn wp-btn-secondary"
                             >
                                 إلغاء
                             </button>
@@ -2457,7 +2450,7 @@ new class extends Component {
                             <button
                                 type="submit"
                                 wire:loading.attr="disabled"
-                                class="px-5 py-2 bg-gray-900 hover:bg-black dark:bg-gray-700 dark:hover:bg-gray-600 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
+                                data-wp-save class="wp-btn wp-btn-save"
                             >
 
                                 <span wire:loading.remove wire:target="save">

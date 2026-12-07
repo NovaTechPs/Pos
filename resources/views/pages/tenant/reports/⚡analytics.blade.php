@@ -770,8 +770,8 @@ new class extends Component {
 };
 ?>
 
-<flux:main class="min-h-screen bg-slate-50 p-4 font-sans sm:p-6" dir="rtl" data-keyboard-tables>
-    <div class="mb-4"><a href="{{ route('tenant.reports') }}" wire:navigate class="inline-flex rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">مركز التقارير وكشوف الحساب</a></div>
+<flux:main class="min-h-screen bg-slate-50 p-4 font-sans sm:p-6 bg-wp-bg" dir="rtl" data-keyboard-tables>
+    <div class="mb-4"><a href="{{ route('tenant.reports') }}" wire:navigate class="inline-flex rounded-xl bg-wp-primary px-4 py-2 font-bold text-white">مركز التقارير وكشوف الحساب</a></div>
 
 
     {{-- ============================================================
@@ -783,7 +783,7 @@ new class extends Component {
                 <h1 class="text-2xl font-black tracking-tight text-slate-900">
                     تقارير مبيعات نقاط البيع
                 </h1>
-                <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-black text-indigo-700">
+                <span class="rounded-full border border-wp-primary/40 bg-wp-primary-soft px-2.5 py-1 text-xs font-black text-wp-primary">
                     تقرير تشغيلي
                 </span>
             </div>
@@ -798,7 +798,7 @@ new class extends Component {
                 wire:click="exportCsv"
                 wire:loading.attr="disabled"
                 wire:target="exportCsv"
-                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                class="inline-flex items-center gap-2 rounded-xl border border-wp-border bg-white px-4 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
                 <flux:icon icon="arrow-down-tray" class="h-4 w-4" />
                 <span wire:loading.remove wire:target="exportCsv">تصدير Excel / CSV</span>
@@ -808,7 +808,7 @@ new class extends Component {
             <button
                 type="button"
                 onclick="window.print()"
-                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-100"
+                class="inline-flex items-center gap-2 rounded-xl border border-wp-border bg-white px-4 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-100"
             >
                 <flux:icon icon="printer" class="h-4 w-4" />
                 طباعة التقرير
@@ -817,7 +817,7 @@ new class extends Component {
             <button
                 type="button"
                 wire:click="resetFilters"
-                class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-slate-800"
+                class="wp-btn wp-btn-secondary"
             >
                 <flux:icon icon="arrow-path" class="h-4 w-4" />
                 إعادة ضبط
@@ -828,69 +828,69 @@ new class extends Component {
     {{-- ============================================================
          Filter panel
     ============================================================= --}}
-    <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section class="mb-5 rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5">
         <div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
                 <h2 class="text-sm font-black text-slate-900">فلاتر التقرير</h2>
-                <p class="mt-0.5 text-[11px] font-semibold text-slate-400">كل المؤشرات والنتائج أسفل هذا القسم تتأثر بالفلاتر المحددة.</p>
+                <p class="mt-0.5 text-xs font-semibold text-slate-400">كل المؤشرات والنتائج أسفل هذا القسم تتأثر بالفلاتر المحددة.</p>
             </div>
 
-            <div class="flex flex-wrap gap-2 text-[10px] font-black">
-                <button type="button" wire:click="setDateRange('today')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">اليوم</button>
-                <button type="button" wire:click="setDateRange('yesterday')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">أمس</button>
-                <button type="button" wire:click="setDateRange('week')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">هذا الأسبوع</button>
-                <button type="button" wire:click="setDateRange('month')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">هذا الشهر</button>
-                <button type="button" wire:click="setDateRange('last_month')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">الشهر الماضي</button>
-                <button type="button" wire:click="setDateRange('year')" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">هذه السنة</button>
+            <div class="flex flex-wrap gap-2 text-xs font-black">
+                <button type="button" wire:click="setDateRange('today')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">اليوم</button>
+                <button type="button" wire:click="setDateRange('yesterday')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">أمس</button>
+                <button type="button" wire:click="setDateRange('week')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">هذا الأسبوع</button>
+                <button type="button" wire:click="setDateRange('month')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">هذا الشهر</button>
+                <button type="button" wire:click="setDateRange('last_month')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">الشهر الماضي</button>
+                <button type="button" wire:click="setDateRange('year')" class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft">هذه السنة</button>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
             @if (auth()->user()->isTenantOwner() || auth()->user()->isSaaSAdmin())
                 <div>
-                    <label class="mb-1.5 block text-[11px] font-black text-slate-600">الفرع</label>
-                    <select wire:model.live="selectedBranchId" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">
+                    <label class="mb-1.5 block text-xs font-black text-slate-600">الفرع</label>
+                    <select wire:model.live="selectedBranchId" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm">
                         <option value="">كل الفروع</option>
                         @foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach
                     </select>
                 </div>
             @endif
             <div class="xl:col-span-2">
-                <label class="mb-1.5 block text-[11px] font-black text-slate-600">بحث</label>
+                <label class="mb-1.5 block text-xs font-black text-slate-600">بحث</label>
                 <div class="relative">
                     <flux:icon icon="magnifying-glass" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                         type="text"
                         wire:model.live.debounce.350ms="search"
                         placeholder="رقم الفاتورة، اسم الزبون أو الهاتف..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pe-10 ps-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white"
+                        class="w-full rounded-xl border border-wp-border bg-slate-50 py-3 pe-10 ps-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-wp-primary focus:bg-white"
                     >
                 </div>
             </div>
 
             <div>
-                <label class="mb-1.5 block text-[11px] font-black text-slate-600">من تاريخ</label>
-                <input type="date" wire:model.live="date_from" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white">
+                <label class="mb-1.5 block text-xs font-black text-slate-600">من تاريخ</label>
+                <input type="date" wire:model.live="date_from" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-wp-primary focus:bg-white">
             </div>
 
             <div>
-                <label class="mb-1.5 block text-[11px] font-black text-slate-600">إلى تاريخ</label>
-                <input type="date" wire:model.live="date_to" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white">
+                <label class="mb-1.5 block text-xs font-black text-slate-600">إلى تاريخ</label>
+                <input type="date" wire:model.live="date_to" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-wp-primary focus:bg-white">
             </div>
 
             <div>
-                <label class="mb-1.5 block text-[11px] font-black text-slate-600">مصدر الفاتورة</label>
-                <select wire:model.live="invoiceSource" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">
+                <label class="mb-1.5 block text-xs font-black text-slate-600">مصدر الفاتورة</label>
+                <select wire:model.live="invoiceSource" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm">
                     <option value="">كل المصادر</option>
                     <option value="pos">نقطة البيع</option><option value="web">الموقع</option>
                     <option value="api">التطبيق</option><option value="online">المتجر الإلكتروني</option><option value="sync">المزامنة</option>
                 </select>
-                <label class="mb-1.5 mt-2 block text-[11px] font-black text-slate-600">نوع البيع</label>
-                <select wire:model.live="saleKind" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">
+                <label class="mb-1.5 mt-2 block text-xs font-black text-slate-600">نوع البيع</label>
+                <select wire:model.live="saleKind" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm">
                     <option value="">كل الأنواع</option><option value="retail">مفرق</option><option value="wholesale">جملة</option>
                 </select>
-                <label class="mb-1.5 mt-2 block text-[11px] font-black text-slate-600">حالة الدفع</label>
-                <select wire:model.live="payment_status" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white">
+                <label class="mb-1.5 mt-2 block text-xs font-black text-slate-600">حالة الدفع</label>
+                <select wire:model.live="payment_status" class="w-full rounded-xl border border-wp-border bg-slate-50 px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-wp-primary focus:bg-white">
                     <option value="">الكل</option>
                     <option value="paid">مدفوع</option>
                     <option value="partial">مدفوع جزئياً</option>
@@ -904,7 +904,7 @@ new class extends Component {
                 <button
                     type="button"
                     wire:click="$toggle('showAdvanced')"
-                    class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-black text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-black text-slate-600 transition hover:border-wp-primary/40 hover:bg-wp-primary-soft hover:text-wp-primary"
                 >
                     <span class="inline-flex items-center gap-2">
                         <flux:icon icon="adjustments-horizontal" class="h-4 w-4" />
@@ -917,15 +917,15 @@ new class extends Component {
         @if($showAdvanced)
             <div class="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
                 <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div class="text-[10px] font-black text-slate-400">فترة التقرير</div>
+                    <div class="text-xs font-black text-slate-400">فترة التقرير</div>
                     <div class="mt-1 text-sm font-black text-slate-800">{{ $date_from }} → {{ $date_to }}</div>
                 </div>
                 <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div class="text-[10px] font-black text-slate-400">النطاق</div>
+                    <div class="text-xs font-black text-slate-400">النطاق</div>
                     <div class="mt-1 text-sm font-black text-slate-800">{{ $selectedBranchId ? 'فرع محدد' : 'كل الفروع المسموحة' }}</div>
                 </div>
                 <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div class="text-[10px] font-black text-slate-400">الفاتورة المعروضة</div>
+                    <div class="text-xs font-black text-slate-400">الفاتورة المعروضة</div>
                     <div class="mt-1 text-sm font-black text-slate-800">{{ number_format($orders->total()) }} فاتورة</div>
                 </div>
             </div>
@@ -942,65 +942,65 @@ new class extends Component {
         $kpiLinks = ['sales' => $reportLink('branches'), 'net' => $reportLink('product-sales'), 'receivable' => $reportLink('balances'), 'profit' => $reportLink('profit')];
     @endphp
     <section class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-analytics-kpis>
-        <div class="relative rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm transition hover:shadow-md">
+        <div class="relative rounded-lg border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm transition hover:shadow-md">
             @if ($kpiLinks['sales'])
-                <a href="{{ $kpiLinks['sales'] }}" wire:navigate data-kpi-link="sales" class="absolute inset-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500" aria-label="تفاصيل: إجمالي المبيعات حسب الفروع" title="تفاصيل: إجمالي المبيعات حسب الفروع"></a>
+                <a href="{{ $kpiLinks['sales'] }}" wire:navigate data-kpi-link="sales" class="absolute inset-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" aria-label="تفاصيل: إجمالي المبيعات حسب الفروع" title="تفاصيل: إجمالي المبيعات حسب الفروع"></a>
             @endif
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <div class="text-[11px] font-black text-emerald-700">إجمالي المبيعات</div>
+                    <div class="text-xs font-black text-emerald-700">إجمالي المبيعات</div>
                     <div class="mt-1 text-2xl font-black tracking-tight text-slate-900">{{ number_format($stats['total'], 2) }}</div>
-                    <div class="mt-1 text-[10px] font-bold text-slate-400">بعد الخصم والضريبة حسب الفواتير المحفوظة</div>
+                    <div class="mt-1 text-xs font-bold text-slate-400">بعد الخصم والضريبة حسب الفواتير المحفوظة</div>
                 </div>
-                <div class="rounded-2xl bg-emerald-100 p-3 text-emerald-700">
+                <div class="rounded-lg bg-emerald-100 p-3 text-emerald-700">
                     <flux:icon icon="banknotes" class="h-6 w-6" />
                 </div>
             </div>
         </div>
 
-        <div class="relative rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-4 shadow-sm transition hover:shadow-md">
+        <div class="relative rounded-lg border border-wp-primary/40 bg-gradient-to-br from-indigo-50 to-white p-4 shadow-sm transition hover:shadow-md">
             @if ($kpiLinks['net'])
-                <a href="{{ $kpiLinks['net'] }}" wire:navigate data-kpi-link="net" class="absolute inset-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="تفاصيل: مبيعات الأصناف خلال الفترة" title="تفاصيل: مبيعات الأصناف خلال الفترة"></a>
+                <a href="{{ $kpiLinks['net'] }}" wire:navigate data-kpi-link="net" class="absolute inset-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-wp-primary" aria-label="تفاصيل: مبيعات الأصناف خلال الفترة" title="تفاصيل: مبيعات الأصناف خلال الفترة"></a>
             @endif
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <div class="text-[11px] font-black text-indigo-700">صافي المبيعات بعد المرتجعات</div>
+                    <div class="text-xs font-black text-wp-primary">صافي المبيعات بعد المرتجعات</div>
                     <div class="mt-1 text-2xl font-black tracking-tight text-slate-900">{{ number_format($stats['net_sales_after_returns'], 2) }}</div>
-                    <div class="mt-1 text-[10px] font-bold text-slate-400">المبيعات ناقص قيمة المرتجعات</div>
+                    <div class="mt-1 text-xs font-bold text-slate-400">المبيعات ناقص قيمة المرتجعات</div>
                 </div>
-                <div class="rounded-2xl bg-indigo-100 p-3 text-indigo-700">
+                <div class="rounded-lg bg-wp-primary-soft p-3 text-wp-primary">
                     <flux:icon icon="chart-bar" class="h-6 w-6" />
                 </div>
             </div>
         </div>
 
-        <div class="relative rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm transition hover:shadow-md">
+        <div class="relative rounded-lg border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm transition hover:shadow-md">
             @if ($kpiLinks['receivable'])
-                <a href="{{ $kpiLinks['receivable'] }}" wire:navigate data-kpi-link="receivable" class="absolute inset-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500" aria-label="تفاصيل: الذمم المدينة والدائنة" title="تفاصيل: الذمم المدينة والدائنة"></a>
+                <a href="{{ $kpiLinks['receivable'] }}" wire:navigate data-kpi-link="receivable" class="absolute inset-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" aria-label="تفاصيل: الذمم المدينة والدائنة" title="تفاصيل: الذمم المدينة والدائنة"></a>
             @endif
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <div class="text-[11px] font-black text-amber-700">الذمم المستحقة</div>
+                    <div class="text-xs font-black text-amber-700">الذمم المستحقة</div>
                     <div class="mt-1 text-2xl font-black tracking-tight text-slate-900">{{ number_format($stats['receivable'], 2) }}</div>
-                    <div class="mt-1 text-[10px] font-bold text-slate-400">إجمالي الفواتير ناقص المدفوع</div>
+                    <div class="mt-1 text-xs font-bold text-slate-400">إجمالي الفواتير ناقص المدفوع</div>
                 </div>
-                <div class="rounded-2xl bg-amber-100 p-3 text-amber-700">
+                <div class="rounded-lg bg-amber-100 p-3 text-amber-700">
                     <flux:icon icon="clock" class="h-6 w-6" />
                 </div>
             </div>
         </div>
 
-        <div class="relative rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-4 shadow-sm transition hover:shadow-md">
+        <div class="relative rounded-lg border border-wp-primary/40 bg-gradient-to-br from-violet-50 to-white p-4 shadow-sm transition hover:shadow-md">
             @if ($kpiLinks['profit'])
-                <a href="{{ $kpiLinks['profit'] }}" wire:navigate data-kpi-link="profit" class="absolute inset-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-violet-500" aria-label="تفاصيل: الأرباح والمصروفات" title="تفاصيل: الأرباح والمصروفات"></a>
+                <a href="{{ $kpiLinks['profit'] }}" wire:navigate data-kpi-link="profit" class="absolute inset-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-wp-primary" aria-label="تفاصيل: الأرباح والمصروفات" title="تفاصيل: الأرباح والمصروفات"></a>
             @endif
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <div class="text-[11px] font-black text-violet-700">صافي الربح بعد المرتجعات</div>
+                    <div class="text-xs font-black text-wp-primary">صافي الربح بعد المرتجعات</div>
                     <div class="mt-1 text-2xl font-black tracking-tight text-slate-900">{{ number_format($stats['net_profit_after_returns'], 2) }}</div>
-                    <div class="mt-1 text-[10px] font-bold text-slate-400">الهامش التقريبي: {{ number_format($stats['profit_margin'], 1) }}%</div>
+                    <div class="mt-1 text-xs font-bold text-slate-400">الهامش التقريبي: {{ number_format($stats['profit_margin'], 1) }}%</div>
                 </div>
-                <div class="rounded-2xl bg-violet-100 p-3 text-violet-700">
+                <div class="rounded-lg bg-wp-primary-soft p-3 text-wp-primary">
                     <flux:icon icon="presentation-chart-line" class="h-6 w-6" />
                 </div>
             </div>
@@ -1025,9 +1025,9 @@ new class extends Component {
         @endphp
 
         @foreach($miniCards as $card)
-            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div class="rounded-xl border border-wp-border bg-white p-3 shadow-sm">
                 <div class="mb-2 flex items-center justify-between">
-                    <div class="text-[10px] font-black text-slate-400">{{ $card['label'] }}</div>
+                    <div class="text-xs font-black text-slate-400">{{ $card['label'] }}</div>
                     <flux:icon icon="{{ $card['icon'] }}" class="h-4 w-4 text-slate-400" />
                 </div>
                 <div class="text-sm font-black text-slate-900">{{ $card['value'] }}</div>
@@ -1040,13 +1040,13 @@ new class extends Component {
     ============================================================= --}}
     <section class="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
         {{-- Daily sales --}}
-        <div class="xl:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="xl:col-span-2 rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5">
             <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="text-sm font-black text-slate-900">حركة المبيعات اليومية</h3>
-                    <p class="mt-0.5 text-[10px] font-semibold text-slate-400">إجمالي المبيعات وعدد الفواتير لكل يوم ضمن الفترة المحددة.</p>
+                    <p class="mt-0.5 text-xs font-semibold text-slate-400">إجمالي المبيعات وعدد الفواتير لكل يوم ضمن الفترة المحددة.</p>
                 </div>
-                <div class="rounded-lg bg-slate-50 px-3 py-1.5 text-[10px] font-black text-slate-500">
+                <div class="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-black text-slate-500">
                     {{ $dailySales->count() }} يوم
                 </div>
             </div>
@@ -1058,28 +1058,28 @@ new class extends Component {
                             $width = min(100, (($day->total ?? 0) / $maxDailySales) * 100);
                         @endphp
                         <div>
-                            <div class="mb-1 flex items-center justify-between gap-3 text-[10px] font-black">
+                            <div class="mb-1 flex items-center justify-between gap-3 text-xs font-black">
                                 <div class="text-slate-500">{{ Carbon::parse($day->day)->format('Y-m-d') }}</div>
                                 <div class="text-slate-800">{{ number_format((float) $day->total, 2) }} ر.س <span class="text-slate-400">({{ number_format((int) $day->orders_count) }} فاتورة)</span></div>
                             </div>
                             <div class="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                                <div class="h-full rounded-full bg-indigo-500 transition-all" style="width: {{ $width }}%"></div>
+                                <div class="h-full rounded-full bg-wp-primary transition-all" style="width: {{ $width }}%"></div>
                             </div>
                         </div>
                     @endforeach
                 </div>
             @else
-                <div class="flex min-h-44 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-center text-xs font-bold text-slate-400">
+                <div class="flex min-h-44 items-center justify-center rounded-lg border border-dashed border-wp-border bg-slate-50 text-center text-xs font-bold text-slate-400">
                     لا توجد بيانات يومية ضمن الفلاتر الحالية.
                 </div>
             @endif
         </div>
 
         {{-- Payment mix --}}
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5">
             <div class="mb-5">
                 <h3 class="text-sm font-black text-slate-900">توزيع حالات الدفع</h3>
-                <p class="mt-0.5 text-[10px] font-semibold text-slate-400">عدد الفواتير وقيمتها حسب حالة السداد.</p>
+                <p class="mt-0.5 text-xs font-semibold text-slate-400">عدد الفواتير وقيمتها حسب حالة السداد.</p>
             </div>
 
             @php
@@ -1102,8 +1102,8 @@ new class extends Component {
                                     <flux:icon icon="{{ $row['icon'] }}" class="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <div class="text-[11px] font-black text-slate-700">{{ $row['label'] }}</div>
-                                    <div class="text-[10px] font-semibold text-slate-400">{{ number_format($data['count']) }} فاتورة</div>
+                                    <div class="text-xs font-black text-slate-700">{{ $row['label'] }}</div>
+                                    <div class="text-xs font-semibold text-slate-400">{{ number_format($data['count']) }} فاتورة</div>
                                 </div>
                             </div>
                             <div class="text-left font-mono text-xs font-black text-slate-900">{{ number_format($data['total'], 2) }}</div>
@@ -1118,11 +1118,11 @@ new class extends Component {
          Top products + profit panel
     ============================================================= --}}
     <section class="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div class="xl:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="xl:col-span-2 rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5">
             <div class="mb-4 flex items-center justify-between">
                 <div>
                     <h3 class="text-sm font-black text-slate-900">أفضل المنتجات مبيعاً</h3>
-                    <p class="mt-0.5 text-[10px] font-semibold text-slate-400">المنتجات الأعلى مساهمة في قيمة مبيعات نقاط البيع.</p>
+                    <p class="mt-0.5 text-xs font-semibold text-slate-400">المنتجات الأعلى مساهمة في قيمة مبيعات نقاط البيع.</p>
                 </div>
                 <flux:icon icon="cube" class="h-5 w-5 text-slate-300" />
             </div>
@@ -1131,7 +1131,7 @@ new class extends Component {
                 <div class="overflow-x-auto">
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="min-w-full text-right text-xs">
-                        <thead class="border-b border-slate-100 bg-slate-50 text-[10px] font-black text-slate-500">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                             <tr>
                                 <th class="px-3 py-2.5">#</th>
                                 <th class="px-3 py-2.5">المنتج</th>
@@ -1149,7 +1149,7 @@ new class extends Component {
                                         <div class="max-w-[260px] truncate font-black text-slate-800">{{ $product->name ?: 'منتج محذوف' }}</div>
                                     </td>
                                     <td class="px-3 py-3 text-center font-mono font-black text-slate-700">{{ number_format((float) $product->quantity, 2) }}</td>
-                                    <td class="px-3 py-3 font-mono font-black text-indigo-700">{{ number_format((float) $product->total_sales, 2) }}</td>
+                                    <td class="px-3 py-3 font-mono font-black text-wp-primary">{{ number_format((float) $product->total_sales, 2) }}</td>
                                     <td class="px-3 py-3 font-mono font-bold text-slate-500">{{ number_format((float) $product->total_cost, 2) }}</td>
                                     <td class="px-3 py-3 font-mono font-black text-emerald-600">{{ number_format((float) $product->profit, 2) }}</td>
                                 </tr>
@@ -1159,15 +1159,15 @@ new class extends Component {
                     </div>
                 </div>
             @else
-                <div class="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs font-bold text-slate-400">
+                <div class="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-wp-border bg-slate-50 text-xs font-bold text-slate-400">
                     لا توجد حركة منتجات ضمن الفترة المحددة.
                 </div>
             @endif
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5">
             <h3 class="text-sm font-black text-slate-900">ملخص مالي</h3>
-            <p class="mt-0.5 text-[10px] font-semibold text-slate-400">قراءة سريعة للأرقام الأساسية للتقرير.</p>
+            <p class="mt-0.5 text-xs font-semibold text-slate-400">قراءة سريعة للأرقام الأساسية للتقرير.</p>
 
             <div class="mt-4 space-y-2">
                 <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-xs">
@@ -1182,9 +1182,9 @@ new class extends Component {
                     <span class="font-bold text-slate-500">الضريبة</span>
                     <span class="font-mono font-black text-slate-900">{{ number_format($stats['tax'], 2) }}</span>
                 </div>
-                <div class="flex items-center justify-between rounded-xl bg-indigo-50 px-3 py-3 text-xs">
-                    <span class="font-black text-indigo-700">إجمالي المبيعات</span>
-                    <span class="font-mono font-black text-indigo-800">{{ number_format($stats['total'], 2) }}</span>
+                <div class="flex items-center justify-between rounded-xl bg-wp-primary-soft px-3 py-3 text-xs">
+                    <span class="font-black text-wp-primary">إجمالي المبيعات</span>
+                    <span class="font-mono font-black text-wp-primary">{{ number_format($stats['total'], 2) }}</span>
                 </div>
                 <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-3 text-xs">
                     <span class="font-black text-emerald-700">المدفوع</span>
@@ -1194,9 +1194,9 @@ new class extends Component {
                     <span class="font-black text-amber-700">المتبقي</span>
                     <span class="font-mono font-black text-amber-800">{{ number_format($stats['receivable'], 2) }}</span>
                 </div>
-                <div class="flex items-center justify-between rounded-xl bg-violet-50 px-3 py-3 text-xs">
-                    <span class="font-black text-violet-700">الربح</span>
-                    <span class="font-mono font-black text-violet-800">{{ number_format($stats['profit'], 2) }}</span>
+                <div class="flex items-center justify-between rounded-xl bg-wp-primary-soft px-3 py-3 text-xs">
+                    <span class="font-black text-wp-primary">الربح</span>
+                    <span class="font-mono font-black text-wp-primary">{{ number_format($stats['profit'], 2) }}</span>
                 </div>
             </div>
         </div>
@@ -1206,19 +1206,19 @@ new class extends Component {
          Best employees
     ============================================================= --}}
     @if ($topEmployees->isNotEmpty())
-        <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" data-top-employees>
+        <section class="mb-5 rounded-lg border border-wp-border bg-white p-4 shadow-sm sm:p-5" data-top-employees>
             <div class="mb-4 flex items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-black text-slate-900">أفضل الموظفين</h3>
-                    <p class="mt-0.5 text-[10px] font-semibold text-slate-400">حسب صافي الإيراد في الفترة المحددة؛ كل فاتورة لمن أنشأها.</p>
+                    <p class="mt-0.5 text-xs font-semibold text-slate-400">حسب صافي الإيراد في الفترة المحددة؛ كل فاتورة لمن أنشأها.</p>
                 </div>
                 @if ($employeesLink = $reportLink('employees'))
-                    <a href="{{ $employeesLink }}" wire:navigate class="text-xs font-bold text-indigo-600 hover:underline">كل الموظفين ←</a>
+                    <a href="{{ $employeesLink }}" wire:navigate class="text-xs font-bold text-wp-primary hover:underline">كل الموظفين ←</a>
                 @endif
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-right text-xs">
-                    <thead class="border-b border-slate-100 bg-slate-50 text-[10px] font-black text-slate-500">
+                    <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                         <tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">الموظف</th><th class="px-3 py-2.5 text-center">الفواتير</th><th class="px-3 py-2.5">صافي الإيراد</th><th class="px-3 py-2.5">مجمل الربح</th><th class="px-3 py-2.5">متوسط الفاتورة</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -1227,7 +1227,7 @@ new class extends Component {
                                 <td class="px-3 py-3 font-black text-slate-400">{{ $index + 1 }}</td>
                                 <td class="px-3 py-3 font-black text-slate-800">{{ $employee->employee_name }}</td>
                                 <td class="px-3 py-3 text-center font-mono font-black text-slate-700">{{ number_format((int) $employee->invoices) }}</td>
-                                <td class="px-3 py-3 font-mono font-black text-indigo-700">{{ number_format((float) $employee->revenue, 2) }}</td>
+                                <td class="px-3 py-3 font-mono font-black text-wp-primary">{{ number_format((float) $employee->revenue, 2) }}</td>
                                 <td class="px-3 py-3 font-mono font-black text-emerald-600">{{ number_format((float) $employee->gross_profit, 2) }}</td>
                                 <td class="px-3 py-3 font-mono font-bold text-slate-500">{{ number_format((float) $employee->average_invoice, 2) }}</td>
                             </tr>
@@ -1243,42 +1243,42 @@ new class extends Component {
     ============================================================= --}}
     <section class="mb-5 space-y-5">
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4">
-                <div class="text-[11px] font-black text-sky-700">فواتير المشتريات / Purchase invoices</div>
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4">
+                <div class="text-xs font-black text-sky-700">فواتير المشتريات / Purchase invoices</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">{{ number_format((int) $purchaseStats->count) }}</div>
             </div>
-            <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4">
-                <div class="text-[11px] font-black text-sky-700">إجمالي المشتريات قبل المرتجعات / Gross purchases</div>
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4">
+                <div class="text-xs font-black text-sky-700">إجمالي المشتريات قبل المرتجعات / Gross purchases</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">₪ {{ number_format((float) $purchaseStats->gross_total, 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-                <div class="text-[11px] font-black text-rose-700">مردودات المشتريات / Purchase returns</div>
+            <div class="rounded-lg border border-rose-200 bg-rose-50 p-4">
+                <div class="text-xs font-black text-rose-700">مردودات المشتريات / Purchase returns</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">₪ {{ number_format((float) $purchaseStats->returns, 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4">
-                <div class="text-[11px] font-black text-sky-700">صافي المشتريات / Net purchases</div>
+            <div class="rounded-lg border border-sky-200 bg-sky-50 p-4">
+                <div class="text-xs font-black text-sky-700">صافي المشتريات / Net purchases</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">₪ {{ number_format((float) $purchaseStats->total, 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                <div class="text-[11px] font-black text-emerald-700">المدفوع للموردين / Paid to suppliers</div>
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                <div class="text-xs font-black text-emerald-700">المدفوع للموردين / Paid to suppliers</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">₪ {{ number_format((float) $purchaseStats->paid, 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                <div class="text-[11px] font-black text-amber-700">المستحق للموردين / Due to suppliers</div>
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                <div class="text-xs font-black text-amber-700">المستحق للموردين / Due to suppliers</div>
                 <div class="mt-1 text-2xl font-black text-slate-900">₪ {{ number_format((float) $purchaseStats->remaining, 2) }}</div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
                 <div class="border-b border-slate-100 p-4">
                     <h3 class="text-sm font-black text-slate-900">تقرير الزباين / Customer report</h3>
-                    <p class="mt-1 text-[10px] font-semibold text-slate-400">صافي الفواتير بعد المرتجعات ضمن الفترة والفرع المحددين / Net invoices after returns for the selected period and branch.</p>
+                    <p class="mt-1 text-xs font-semibold text-slate-400">صافي الفواتير بعد المرتجعات ضمن الفترة والفرع المحددين / Net invoices after returns for the selected period and branch.</p>
                 </div>
                 <div class="overflow-x-auto">
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="min-w-full text-right text-xs">
-                        <thead class="bg-slate-50 text-[10px] font-black text-slate-500"><tr><th class="px-4 py-3">الزبون / Customer</th><th class="px-4 py-3">الفواتير / Invoices</th><th class="px-4 py-3">صافي المبيعات / Net sales</th><th class="px-4 py-3">صافي المقبوض / Net received</th></tr></thead>
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-4 py-3">الزبون / Customer</th><th class="px-4 py-3">الفواتير / Invoices</th><th class="px-4 py-3">صافي المبيعات / Net sales</th><th class="px-4 py-3">صافي المقبوض / Net received</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($topCustomers as $customer)
                                 <tr><td class="px-4 py-3 font-bold text-slate-800">{{ $customer->name }}</td><td class="px-4 py-3">{{ number_format((int) $customer->invoices_count) }}</td><td class="px-4 py-3 font-mono font-black">₪ {{ number_format((float) $customer->net_sales, 2) }}</td><td class="px-4 py-3 font-mono">₪ {{ number_format((float) $customer->net_paid, 2) }}</td></tr>
@@ -1291,15 +1291,15 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
                 <div class="border-b border-slate-100 p-4">
                     <h3 class="text-sm font-black text-slate-900">تقرير الموردين / Supplier report</h3>
-                    <p class="mt-1 text-[10px] font-semibold text-slate-400">قيمة فواتير الشراء، المدفوع، والمستحق لكل مورد / Purchase totals, paid amounts, and balances due.</p>
+                    <p class="mt-1 text-xs font-semibold text-slate-400">قيمة فواتير الشراء، المدفوع، والمستحق لكل مورد / Purchase totals, paid amounts, and balances due.</p>
                 </div>
                 <div class="overflow-x-auto">
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="min-w-full text-right text-xs">
-                        <thead class="bg-slate-50 text-[10px] font-black text-slate-500"><tr><th class="px-4 py-3">المورد / Supplier</th><th class="px-4 py-3">الفواتير / Invoices</th><th class="px-4 py-3">المشتريات / Purchases</th><th class="px-4 py-3">المتبقي بالفترة / Period due</th><th class="px-4 py-3">الرصيد الحالي / Current balance</th></tr></thead>
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-4 py-3">المورد / Supplier</th><th class="px-4 py-3">الفواتير / Invoices</th><th class="px-4 py-3">المشتريات / Purchases</th><th class="px-4 py-3">المتبقي بالفترة / Period due</th><th class="px-4 py-3">الرصيد الحالي / Current balance</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($topSuppliers as $supplier)
                                 <tr><td class="px-4 py-3 font-bold text-slate-800">{{ $supplier->name }}</td><td class="px-4 py-3">{{ number_format((int) $supplier->invoices_count) }}</td><td class="px-4 py-3 font-mono font-black">₪ {{ number_format((float) $supplier->total, 2) }}</td><td class="px-4 py-3 font-mono font-black text-amber-700">₪ {{ number_format((float) $supplier->remaining, 2) }}</td><td class="px-4 py-3 font-mono font-black">₪ {{ number_format((float) $supplier->current_balance, 2) }}</td></tr>
@@ -1312,10 +1312,10 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-100 p-4"><h3 class="text-sm font-black text-slate-900">الأكثر شراءً / Most purchased items</h3><p class="mt-1 text-[10px] font-semibold text-slate-400">حسب الكمية وقيمة فواتير المشتريات / Ranked by quantity and purchase value.</p></div>
+            <div class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
+                <div class="border-b border-slate-100 p-4"><h3 class="text-sm font-black text-slate-900">الأكثر شراءً / Most purchased items</h3><p class="mt-1 text-xs font-semibold text-slate-400">حسب الكمية وقيمة فواتير المشتريات / Ranked by quantity and purchase value.</p></div>
                 <div class="overflow-x-auto"><div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
-<table class="min-w-full text-right text-xs"><thead class="bg-slate-50 text-[10px] font-black text-slate-500"><tr><th class="px-4 py-3">الصنف / Product</th><th class="px-4 py-3">الكمية / Quantity</th><th class="px-4 py-3">القيمة / Value</th></tr></thead><tbody class="divide-y divide-slate-100">
+<table class="min-w-full text-right text-xs"><thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-4 py-3">الصنف / Product</th><th class="px-4 py-3">الكمية / Quantity</th><th class="px-4 py-3">القيمة / Value</th></tr></thead><tbody class="divide-y divide-slate-100">
                     @forelse($topPurchasedProducts as $product)
                         <tr><td class="px-4 py-3 font-bold">{{ $product->name }}</td><td class="px-4 py-3 font-mono">{{ number_format((float) $product->quantity, 2) }}</td><td class="px-4 py-3 font-mono font-black">₪ {{ number_format((float) $product->total, 2) }}</td></tr>
                     @empty
@@ -1325,10 +1325,10 @@ new class extends Component {
 </div></div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm">
-                <div class="border-b border-orange-100 p-4"><h3 class="text-sm font-black text-slate-900">الأكثر إرجاعًا / Most returned items</h3><p class="mt-1 text-[10px] font-semibold text-slate-400">الأصناف الأعلى كمية وقيمة في مرتجعات نقطة البيع / POS returns ranked by quantity and value.</p></div>
+            <div class="overflow-hidden rounded-lg border border-orange-200 bg-white shadow-sm">
+                <div class="border-b border-orange-100 p-4"><h3 class="text-sm font-black text-slate-900">الأكثر إرجاعًا / Most returned items</h3><p class="mt-1 text-xs font-semibold text-slate-400">الأصناف الأعلى كمية وقيمة في مرتجعات نقطة البيع / POS returns ranked by quantity and value.</p></div>
                 <div class="overflow-x-auto"><div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
-<table class="min-w-full text-right text-xs"><thead class="bg-orange-50 text-[10px] font-black text-slate-500"><tr><th class="px-4 py-3">الصنف / Product</th><th class="px-4 py-3">الكمية المرتجعة / Returned</th><th class="px-4 py-3">القيمة / Value</th></tr></thead><tbody class="divide-y divide-slate-100">
+<table class="min-w-full text-right text-xs"><thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-4 py-3">الصنف / Product</th><th class="px-4 py-3">الكمية المرتجعة / Returned</th><th class="px-4 py-3">القيمة / Value</th></tr></thead><tbody class="divide-y divide-slate-100">
                     @forelse($topReturnedProducts as $product)
                         <tr><td class="px-4 py-3 font-bold">{{ $product->name }}</td><td class="px-4 py-3 font-mono">{{ number_format((float) $product->quantity, 2) }}</td><td class="px-4 py-3 font-mono font-black">₪ {{ number_format((float) $product->total, 2) }}</td></tr>
                     @empty
@@ -1338,9 +1338,9 @@ new class extends Component {
 </div></div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-rose-200 bg-white shadow-sm xl:col-span-2">
+            <div class="overflow-hidden rounded-lg border border-rose-200 bg-white shadow-sm xl:col-span-2">
                 <div class="flex items-center justify-between border-b border-rose-100 p-4">
-                    <div><h3 class="text-sm font-black text-slate-900">الأصناف التي وصلت حد التنبيه / Low stock</h3><p class="mt-1 text-[10px] font-semibold text-slate-400">المخزون الحالي مقارنة بحد التنبيه، مع مراعاة الفرع المحدد / Current quantity versus the alert threshold for the selected branch.</p></div>
+                    <div><h3 class="text-sm font-black text-slate-900">الأصناف التي وصلت حد التنبيه / Low stock</h3><p class="mt-1 text-xs font-semibold text-slate-400">المخزون الحالي مقارنة بحد التنبيه، مع مراعاة الفرع المحدد / Current quantity versus the alert threshold for the selected branch.</p></div>
                     <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-black text-rose-700">{{ number_format($lowStockProducts->count()) }} صنف / items</span>
                 </div>
                 <div class="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1357,13 +1357,13 @@ new class extends Component {
     {{-- ============================================================
          Invoice list
     ============================================================= --}}
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
         <div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div>
                 <h3 class="text-sm font-black text-slate-900">سجل فواتير نقاط البيع</h3>
-                <p class="mt-0.5 text-[10px] font-semibold text-slate-400">عرض تفصيلي لكل فاتورة ضمن الفلاتر الحالية.</p>
+                <p class="mt-0.5 text-xs font-semibold text-slate-400">عرض تفصيلي لكل فاتورة ضمن الفلاتر الحالية.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[10px] font-black">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-black">
                 <span class="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">{{ number_format($orders->total()) }} فاتورة</span>
                 <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">ربح {{ number_format($stats['profit'], 2) }}</span>
             </div>
@@ -1372,7 +1372,7 @@ new class extends Component {
         <div class="overflow-x-auto">
             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
             <table class="min-w-[1100px] w-full text-right text-xs">
-                <thead class="border-b border-slate-200 bg-slate-50 text-[10px] font-black text-slate-500">
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                     <tr>
                         <th class="px-4 py-3">الفاتورة</th>
                         <th class="px-4 py-3">الزبون</th>
@@ -1394,16 +1394,16 @@ new class extends Component {
                         @endphp
                         <tr class="transition hover:bg-slate-50/80">
                             <td class="px-4 py-3">
-                                <div class="font-mono font-black text-indigo-700">{{ $order->invoice_number }}</div>
-                                <div class="mt-0.5 text-[10px] font-bold text-slate-400">#{{ $order->id }}</div>
+                                <div class="font-mono font-black text-wp-primary">{{ $order->invoice_number }}</div>
+                                <div class="mt-0.5 text-xs font-bold text-slate-400">#{{ $order->id }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="max-w-[180px] truncate font-black text-slate-800">{{ $order->customer_name ?: 'زبون عام' }}</div>
                                 @if($order->customer_phone)
-                                    <div class="mt-0.5 font-mono text-[10px] text-slate-400">{{ $order->customer_phone }}</div>
+                                    <div class="mt-0.5 font-mono text-xs text-slate-400">{{ $order->customer_phone }}</div>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 font-mono text-[10px] font-bold text-slate-500">
+                            <td class="px-4 py-3 font-mono text-xs font-bold text-slate-500">
                                 {{ $order->created_at?->format('Y-m-d') }}
                                 <div class="mt-0.5 text-slate-400">{{ $order->created_at?->format('h:i A') }}</div>
                             </td>
@@ -1413,27 +1413,27 @@ new class extends Component {
                             <td class="px-4 py-3 font-mono font-black text-slate-900">{{ number_format((float) $order->total, 2) }} ر.س</td>
                             <td class="px-4 py-3 font-mono font-black text-emerald-600">{{ number_format((float) ($order->paid_amount ?? 0), 2) }}</td>
                             <td class="px-4 py-3 font-mono font-black {{ $remaining > 0 ? 'text-amber-600' : 'text-slate-400' }}">{{ number_format($remaining, 2) }}</td>
-                            <td class="px-4 py-3 font-mono font-black text-violet-600">{{ number_format((float) ($order->total_profit ?? 0), 2) }}</td>
+                            <td class="px-4 py-3 font-mono font-black text-wp-primary">{{ number_format((float) ($order->total_profit ?? 0), 2) }}</td>
                             <td class="px-4 py-3">
                                 @switch($order->payment_status)
                                     @case('paid')
-                                        <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">مدفوع</span>
+                                        <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-black text-emerald-700">مدفوع</span>
                                         @break
                                     @case('partial')
-                                        <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-black text-amber-700">جزئي</span>
+                                        <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-700">جزئي</span>
                                         @break
                                     @case('unpaid')
-                                        <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-black text-rose-700">غير مدفوع</span>
+                                        <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-black text-rose-700">غير مدفوع</span>
                                         @break
                                     @default
-                                        <span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black text-slate-600">غير محدد</span>
+                                        <span class="inline-flex rounded-full border border-wp-border bg-slate-50 px-2.5 py-1 text-xs font-black text-slate-600">غير محدد</span>
                                 @endswitch
                             </td>
                             <td class="px-4 py-3 text-center">
                                 <button
                                     type="button"
                                     wire:click="viewOrderDetails({{ $order->id }})"
-                                    class="inline-flex rounded-xl border border-slate-200 bg-white p-2 text-slate-500 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                                    class="inline-flex rounded-xl border border-wp-border bg-white p-2 text-slate-500 shadow-sm transition hover:border-wp-primary/40 hover:bg-wp-primary-soft hover:text-wp-primary"
                                     title="عرض التفاصيل"
                                 >
                                     <flux:icon icon="eye" class="h-4 w-4" />
@@ -1444,11 +1444,11 @@ new class extends Component {
                         <tr>
                             <td colspan="10" class="py-16 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
-                                    <div class="rounded-2xl bg-slate-100 p-4 text-slate-300">
+                                    <div class="rounded-lg bg-slate-100 p-4 text-slate-300">
                                         <flux:icon icon="document-magnifying-glass" class="h-10 w-10" />
                                     </div>
                                     <div class="mt-3 text-sm font-black text-slate-600">لا توجد نتائج</div>
-                                    <div class="mt-1 text-[11px] font-semibold text-slate-400">جرّب تغيير التاريخ أو البحث أو حالة الدفع.</div>
+                                    <div class="mt-1 text-xs font-semibold text-slate-400">جرّب تغيير التاريخ أو البحث أو حالة الدفع.</div>
                                 </div>
                             </td>
                         </tr>
@@ -1473,14 +1473,14 @@ new class extends Component {
             class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
             wire:click.self="closeModal"
         >
-            <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-2xl">
                 <div class="flex items-center justify-between gap-4 border-b border-slate-100 bg-slate-50 p-4 sm:p-5">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <h3 class="text-base font-black text-slate-900">تفاصيل الفاتورة</h3>
-                            <span class="rounded-full bg-indigo-50 px-2.5 py-1 font-mono text-[10px] font-black text-indigo-700">{{ $selectedOrder->invoice_number }}</span>
+                            <span class="rounded-full bg-wp-primary-soft px-2.5 py-1 font-mono text-xs font-black text-wp-primary">{{ $selectedOrder->invoice_number }}</span>
                         </div>
-                        <div class="mt-1 flex flex-wrap gap-3 text-[10px] font-semibold text-slate-400">
+                        <div class="mt-1 flex flex-wrap gap-3 text-xs font-semibold text-slate-400">
                             <span>{{ $selectedOrder->created_at?->format('Y-m-d h:i A') }}</span>
                             <span>المعرف #{{ $selectedOrder->id }}</span>
                             <span>النوع: {{ $selectedOrder->type }}</span>
@@ -1494,34 +1494,34 @@ new class extends Component {
 
                 <div class="overflow-y-auto p-4 sm:p-5">
                     <div class="mb-5 grid grid-cols-1 gap-3 md:grid-cols-4">
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <div class="text-[10px] font-black text-slate-400">الزبون</div>
+                        <div class="rounded-xl border border-wp-border bg-slate-50 p-3">
+                            <div class="text-xs font-black text-slate-400">الزبون</div>
                             <div class="mt-1 font-black text-slate-800">{{ $selectedOrder->customer_name ?: 'زبون عام' }}</div>
                             @if($selectedOrder->customer_phone)
-                                <div class="mt-0.5 font-mono text-[10px] text-slate-400">{{ $selectedOrder->customer_phone }}</div>
+                                <div class="mt-0.5 font-mono text-xs text-slate-400">{{ $selectedOrder->customer_phone }}</div>
                             @endif
                         </div>
 
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <div class="text-[10px] font-black text-slate-400">المجموع الفرعي</div>
+                        <div class="rounded-xl border border-wp-border bg-slate-50 p-3">
+                            <div class="text-xs font-black text-slate-400">المجموع الفرعي</div>
                             <div class="mt-1 font-mono text-lg font-black text-slate-900">{{ number_format((float) ($selectedOrder->subtotal ?? 0), 2) }}</div>
                         </div>
 
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <div class="text-[10px] font-black text-slate-400">المدفوع</div>
+                        <div class="rounded-xl border border-wp-border bg-slate-50 p-3">
+                            <div class="text-xs font-black text-slate-400">المدفوع</div>
                             <div class="mt-1 font-mono text-lg font-black text-emerald-600">{{ number_format((float) ($selectedOrder->paid_amount ?? 0), 2) }}</div>
                         </div>
 
-                        <div class="rounded-xl border border-slate-200 bg-indigo-50 p-3">
-                            <div class="text-[10px] font-black text-indigo-500">الإجمالي النهائي</div>
-                            <div class="mt-1 font-mono text-lg font-black text-indigo-800">{{ number_format((float) ($selectedOrder->total ?? 0), 2) }}</div>
+                        <div class="rounded-xl border border-wp-border bg-wp-primary-soft p-3">
+                            <div class="text-xs font-black text-wp-primary">الإجمالي النهائي</div>
+                            <div class="mt-1 font-mono text-lg font-black text-wp-primary">{{ number_format((float) ($selectedOrder->total ?? 0), 2) }}</div>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="overflow-x-auto rounded-xl border border-wp-border">
                         <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                         <table class="min-w-[900px] w-full text-right text-xs">
-                            <thead class="bg-slate-900 text-[10px] font-black text-white">
+                            <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                                 <tr>
                                     <th class="px-3 py-3 text-center">#</th>
                                     <th class="px-3 py-3">المنتج</th>
@@ -1569,8 +1569,8 @@ new class extends Component {
                             </div>
                         </div>
 
-                        <div class="rounded-xl border border-slate-200 bg-white p-4">
-                            <div class="mb-2 text-[10px] font-black text-slate-400">ملاحظات الفاتورة</div>
+                        <div class="rounded-xl border border-wp-border bg-white p-4">
+                            <div class="mb-2 text-xs font-black text-slate-400">ملاحظات الفاتورة</div>
                             <div class="min-h-20 whitespace-pre-line text-xs font-semibold leading-6 text-slate-600">
                                 {{ $selectedOrder->notes ?: 'لا توجد ملاحظات مسجلة.' }}
                             </div>
@@ -1579,7 +1579,7 @@ new class extends Component {
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 p-4">
-                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white transition hover:bg-slate-800">
+                    <button type="button" onclick="window.print()" class="wp-btn wp-btn-primary">
                         <flux:icon icon="printer" class="h-4 w-4" />
                         طباعة
                     </button>

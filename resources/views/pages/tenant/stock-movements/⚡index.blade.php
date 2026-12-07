@@ -59,7 +59,7 @@ new class extends Component
 };
 ?>
 
-<flux:main dir="rtl" class="space-y-4">
+<flux:main dir="rtl" class="space-y-4 bg-wp-bg">
     <flux:heading size="xl">سجل حركات المخزون</flux:heading>
     <flux:text>كل حركة تعرض الرصيد قبلها وبعدها والمستند المرتبط بها. التصحيح يُسجّل كحركة جديدة.</flux:text>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-5">
@@ -71,9 +71,9 @@ new class extends Component
         <flux:input type="date" label="إلى" wire:model.live="dateTo" />
         <flux:select label="مصدر الحركة" wire:model.live="sourceType"><option value="">الكل</option>@foreach (['opening' => 'رصيد افتتاحي', 'manual' => 'تعديل مخزون', 'stock_in' => 'سند إدخال', 'stock_out' => 'سند إخراج', 'order' => 'فاتورة مبيعات', 'purchase' => 'فاتورة مشتريات', 'sales_return' => 'مردود مبيعات', 'purchase_return' => 'مردود مشتريات', 'stock_transfer' => 'تحويل مخزون', 'stock_count' => 'جرد', 'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'عكس فاتورة', 'sync' => 'مزامنة'] as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</flux:select>
     </div>
-    <div class="overflow-x-auto rounded-xl border border-slate-200">
+    <div class="overflow-x-auto rounded-xl border border-wp-border">
         <table class="w-full text-right text-sm">
-            <thead class="bg-slate-50"><tr><th class="p-3">التاريخ</th><th class="p-3">الفرع</th><th class="p-3">رقم الصنف</th><th class="p-3">الصنف</th><th class="p-3">المستند</th><th class="p-3">قبل</th><th class="p-3">الحركة</th><th class="p-3">بعد</th></tr></thead>
+            <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">الفرع</th><th class="p-3">رقم الصنف</th><th class="p-3">الصنف</th><th class="p-3">المستند</th><th class="p-3">قبل</th><th class="p-3">الحركة</th><th class="p-3">بعد</th></tr></thead>
             <tbody>@forelse ($movements as $movement)<tr class="border-t border-slate-100">
                 <td class="p-3">{{ $movement->created_at->format('Y-m-d H:i') }}</td><td class="p-3">{{ $movement->branch?->name }}</td>
                 <td class="p-3">{{ $movement->product?->product_number }}</td><td class="p-3">{{ $movement->product?->name }}</td>

@@ -142,7 +142,7 @@ new class extends Component
             <flux:input type="number" step="0.5" min="0" label="أيام الإجازة السنوية المدفوعة" wire:model="annual_leave_days" />
             <flux:input type="number" step="0.5" min="0" label="أيام الإجازة المرضية المدفوعة" wire:model="sick_leave_days" />
         </div>
-        <flux:button variant="primary" wire:click="saveSettings">حفظ الإعدادات</flux:button>
+        <flux:button variant="primary" data-wp-save wire:click="saveSettings">حفظ الإعدادات</flux:button>
     </flux:card>
 
     <flux:card class="space-y-4">
@@ -156,7 +156,7 @@ new class extends Component
         </div>
         <div class="app-table-scroll" role="region" aria-label="العطل الرسمية" tabindex="0">
             <table class="w-full text-right text-sm">
-                <thead><tr class="border-b"><th class="p-2">التاريخ</th><th class="p-2">العطلة</th><th class="p-2">مدفوعة</th><th class="p-2"></th></tr></thead>
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">التاريخ</th><th class="p-2">العطلة</th><th class="p-2">مدفوعة</th><th class="p-2"></th></tr></thead>
                 <tbody>
                     @forelse ($holidays as $holiday)
                         <tr class="border-b" wire:key="holiday-{{ $holiday->id }}">
@@ -178,15 +178,15 @@ new class extends Component
         <p class="text-sm text-slate-500">اترك الخانة فارغة ليأخذ الموظف الرصيد الافتراضي للمتجر. المتبقي محسوب لهذه السنة.</p>
         <div class="app-table-scroll" role="region" aria-label="رصيد الإجازات" tabindex="0">
             <table class="w-full text-right text-sm">
-                <thead><tr class="border-b"><th class="p-2">الموظف</th><th class="p-2">السنوية</th><th class="p-2">المتبقي</th><th class="p-2">المرضية</th><th class="p-2">المتبقي</th><th class="p-2"></th></tr></thead>
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">الموظف</th><th class="p-2">السنوية</th><th class="p-2">المتبقي</th><th class="p-2">المرضية</th><th class="p-2">المتبقي</th><th class="p-2"></th></tr></thead>
                 <tbody>
                     @foreach ($employees as $row)
                         <tr class="border-b" wire:key="leave-entitlement-{{ $row['model']->id }}">
                             <td class="p-2 font-medium">{{ $row['model']->first_name }} {{ $row['model']->last_name }}</td>
                             <td class="p-2"><flux:input size="sm" type="number" step="0.5" min="0" placeholder="{{ $annual_leave_days + 0 }}" wire:model="leaveEntitlements.{{ $row['model']->id }}.annual" /></td>
-                            <td class="p-2 font-bold text-indigo-700">{{ $row['annual_left'] + 0 }}</td>
+                            <td class="p-2 font-bold text-wp-primary">{{ $row['annual_left'] + 0 }}</td>
                             <td class="p-2"><flux:input size="sm" type="number" step="0.5" min="0" placeholder="{{ $sick_leave_days + 0 }}" wire:model="leaveEntitlements.{{ $row['model']->id }}.sick" /></td>
-                            <td class="p-2 font-bold text-indigo-700">{{ $row['sick_left'] + 0 }}</td>
+                            <td class="p-2 font-bold text-wp-primary">{{ $row['sick_left'] + 0 }}</td>
                             <td class="p-2"><flux:button size="xs" wire:click="saveLeaveEntitlement({{ $row['model']->id }})">حفظ</flux:button></td>
                         </tr>
                     @endforeach

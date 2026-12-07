@@ -291,7 +291,7 @@ new class extends Component
     $quantity = fn (float $value): string => rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.') ?: '0';
 @endphp
 
-<flux:main dir="rtl" class="mx-auto max-w-4xl space-y-4" data-stock-count-page>
+<flux:main dir="rtl" class="mx-auto max-w-4xl space-y-4 bg-wp-bg" data-stock-count-page>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -309,11 +309,11 @@ new class extends Component
 
     @if (! $count)
 
-        <button type="button" wire:click="startCount" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-4 text-base font-black text-white shadow-sm hover:bg-indigo-500">
+        <button type="button" wire:click="startCount" class="flex w-full items-center justify-center gap-2 rounded-lg bg-wp-primary px-5 py-4 text-base font-black text-white shadow-sm hover:bg-wp-primary-hover">
             <flux:icon name="clipboard-document-check" class="size-5" /> بدء جرد جديد
         </button>
 
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <section class="overflow-hidden rounded-lg border border-wp-border bg-white dark:border-slate-700 dark:bg-slate-900">
             <div class="border-b border-slate-100 p-3 text-sm font-black dark:border-slate-800">آخر الجرود في هذا الفرع</div>
             <div class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse ($recent as $previous)
@@ -334,7 +334,7 @@ new class extends Component
 
     @else
 
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-wp-border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
             <span class="font-mono text-xs font-bold">{{ $count->count_number }}</span>
             <span @class(['rounded-full px-2.5 py-1 text-xs font-bold', 'bg-emerald-100 text-emerald-800' => $count->isApproved(), 'bg-amber-100 text-amber-800' => ! $count->isApproved()])>
                 {{ $count->isApproved() ? 'معتمد '.$count->approved_at?->format('Y-m-d H:i') : 'مسودة — العدّ محفوظ تلقائياً' }}
@@ -342,7 +342,7 @@ new class extends Component
         </div>
 
         @if (! $count->isApproved())
-            <section class="sticky top-0 z-10 space-y-2 rounded-2xl border border-indigo-200 bg-white p-3 shadow-sm dark:border-indigo-900 dark:bg-slate-900"
+            <section class="sticky top-0 z-10 space-y-2 rounded-lg border border-indigo-200 bg-white p-3 shadow-sm dark:border-indigo-900 dark:bg-slate-900"
                 x-data="posBarcodeCamera()" x-on:stock-count-focus-scan.window="$nextTick(() => $refs.scan?.focus())">
                 <div class="flex items-center gap-2">
                     <button type="button" x-on:click="start()" aria-label="مسح الباركود بالكاميرا" title="مسح الباركود بالكاميرا" data-stock-count-camera
@@ -352,12 +352,12 @@ new class extends Component
                     <input x-ref="scan" type="text" autocomplete="off" wire:model.live.debounce.250ms="scanInput"
                         x-on:keydown.enter.prevent="$wire.scanBarcode($el.value).then((found) => { if (!found && $el.value.trim() !== '') $wire.set('errorMessage', 'لا يوجد صنف بهذا الباركود. اختر من نتائج البحث.') })"
                         placeholder="امسح الباركود أو اكتب اسم الصنف · 6* للكمية"
-                        class="min-w-0 flex-1 rounded-xl border-2 border-indigo-200 px-3 py-3 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800">
+                        class="min-w-0 flex-1 rounded-xl border-2 border-indigo-200 px-3 py-3 text-sm font-bold outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800">
                 </div>
                 <x-barcode-camera-dialog hint="وجّه الكاميرا إلى الباركود؛ تُضاف قطعة واحدة لكل مسح." />
 
                 @if ($results->isNotEmpty())
-                    <div class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
+                    <div class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-wp-border dark:divide-slate-800 dark:border-slate-700">
                         @foreach ($results as $product)
                             <button type="button" wire:key="result-{{ $product->id }}" wire:click="addProduct({{ $product->id }})" class="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start text-sm hover:bg-indigo-50 dark:hover:bg-slate-800">
                                 <span class="font-bold">{{ $product->name }}</span>
@@ -370,12 +370,12 @@ new class extends Component
         @endif
 
         <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"><div class="text-[11px] text-slate-500">أصناف معدودة</div><div class="text-lg font-black">{{ $lines->count() }}</div></div>
-            <div class="rounded-xl border border-rose-200 bg-rose-50 p-2 dark:border-rose-900 dark:bg-rose-950/30"><div class="text-[11px] text-rose-700">عجز</div><div class="text-lg font-black text-rose-700">{{ $shortage->count() }} · {{ number_format(abs($shortage->sum('value')), 2) }}</div></div>
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/30"><div class="text-[11px] text-emerald-700">زيادة</div><div class="text-lg font-black text-emerald-700">{{ $surplus->count() }} · {{ number_format($surplus->sum('value'), 2) }}</div></div>
+            <div class="rounded-xl border border-wp-border bg-white p-2 dark:border-slate-700 dark:bg-slate-900"><div class="text-xs text-slate-500">أصناف معدودة</div><div class="text-lg font-black">{{ $lines->count() }}</div></div>
+            <div class="rounded-xl border border-rose-200 bg-rose-50 p-2 dark:border-rose-900 dark:bg-rose-950/30"><div class="text-xs text-rose-700">عجز</div><div class="text-lg font-black text-rose-700">{{ $shortage->count() }} · {{ number_format(abs($shortage->sum('value')), 2) }}</div></div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/30"><div class="text-xs text-emerald-700">زيادة</div><div class="text-lg font-black text-emerald-700">{{ $surplus->count() }} · {{ number_format($surplus->sum('value'), 2) }}</div></div>
         </div>
 
-        <section class="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+        <section class="divide-y divide-slate-100 overflow-hidden rounded-lg border border-wp-border bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
             @forelse ($lines as $line)
                 <div wire:key="line-{{ $line['id'] }}" class="flex items-center gap-3 p-3" data-stock-count-line>
                     <div class="min-w-0 flex-1">
@@ -391,7 +391,7 @@ new class extends Component
                     @else
                         <input type="number" min="0" step="0.001" inputmode="decimal" value="{{ $quantity($line['counted']) }}" aria-label="الكمية المعدودة"
                             wire:change="setCounted({{ $line['id'] }}, $event.target.value)" x-on:focus="$event.target.select()"
-                            class="w-24 rounded-lg border border-slate-300 px-2 py-2 text-center font-mono text-base font-black outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800">
+                            class="w-24 rounded-lg border border-slate-300 px-2 py-2 text-center font-mono text-base font-black outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800">
                         <button type="button" wire:click="removeItem({{ $line['id'] }})" aria-label="حذف الصنف من الجرد" class="rounded-lg bg-rose-50 px-2.5 py-2 text-sm font-black text-rose-700">×</button>
                     @endif
                 </div>
@@ -404,7 +404,7 @@ new class extends Component
             <flux:textarea wire:model.live.debounce.600ms="notes" rows="2" placeholder="ملاحظات الجرد (اختياري)" />
             <div class="flex flex-col gap-2 sm:flex-row sm:justify-between">
                 <flux:button variant="ghost" class="text-rose-600" wire:click="deleteDraft" wire:confirm="حذف مسودة الجرد وكل ما عُدّ فيها؟">حذف المسودة</flux:button>
-                <flux:button variant="primary" icon="check-badge" wire:click="approve" wire:loading.attr="disabled" wire:target="approve"
+                <flux:button variant="primary" data-wp-save icon="check-badge" wire:click="approve" wire:loading.attr="disabled" wire:target="approve"
                     wire:confirm="سيُصبح رصيد كل صنف معدود مساوياً للكمية المعدودة، وتُسجّل الفروقات كحركات جرد. الأصناف غير المعدودة لا تتغير. متابعة؟">
                     اعتماد الجرد وتصحيح الأرصدة
                 </flux:button>

@@ -125,11 +125,12 @@
                     <div id="tenant-topnav-panel-{{ $groupIndex }}" data-tenant-topnav-panel="{{ $groupIndex }}" x-cloak x-show="open === {{ $groupIndex }}"
                         x-transition.opacity.duration.150ms
                         @class(['tenant-topnav-panel', 'tenant-topnav-panel-end' => $loop->remaining < 3])
-                        style="--tenant-topnav-columns: {{ min(4, count($group['items'])) }}"
+                        style="--tenant-topnav-columns: {{ min(3, count($group['items'])) }}"
                         x-on:keydown.arrow-down.prevent="moveItem(1)" x-on:keydown.arrow-left.prevent="moveItem(isRtl() ? 1 : -1)"
                         x-on:keydown.arrow-up.prevent="moveItem(-1)" x-on:keydown.arrow-right.prevent="moveItem(isRtl() ? -1 : 1)"
                         x-on:keydown.home.prevent="focusItem(0)" x-on:keydown.end.prevent="focusItem(-1)">
-                        @php($panelColumns = min(4, count($group['items'])))
+                        {{-- Pages are rows (icon, title, description), so three columns keep a panel inside the screen. --}}
+                        @php($panelColumns = min(3, count($group['items'])))
                         @foreach ($group['items'] as $item)
                             <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item
                                 class="tenant-topnav-card" @if ($loop->index % $panelColumns === 0) data-row-start @endif @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>

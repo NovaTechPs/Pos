@@ -39,6 +39,9 @@ Route::middleware(['auth', 'verified'])
         Route::get('/', TenantDashboardController::class)
             ->name('dashboard');
 
+        // WaslaPOS Professional ERP Theme: the shared design system shown for review.
+        Route::view('/style-guide', 'pages.tenant.style-guide')->name('style-guide');
+
         // Branches / Employees / Roles / Customers
         Route::livewire('/branch', 'pages::tenant.branches.index')
             ->middleware('can:branches.view')

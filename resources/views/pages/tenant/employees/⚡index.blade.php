@@ -623,7 +623,7 @@ new class extends Component
 
 ?>
 
-<flux:main data-search-nav class="space-y-6">
+<flux:main data-search-nav class="space-y-6 bg-wp-bg">
 
     {{-- ============================================================
         HEADER
@@ -638,7 +638,7 @@ new class extends Component
                 <div class="flex items-center gap-3">
 
                     <div
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-wp-navy text-white shadow-sm dark:bg-white dark:text-zinc-900"
                     >
                         <flux:icon.users class="size-5" />
                     </div>
@@ -734,7 +734,7 @@ new class extends Component
         {{-- Total --}}
 
         <div
-            class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
         >
             <div class="flex items-center justify-between">
 
@@ -762,7 +762,7 @@ new class extends Component
         {{-- Active --}}
 
         <div
-            class="rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-5 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20"
+            class="rounded-lg border border-emerald-200/70 bg-emerald-50/60 p-5 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20"
         >
             <div class="flex items-center justify-between">
 
@@ -790,7 +790,7 @@ new class extends Component
         {{-- Inactive --}}
 
         <div
-            class="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            class="rounded-lg border border-wp-border bg-zinc-50 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
         >
             <div class="flex items-center justify-between">
 
@@ -823,7 +823,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -939,7 +939,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
 
         <flux:table>
@@ -1151,7 +1151,7 @@ new class extends Component
                             <div class="mx-auto flex max-w-md flex-col items-center">
 
                                 <div
-                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800"
+                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800"
                                 >
                                     <flux:icon.users class="size-8" />
                                 </div>
@@ -1237,7 +1237,7 @@ new class extends Component
                     <div
                         class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl
                         {{ $isEditing
-                            ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400'
+                            ? 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400'
                             : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                         }}"
                     >
@@ -1442,8 +1442,8 @@ new class extends Component
 
             {{-- Other branches where the employee works, each with their role there --}}
             @if (! $is_partner && count($branches) > 1)
-                <div data-employee-branch-roles class="rounded-xl border border-zinc-200 dark:border-zinc-800">
-                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                <div data-employee-branch-roles class="rounded-xl border border-wp-border dark:border-zinc-800">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-wp-border px-4 py-3 dark:border-zinc-800">
                         <div>
                             <div class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">فروع أخرى يعمل بها</div>
                             <p class="mt-0.5 text-xs text-zinc-500">في فرعه يأخذ «الدور الوظيفي» أعلاه. أضف فرعاً آخر واختر دوره فيه، ويتنقل بينها من مبدّل الفرع.</p>
@@ -1486,7 +1486,7 @@ new class extends Component
             {{-- Status --}}
 
             <div
-                class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
+                class="rounded-xl border border-wp-border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
             >
 
                 <label class="flex cursor-pointer items-center justify-between gap-4">
@@ -1520,7 +1520,7 @@ new class extends Component
                     <input
                         type="checkbox"
                         wire:model="is_active"
-                        class="size-5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
+                        class="size-5 rounded border-zinc-300 text-wp-primary focus:ring-wp-primary"
                     >
 
                 </label>
@@ -1545,7 +1545,7 @@ new class extends Component
 
                 <flux:button
                     type="submit"
-                    variant="primary"
+                    variant="primary" data-wp-save
                     icon="{{ $isEditing ? 'check' : 'user-plus' }}"
                     wire:loading.attr="disabled"
                     wire:target="save"

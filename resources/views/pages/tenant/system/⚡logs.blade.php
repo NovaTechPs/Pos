@@ -361,7 +361,7 @@ new class extends Component
     {{-- الفلاتر --}}
     {{-- ========================================================= --}}
 
-    <div class="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div class="mb-5 rounded-xl border border-wp-border bg-white p-4 shadow-sm">
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
 
@@ -378,7 +378,7 @@ new class extends Component
                     type="text"
                     data-search-input wire:model.live.debounce.400ms="search"
                     placeholder="ابحث بالمستخدم أو رقم السجل..."
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-wp-primary focus:ring-1 focus:ring-wp-primary"
                 >
 
             </div>
@@ -545,7 +545,7 @@ new class extends Component
     {{-- الجدول --}}
     {{-- ========================================================= --}}
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-xl border border-wp-border bg-white shadow-sm">
 
         <div class="overflow-x-auto">
 
@@ -553,7 +553,7 @@ new class extends Component
 
             <table class="min-w-full text-right text-sm">
 
-                <thead class="bg-gray-50 text-gray-600">
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                     <tr>
 
@@ -760,7 +760,7 @@ new class extends Component
         >
 
             <div
-                class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white shadow-2xl"
             >
 
 
@@ -963,25 +963,25 @@ new class extends Component
 
                     @if($keys->count())
 
-                        <div class="overflow-hidden rounded-xl border border-gray-200">
+                        <div class="overflow-hidden rounded-xl border border-wp-border">
 
                             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
                             <table class="min-w-full text-right text-sm">
 
-                                <thead class="bg-gray-50">
+                                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                                     <tr>
 
-                                        <th class="px-4 py-3 font-semibold text-gray-600">
+                                        <th class="px-4 py-3 font-semibold text-white">
                                             الحقل
                                         </th>
 
-                                        <th class="px-4 py-3 font-semibold text-gray-600">
+                                        <th class="px-4 py-3 font-semibold text-white">
                                             القيمة القديمة
                                         </th>
 
-                                        <th class="px-4 py-3 font-semibold text-gray-600">
+                                        <th class="px-4 py-3 font-semibold text-white">
                                             القيمة الجديدة
                                         </th>
 

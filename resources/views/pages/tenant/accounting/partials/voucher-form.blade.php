@@ -43,12 +43,12 @@
     >
 
         <div
-            class="relative flex w-full flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
+            class="relative flex w-full flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm"
             data-voucher-compact
         >
 
             {{-- Header --}}
-            <div class="shrink-0 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
+            <div class="shrink-0 border-b border-wp-border bg-white px-5 py-3 sm:px-6">
                 <div class="flex items-start justify-between gap-4">
 
                     <div>
@@ -58,8 +58,8 @@
                                 class="
                                     flex h-11 w-11 items-center justify-center rounded-xl
                                     {{ $isPayment
-                                        ? 'bg-indigo-50 text-indigo-600'
-                                        : 'bg-emerald-50 text-emerald-600' }}
+                                        ? 'bg-wp-danger-soft text-wp-danger'
+                                        : 'bg-wp-success-soft text-wp-success-strong' }}
                                 "
                             >
                                 @if($isPayment)
@@ -98,7 +98,7 @@
                             </div>
 
                             <div>
-                                <h2 class="text-lg font-black text-slate-950">
+                                <h2 class="text-lg font-bold text-wp-text">
                                     {{ $paymentId ? 'تعديل ' : 'إنشاء ' }}{{ $voucherLabel }}
                                 </h2>
 
@@ -118,37 +118,37 @@
             </div>
 
             {{-- Archive: browse saved vouchers like the invoice archive --}}
-            <div data-voucher-archive class="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2 sm:px-6">
-                <div class="inline-flex h-9 overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
-                    <button type="button" wire:click="previousVoucher" wire:loading.attr="disabled" wire:target="previousVoucher,nextVoucher" title="السند السابق" class="inline-flex items-center gap-1 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+            <div data-voucher-archive class="flex shrink-0 flex-wrap items-center gap-2 border-b border-wp-border bg-wp-surface-alt px-5 py-2 sm:px-6">
+                <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-white">
+                    <button type="button" wire:click="previousVoucher" wire:loading.attr="disabled" wire:target="previousVoucher,nextVoucher" title="السند السابق" class="wp-btn rounded-none border-0 text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                         <flux:icon.chevron-right class="size-4" /> السابق
                     </button>
-                    <button type="button" wire:click="nextVoucher" wire:loading.attr="disabled" wire:target="previousVoucher,nextVoucher" @disabled(! $paymentId) title="السند التالي" class="inline-flex items-center gap-1 border-r border-slate-300 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    <button type="button" wire:click="nextVoucher" wire:loading.attr="disabled" wire:target="previousVoucher,nextVoucher" @disabled(! $paymentId) title="السند التالي" class="wp-btn rounded-none border-0 border-r border-wp-border-strong text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                         التالي <flux:icon.chevron-left class="size-4" />
                     </button>
                 </div>
                 <form wire:submit="searchVoucherArchive" class="flex min-w-0 flex-1 items-center gap-1.5">
                     <input type="text" id="voucher-archive-search" data-voucher-archive-search wire:model="voucherArchiveSearch" maxlength="100" inputmode="search" autocomplete="off" aria-label="بحث في السندات السابقة" placeholder="رقم السند أو اسم الحساب أو الهاتف… (فارغ = كل السندات)" x-on:keydown.f7.window.prevent="$el.focus(); $el.select()" class="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
-                    <button type="submit" class="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
-                        <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] text-slate-500">F7</kbd>
+                    <button type="submit" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
+                        <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
                     </button>
                 </form>
                 @if ($paymentId && $voucherLocked)
-                    <button type="button" data-voucher-unlock wire:click="unlockVoucher" class="inline-flex h-9 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 text-sm font-bold text-amber-800 shadow-sm hover:bg-amber-100">
+                    <button type="button" data-voucher-unlock wire:click="unlockVoucher" class="wp-btn wp-btn-warning-soft">
                         <flux:icon.pencil-square class="size-4" /> تعديل
                     </button>
                 @endif
                 @if ($paymentId)
-                    <button type="button" wire:click="print({{ $paymentId }})" class="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
+                    <button type="button" wire:click="print({{ $paymentId }})" class="wp-btn wp-btn-secondary">
                         <flux:icon.printer class="size-4" /> طباعة
                     </button>
                     @can($isPayment ? 'accounting.voucher.delete' : 'accounting.receipt.delete')
-                        <button type="button" data-voucher-header-delete wire:click="confirmDelete({{ $paymentId }})" class="inline-flex h-9 items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 text-sm font-bold text-rose-700 shadow-sm hover:bg-rose-100">
+                        <button type="button" data-voucher-header-delete wire:click="confirmDelete({{ $paymentId }})" class="wp-btn wp-btn-danger-soft">
                             <flux:icon.trash class="size-4" /> حذف
                         </button>
                     @endcan
-                    <button type="button" wire:click="openCreate" class="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50">
-                        <flux:icon.plus-circle class="size-4 text-blue-600" /> جديد
+                    <button type="button" wire:click="openCreate" class="wp-btn wp-btn-secondary">
+                        <flux:icon.plus-circle class="size-4 text-wp-primary" /> جديد
                     </button>
                 @endif
             </div>
@@ -164,29 +164,29 @@
                 >
 
                     @if ($isPayment && empty($purchaseId) && (! $paymentId || ! $voucherLocked))
-                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-1.5">
+                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
-                            <span class="inline-flex size-7 items-center justify-center rounded-lg bg-blue-600 text-white"><flux:icon name="document-text" class="size-4" /></span>
+                            <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>
                                 <p class="text-sm font-black text-slate-900">نوع السند <span class="text-rose-500">*</span></p>
                                 <p class="text-xs text-slate-500">{{ $isExpense ? 'مصروف تشغيلي لا يمس رصيد أي حساب.' : 'دفعة تخصم من رصيد المورد أو الجهة.' }}</p>
                             </div>
                         </div>
-                        <div class="inline-flex overflow-hidden rounded-lg border border-blue-200 bg-white text-sm font-black" role="group" aria-label="نوع سند الصرف">
-                            <button type="button" wire:click="setExpenseMode(false)" aria-pressed="{{ $isExpense ? 'false' : 'true' }}" class="px-4 py-1.5 {{ $isExpense ? 'text-slate-600 hover:bg-blue-50' : 'bg-blue-600 text-white' }}">دفعة لمورد / جهة</button>
-                            <button type="button" data-expense-mode wire:click="setExpenseMode(true)" aria-pressed="{{ $isExpense ? 'true' : 'false' }}" class="border-r border-blue-200 px-4 py-1.5 {{ $isExpense ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-rose-50' }}">مصروف</button>
+                        <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-white text-sm font-bold" role="group" aria-label="نوع سند الصرف">
+                            <button type="button" wire:click="setExpenseMode(false)" aria-pressed="{{ $isExpense ? 'false' : 'true' }}" class="px-4 py-1.5 {{ $isExpense ? 'text-wp-text-muted hover:bg-wp-primary-soft' : 'bg-wp-primary text-white' }}">دفعة لمورد / جهة</button>
+                            <button type="button" data-expense-mode wire:click="setExpenseMode(true)" aria-pressed="{{ $isExpense ? 'true' : 'false' }}" class="border-r border-wp-border-strong px-4 py-1.5 {{ $isExpense ? 'bg-wp-danger text-white' : 'text-wp-text-muted hover:bg-wp-danger-soft' }}">مصروف</button>
                         </div>
                     </div>
                     @elseif (!$paymentId)
-                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-1.5">
+                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
-                            <span class="inline-flex size-7 items-center justify-center rounded-lg bg-blue-600 text-white"><flux:icon name="document-text" class="size-4" /></span>
+                            <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>
                                 <p class="text-sm font-black text-slate-900">نوع السند <span class="text-rose-500">*</span></p>
                                 <p class="text-xs text-slate-500">{{ $voucherLabel }} مستقل {{ $paymentId ? 'قيد التعديل' : 'جاهز للحفظ' }}</p>
                             </div>
                         </div>
-                        <span class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-black text-white">{{ $voucherLabel }}</span>
+                        <span class="wp-badge wp-badge-primary px-3 py-1 text-sm">{{ $voucherLabel }}</span>
                     </div>
                     @endif
 
@@ -194,7 +194,7 @@
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
                         <div>
-                            <label class="mb-1 block text-sm font-black text-slate-800">
+                            <label class="wp-label mb-1 block text-sm">
                                 رقم السند
                             </label>
 
@@ -202,7 +202,7 @@
                                 type="text"
                                 wire:model="voucherNumber"
                                 readonly
-                                class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-base font-bold text-slate-700 outline-none"
+                                class="wp-input bg-wp-surface-alt font-mono text-sm font-bold"
                             />
 
                             @error('voucherNumber')
@@ -213,14 +213,14 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-sm font-black text-slate-800">
+                            <label class="wp-label mb-1 block text-sm">
                                 التاريخ <span class="text-rose-500">*</span>
                             </label>
 
                             <input
                                 type="date"
                                 wire:model="paymentDate"
-                                class="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 outline-none transition focus:border-{{ $accent }}-500 focus:ring-4 focus:ring-{{ $accent }}-100"
+                                class="wp-input text-sm font-semibold"
                             />
 
                             @error('paymentDate')
@@ -235,10 +235,10 @@
                     @if ($isExpense)
                     {{-- Expense type: an expense pays no account --}}
                     <div data-expense-category>
-                        <label for="voucher-expense-category" class="mb-1 block text-sm font-black text-slate-800">
+                        <label for="voucher-expense-category" class="wp-label mb-1 block text-sm">
                             نوع المصروف <span class="text-rose-500">*</span>
                         </label>
-                        <select id="voucher-expense-category" wire:model="expenseCategory" class="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-100">
+                        <select id="voucher-expense-category" wire:model="expenseCategory" class="wp-select text-sm font-semibold">
                             <option value="">اختر نوع المصروف…</option>
                             @foreach (\App\Models\Payment::EXPENSE_CATEGORIES as $category)
                                 <option value="{{ $category }}">{{ $category }}</option>
@@ -255,7 +255,7 @@
                     {{-- Party --}}
                     <div>
 
-                        <label class="mb-2 block text-sm font-semibold text-slate-700">
+                        <label class="wp-label mb-1 block text-sm">
                             {{ $partyLabel }}
                             <span class="text-rose-500">*</span>
                         </label>
@@ -325,7 +325,7 @@
 
                                     <div class="p-3">
 
-                                        <p class="text-[11px] font-medium text-slate-500">
+                                        <p class="text-xs font-medium text-wp-text-muted">
                                             {{ $balanceLabel }}
                                         </p>
 
@@ -337,7 +337,7 @@
 
                                     <div class="border-s-{{ $accent }}-100 border-s p-3">
 
-                                        <p class="text-[11px] font-medium text-slate-500">
+                                        <p class="text-xs font-medium text-wp-text-muted">
                                             {{ $balanceAfterLabel }}
                                         </p>
 
@@ -592,7 +592,7 @@
 
                                         </div>
 
-                                        <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                                        <div class="mt-2 flex items-center justify-between text-xs text-wp-text-muted">
                                             <span>
                                                 ↑ ↓ للتنقل
                                             </span>
@@ -650,7 +650,7 @@
                                                         {{ $party->name }}
                                                     </p>
 
-                                                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+                                                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-wp-text-muted">
 
                                                         @if($party->phone)
                                                             <span>
@@ -670,7 +670,7 @@
 
                                                 <div class="shrink-0 text-end">
 
-                                                    <p class="text-[10px] text-slate-400">
+                                                    <p class="text-xs text-wp-text-muted">
                                                         الرصيد
                                                     </p>
 
@@ -758,7 +758,7 @@
 
                         <div>
 
-                            <label for="voucher-amount" class="mb-2 block text-sm font-black text-slate-800">
+                            <label for="voucher-amount" class="wp-label mb-1 block text-sm">
                                 المبلغ
                                 <span class="text-rose-500">*</span>
                             </label>
@@ -773,7 +773,7 @@
                                     min="0"
                                     wire:model.live="amount"
                                     inputmode="decimal"
-                                    class="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-xl font-black text-slate-900 outline-none transition [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus:border-{{ $accent }}-500 focus:ring-4 focus:ring-{{ $accent }}-100"
+                                    class="wp-input wp-input-number h-11 text-xl font-black [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
 
                             </div>
@@ -788,14 +788,14 @@
 
                         <div>
 
-                            <label class="mb-1 block text-sm font-black text-slate-800">
+                            <label class="wp-label mb-1 block text-sm">
                                 طريقة الدفع
                                 <span class="text-rose-500">*</span>
                             </label>
 
                             <select
                                 wire:model="paymentMethod"
-                                class="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 outline-none transition focus:border-{{ $accent }}-500 focus:ring-4 focus:ring-{{ $accent }}-100"
+                                class="wp-input text-sm font-semibold"
                             >
                                 <option value="cash">
                                     نقدي
@@ -827,7 +827,7 @@
                     {{-- Notes --}}
                     <div>
 
-                            <label class="mb-1 block text-sm font-black text-slate-800">
+                            <label class="wp-label mb-1 block text-sm">
                                 البيان / السبب
                         </label>
 
@@ -836,7 +836,7 @@
                             data-voucher-notes
                             rows="{{ $paymentId ? 1 : 2 }}"
                             placeholder="أدخل بيان السند أو سبب العملية..."
-                            class="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-{{ $accent }}-500 focus:ring-4 focus:ring-{{ $accent }}-100"
+                            class="wp-textarea min-h-0 resize-none"
                         ></textarea>
 
                         @error('notes')
@@ -851,7 +851,7 @@
             </div>
 
             {{-- Footer --}}
-            <div class="shrink-0 border-t border-slate-200 bg-slate-50/70 px-5 py-2.5 sm:px-6">
+            <div class="shrink-0 border-t border-wp-border bg-wp-surface-alt px-5 py-2.5 sm:px-6">
 
                 <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
 
@@ -859,7 +859,7 @@
                         type="button"
                         data-voucher-cancel
                         wire:click="openCreate"
-                        class="w-full rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+                        class="wp-btn wp-btn-secondary wp-btn-lg w-full sm:w-auto"
                     >
                         {{ $paymentId ? 'سند جديد' : 'إلغاء' }}
                     </button>
@@ -874,7 +874,7 @@
                                 data-voucher-delete
                                 wire:click="confirmDelete({{ $paymentId }})"
                                 wire:loading.attr="disabled"
-                                class="w-full rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-60 sm:w-auto"
+                                class="wp-btn wp-btn-danger wp-btn-lg w-full sm:w-auto"
                             >
                                 حذف السند
                             </button>
@@ -885,12 +885,7 @@
                         form="{{ $formId }}"
                         wire:loading.attr="disabled"
                         wire:target="{{ $saveMethod }}"
-                        class="
-                            flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3
-                            text-sm font-black text-white shadow-lg shadow-blue-600/20 transition
-                            disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto
-                            bg-blue-600 hover:bg-blue-700
-                        "
+                        data-voucher-save class="wp-btn wp-btn-save wp-btn-lg w-full sm:w-auto"
                     >
 
                         <span

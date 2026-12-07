@@ -1197,7 +1197,7 @@ new class extends Component
     $accent = $isSale ? 'rose' : 'amber';
 @endphp
 
-<flux:main class="bg-slate-100 p-2! sm:p-3! xl:h-[var(--invoice-fit-height,calc(100dvh-4rem))] xl:overflow-y-auto" dir="rtl">
+<flux:main class="bg-wp-bg p-2! sm:p-3! xl:h-[var(--invoice-fit-height,calc(100dvh-4rem))] xl:overflow-y-auto" dir="rtl">
     <div class="mx-auto max-w-[1700px] xl:flex xl:h-full xl:flex-col"
         x-data="{
             {{-- Sizes the page to the visible window on desktop so only the items table grows, like the invoice screens. --}}
@@ -1219,21 +1219,21 @@ new class extends Component
         {{-- ================================================================
              شريط الأدوات الرئيسي
         ================================================================= --}}
-        <div class="mb-3 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
+        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-wp-border bg-white px-3 py-2 shadow-sm">
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex min-w-0 items-center gap-3">
-                    <flux:icon.arrow-uturn-left class="size-10 shrink-0 {{ $isSale ? 'text-rose-600' : 'text-amber-600' }}" />
+                    <span class="grid size-10 shrink-0 place-items-center rounded-lg {{ $isSale ? 'bg-wp-danger-soft text-wp-danger' : 'bg-wp-warning-soft text-wp-warning' }}"><flux:icon.arrow-uturn-left class="size-6" /></span>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h1 class="text-xl font-black text-slate-900">{{ $isSale ? 'فاتورة مردود مبيعات' : 'فاتورة مردود مشتريات' }}</h1>
+                            <h1 class="text-lg font-bold text-wp-text">{{ $isSale ? 'فاتورة مردود مبيعات' : 'فاتورة مردود مشتريات' }}</h1>
                             @if ($currentReturnId)
                                 @if ($editing)
-                                    <span class="rounded-full bg-amber-500 px-3 py-0.5 text-xs font-black text-white">تعديل مردود</span>
+                                    <span class="wp-badge wp-badge-warning">تعديل مردود</span>
                                 @else
-                                    <span class="rounded-full bg-slate-700 px-3 py-0.5 text-xs font-black text-white">محفوظ</span>
+                                    <span class="wp-badge wp-badge-neutral">محفوظ</span>
                                 @endif
                             @else
-                                <span class="rounded-full bg-emerald-600 px-3 py-0.5 text-xs font-black text-white">مردود جديد</span>
+                                <span class="wp-badge wp-badge-success">مردود جديد</span>
                             @endif
                         </div>
                         <div class="mt-0.5 font-mono text-xs font-bold text-slate-500">{{ $invoiceNumber }}</div>
@@ -1242,7 +1242,7 @@ new class extends Component
 
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative" x-data="{ toolsOpen: false }" x-on:click.outside="toolsOpen = false" x-on:keydown.escape.stop="toolsOpen = false">
-                        <button type="button" x-on:click="toolsOpen = ! toolsOpen" x-bind:aria-expanded="toolsOpen" aria-haspopup="menu" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                        <button type="button" x-on:click="toolsOpen = ! toolsOpen" x-bind:aria-expanded="toolsOpen" aria-haspopup="menu" class="wp-btn wp-btn-secondary">
                             أدوات <flux:icon.chevron-down class="size-4" />
                         </button>
                         <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-bold text-slate-700 shadow-xl">
@@ -1283,38 +1283,38 @@ new class extends Component
                         </div>
                     </div>
 
-                    <div class="inline-flex h-10 overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
-                        <button type="button" wire:click="previousInvoice" title="المردود السابق" class="inline-flex items-center gap-1 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                    <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-white">
+                        <button type="button" wire:click="previousInvoice" title="المردود السابق" class="wp-btn rounded-none border-0 text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                             <flux:icon.chevron-right class="size-4" /> السابقة
                         </button>
-                        <button type="button" wire:click="nextInvoice" title="المردود التالي" class="inline-flex items-center gap-1 border-r border-slate-300 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                        <button type="button" wire:click="nextInvoice" title="المردود التالي" class="wp-btn rounded-none border-0 border-r border-wp-border-strong text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                             التالية <flux:icon.chevron-left class="size-4" />
                         </button>
                     </div>
 
-                    <button type="button" wire:click="toggleReturnSearch" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                        <flux:icon.magnifying-glass class="size-4" /> استعلام <span class="text-xs text-slate-400">(F7)</span>
+                    <button type="button" wire:click="toggleReturnSearch" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
+                        <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
                     </button>
 
                     @if ($viewOnly)
-                        <button type="button" wire:click="editLoadedInvoice" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-sm font-bold text-amber-800 shadow-sm transition hover:bg-amber-100">
+                        <button type="button" wire:click="editLoadedInvoice" class="wp-btn wp-btn-warning-soft">
                             <flux:icon.pencil-square class="size-4" /> تعديل
                         </button>
                     @endif
 
-                    <button type="button" wire:click="startNewReturn" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                        <flux:icon.plus-circle class="size-5 text-blue-600" /> جديد <span class="text-xs text-slate-400">(Shift+F2)</span>
+                    <button type="button" wire:click="startNewReturn" aria-keyshortcuts="Shift+F2" class="wp-btn wp-btn-secondary">
+                        <flux:icon.plus-circle class="size-4 text-wp-primary" /> جديد <kbd class="wp-kbd">Shift+F2</kbd>
                     </button>
 
-                    <button type="button" wire:click="saveReturn(true)" wire:loading.attr="disabled" wire:target="saveReturn" @disabled(! $viewOnly && (empty($lines) || ! $selectedPartyId)) class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50">
-                        <flux:icon.printer class="size-4" /> {{ $viewOnly ? 'طباعة' : 'حفظ وطباعة' }} <span class="text-xs text-slate-500">(F6)</span>
+                    <button type="button" wire:click="saveReturn(true)" wire:loading.attr="disabled" wire:target="saveReturn" @disabled(! $viewOnly && (empty($lines) || ! $selectedPartyId)) aria-keyshortcuts="F6" class="wp-btn wp-btn-secondary">
+                        <flux:icon.printer class="size-4" /> {{ $viewOnly ? 'طباعة' : 'حفظ وطباعة' }} <kbd class="wp-kbd">F6</kbd>
                     </button>
 
-                    <button type="button" wire:click="saveReturn" wire:loading.attr="disabled" wire:target="saveReturn" @disabled($viewOnly || empty($lines) || ! $selectedPartyId) class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-5 text-sm font-black text-white shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" wire:click="saveReturn" wire:loading.attr="disabled" wire:target="saveReturn" @disabled($viewOnly || empty($lines) || ! $selectedPartyId) aria-keyshortcuts="F3" class="wp-btn wp-btn-save px-5">
                         <flux:icon.check-circle class="size-5" />
                         <span wire:loading.remove wire:target="saveReturn">{{ $currentReturnId ? 'حفظ التعديلات' : 'حفظ الفاتورة' }}</span>
                         <span wire:loading wire:target="saveReturn">جاري الحفظ...</span>
-                        <span class="text-xs font-bold text-emerald-100">(F3)</span>
+                        <kbd class="wp-kbd">F3</kbd>
                     </button>
                 </div>
             </div>
@@ -1350,7 +1350,7 @@ new class extends Component
                     </div>
                     <div class="grid gap-2 border-b border-slate-200 p-3 sm:grid-cols-[1fr_auto] sm:p-4">
                         <input id="return-search-input" type="search" x-init="$nextTick(() => $el.focus())" wire:model.live.debounce.250ms="returnSearch" wire:keydown.enter="searchReturn" placeholder="{{ $isSale ? 'ابحث برقم المردود أو اسم الزبون أو هاتفه...' : 'ابحث برقم المردود أو اسم المورد أو هاتفه...' }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-400 focus:bg-white" />
-                        <button type="button" wire:click="searchReturn" class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">فتح المطابقة الأولى</button>
+                        <button type="button" wire:click="searchReturn" class="wp-btn wp-btn-primary wp-btn-lg">فتح المطابقة الأولى</button>
                     </div>
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
                         <div class="mb-2 text-xs font-bold text-slate-500">أحدث {{ $recentReturns->count() }} مردود (حتى 100 نتيجة)</div>
@@ -1377,22 +1377,22 @@ new class extends Component
             {{-- ================================================================
                  بيانات رأس الفاتورة
             ================================================================= --}}
-            <div class="relative z-40 mb-3 shrink-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+            <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-wp-border bg-white p-3 shadow-sm">
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
                     <div class="xl:col-span-2">
-                        <label for="return-number" class="mb-1 block text-xs font-bold text-slate-700">رقم الفاتورة</label>
-                        <input id="return-number" type="text" value="{{ $invoiceNumber }}" readonly tabindex="-1" class="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 font-mono text-sm font-bold text-slate-800 outline-none" />
+                        <label for="return-number" class="wp-label mb-1 block">رقم الفاتورة</label>
+                        <input id="return-number" type="text" value="{{ $invoiceNumber }}" readonly tabindex="-1" class="wp-input bg-wp-surface-alt font-mono font-bold" />
                     </div>
 
                     <div class="xl:col-span-2">
-                        <label for="return-date" class="mb-1 block text-xs font-bold text-slate-700">التاريخ</label>
-                        <input id="return-date" type="date" wire:model="invoiceDate" class="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                        <label for="return-date" class="wp-label mb-1 block">التاريخ</label>
+                        <input id="return-date" type="date" wire:model="invoiceDate" class="wp-input font-bold" />
                     </div>
 
                     <div data-search-nav class="relative {{ $showBranchField ? 'xl:col-span-4' : 'xl:col-span-6' }}" x-data="{ partyOpen: true }" x-on:click.outside="partyOpen = false" x-on:keydown.escape.stop="partyOpen = false">
-                        <label for="return-party-search" class="mb-1 block text-xs font-bold text-slate-700">{{ $partyLabel }}</label>
+                        <label for="return-party-search" class="wp-label mb-1 block">{{ $partyLabel }}</label>
                         @if ($selectedPartyId)
-                            <div class="flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3">
+                            <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-[#a7dcc6] bg-wp-success-soft px-3">
                                 <flux:icon.user class="size-4 shrink-0 text-emerald-700" />
                                 <div class="min-w-0 flex-1 truncate text-sm">
                                     <span class="font-black text-emerald-900">{{ $selectedPartyName }}</span>
@@ -1403,7 +1403,7 @@ new class extends Component
                         @else
                             <div class="relative">
                                 <flux:icon.user class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                                <input id="return-party-search" type="text" autofocus wire:model.live.debounce.180ms="partySearch" wire:keydown.enter.prevent="selectFirstParty" x-on:focus="partyOpen = true" x-on:input="partyOpen = true" autocomplete="off" placeholder="ابحث باسم {{ $partyLabel }} أو الهاتف..." class="h-10 w-full rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                <input id="return-party-search" type="text" autofocus wire:model.live.debounce.180ms="partySearch" wire:keydown.enter.prevent="selectFirstParty" x-on:focus="partyOpen = true" x-on:input="partyOpen = true" autocomplete="off" placeholder="ابحث باسم {{ $partyLabel }} أو الهاتف..." class="wp-input pl-3 pr-9 font-bold" />
                             </div>
                             @if ($partySearch !== '' || count($partyResults))
                                 <div x-show="partyOpen" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
@@ -1412,11 +1412,11 @@ new class extends Component
                                             <button type="button" data-search-option wire:key="return-party-{{ $party['id'] }}" wire:click="selectParty({{ $party['id'] }})" class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-right transition hover:bg-slate-50">
                                                 <div class="min-w-0">
                                                     <div class="truncate text-sm font-black text-slate-800">{{ $party['name'] }}</div>
-                                                    <div class="mt-0.5 text-[11px] font-semibold text-slate-400">{{ $party['phone'] ?: 'بدون هاتف' }}</div>
+                                                    <div class="mt-0.5 text-xs font-semibold text-wp-text-muted">{{ $party['phone'] ?: 'بدون هاتف' }}</div>
                                                 </div>
                                                 <div class="text-left">
                                                     <div class="font-mono text-xs font-black text-slate-700">{{ number_format((float) ($party['current_balance'] ?? 0), 2) }}</div>
-                                                    <div class="text-[10px] font-bold text-slate-400">الرصيد الحالي</div>
+                                                    <div class="text-xs font-bold text-wp-text-muted">الرصيد الحالي</div>
                                                 </div>
                                             </button>
                                         @empty
@@ -1430,8 +1430,8 @@ new class extends Component
 
                     @if ($showBranchField)
                         <div class="xl:col-span-2">
-                            <label for="return-branch" class="mb-1 block text-xs font-bold text-slate-700">الفرع / المخزن</label>
-                            <select id="return-branch" wire:model.live="selectedBranchId" @disabled(auth()->user()?->branch_id) class="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70">
+                            <label for="return-branch" class="wp-label mb-1 block">الفرع / المخزن</label>
+                            <select id="return-branch" wire:model.live="selectedBranchId" @disabled(auth()->user()?->branch_id) class="wp-select font-bold">
                                 @foreach ($branches as $branch)
                                     <option wire:key="return-branch-{{ $branch['id'] }}" value="{{ $branch['id'] }}">{{ $branch['name'] }}</option>
                                 @endforeach
@@ -1440,8 +1440,8 @@ new class extends Component
                     @endif
 
                     <div class="xl:col-span-2">
-                        <div class="mb-1 block text-xs font-bold text-slate-700">الرصيد الحالي</div>
-                        <div class="flex h-10 items-center justify-between rounded-lg border border-slate-300 bg-slate-50 px-3">
+                        <div class="wp-label mb-1 block">الرصيد الحالي</div>
+                        <div class="flex h-[var(--wp-control-height)] items-center justify-between rounded-md border border-wp-border-strong bg-wp-surface-alt px-3">
                             <span class="font-mono text-sm font-black {{ $selectedParty && (float) $selectedParty->current_balance < 0 ? 'text-rose-600' : 'text-slate-800' }}">{{ $selectedParty ? number_format((float) $selectedParty->current_balance, 2) : '—' }}</span>
                             <flux:icon.wallet class="size-4 text-slate-400" />
                         </div>
@@ -1453,7 +1453,7 @@ new class extends Component
                  جدول المردود مع سطر الإدخال
             ================================================================= --}}
             {{-- On desktop the card keeps room for several lines (the page scrolls on short screens), and the newest line is scrolled into view above the sticky entry row. --}}
-            <div data-return-lines-card class="relative z-30 mb-3 flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
+            <div data-return-lines-card class="relative z-30 mb-2 flex flex-col rounded-xl border border-wp-border bg-white shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
                 x-data="{ active: 0, dropUp: false, offset: 0, maxHeight: 320,
                     /* Opens the suggestions under the name box, or above it when there is more room there, like the sales invoice. */
                     place(input) { const rect = input.getBoundingClientRect(); const card = this.$el.getBoundingClientRect(); const header = this.$el.querySelector('thead')?.getBoundingClientRect().height ?? 0; const bottom = window.innerWidth >= 1280 ? card.bottom : window.innerHeight; const below = bottom - rect.bottom - 8; const above = rect.top - card.top - header - 8; this.dropUp = above > below; this.maxHeight = Math.max(80, Math.min(360, this.dropUp ? above : below)); this.offset = this.dropUp ? card.bottom - rect.top + 4 : rect.bottom - card.top + 4; },
@@ -1463,27 +1463,27 @@ new class extends Component
                 <div x-ref="returnLinesScroll" data-return-lines-scroll class="app-table-scroll max-h-[62vh] min-h-0 flex-1 overflow-auto rounded-xl xl:max-h-none" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full min-w-[900px] border-collapse text-right">
                         <thead class="sticky top-0 z-20">
-                            <tr class="bg-slate-800 text-xs font-bold text-white">
-                                <th class="w-12 border-l border-slate-700 px-3 py-3 text-center">#</th>
-                                <th class="w-32 border-l border-slate-700 px-3 py-3 text-center">رقم الصنف</th>
-                                <th class="border-l border-slate-700 px-3 py-3">اسم الصنف</th>
-                                <th class="w-32 border-l border-slate-700 px-3 py-3 text-center">المتاح للإرجاع</th>
-                                <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">الكمية</th>
-                                @if ($showBonus)<th class="w-28 border-l border-slate-700 px-3 py-3 text-center">بونص</th>@endif
-                                <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">{{ $isSale ? 'سعر البيع' : 'تكلفة الشراء' }}</th>
-                                <th class="w-36 border-l border-slate-700 px-3 py-3 text-center">المجموع</th>
-                                <th class="w-24 px-3 py-3 text-center">حذف</th>
+                            <tr data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
+                                <th class="w-12 border-l border-wp-navy-soft px-3 py-2.5 text-center">#</th>
+                                <th class="w-32 border-l border-wp-navy-soft px-3 py-2.5 text-center">رقم الصنف</th>
+                                <th class="border-l border-wp-navy-soft px-3 py-2.5">اسم الصنف</th>
+                                <th class="w-32 border-l border-wp-navy-soft px-3 py-2.5 text-center">المتاح للإرجاع</th>
+                                <th class="w-36 border-l border-wp-navy-soft px-3 py-2.5 text-center">الكمية</th>
+                                @if ($showBonus)<th class="w-28 border-l border-wp-navy-soft px-3 py-2.5 text-center">بونص</th>@endif
+                                <th class="w-36 border-l border-wp-navy-soft px-3 py-2.5 text-center">{{ $isSale ? 'سعر البيع' : 'تكلفة الشراء' }}</th>
+                                <th class="w-36 border-l border-wp-navy-soft px-3 py-2.5 text-center">المجموع</th>
+                                <th class="w-24 px-3 py-2.5 text-center">حذف</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
                             @foreach ($lines as $index => $line)
-                                <tr wire:key="return-line-{{ $line['id'] }}" class="group transition hover:bg-slate-50 focus-within:bg-blue-50">
+                                <tr wire:key="return-line-{{ $line['id'] }}" class="group transition hover:bg-wp-primary-soft focus-within:bg-blue-50">
                                     <td class="border-l border-slate-100 px-3 py-2 text-center text-sm font-black text-slate-800">{{ $loop->iteration }}</td>
                                     <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-semibold text-slate-700">{{ $line['product_number'] ?? $line['id'] }}</td>
                                     <td class="border-l border-slate-100 px-3 py-2">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="min-w-0 truncate text-sm font-black text-slate-900">{{ $line['name'] }}</span>
-                                            <div class="flex shrink-0 items-center gap-0.5 text-[11px] font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                                            <div class="flex shrink-0 items-center gap-0.5 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
                                                 <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $line['id'] }} })" class="rounded px-1.5 py-0.5 text-indigo-600 hover:bg-indigo-50">حركة الصنف</button>
                                                 <button type="button" x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $line['id'] }}, customerId: {{ $selectedPartyId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-indigo-600 hover:bg-indigo-50"><flux:icon.currency-dollar class="size-4" /></button>
                                             </div>
@@ -1505,9 +1505,9 @@ new class extends Component
                             @endforeach
                         </tbody>
                         <tfoot class="sticky bottom-0 z-20">
-                            <tr class="bg-blue-50 [&>td]:shadow-[inset_0_2px_0_0_#93c5fd]">
+                            <tr data-invoice-entry-row class="bg-wp-primary-soft [&>td]:shadow-[inset_0_2px_0_0_var(--color-wp-primary)]">
                                 <td class="px-2 py-2 text-center">
-                                    <button type="button" x-on:click="$refs.returnProductLookup?.focus(); $refs.returnProductLookup?.select()" title="إضافة صنف (F9)" aria-label="إضافة صنف" class="inline-flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-500"><flux:icon.plus class="size-5" /></button>
+                                    <button type="button" x-on:click="$refs.returnProductLookup?.focus(); $refs.returnProductLookup?.select()" title="إضافة صنف (F9)" aria-label="إضافة صنف" class="wp-btn wp-btn-primary wp-btn-icon size-9"><flux:icon.plus class="size-5" /></button>
                                 </td>
                                 {{-- Like the sales invoice: the number or barcode in its own box, the name in the next one. --}}
                                 <td class="px-2 py-2">
@@ -1516,7 +1516,7 @@ new class extends Component
                                         <input id="return-product-code" x-ref="returnProductLookup" type="text" wire:model="productLookup" maxlength="100" dir="ltr" autocomplete="off"
                                             x-on:keydown.enter.prevent="if ($el.value.trim() === '') { $refs.returnProductSearch?.focus(); $refs.returnProductSearch?.select() } else { $wire.selectProductByCode() }"
                                             @disabled(! $selectedPartyId) aria-label="رقم الصنف أو الباركود" placeholder="الرقم أو الباركود"
-                                            class="h-9 w-full rounded-md border border-blue-300 bg-white px-3 pr-8 text-center text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
+                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-white px-3 pr-8 text-center text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
                                     </div>
                                 </td>
                                 <td class="px-2 py-2">
@@ -1528,7 +1528,7 @@ new class extends Component
                                             x-on:keydown.enter.prevent="rows().length ? choose() : $wire.addFirstProduct()" x-on:input="active = 0; place($el)" x-on:focus="place($el)"
                                             @disabled(! $selectedPartyId) autocomplete="off" aria-label="اسم الصنف"
                                             placeholder="{{ $selectedPartyId ? 'اسم الصنف ثم Enter...' : 'اختر '.$partyLabel.' أولاً' }}"
-                                            class="h-9 w-full rounded-md border border-blue-300 bg-white pl-24 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
+                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-white pl-24 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
                                     </div>
                                 </td>
                                 <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-600">{{ $selectedProductId ? ($selectedProductAvailable >= 99999999 ? 'مفتوح' : number_format($selectedProductAvailable, 2)) : '—' }}</td>
@@ -1551,7 +1551,7 @@ new class extends Component
                                         class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center font-mono text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
                                 </td>
                                 <td class="px-2 py-2 text-center">
-                                    <button type="button" wire:click="addSelectedProduct" wire:loading.attr="disabled" wire:target="addSelectedProduct" title="إضافة السطر (Enter)" class="inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-black text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50">
+                                    <button type="button" wire:click="addSelectedProduct" wire:loading.attr="disabled" wire:target="addSelectedProduct" title="إضافة السطر (Enter)" class="wp-btn wp-btn-save h-9 px-3 text-xs">
                                         <flux:icon.plus-circle class="size-4" /> إضافة
                                     </button>
                                 </td>
@@ -1568,7 +1568,7 @@ new class extends Component
                                 <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</div>
                             @else
                                 <table class="w-full text-right text-sm">
-                                    <thead class="sticky top-0 bg-slate-800 text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
+                                    <thead class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
                                     <tbody>
                                         @foreach ($productResults as $product)
                                             <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50">
@@ -1591,13 +1591,13 @@ new class extends Component
             ================================================================= --}}
             @php
                 $summaryCell = 'flex min-w-0 flex-col justify-center px-3 py-1.5';
-                $summaryLabel = 'truncate text-[11px] font-bold text-slate-500';
-                $summaryValue = 'font-mono text-base font-black tabular-nums text-slate-900';
-                $summaryInput = 'h-7 w-full min-w-16 rounded-md border border-slate-300 bg-white px-1.5 text-center font-mono text-sm font-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
-                $summarySelect = 'h-7 w-full rounded-md border border-slate-300 bg-white px-1 text-xs font-bold outline-none focus:border-blue-500';
+                $summaryLabel = 'truncate text-xs font-bold text-wp-text-muted';
+                $summaryValue = 'font-mono text-base font-black tabular-nums text-wp-text';
+                $summaryInput = 'h-7 w-full min-w-16 rounded-md border border-wp-border-strong bg-white px-1.5 text-center font-mono text-sm font-black outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+                $summarySelect = 'h-7 w-full rounded-md border border-wp-border-strong bg-white px-1 text-xs font-bold outline-none focus:border-wp-primary';
             @endphp
             <div data-return-invoice-summary class="shrink-0 space-y-1 xl:mt-auto">
-                <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:flex-row">
+                <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm sm:flex-row">
                     {{-- الأرقام وحقول الخصم والضريبة والدفعة --}}
                     <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-5' : 'xl:grid-cols-8' }}">
                         <div class="{{ $summaryCell }}">
@@ -1616,11 +1616,11 @@ new class extends Component
                             <span class="{{ $summaryLabel }}">الخصم</span>
                             <div class="flex gap-1">
                                 <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="discountRate" aria-label="الخصم" class="{{ $summaryInput }} text-rose-600" />
-                                <select wire:model.live="discountType" aria-label="نوع الخصم" class="h-7 shrink-0 rounded-md border border-slate-300 bg-white px-1 text-xs font-bold outline-none focus:border-blue-500"><option value="fixed">مبلغ</option><option value="percentage">%</option></select>
+                                <select wire:model.live="discountType" aria-label="نوع الخصم" class="h-7 shrink-0 rounded-md border border-wp-border-strong bg-white px-1 text-xs font-bold outline-none focus:border-wp-primary"><option value="fixed">مبلغ</option><option value="percentage">%</option></select>
                             </div>
                         </div>
                         <div class="{{ $summaryCell }} bg-rose-50/60">
-                            <span class="truncate text-[11px] font-bold text-rose-700">الخصم الإجمالي</span>
+                            <span class="truncate text-xs font-bold text-rose-700">الخصم الإجمالي</span>
                             <span class="font-mono text-base font-black tabular-nums text-rose-700">{{ number_format($totals['discount'], 2) }}</span>
                         </div>
                         @if ($showTax)
@@ -1643,24 +1643,24 @@ new class extends Component
                         </label>
                         <label for="return-notes" class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">ملاحظات</span>
-                            <input id="return-notes" type="text" wire:model="notes" placeholder="سبب المردود..." class="h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                            <input id="return-notes" type="text" wire:model="notes" placeholder="سبب المردود..." class="h-7 w-full rounded-md border border-wp-border-strong bg-white px-2 text-xs font-semibold text-wp-text outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20" />
                         </label>
                     </div>
 
                     {{-- إجمالي المردود --}}
-                    <div class="flex shrink-0 flex-col justify-center {{ $isSale ? 'bg-rose-700' : 'bg-amber-700' }} px-4 py-1.5 text-white sm:min-w-52">
+                    <div data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy px-4 py-1.5 text-white sm:min-w-52">
                         <div class="flex items-baseline justify-between gap-3">
                             <span class="text-xs font-black text-white/90">إجمالي المردود</span>
                             <span class="font-mono text-xl font-black tabular-nums">{{ number_format($totals['total'], 2) }}</span>
                         </div>
                         @if ($selectedPartyId)
-                            <div class="return-balance-summary flex w-full justify-between gap-3 text-[11px] font-bold text-white/90" style="position: static !important; inset: auto !important; width: 100% !important;">
+                            <div class="return-balance-summary flex w-full justify-between gap-3 text-xs font-bold text-[#dbe4f3]" style="position: static !important; inset: auto !important; width: 100% !important;">
                                 <span>الرصيد بعد الدفعة</span><strong class="font-mono text-white">{{ number_format($totals['balance'], 2) }}</strong>
                             </div>
                         @endif
                     </div>
                 </div>
-                <div class="px-1 text-[10px] font-bold text-amber-700">سيُسجل المبلغ على حساب {{ $isSale ? 'الزبون ويعاد الصنف السليم إلى المخزون' : 'المورد ويخصم الصنف من المخزون' }}.</div>
+                <div class="px-1 text-xs font-bold text-wp-warning">سيُسجل المبلغ على حساب {{ $isSale ? 'الزبون ويعاد الصنف السليم إلى المخزون' : 'المورد ويخصم الصنف من المخزون' }}.</div>
             </div>
 
         </fieldset>
@@ -1668,15 +1668,15 @@ new class extends Component
         {{-- ================================================================
              اختصارات لوحة المفاتيح
         ================================================================= --}}
-        <div class="mt-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 shadow-lg">
-            <span class="inline-flex items-center gap-1.5 text-slate-300"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">Enter</kbd> اختيار / إضافة السطر</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">↑ ↓</kbd> التنقل في النتائج</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">F3</kbd> حفظ</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">F6</kbd> حفظ وطباعة</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">Shift+F2</kbd> جديد</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">F7</kbd> استعلام</span>
-            <span><kbd class="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono text-white">F9</kbd> الصنف</span>
+        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy px-3 py-1.5 text-xs font-bold text-[#dbe4f3]">
+            <span class="inline-flex items-center gap-1.5 text-[#a9bfe6]"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Enter</kbd> اختيار / إضافة السطر</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">↑ ↓</kbd> التنقل في النتائج</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F3</kbd> حفظ</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F6</kbd> حفظ وطباعة</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Shift+F2</kbd> جديد</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F7</kbd> استعلام</span>
+            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F9</kbd> الصنف</span>
         </div>
     </div>
     {{-- Fixed keys keep these child components attached across the page re-renders. --}}

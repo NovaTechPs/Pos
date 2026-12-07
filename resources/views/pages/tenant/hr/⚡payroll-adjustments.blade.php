@@ -125,13 +125,13 @@ new class extends Component
             <flux:input type="date" label="التاريخ" wire:model="date" />
             <flux:input label="التفاصيل" placeholder="مثل: كسر رف زجاج" wire:model="reason" />
         </div>
-        <flux:button variant="primary" wire:click="save">حفظ</flux:button>
+        <flux:button variant="primary" data-wp-save wire:click="save">حفظ</flux:button>
     </flux:card>
 
     <flux:card>
         <div class="app-table-scroll" role="region" aria-label="المكافآت والخصومات" tabindex="0">
             <table class="w-full text-right text-sm">
-                <thead><tr class="border-b"><th class="p-2">التاريخ</th><th class="p-2">الموظف</th><th class="p-2">النوع</th><th class="p-2">التفاصيل</th><th class="p-2">المبلغ</th><th class="p-2"></th></tr></thead>
+                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">التاريخ</th><th class="p-2">الموظف</th><th class="p-2">النوع</th><th class="p-2">التفاصيل</th><th class="p-2">المبلغ</th><th class="p-2"></th></tr></thead>
                 <tbody>
                     @forelse ($entries as $row)
                         <tr class="border-b" wire:key="adjustment-{{ $row['kind'] }}-{{ $row['model']->id }}">

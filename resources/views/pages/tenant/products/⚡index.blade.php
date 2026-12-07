@@ -2231,7 +2231,7 @@ new class extends Component {
 };
 ?>
 
-<flux:main data-search-nav class="space-y-6" dir="rtl">
+<flux:main data-search-nav class="space-y-4 bg-wp-bg" dir="rtl">
     @if (!$posEmbedded)
 
     {{-- ================================================================
@@ -2240,7 +2240,7 @@ new class extends Component {
 
     @if (session()->has('message'))
         <div data-flash-notice data-flash-variant="success"
-            class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300"
+            class="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300"
         >
             <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/40">
                 <flux:icon name="check-circle" class="size-5" />
@@ -2257,7 +2257,7 @@ new class extends Component {
 
     @if (session()->has('error'))
         <div data-flash-notice data-flash-variant="error"
-            class="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-300"
+            class="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-300"
         >
             <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-100 dark:bg-red-900/40">
                 <flux:icon name="exclamation-triangle" class="size-5" />
@@ -2282,7 +2282,7 @@ new class extends Component {
 
         <div class="flex items-start gap-4">
 
-            <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+            <div class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/50 dark:text-indigo-400">
                 <flux:icon name="cube" class="size-6" />
             </div>
 
@@ -2321,7 +2321,7 @@ new class extends Component {
 
         {{-- Total --}}
 
-        <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
             <div class="flex items-center justify-between">
 
@@ -2335,7 +2335,7 @@ new class extends Component {
                     </div>
                 </div>
 
-                <div class="flex size-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <div class="flex size-11 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/50 dark:text-indigo-400">
                     <flux:icon name="cube" class="size-5" />
                 </div>
 
@@ -2346,7 +2346,7 @@ new class extends Component {
 
         {{-- Website --}}
 
-        <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
             <div class="flex items-center justify-between">
 
@@ -2371,7 +2371,7 @@ new class extends Component {
 
         {{-- Hidden --}}
 
-        <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
             <div class="flex items-center justify-between">
 
@@ -2396,7 +2396,7 @@ new class extends Component {
 
         {{-- Categories --}}
 
-        <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
             <div class="flex items-center justify-between">
 
@@ -2405,12 +2405,12 @@ new class extends Component {
                         التصنيفات النشطة
                     </div>
 
-                    <div class="mt-2 text-2xl font-bold text-violet-600 dark:text-violet-400">
+                    <div class="mt-2 text-2xl font-bold text-wp-primary dark:text-violet-400">
                         {{ number_format($totalCategories) }}
                     </div>
                 </div>
 
-                <div class="flex size-11 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400">
+                <div class="flex size-11 items-center justify-center rounded-xl bg-wp-primary-soft text-wp-primary dark:bg-violet-950/40 dark:text-violet-400">
                     <flux:icon name="squares-2x2" class="size-5" />
                 </div>
 
@@ -2425,7 +2425,7 @@ new class extends Component {
         SEARCH / FILTERS
     ================================================================= --}}
 
-    <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
         <div class="mb-4 flex flex-col gap-1">
 
@@ -2469,7 +2469,7 @@ new class extends Component {
 
                 <select
                     wire:model.live="selectedCategoryFilter"
-                    class="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                    class="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
                     <option value="">
                         جميع التصنيفات
@@ -2491,7 +2491,7 @@ new class extends Component {
 
                 <select
                     wire:model.live="selectedWebsiteFilter"
-                    class="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                    class="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
                     <option value="">
                         جميع حالات الموقع
@@ -2517,7 +2517,7 @@ new class extends Component {
         DESKTOP TABLE
     ================================================================= --}}
 
-    <div class="hidden overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 xl:block">
+    <div class="hidden overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 xl:block">
 
         <div class="overflow-x-auto">
 
@@ -2525,51 +2525,51 @@ new class extends Component {
 
             <table class="w-full min-w-[1200px] text-right text-sm">
 
-                <thead class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/60">
+                <thead data-wp-table-head class="bg-wp-navy">
 
-                    <tr class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                    <tr class="text-xs font-bold text-white">
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             المنتج
                         </th>
 
-                        <th scope="col" class="px-5 py-4">
+                        <th scope="col" class="px-4 py-2.5">
                             رقم المنتج
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             التصنيف
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             الباركود
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             التكلفة
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             التجزئة
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             الجملة
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             العرض
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             التسعير
                         </th>
 
-                        <th class="px-5 py-4">
+                        <th class="px-4 py-2.5">
                             الموقع
                         </th>
 
-                        <th class="px-5 py-4 text-center">
+                        <th class="px-4 py-2.5 text-center">
                             الإجراءات
                         </th>
 
@@ -2589,12 +2589,12 @@ new class extends Component {
 
                         <tr data-search-option
                             wire:click="edit({{ $product->id }})"
-                            class="cursor-pointer transition hover:bg-indigo-50/70 dark:hover:bg-indigo-950/20"
+                            class="cursor-pointer transition hover:bg-wp-primary-soft/70 dark:hover:bg-indigo-950/20"
                         >
 
                             {{-- Product --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <div class="flex items-center gap-3">
 
@@ -2627,13 +2627,13 @@ new class extends Component {
                             </td>
 
 
-                            <td data-product-number class="whitespace-nowrap px-5 py-4 font-mono text-zinc-600 dark:text-zinc-300">
+                            <td data-product-number class="whitespace-nowrap px-4 py-2.5 font-mono text-zinc-600 dark:text-zinc-300">
                                 {{ filled($product->product_number) ? $product->product_number : '—' }}
                             </td>
 
                             {{-- Category --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 @if ($product->category)
 
@@ -2654,7 +2654,7 @@ new class extends Component {
 
                             {{-- Barcode --}}
 
-                            <td class="max-w-[180px] px-5 py-4">
+                            <td class="max-w-[180px] px-4 py-2.5">
 
                                 @if ($product->barcodes->isNotEmpty())
 
@@ -2662,7 +2662,7 @@ new class extends Component {
 
                                         @foreach ($product->barcodes->take(2) as $barcode)
 
-                                            <span class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-[11px] text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                            <span class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                                                 {{ $barcode->barcode }}
                                             </span>
 
@@ -2670,7 +2670,7 @@ new class extends Component {
 
                                         @if ($product->barcodes->count() > 2)
 
-                                            <span class="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                                            <span class="rounded-md bg-wp-primary-soft px-2 py-1 text-xs font-semibold text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
                                                 +{{ $product->barcodes->count() - 2 }}
                                             </span>
 
@@ -2691,7 +2691,7 @@ new class extends Component {
 
                             {{-- Cost --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <span class="font-medium text-zinc-700 dark:text-zinc-300">
                                     {{ number_format($product->cost_price, 2) }}
@@ -2702,13 +2702,13 @@ new class extends Component {
 
                             {{-- Retail --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <span class="font-bold text-zinc-900 dark:text-white">
                                     {{ $priceData ? number_format($priceData->retail_price, 2) : '0.00' }}
                                 </span>
                                 @if ($priceEditableBranchIds !== [])
-                                    <button type="button" wire:click.stop="editBranchPrice({{ $product->id }})" class="mt-1 block text-[10px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                                    <button type="button" wire:click.stop="editBranchPrice({{ $product->id }})" class="mt-1 block text-xs font-semibold text-wp-primary hover:underline dark:text-indigo-400">
                                         {{ $branchPriceButtonLabel }}
                                     </button>
                                 @endif
@@ -2718,13 +2718,13 @@ new class extends Component {
 
                             {{-- Wholesale --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <div class="font-semibold text-zinc-800 dark:text-zinc-200">
                                     {{ $priceData ? number_format($priceData->wholesale_price, 2) : '0.00' }}
                                 </div>
 
-                                <div class="mt-1 text-[11px] text-zinc-400">
+                                <div class="mt-1 text-xs text-zinc-400">
                                     من {{ $priceData->min_wholesale_quantity ?? 1 }}
                                 </div>
 
@@ -2733,7 +2733,7 @@ new class extends Component {
 
                             {{-- Offer --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 @php
                                     $currentOffer = $currentOffers[$product->id] ?? null;
@@ -2743,7 +2743,7 @@ new class extends Component {
                                     <div class="font-semibold text-amber-600 dark:text-amber-400">
                                         {{ number_format($currentOffer->offer_price, 2) }}
                                     </div>
-                                    <div class="mt-1 text-[11px] text-zinc-400">
+                                    <div class="mt-1 text-xs text-zinc-400">
                                         {{ number_format($currentOffer->offer_quantity, 2) }} قطعة
                                     </div>
                                 @else
@@ -2755,11 +2755,11 @@ new class extends Component {
 
                             {{-- Pricing --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 @if ($product->is_price_unified)
 
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-wp-primary-soft px-2.5 py-1 text-xs font-medium text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
                                         <flux:icon name="link" class="size-3.5" />
                                         موحد
                                     </span>
@@ -2778,7 +2778,7 @@ new class extends Component {
 
                             {{-- Website --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <button
                                     type="button"
@@ -2817,7 +2817,7 @@ new class extends Component {
 
                             {{-- Actions --}}
 
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-2.5">
 
                                 <div class="flex items-center justify-center gap-1">
                                     @if ($priceEditableBranchIds === [])
@@ -2868,7 +2868,7 @@ new class extends Component {
 
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
 
-                                    <div class="flex size-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+                                    <div class="flex size-16 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
                                         <flux:icon name="cube-transparent" class="size-8" />
                                     </div>
 
@@ -2909,7 +2909,7 @@ new class extends Component {
 
         @if ($products->hasPages())
 
-            <div class="border-t border-zinc-200 px-5 py-4 dark:border-zinc-800">
+            <div class="border-t border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
                 {{ $products->links() }}
             </div>
 
@@ -2934,7 +2934,7 @@ new class extends Component {
 
             <div data-search-option
                 wire:click="edit({{ $product->id }})"
-                class="cursor-pointer rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/30 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/20"
+                class="cursor-pointer rounded-lg border border-wp-border bg-white p-4 shadow-sm transition hover:border-wp-primary/40 hover:bg-wp-primary-soft/30 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/20"
             >
 
                 <div class="flex gap-3">
@@ -2975,13 +2975,13 @@ new class extends Component {
 
                             @if ($product->show_in_website)
 
-                                <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                                     معروض
                                 </span>
 
                             @else
 
-                                <span class="shrink-0 rounded-full bg-zinc-100 px-2 py-1 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                                <span class="shrink-0 rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                                     مخفي
                                 </span>
 
@@ -2994,7 +2994,7 @@ new class extends Component {
 
                             <div class="rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
 
-                                <div class="text-[10px] text-zinc-400">
+                                <div class="text-xs text-zinc-400">
                                     التكلفة
                                 </div>
 
@@ -3007,15 +3007,15 @@ new class extends Component {
 
                             <div class="rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
 
-                                <div class="text-[10px] text-zinc-400">
+                                <div class="text-xs text-zinc-400">
                                     التجزئة
                                 </div>
 
-                                <div class="mt-1 text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                                <div class="mt-1 text-sm font-bold text-wp-primary dark:text-indigo-400">
                                     {{ $priceData ? number_format($priceData->retail_price, 2) : '0.00' }}
                                 </div>
                                 @if ($priceEditableBranchIds !== [])
-                                    <button type="button" wire:click.stop="editBranchPrice({{ $product->id }})" class="mt-1 text-[10px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                                    <button type="button" wire:click.stop="editBranchPrice({{ $product->id }})" class="mt-1 text-xs font-semibold text-wp-primary hover:underline dark:text-indigo-400">
                                         {{ $branchPriceButtonLabel }}
                                     </button>
                                 @endif
@@ -3025,7 +3025,7 @@ new class extends Component {
 
                             <div class="rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
 
-                                <div class="text-[10px] text-zinc-400">
+                                <div class="text-xs text-zinc-400">
                                     الجملة
                                 </div>
 
@@ -3042,7 +3042,7 @@ new class extends Component {
 
                             <div class="rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
 
-                                <div class="text-[10px] text-zinc-400">
+                                <div class="text-xs text-zinc-400">
                                     العرض الحالي
                                 </div>
 
@@ -3065,7 +3065,7 @@ new class extends Component {
 
                                 @foreach ($product->barcodes->take(3) as $barcode)
 
-                                    <span class="rounded-md bg-zinc-100 px-2 py-1 font-mono text-[10px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                    <span class="rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                                         {{ $barcode->barcode }}
                                     </span>
 
@@ -3073,7 +3073,7 @@ new class extends Component {
 
                                 @if ($product->barcodes->count() > 3)
 
-                                    <span class="rounded-md bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                                    <span class="rounded-md bg-wp-primary-soft px-2 py-1 text-xs font-semibold text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400">
                                         +{{ $product->barcodes->count() - 3 }}
                                     </span>
 
@@ -3147,9 +3147,9 @@ new class extends Component {
 
         @if ($products->isEmpty())
 
-            <div class="rounded-2xl border border-zinc-200 bg-white px-5 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="rounded-lg border border-wp-border bg-white px-5 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900">
 
-                <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+                <div class="mx-auto flex size-16 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
                     <flux:icon name="cube-transparent" class="size-8" />
                 </div>
 
@@ -3177,7 +3177,7 @@ new class extends Component {
 
         @if ($products->hasPages())
 
-            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="rounded-lg border border-wp-border bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 {{ $products->links() }}
             </div>
 
@@ -3209,7 +3209,7 @@ new class extends Component {
             {{-- Header --}}
 
             <div class="flex items-center gap-2 border-b border-zinc-200 pb-3 pe-8 dark:border-zinc-800">
-                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/50 dark:text-indigo-400">
                     <flux:icon name="{{ $isEditing ? 'pencil-square' : 'cube' }}" class="size-4" />
                 </div>
                 <flux:heading size="lg">{{ $isEditing ? 'تعديل المنتج' : 'إضافة منتج جديد' }}</flux:heading>
@@ -3241,7 +3241,7 @@ new class extends Component {
                                     <div class="flex gap-2">
                                         <select
                                             wire:model="category_id"
-                                            class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                                            class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                                         >
                                             <option value="">بدون تصنيف</option>
                                             @foreach ($categories as $category)
@@ -3282,7 +3282,7 @@ new class extends Component {
                                 @elseif ($pricesLocked)
                                     <span class="text-xs text-amber-700 dark:text-amber-300">أسعار هذا الفرع للعرض فقط؛ لا تملك صلاحية تعديلها.</span>
                                 @else
-                                    <span class="text-xs text-indigo-700 dark:text-indigo-300">{{ $priceBranches->count() > 1 ? 'تعديل أسعار الفروع المسموح لك بها؛ باقي الفروع تبقى كما هي.' : 'يتم تعديل السعر للفرع الحالي فقط، وتبقى أسعار الفروع الأخرى كما هي.' }}</span>
+                                    <span class="text-xs text-wp-primary dark:text-indigo-300">{{ $priceBranches->count() > 1 ? 'تعديل أسعار الفروع المسموح لك بها؛ باقي الفروع تبقى كما هي.' : 'يتم تعديل السعر للفرع الحالي فقط، وتبقى أسعار الفروع الأخرى كما هي.' }}</span>
                                 @endif
                             </div>
 
@@ -3366,7 +3366,7 @@ new class extends Component {
                                     <flux:input size="sm" type="number" min="0" max="9999999999.99" step="0.01" wire:model="alertQuantity" placeholder="5" data-product-alert-quantity />
                                     <flux:error name="alertQuantity" />
                                 </div>
-                                <p class="col-span-2 pb-1.5 text-[11px] leading-4 text-zinc-500">
+                                <p class="col-span-2 pb-1.5 text-xs leading-4 text-zinc-500">
                                     @can('products.stock.adjust'){{ $isEditing ? 'تعديل الكمية يسجل حركة مخزون يدوية للفرع الحالي.' : 'تُسجّل الكمية كرصيد افتتاحي للفرع الحالي.' }} @endcan
                                     حد التنبيه 0 يعني التنبيه عند النفاد فقط.
                                 </p>
@@ -3445,9 +3445,9 @@ new class extends Component {
                             <div class="flex items-center gap-3">
 
                                 @if ($image)
-                                    <div class="relative size-16 shrink-0 overflow-hidden rounded-xl border border-indigo-200 dark:border-indigo-900">
+                                    <div class="relative size-16 shrink-0 overflow-hidden rounded-xl border border-wp-primary/40 dark:border-indigo-900">
                                         <img src="{{ $image->temporaryUrl() }}" class="size-full object-cover">
-                                        <div class="absolute inset-x-0 bottom-0 bg-indigo-600/80 py-0.5 text-center text-[9px] text-white">جديدة</div>
+                                        <div class="absolute inset-x-0 bottom-0 bg-wp-primary/80 py-0.5 text-center text-xs text-white">جديدة</div>
                                     </div>
                                 @elseif ($existing_image)
                                     <div class="group relative size-16 shrink-0 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
@@ -3466,7 +3466,7 @@ new class extends Component {
                                     <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">الصورة الرئيسية <span class="font-normal text-zinc-400">(حتى 2MB)</span></label>
                                     <input type="file" wire:model="image" accept="image/*"
                                         class="block w-full cursor-pointer text-xs text-zinc-500 file:me-2 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-zinc-800 dark:file:text-zinc-200">
-                                    <div wire:loading wire:target="image" class="mt-1 text-xs font-medium text-indigo-600">جاري تجهيز الصورة...</div>
+                                    <div wire:loading wire:target="image" class="mt-1 text-xs font-medium text-wp-primary">جاري تجهيز الصورة...</div>
                                 </div>
 
                             </div>
@@ -3479,7 +3479,7 @@ new class extends Component {
                                 <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">معرض الصور الإضافية</label>
                                 <input type="file" wire:model="images" multiple accept="image/*"
                                     class="block w-full cursor-pointer text-xs text-zinc-500 file:me-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-zinc-700 hover:file:bg-zinc-200 dark:file:bg-zinc-800 dark:file:text-zinc-200">
-                                <div wire:loading wire:target="images" class="mt-1 text-xs font-medium text-indigo-600">جاري تجهيز الصور...</div>
+                                <div wire:loading wire:target="images" class="mt-1 text-xs font-medium text-wp-primary">جاري تجهيز الصور...</div>
 
                                 @if (!empty($existing_images) || !empty($images))
                                     <div class="mt-2 flex flex-wrap gap-1.5">
@@ -3492,7 +3492,7 @@ new class extends Component {
                                             </div>
                                         @endforeach
                                         @foreach ($images as $index => $newImage)
-                                            <div class="group relative size-12 overflow-hidden rounded-lg border border-indigo-300 dark:border-indigo-900" title="صورة جديدة">
+                                            <div class="group relative size-12 overflow-hidden rounded-lg border border-wp-primary/40 dark:border-indigo-900" title="صورة جديدة">
                                                 <img src="{{ $newImage->temporaryUrl() }}" class="size-full object-cover">
                                                 <button type="button" wire:click="removeNewImage({{ $index }})" class="absolute inset-0 flex items-center justify-center bg-red-600/75 text-white opacity-0 transition group-hover:opacity-100">
                                                     <flux:icon name="x-mark" class="size-4" />
@@ -3513,7 +3513,7 @@ new class extends Component {
                         <section data-product-new-offer data-arrow-nav class="rounded-xl border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-900/60 dark:bg-amber-950/20">
 
                             <div class="text-sm font-semibold">{{ $isEditing ? 'إضافة عرض جديد لهذا الصنف' : 'إضافة عرض لهذا الصنف مباشرة' }}</div>
-                            <div class="mt-0.5 text-[11px] text-zinc-500">اترك الحقول فارغة إذا لا تريد عرضاً.{{ $isEditing ? ' لتعديل عرض حالي اضغط «تعديل» بجانبه.' : '' }}</div>
+                            <div class="mt-0.5 text-xs text-zinc-500">اترك الحقول فارغة إذا لا تريد عرضاً.{{ $isEditing ? ' لتعديل عرض حالي اضغط «تعديل» بجانبه.' : '' }}</div>
 
                             @if ($isEditing)
                                 @php($currentOffers = $this->currentProductOffers())
@@ -3598,7 +3598,7 @@ new class extends Component {
                     إلغاء
                 </flux:button>
 
-                <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="save">
+                <flux:button type="submit" variant="primary" data-wp-save wire:loading.attr="disabled" wire:target="save">
                     <span wire:loading.remove wire:target="save">{{ $isEditing ? 'حفظ التعديلات' : 'حفظ المنتج' }}</span>
                     <span wire:loading wire:target="save">جاري الحفظ...</span>
                 </flux:button>
@@ -3650,14 +3650,14 @@ new class extends Component {
                     <flux:error name="branchMinWholesaleQuantity" />
                 </flux:field>
 
-                <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/20 dark:text-indigo-300">
+                <div class="rounded-xl border border-wp-primary/40 bg-wp-primary-soft p-3 text-xs text-wp-primary dark:border-indigo-900/50 dark:bg-indigo-950/20 dark:text-indigo-300">
                     سيُحفظ السعر للفرع المحدد حاليًا فقط.
                 </div>
 
                 @if (count($branchPriceOverview) > 1)
                     <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
                         <table class="w-full text-xs">
-                            <thead class="bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                            <thead data-wp-table-head class="bg-wp-navy text-white">
                                 <tr>
                                     <th class="px-3 py-2 text-start font-semibold">الفرع</th>
                                     <th class="px-3 py-2 text-start font-semibold">سعر البيع</th>
@@ -3667,7 +3667,7 @@ new class extends Component {
                             </thead>
                             <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
                                 @foreach ($branchPriceOverview as $row)
-                                    <tr wire:key="branch-price-overview-{{ $row['branch_id'] }}" @class(['bg-indigo-50/60 dark:bg-indigo-950/20' => $row['branch_id'] === $branchPriceBranchId])>
+                                    <tr wire:key="branch-price-overview-{{ $row['branch_id'] }}" @class(['bg-wp-primary-soft/60 dark:bg-indigo-950/20' => $row['branch_id'] === $branchPriceBranchId])>
                                         <td class="px-3 py-2 font-medium">{{ $row['name'] }}</td>
                                         <td class="px-3 py-2">{{ $row['retail_price'] }}</td>
                                         <td class="px-3 py-2">{{ $row['wholesale_price'] }}</td>
@@ -3687,7 +3687,7 @@ new class extends Component {
 
                 <div class="flex justify-end gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
                     <flux:button type="button" variant="ghost" wire:click="$set('showBranchPriceModal', false)">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveBranchPrice">حفظ السعر</flux:button>
+                    <flux:button type="submit" variant="primary" data-wp-save wire:loading.attr="disabled" wire:target="saveBranchPrice">حفظ السعر</flux:button>
                 </div>
             </form>
         </div>
@@ -3786,7 +3786,7 @@ new class extends Component {
 
                 <div class="flex flex-col-reverse gap-2 border-t border-zinc-200 pt-4 sm:flex-row sm:justify-end dark:border-zinc-800">
                     <flux:button type="button" variant="ghost" wire:click="closeOfferModal">إلغاء</flux:button>
-                    <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveOffer">
+                    <flux:button type="submit" variant="primary" data-wp-save wire:loading.attr="disabled" wire:target="saveOffer">
                         <span wire:loading.remove wire:target="saveOffer">{{ $offerId ? 'حفظ التعديل' : 'حفظ العرض' }}</span>
                         <span wire:loading wire:target="saveOffer">جاري الحفظ...</span>
                     </flux:button>
@@ -3809,7 +3809,7 @@ new class extends Component {
 
             <div class="flex items-start gap-3">
 
-                <div class="flex size-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400">
+                <div class="flex size-10 items-center justify-center rounded-xl bg-wp-primary-soft text-wp-primary dark:bg-violet-950/40 dark:text-violet-400">
                     <flux:icon name="squares-2x2" class="size-5" />
                 </div>
 
@@ -3882,7 +3882,7 @@ new class extends Component {
 
                     <flux:button
                         type="submit"
-                        variant="primary"
+                        variant="primary" data-wp-save
                         wire:loading.attr="disabled"
                         wire:target="saveCategory"
                     >
