@@ -469,7 +469,7 @@
                         طريقة الدفع
                     </div>
 
-                    <div class="text-[8px] font-bold text-slate-400">
+                    <div class="text-xs font-bold text-slate-500">
 
                         {{
                             $isReturnMode
@@ -483,7 +483,7 @@
 
 
                 <span
-                    class="rounded-lg px-2 py-1 text-[8px] font-black
+                    class="rounded-lg px-2 py-1 text-xs font-black
                     {{
                         $isReturnMode
                             ? 'bg-rose-50 text-rose-700'
@@ -501,11 +501,11 @@
             <div class="grid grid-cols-2 gap-1.5">
 
                 @foreach ([
-                    ['cash', 'نقدي', '💵', 'banknotes'],
-                    ['card', 'بطاقة', '💳', 'credit-card'],
-                    ['bank_transfer', 'تحويل', '🏦', 'building-library'],
-                    ['cheque', 'شيك', '🧾', 'pencil-square']
-                ] as [$value, $label, $icon, $methodIcon])
+                    ['cash', 'نقدي', 'banknotes'],
+                    ['card', 'بطاقة', 'credit-card'],
+                    ['bank_transfer', 'تحويل', 'building-library'],
+                    ['cheque', 'شيك', 'pencil-square']
+                ] as [$value, $label, $methodIcon])
 
                     <button
                         type="button"
@@ -518,8 +518,7 @@
                             }}"
                     aria-pressed="{{ $payment_method === $value ? 'true' : 'false' }}">
 
-                        <span class="pos-method-emoji">{{ $icon }}</span>
-                        <flux:icon :name="$methodIcon" class="pos-method-icon size-4" />
+                        <flux:icon :name="$methodIcon" class="pos-method-icon inline size-4 align-text-bottom" aria-hidden="true" />
                         {{ $label }}
 
                     </button>
@@ -733,6 +732,9 @@
                 dir="rtl"
                 @click.stop
                 data-pos-customer-picker
+                role="dialog"
+                aria-modal="true"
+                aria-label="اختيار الزبون"
                 x-data="{
                     move(step) {
                         const results = [...this.$root.querySelectorAll('[data-pos-customer-result]')];
@@ -757,7 +759,7 @@
                             اختيار الزبون
                         </div>
 
-                        <div class="mt-0.5 text-xs font-bold text-slate-400">
+                        <div class="mt-0.5 text-xs font-bold text-slate-500">
                             يمكنك ترك الفاتورة بدون زبون
                         </div>
 
@@ -767,9 +769,10 @@
                     <button
                         type="button"
                         wire:click="$set('showCustomerModal', false)"
-                        class="rounded-lg px-2 py-1 text-lg font-black text-slate-400 hover:bg-slate-100"
+                        aria-label="إغلاق اختيار الزبون"
+                        class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                     >
-                        ×
+                        <flux:icon.x-mark class="size-5" aria-hidden="true" />
                     </button>
 
                 </div>
@@ -780,6 +783,7 @@
                     <input
                         wire:model.live.debounce.180ms="customerSearch"
                         type="text"
+                        aria-label="البحث عن زبون بالاسم أو الهاتف"
                         placeholder="ابحث باسم الزبون أو الهاتف..."
                         autocomplete="off"
                         autofocus
@@ -833,7 +837,7 @@
 
                         @empty
 
-                            <div class="py-8 text-center text-xs font-bold text-slate-400">
+                            <div role="status" class="py-8 text-center text-xs font-bold text-slate-500">
 
                                 لا يوجد زبائن مطابقون للبحث
 
@@ -861,20 +865,24 @@
             <div
                 class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
                 dir="rtl"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pos-customer-phone-title"
                 @click.stop
             >
                 <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <div>
-                        <div class="text-sm font-black text-slate-900">الزبون لا يملك رقم هاتف</div>
-                        <div class="mt-0.5 text-xs font-bold text-slate-400">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
+                        <h2 id="pos-customer-phone-title" class="text-sm font-black text-slate-900">الزبون لا يملك رقم هاتف</h2>
+                        <div class="mt-0.5 text-xs font-bold text-slate-500">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
                     </div>
-                    <button type="button" wire:click="$set('showCustomerPhoneModal', false)" class="rounded-lg px-2 py-1 text-lg font-black text-slate-400 hover:bg-slate-100">×</button>
+                    <button type="button" wire:click="$set('showCustomerPhoneModal', false)" aria-label="إغلاق نافذة رقم الهاتف" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                 </div>
 
                 <div class="space-y-3 p-4">
                     <input
                         type="text"
                         wire:model="customerPhoneInput"
+                        aria-label="رقم هاتف الزبون"
                         inputmode="tel"
                         placeholder="رقم هاتف الزبون..."
                         autocomplete="off"
@@ -882,7 +890,7 @@
                     >
 
                     @error('customerPhoneInput')
-                        <div class="text-xs font-bold text-rose-600">{{ $message }}</div>
+                        <div role="alert" class="text-xs font-bold text-rose-600">{{ $message }}</div>
                     @enderror
 
                     <div class="grid grid-cols-2 gap-2">
@@ -927,11 +935,11 @@
     @endif
 
     @if ($showDeliveryDetailsModal)
-        <div class="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" dir="rtl">
+        <div class="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="pos-delivery-title" dir="rtl">
             <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
                 <div class="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-black text-slate-900">بيانات التوصيل</h2>
+                        <h2 id="pos-delivery-title" class="font-black text-slate-900">بيانات التوصيل</h2>
                         <p class="mt-1 text-xs text-slate-500">هذه البيانات ستظهر وتحفظ مع الفاتورة.</p>
                     </div>
                     <button type="button" wire:click="$set('showDeliveryDetailsModal', false)" aria-label="إغلاق بيانات التوصيل" class="flex size-11 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>

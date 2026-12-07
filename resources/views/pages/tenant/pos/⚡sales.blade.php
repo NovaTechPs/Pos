@@ -5428,8 +5428,8 @@ new class extends Component {
                                     <button type="button" data-pos-refresh-products wire:click="loadQuickProducts(true, true)"
                                         @disabled($this->invoiceIsLocked())
                                         title="تحديث قائمة الأصناف" aria-label="تحديث قائمة الأصناف"
-                                        class="rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-black text-slate-600 hover:bg-slate-100">
-                                        ↻
+                                        class="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-100">
+                                        <flux:icon.arrow-path class="size-4" aria-hidden="true" />
                                     </button>
                                     <div data-pos-price-filter class="col-span-2 mt-1.5 w-full min-w-0">
                                         <label for="pos-price-search" class="sr-only">سعر البيع — اختياري</label>

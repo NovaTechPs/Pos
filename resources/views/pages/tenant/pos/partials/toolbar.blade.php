@@ -158,7 +158,7 @@
 
             @can('accounting.voucher.create')
                 <button wire:click="openExpenseModal" type="button" class="flex h-[42px] items-center gap-2 rounded-xl bg-rose-600 px-4 text-xs font-black text-white shadow-sm transition hover:bg-rose-700">
-                    <span class="text-sm">−</span>
+                    <flux:icon.minus-circle class="size-4" aria-hidden="true" />
                     <span>مصروف من الصندوق</span>
                 </button>
             @endcan
@@ -248,7 +248,7 @@
             class="flex h-[42px] items-center gap-2 rounded-xl border border-amber-300 bg-amber-300 px-4 text-xs font-black text-slate-900 shadow-[0_4px_12px_rgba(245,158,11,0.12)] transition hover:border-amber-400 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
         >
 
-            <span class="text-sm">↻</span>
+            <flux:icon.pause class="size-4" aria-hidden="true" />
 
             <span>
                 تعليق

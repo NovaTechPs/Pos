@@ -276,7 +276,7 @@
 /* ===== Phone POS invoice (below 1024px): app bar, invoice card, item cards, sticky bar and payment sheet ===== */
 @media screen {
     .pos-mobile-header-bar, .pos-scanner-button, .pos-barcode-magnifier, .pos-add-icon, .pos-mobile-price-box,
-    .pos-mobile-cart-head, .pos-line-icon, .pos-quantity-step, .pos-remove-icon, .pos-tile-icon, .pos-method-icon,
+    .pos-mobile-cart-head, .pos-line-icon, .pos-quantity-step, .pos-remove-icon, .pos-tile-icon,
     .pos-payment-sheet-head, .pos-payment-sheet-backdrop, .pos-mobile-bar, .pos-customer-placeholder,
     .pos-customer-chevron, .pos-add-customer { display: none; }
 }
@@ -474,7 +474,6 @@
     .pos-payment-sheet > [data-pos-payment-methods] > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
     .pos-payment-sheet > [data-pos-payment-methods] > .grid > button { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 3.5rem; padding: .5rem .25rem; border-color: #cbd5e1; font-size: .8125rem; }
     .pos-payment-sheet > [data-pos-payment-methods] > .grid > button[aria-pressed="true"] { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
-    .pos-method-emoji { display: none; }
     .pos-method-icon { display: block; }
     .pos-payment-sheet > .pos-payment-totals { order: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
     .pos-payment-totals > [data-pos-total-tile] { padding: .5rem .375rem; border-radius: .875rem; }

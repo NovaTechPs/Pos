@@ -16,7 +16,7 @@
                     {{ $invoiceLocked ? 'تعديل' : 'حفظ' }}
                 </span>
 
-                <kbd class="mt-1 inline-block rounded bg-slate-700 px-1 py-0.5 text-[7px]">
+                <kbd class="mt-1 inline-block rounded bg-slate-700 px-1 py-0.5 text-xs">
                     F3
                 </kbd>
 
@@ -44,11 +44,11 @@
                 </span>
 
                 @if (!$invoiceLocked)
-                    <kbd class="mt-1 inline-block rounded bg-black/20 px-1 py-0.5 text-[7px]">
+                    <kbd class="mt-1 inline-block rounded bg-black/20 px-1 py-0.5 text-xs">
                         F6
                     </kbd>
                 @else
-                    <span class="mt-1 block text-[7px] font-bold text-white/80">
+                    <span class="mt-1 block text-xs font-bold text-white/80">
                         الفاتورة محفوظة
                     </span>
                 @endif
@@ -70,7 +70,7 @@
                     فاتورة جديدة
                 </span>
 
-                <kbd class="mt-1 inline-block rounded bg-slate-200 px-1 py-0.5 text-[7px]">
+                <kbd class="mt-1 inline-block rounded bg-slate-200 px-1 py-0.5 text-xs">
                     F4
                 </kbd>
 
@@ -91,7 +91,7 @@
                     📄 PDF
                 </span>
 
-                <span class="mt-1 block text-[7px] font-bold text-red-600">
+                <span class="mt-1 block text-xs font-bold text-red-600">
                     فاتورة
                 </span>
 
@@ -109,7 +109,7 @@
                 class="rounded-xl border border-violet-200 bg-violet-50 px-1.5 py-2.5 text-xs font-black text-violet-700 transition hover:bg-violet-100 disabled:opacity-40"
             >
                 <span class="block">📋 نسخ</span>
-                <span class="mt-1 block text-[7px] font-bold text-violet-600">فاتورة جديدة</span>
+                <span class="mt-1 block text-xs font-bold text-violet-600">فاتورة جديدة</span>
             </button>
 
 
@@ -125,7 +125,7 @@
                 class="rounded-xl border border-green-200 bg-green-50 px-1.5 py-2.5 text-xs font-black text-green-700 transition hover:bg-green-100 disabled:opacity-50"
             >
                 <span class="block">🟢 واتساب</span>
-                <span class="mt-1 block text-[7px] font-bold text-green-600">حفظ وإرسال</span>
+                <span class="mt-1 block text-xs font-bold text-green-600">حفظ وإرسال</span>
             </button>
 
 

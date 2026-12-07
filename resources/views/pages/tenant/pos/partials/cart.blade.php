@@ -384,7 +384,7 @@
                                         </span>
 
                                         @if ($offerQty > 0 && $offerPrice !== null)
-                                            <span class="mt-0.5 text-[8px] font-bold text-emerald-600">
+                                            <span class="mt-0.5 text-xs font-bold text-emerald-700">
                                                 عرض {{ rtrim(rtrim(number_format($offerQty, 2), '0'), '.') }} بـ {{ number_format(abs((float) $offerPrice), 2) }}
                                             </span>
                                         @endif
@@ -407,13 +407,13 @@
                                 </button>
                             @endcan
 
-                            <button type="button" data-pos-remove-line title="حذف الصنف (F7)"
+                            <button type="button" data-pos-remove-line title="حذف الصنف (F7)" aria-label="حذف {{ $item['name'] ?? 'الصنف' }} من الفاتورة"
                                 wire:click="removeFromCart('{{ $lineKey }}')"
                                 wire:confirm="هل أنت متأكد من حذف هذا الصنف من الفاتورة؟"
                                 @disabled($invoiceLocked)
                                 class="pos-remove-line rounded-lg px-2 py-1 text-lg font-black text-rose-500 hover:bg-rose-50">
-                                <span class="pos-remove-mark">×</span>
-                                <flux:icon.trash class="pos-remove-icon size-4" />
+                                <span class="pos-remove-mark" aria-hidden="true">×</span>
+                                <flux:icon.trash class="pos-remove-icon size-4" aria-hidden="true" />
                             </button>
                         </td>
                     </tr>
@@ -421,9 +421,9 @@
                 @empty
                     <tr>
                         <td colspan="8" class="py-24 text-center">
-                            <div class="text-4xl opacity-30">🧾</div>
-                            <div class="mt-2 text-sm font-black text-slate-400">الفاتورة فارغة</div>
-                            <div class="mt-1 text-xs font-bold text-slate-300">
+                            <flux:icon.document-text class="mx-auto size-10 text-slate-300" aria-hidden="true" />
+                            <div class="mt-2 text-sm font-black text-slate-500">الفاتورة فارغة</div>
+                            <div class="mt-1 text-xs font-bold text-slate-500">
                                 امسح الباركود أو افتح قائمة الأصناف F10
                             </div>
                         </td>
@@ -449,7 +449,7 @@
                     </div>
                 </div>
                 <div class="shrink-0 text-left">
-                    <div class="text-[8px] font-black text-slate-400">إجمالي التوفير</div>
+                    <div class="text-xs font-black text-slate-500">إجمالي التوفير</div>
                     <div class="font-mono text-base font-black text-emerald-700">{{ number_format($this->totalPromotionSavings, 2) }}</div>
                 </div>
             </div>
