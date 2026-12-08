@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\Party;
+use App\Models\Payment;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,4 +42,35 @@ test('can issue a supplier payment voucher and see it in the tenant voucher list
     $this->assertDatabaseHas('parties', ['id' => $supplier->id, 'current_balance' => 400]);
     $this->actingAs($user)->getJson('/api/vouchers?type=payment&branch_id='.$branch->id)
         ->assertOk()->assertJsonPath('vouchers.data.0.party_id', $supplier->id);
+});
+
+test('a payment voucher returns the supplier with its balance after the payment', function () {
+    $user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => true, 'is_active' => true]);
+    $branch = Branch::create(['name' => 'Main', 'tenant_id' => 1]);
+    $supplier = Party::create(['name' => 'مورد', 'tenant_id' => 1, 'type' => 'supplier', 'current_balance' => 500]);
+
+    $this->actingAs($user)->postJson('/api/vouchers/payments', [
+        'branch_id' => $branch->id, 'supplier_id' => $supplier->id, 'amount' => 120, 'payment_method' => 'cash',
+    ])->assertCreated()
+        ->assertJsonPath('voucher.party.name', 'مورد')
+        ->assertJsonPath('voucher.party.current_balance', '380.00')
+        ->assertJsonPath('voucher.expense_category', null);
+});
+
+test('an expense voucher needs a known expense type and touches no balance', function () {
+    $user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => true, 'is_active' => true]);
+    $branch = Branch::create(['name' => 'Main', 'tenant_id' => 1]);
+    $payload = ['branch_id' => $branch->id, 'amount' => 75, 'payment_method' => 'cash'];
+
+    $this->actingAs($user)->postJson('/api/vouchers/payments', $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('expense_category');
+    $this->actingAs($user)->postJson('/api/vouchers/payments', $payload + ['expense_category' => 'غير موجود'])
+        ->assertUnprocessable()->assertJsonValidationErrors('expense_category');
+
+    $this->actingAs($user)->postJson('/api/vouchers/payments', $payload + ['expense_category' => 'كهرباء'])
+        ->assertCreated()
+        ->assertJsonPath('voucher.party_id', null)
+        ->assertJsonPath('voucher.expense_category', 'كهرباء')
+        ->assertJsonPath('message', 'تم تسجيل المصروف بنجاح');
+    expect(Payment::query()->where('expense_category', 'كهرباء')->sole()->isExpense())->toBeTrue();
 });

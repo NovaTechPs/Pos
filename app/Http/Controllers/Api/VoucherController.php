@@ -73,6 +73,8 @@ class VoucherController extends Controller
             'branch_id' => ['required', 'integer'], 'supplier_id' => ['nullable', 'integer'],
             'amount' => ['required', 'numeric', 'min:0.01'], 'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
             'payment_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string', 'max:5000'],
+            // A voucher to no supplier is an expense and needs its type, as on the web «سند مصروف».
+            'expense_category' => ['nullable', 'required_without:supplier_id', 'string', 'in:'.implode(',', Payment::EXPENSE_CATEGORIES)],
         ]);
         $user = $request->user();
         $branchId = (int) $validated['branch_id'];
@@ -88,6 +90,7 @@ class VoucherController extends Controller
                 'voucher_number' => 'PAY-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
                 'amount' => $validated['amount'], 'payment_method' => $validated['payment_method'],
                 'payment_date' => $validated['payment_date'] ?? now(), 'notes' => $validated['notes'] ?? null,
+                'expense_category' => $supplier ? null : $validated['expense_category'],
             ]);
             if ($supplier) {
                 app(PartyBalance::class)->applyPurchase($supplier, -((float) $validated['amount']));
@@ -96,6 +99,12 @@ class VoucherController extends Controller
             return $payment;
         });
 
-        return response()->json(['message' => 'تم إصدار سند الصرف بنجاح', 'voucher' => $payment], 201);
+        // The supplier with its balance after the payment, for the printed voucher.
+        $payment->load('party:id,name,type,current_balance');
+
+        return response()->json([
+            'message' => $payment->party_id ? 'تم إصدار سند الدفع بنجاح' : 'تم تسجيل المصروف بنجاح',
+            'voucher' => $payment,
+        ], 201);
     }
 }
