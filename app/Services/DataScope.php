@@ -39,6 +39,7 @@ class DataScope
         'purchases' => 'فواتير المشتريات',
         'receipts' => 'سندات القبض',
         'payments' => 'سندات الصرف',
+        'notes' => 'إشعارات دائن ومدين',
         'reports' => 'التقارير',
         'statement' => 'كشف حساب الزبائن والموردين',
     ];
@@ -56,6 +57,7 @@ class DataScope
         // Vouchers: the ones the employee wrote, in any branch.
         'receipts' => ['own' => self::OWN, 'other' => self::OWN],
         'payments' => ['own' => self::OWN, 'other' => self::OWN],
+        'notes' => ['own' => self::OWN, 'other' => self::OWN],
         'reports' => ['own' => self::VIEW, 'other' => self::NONE],
         'statement' => ['own' => self::VIEW, 'other' => self::VIEW],
     ];

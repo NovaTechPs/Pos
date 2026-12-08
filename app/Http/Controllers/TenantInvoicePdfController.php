@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountNote;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Party;
@@ -175,6 +176,18 @@ class TenantInvoicePdfController extends Controller
 
         return $this->pdfResponse($request, 'pages.tenant.accounting.partials.voucher-pdf', ['voucher' => $voucher],
             PdfFilename::forDocument($voucher->party?->name, $voucher->voucher_number ?: (string) $voucher->id, $type === 'receipt' ? 'سند قبض' : 'سند صرف', $type === 'receipt' ? 'سند قبض' : 'سند صرف'));
+    }
+
+    public function accountNote(Request $request, int $noteId): mixed
+    {
+        $tenantId = (int) (session('active_tenant_id') ?? $request->user()->tenant_id);
+        $note = AccountNote::query()->visibleTo($request->user())->where('tenant_id', $tenantId)
+            ->with(['party', 'branch'])->findOrFail($noteId);
+
+        return $this->pdfResponse($request, 'pages.tenant.accounting.partials.account-note-pdf', [
+            'note' => $note,
+            'storeName' => Tenant::query()->whereKey($tenantId)->value('name') ?: 'المتجر',
+        ], PdfFilename::forDocument($note->party?->name, $note->note_number, $note->label(), $note->label()));
     }
 
     public function returns(Request $request, string $kind, int $returnId): mixed

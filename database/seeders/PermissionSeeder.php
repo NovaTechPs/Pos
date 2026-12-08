@@ -648,6 +648,26 @@ class PermissionSeeder extends Seeder
                 'group' => 'المحاسبة',
             ],
             [
+                'name' => 'accounting.notes.view',
+                'display_name' => 'عرض إشعارات دائن ومدين',
+                'group' => 'المحاسبة',
+            ],
+            [
+                'name' => 'accounting.notes.create',
+                'display_name' => 'إضافة إشعار دائن أو مدين',
+                'group' => 'المحاسبة',
+            ],
+            [
+                'name' => 'accounting.notes.edit',
+                'display_name' => 'تعديل إشعار دائن أو مدين',
+                'group' => 'المحاسبة',
+            ],
+            [
+                'name' => 'accounting.notes.delete',
+                'display_name' => 'حذف إشعار دائن أو مدين',
+                'group' => 'المحاسبة',
+            ],
+            [
                 'name' => 'accounting.payments.view',
                 'display_name' => 'عرض الدفعات',
                 'group' => 'المحاسبة',

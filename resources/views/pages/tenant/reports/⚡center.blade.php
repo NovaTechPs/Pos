@@ -185,7 +185,7 @@ new class extends Component
     {
         $tenantId = $this->service()->tenantId;
 
-        return collect(['orders', 'purchases', 'purchase_returns', 'payments', 'branch_products'])
+        return collect(['orders', 'purchases', 'purchase_returns', 'payments', 'account_notes', 'branch_products'])
             ->map(function (string $table) use ($tenantId): string {
                 $state = DB::table($table)->where('tenant_id', $tenantId)->selectRaw('COUNT(*) as total, MAX(updated_at) as changed')->first();
 
@@ -434,6 +434,10 @@ new class extends Component
             $isReceipt = $payment->type === 'receipt';
             $url = route($isReceipt ? 'tenant.receipts' : 'tenant.payment', ['voucher' => $payment->id]);
             $title = ($isReceipt ? 'سند قبض ' : 'سند صرف ').$payment->voucher_number;
+        } elseif ($sourceOrder === 8) {
+            $note = \App\Models\AccountNote::query()->where('tenant_id', $tenantId)->findOrFail($sourceId);
+            $url = route('tenant.account-notes', ['note' => $note->id]);
+            $title = $note->label().' '.$note->note_number;
         } else {
             abort(404);
         }

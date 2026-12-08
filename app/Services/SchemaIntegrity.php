@@ -35,6 +35,7 @@ class SchemaIntegrity extends Schema
         'employee_payroll_carryovers' => ['amounts' => 'amount >= 0 AND applied_amount >= 0 AND remaining_amount >= 0 AND applied_amount + remaining_amount <= amount + 0.01'],
         'employee_payroll_carryover_applications' => ['amount' => 'amount > 0'],
         'payments' => ['amount' => 'amount > 0'],
+        'account_notes' => ['amount' => "amount > 0 AND type IN ('credit', 'debit')"],
         'orders' => ['paid' => "paid_amount >= 0 OR type = 'return'", 'discount' => "(discount >= 0 OR type = 'return') AND delivery_fee >= 0"],
         'purchases' => ['amounts' => 'total >= 0 AND paid_amount >= 0'],
         'products' => ['price' => 'cost_price >= 0 AND (website_price IS NULL OR website_price >= 0)'],

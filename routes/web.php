@@ -174,6 +174,12 @@ Route::middleware(['auth', 'verified'])
         // System
         Route::livewire('/excel', 'pages::tenant.system.excel')
             ->middleware('can:excel.manage')
+        Route::livewire('/account-notes', 'pages::tenant.accounting.notes')
+            ->middleware('can:accounting.notes.view')
+            ->name('account-notes');
+        Route::get('/account-notes/{noteId}/pdf', [TenantInvoicePdfController::class, 'accountNote'])
+            ->middleware('can:accounting.notes.view')->whereNumber('noteId')->name('account-notes.pdf');
+
             ->name('excel');
 
         Route::get('/tenant-backups', [TenantBackupController::class, 'index'])->middleware('can:backup.view')->name('tenant-backups');

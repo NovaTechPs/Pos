@@ -68,6 +68,7 @@ class TenantNavigation
                 ['permission' => 'store.orders.view', 'route' => 'tenant.online-orders', 'label' => 'Online Orders', 'icon' => 'shopping-cart', 'description' => 'طلبات المتجر الإلكتروني', 'tone' => 'rose'],
                 ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن', 'tone' => 'amber'],
                 ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف', 'tone' => 'teal'],
+                ['permission' => 'accounting.notes.view', 'route' => 'tenant.account-notes', 'label' => 'إشعار دائن ومدين / Credit & Debit Notes', 'icon' => 'document-minus', 'description' => 'تسوية الحسابات بلا نقد', 'tone' => 'rose'],
             ],
         ],
         [

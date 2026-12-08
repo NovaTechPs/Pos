@@ -377,7 +377,7 @@ class ReportingService
     private function table(string $table): Builder
     {
         $query = DB::table($table)->where("$table.tenant_id", $this->tenantId);
-        if (in_array($table, ['orders', 'purchases', 'payments', 'parties', 'products'])) {
+        if (in_array($table, ['orders', 'purchases', 'payments', 'parties', 'products', 'account_notes'])) {
             $query->whereNull("$table.deleted_at");
         }
 
@@ -468,7 +468,11 @@ class ReportingService
             ->whereIn(DB::raw($voucherParty), clone $partyIds)
             ->selectRaw("{$voucherParty} as party_id, COALESCE(payments.payment_date, payments.created_at) as event_date, voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END as description, CASE WHEN payments.type = 'receipt' THEN -ABS(amount) ELSE ABS(amount) END as amount, 5 as source_order, payments.id as source_id, payments.notes as notes");
 
-        return DB::query()->fromSub($orders->unionAll($orderPaid)->unionAll($purchases)->unionAll($purchasePaid)->unionAll($returns)->unionAll($payments), 'events');
+        // Credit and debit notes: a debit note debits the account, a credit note credits it; no cash moves.
+        $accountNotes = $branch($this->table('account_notes'), 'account_notes.branch_id')->whereIn('party_id', clone $partyIds)
+            ->selectRaw("party_id, note_date as event_date, note_number as reference, CASE WHEN type = 'debit' THEN 'إشعار مدين' ELSE 'إشعار دائن' END as description, CASE WHEN type = 'debit' THEN ABS(amount) ELSE -ABS(amount) END as amount, 8 as source_order, id as source_id, account_notes.notes as notes");
+
+        return DB::query()->fromSub($orders->unionAll($orderPaid)->unionAll($purchases)->unionAll($purchasePaid)->unionAll($returns)->unionAll($payments)->unionAll($accountNotes), 'events');
     }
 
     /** @return ReportDefinition */
