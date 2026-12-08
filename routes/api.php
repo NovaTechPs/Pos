@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ReportCenterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\SaleOperationController;
+use App\Http\Controllers\Api\SalesInvoiceController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\ThemeController;
@@ -62,6 +63,14 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
         ->whereNumber('purchase')->middleware('can:purchases.view');
     Route::delete('/pos/purchases/{purchase}', [PurchaseInvoiceController::class, 'destroy'])
         ->whereNumber('purchase')->middleware('can:purchases.delete');
+    Route::get('/pos/sales-invoices', [SalesInvoiceController::class, 'show'])->middleware('can:sales_invoices.view');
+    Route::post('/pos/sales-invoices', [SalesInvoiceController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
+    Route::get('/pos/sales-invoices/search', [SalesInvoiceController::class, 'search'])->middleware('can:sales_invoices.view');
+    Route::get('/pos/sales-invoices/{order}/pdf', [SalesInvoiceController::class, 'pdf'])
+        ->whereNumber('order')->middleware('can:sales_invoices.view');
+    Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order');
+    Route::delete('/pos/sales-invoices/{order}', [SalesInvoiceController::class, 'destroy'])
+        ->whereNumber('order')->middleware('can:sales_invoices.delete');
     Route::post('/pos/orders', [PosController::class, 'storeOrder'])->middleware(['can:pos.sale.checkout', EnsureSaleIdempotency::class]);
     Route::get('/sale-operations/{operationUuid}', [SaleOperationController::class, 'show'])->whereUuid('operationUuid');
     Route::get('/pos/held', [PosController::class, 'held'])->middleware('can:pos.invoice.search');
