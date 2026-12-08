@@ -228,7 +228,7 @@ class ReportingService
             'column_filters' => ['sometimes', 'array', 'max:30'],
             'column_filters.*' => ['nullable', 'string', 'max:200'],
             'party_type' => ['required', Rule::in(['all', 'customer', 'supplier', 'both'])],
-            'balance_side' => ['required', Rule::in(['all', 'debit', 'credit', 'settled'])],
+            'balance_side' => ['required', Rule::in(['all', 'with_zero', 'debit', 'credit', 'settled'])],
             'stock_filter' => ['required', Rule::in(['all', 'low', 'zero', 'negative'])],
             'source' => ['nullable', Rule::in(['', 'pos', 'web', 'api', 'online'])],
             'sale_kind' => ['nullable', Rule::in(['', 'retail', 'wholesale'])],
@@ -517,7 +517,9 @@ class ReportingService
             'debit' => $query->whereRaw('balance > 0.005'),
             'credit' => $query->whereRaw('balance < -0.005'),
             'settled' => $query->whereRaw('ABS(balance) <= 0.005'),
-            default => null,
+            'with_zero' => null,
+            // Parties with nothing owed either way stay out unless the "with zero balances" option is chosen.
+            default => $query->whereRaw('ABS(balance) > 0.005'),
         };
         $sums = (clone $query)->selectRaw('COALESCE(SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END),0) as debit, COALESCE(SUM(CASE WHEN balance < 0 THEN -balance ELSE 0 END),0) as credit')->first();
 

@@ -159,6 +159,22 @@ test('supplier and mixed-party ledgers normalize debit and credit without treati
     expect((float) $statement['summary']['رصيد آخر الفترة'])->toBe(50.0);
 });
 
+test('the balances report hides settled parties unless zero balances are asked for', function (): void {
+    $settled = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون مسدد', 'type' => 'customer', 'opening_balance' => 0]);
+    $this->filters['to'] = '2026-10-31';
+    $service = new ReportingService($this->user);
+
+    expect($service->prepare('balances', $this->filters)['query']->pluck('name')->all())->toBe([$this->customer->name, $this->supplier->name])
+        ->and($service->prepare('balances', array_replace($this->filters, ['balance_side' => 'with_zero']))['query']->pluck('name')->all())
+        ->toEqualCanonicalizing([$settled->name, $this->customer->name, $this->supplier->name])
+        ->and($service->prepare('balances', array_replace($this->filters, ['balance_side' => 'settled']))['query']->pluck('name')->all())->toBe([$settled->name]);
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'balances')
+        ->assertSeeHtml('<option value="with_zero">مدين ودائن مع الأرصدة الصفرية</option>');
+    expect($this->get(route('tenant.reports.print', ['report' => 'balances'] + $this->filters))->assertSuccessful()->streamedContent())->not->toContain('زبون مسدد')
+        ->and($this->get(route('tenant.reports.print', ['report' => 'balances', 'balance_side' => 'with_zero'] + $this->filters))->assertSuccessful()->streamedContent())->toContain('زبون مسدد');
+});
+
 test('a branch report counts vouchers saved without a branch under the paid invoice or the party branch', function (): void {
     $this->supplier->update(['branch_id' => $this->branch->id]);
     $otherPurchase = Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->otherBranch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'PUR-OTHER', 'total' => 40, 'paid_amount' => 0, 'created_at' => '2026-10-12']);
