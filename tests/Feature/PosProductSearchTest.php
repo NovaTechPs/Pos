@@ -12,6 +12,7 @@ use App\Services\PosProductSearch;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Symfony\Component\Process\Process;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::query()->create(['name' => 'Search shop']);
@@ -78,6 +79,51 @@ test('POS product results fit the panel and add by selecting a wrapped result ro
         ->and($template)->not->toContain('min-w-[920px]')
         ->and($template)->not->toContain('quickProductQuantities')
         ->and($template)->not->toContain('wire:click="addSearchedProduct');
+});
+
+test('a POS result row is selected by the first click and added by a second click or Enter', function (): void {
+    $product = searchablePosProduct($this, 'كرسي حمام');
+    $component = Livewire::test('pages::tenant.pos.sales')->set('productSearchQuery', 'كرسي');
+
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$component->html(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $row = (new DOMXPath($dom))->query('//tr[@data-pos-product]')->item(0);
+
+    expect($row)->not->toBeNull()
+        ->and($row->hasAttribute('wire:click'))->toBeFalse()
+        ->and($row->hasAttribute('data-pos-product-two-step'))->toBeTrue()
+        ->and($component->html())->toContain("current.dispatchEvent(new CustomEvent('pos-add-product'))");
+
+    $script = <<<'JAVASCRIPT'
+    const assert = require('assert/strict');
+    const [pointerdown, click, enter] = JSON.parse(process.argv[1]);
+    const added = [];
+    const document = { activeElement: null };
+    const $el = { dataset: {}, focus() { document.activeElement = this; } };
+    const $wire = { selectInlineProduct: (id) => added.push(id) };
+    const run = (expression) => new Function('$el', '$wire', 'document', expression)($el, $wire, document);
+    const press = () => { run(pointerdown); run(click); };
+
+    press();
+    assert.deepEqual(added, [], 'the first click only selects the item');
+    assert.equal(document.activeElement, $el);
+    press();
+    assert.equal(added.length, 1, 'a click on the selected item adds it');
+    document.activeElement = null;
+    press();
+    assert.equal(added.length, 1, 'once the focus moved on, a click selects again');
+    run(enter);
+    assert.equal(added.length, 2, 'Enter adds the selected item straight away');
+    console.log('TWO_STEP_OK');
+    JAVASCRIPT;
+
+    $process = new Process(['node', '-e', $script, json_encode([
+        $row->getAttribute('x-on:pointerdown'), $row->getAttribute('x-on:click'), $row->getAttribute('x-on:pos-add-product'),
+    ])]);
+    $process->mustRun();
+
+    expect($process->getOutput())->toContain('TWO_STEP_OK')
+        ->and($row->getAttribute('x-on:pos-add-product'))->toBe("\$wire.selectInlineProduct({$product->id})");
 });
 
 test('F10 and product search reset keyboard navigation to the first result', function (): void {

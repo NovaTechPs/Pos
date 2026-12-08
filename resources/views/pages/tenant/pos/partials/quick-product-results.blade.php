@@ -17,9 +17,13 @@
                 @endphp
                 <tr data-pos-product data-product-index="{{ $loop->index }}" @if ($isOutOfStock) data-pos-out-of-stock @endif
                     wire:key="pos-product-row-{{ $product['id'] }}"
-                    @unless ($this->invoiceIsLocked()) wire:click="selectInlineProduct({{ $product['id'] }})" @endunless
+                    {{-- The first click selects the item, a click on the selected item (or a double click) adds it; Enter adds the selected one. --}}
+                    @unless ($this->invoiceIsLocked()) data-pos-product-two-step
+                        x-on:pointerdown="$el.dataset.posClickAdds = document.activeElement === $el ? '1' : '0'"
+                        x-on:click="$el.dataset.posClickAdds === '1' ? $wire.selectInlineProduct({{ $product['id'] }}) : $el.focus({ preventScroll: true }); delete $el.dataset.posClickAdds"
+                        x-on:pos-add-product="$wire.selectInlineProduct({{ $product['id'] }})" @endunless
                     @if ($this->invoiceIsLocked()) aria-disabled="true" tabindex="-1" @else role="button" tabindex="0" @endif
-                    aria-label="إضافة {{ $product['name'] }} إلى الفاتورة"
+                    aria-label="{{ $product['name'] }} — انقر مرة للتحديد ومرتين للإضافة إلى الفاتورة"
                     wire:loading.attr="aria-busy" wire:target="productSearchQuery,productPriceSearch,loadQuickProducts,selectInlineProduct"
                     class="{{ $isOutOfStock ? 'bg-rose-50/70' : '' }} {{ $this->invoiceIsLocked() ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500' }}">
                     <td class="px-2 py-2">

@@ -5685,7 +5685,8 @@ new class extends Component {
                                 }
 
                                 if (current) {
-                                    current.click();
+                                    // A click only selects an item now; Enter adds the selected one straight away.
+                                    current.dispatchEvent(new CustomEvent('pos-add-product'));
                                 }
                             }
 
