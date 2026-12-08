@@ -129,3 +129,11 @@ test('the purchase items table shows the item number instead of the internal id'
         ->assertViewHas('cartProductNumbers', [$this->product->id => 'I00000001'])
         ->assertSeeHtml('text-slate-700">I00000001</td>');
 });
+
+test('a tapped purchase search result keeps the search focused so the list stays open on phones', function (): void {
+    // On iPhone a tap does not focus the button: without this the field's focusout closed
+    // the list before the tap's click arrived, so nothing was picked.
+    Livewire::test('pages::tenant.purchases.invoices')
+        ->set('rowSearch', 'الصنف')
+        ->assertSeeHtml('x-on:mousedown.prevent x-on:click.stop wire:click="selectProduct('.$this->product->id.')"');
+});

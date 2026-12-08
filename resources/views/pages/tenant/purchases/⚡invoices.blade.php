@@ -2960,7 +2960,7 @@ new class extends Component {
                                     @endphp
                                     <tr wire:key="purchase-search-product-{{ $product->id }}" data-product-result data-result-index="{{ $loop->index }}" class="border-t border-slate-100">
                                         <td colspan="4" class="p-0">
-                                            <button type="button" x-on:click.stop wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" wire:target="selectProduct({{ $product->id }})" class="grid w-full grid-cols-[1.15fr_2.4fr_1fr_0.8fr] items-center gap-1 px-2 py-2 text-right hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60">
+                                            <button type="button" x-on:mousedown.prevent x-on:click.stop wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" wire:target="selectProduct({{ $product->id }})" class="grid w-full grid-cols-[1.15fr_2.4fr_1fr_0.8fr] items-center gap-1 px-2 py-2 text-right hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60">
                                                 <span class="font-mono">{{ $product->product_number ?? $product->id }}</span>
                                                 <span class="font-bold">{{ $product->name }}</span>
                                                 <span class="font-mono">{{ number_format($resultPrice, 2) }}</span>
