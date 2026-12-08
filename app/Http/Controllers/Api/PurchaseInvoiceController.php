@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TenantInvoicePdfController;
 use App\Models\Branch;
 use App\Services\DataScope;
 use App\Services\OfflineSale;
+use App\Services\PrintPaper;
 use App\Services\PurchaseWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +45,68 @@ class PurchaseInvoiceController extends Controller
         abort_unless($purchase, 404, 'لا توجد فاتورة مشتريات مطابقة.');
 
         return response()->json(['purchase' => $this->present($user, (int) $purchase->id)]);
+    }
+
+    /**
+     * The web «استعلام» list: up to 100 invoices, newest first, matching a number, a supplier's
+     * name or phone, or an invoice id.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'branch_id' => ['required', 'integer'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = $request->user();
+        $query = DB::table('purchases as p')->leftJoin('parties as s', 's.id', '=', 'p.supplier_id')
+            ->leftJoin('branches as b', 'b.id', '=', 'p.branch_id')
+            ->where('p.tenant_id', $user->tenant_id)->whereNull('p.deleted_at');
+        app(DataScope::class)->apply($query, $user, 'purchases', 'p.branch_id', 'p.created_by');
+        $search = trim((string) ($validated['search'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+            $query->where(function ($query) use ($search, $like): void {
+                $query->where('p.reference_number', 'like', $like)
+                    ->orWhere('s.name', 'like', $like)->orWhere('s.phone', 'like', $like);
+                if (ctype_digit($search)) {
+                    $query->orWhere('p.id', (int) $search);
+                }
+            });
+            $query->orderByRaw('CASE WHEN p.reference_number = ? THEN 0 ELSE 1 END', [$search]);
+        }
+
+        return response()->json(['purchases' => $query->orderByDesc('p.id')->limit(100)
+            ->get(['p.id', 'p.reference_number', 'p.invoice_date', 'p.total', 's.name as supplier_name', 'b.name as branch_name'])
+            ->map(fn ($purchase): array => [
+                'id' => (int) $purchase->id,
+                'reference_number' => $purchase->reference_number,
+                'invoice_date' => $purchase->invoice_date ? substr((string) $purchase->invoice_date, 0, 10) : null,
+                'supplier_name' => $purchase->supplier_name,
+                'branch_name' => $purchase->branch_name,
+                'total' => (float) $purchase->total,
+            ])->all()]);
+    }
+
+    /**
+     * The purchase invoice PDF the web page prints (A4, or the store's thermal roll; `paper=80mm`
+     * asks for the roll), with the paper it was laid out on in `X-Print-Paper`.
+     */
+    public function pdf(Request $request, int $purchase): mixed
+    {
+        $paper = PrintPaper::forPrint(is_string($request->query('paper')) ? $request->query('paper') : null,
+            (int) $request->user()->tenant_id);
+        $response = app(TenantInvoicePdfController::class)->purchase($request, $purchase);
+        $response->headers->set('X-Print-Paper', $paper);
+
+        return $response;
+    }
+
+    /** Deletes a saved purchase invoice, as «حذف» on the web page. */
+    public function destroy(Request $request, int $purchase, PurchaseWriter $writer): JsonResponse
+    {
+        $number = $writer->delete($request->user(), $purchase);
+
+        return response()->json(['message' => 'تم حذف فاتورة المشتريات '.$number.' وسحب مخزونها وتعديل رصيد المورد.']);
     }
 
     /** Saves a new purchase invoice, or edits one when `purchase_id` is sent. */
@@ -93,7 +157,10 @@ class PurchaseInvoiceController extends Controller
             ->first(['p.*', 's.name as supplier_name', 's.current_balance as supplier_balance']);
         $items = DB::table('purchase_items as i')->leftJoin('products as pr', 'pr.id', '=', 'i.product_id')
             ->where('i.purchase_id', $purchaseId)->orderBy('i.id')
-            ->get(['i.product_id', 'pr.name', 'pr.product_number', 'i.quantity', 'i.bonus_quantity', 'i.unit_cost', 'i.subtotal']);
+            ->leftJoin('branch_products as bp', fn ($join) => $join->on('bp.product_id', '=', 'i.product_id')
+                ->where('bp.branch_id', '=', $purchase->branch_id))
+            ->get(['i.product_id', 'pr.name', 'pr.product_number', 'i.quantity', 'i.bonus_quantity', 'i.unit_cost', 'i.subtotal',
+                'bp.stock_quantity']);
         $hasReturns = DB::table('purchase_returns')->where('tenant_id', $user->tenant_id)->where('purchase_id', $purchaseId)->exists();
         $mayChange = app(DataScope::class)->canChange($user, 'purchases',
             $purchase->branch_id ? (int) $purchase->branch_id : null, $purchase->created_by ? (int) $purchase->created_by : null);
@@ -109,6 +176,8 @@ class PurchaseInvoiceController extends Controller
             'supplier_name' => $purchase->supplier_name,
             'supplier_balance' => $purchase->supplier_balance !== null ? (float) $purchase->supplier_balance : null,
             'total' => (float) $purchase->total,
+            'tax_amount' => (float) ($purchase->tax_amount ?? 0),
+            'created_device' => $purchase->created_device ?? null,
             'paid_amount' => (float) $purchase->paid_amount,
             'payment_status' => $purchase->payment_status,
             'notes' => $purchase->notes,
@@ -123,6 +192,7 @@ class PurchaseInvoiceController extends Controller
                 // What was taken off the line, so the line total stays exactly as saved.
                 'discount' => round(max(0, (float) $item->unit_cost * (float) $item->quantity - (float) $item->subtotal), 2),
                 'total' => (float) $item->subtotal,
+                'stock' => $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
             ])->all(),
         ];
     }

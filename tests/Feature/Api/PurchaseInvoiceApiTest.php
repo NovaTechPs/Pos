@@ -89,3 +89,48 @@ test('a supplier number already used is refused instead of being replaced', func
     expect(DB::table('purchases')->count())->toBe(1)
         ->and((float) $this->stock->fresh()->stock_quantity)->toBe(32.0);
 });
+
+test('the app lists purchases like the web «استعلام» and deletes one as the web does', function (): void {
+    $first = $this->postJson('/api/pos/purchases', $this->payload)->assertCreated()->json('purchase.id');
+    $second = $this->postJson('/api/pos/purchases', array_replace($this->payload,
+        ['operation_uuid' => (string) Str::uuid(), 'reference_number' => 'SUP-77']))->json('purchase.id');
+    $search = '/api/pos/purchases/search?branch_id='.$this->branch->id;
+    $this->getJson($search)->assertOk()->assertJsonCount(2, 'purchases')
+        ->assertJsonPath('purchases.0.id', $second)->assertJsonPath('purchases.0.supplier_name', 'Supplier')
+        ->assertJsonPath('purchases.0.branch_name', 'Main')->assertJsonPath('purchases.0.total', 70);
+    $this->getJson($search.'&search=SUP-7')->assertOk()->assertJsonCount(1, 'purchases')
+        ->assertJsonPath('purchases.0.id', $second);
+    $this->getJson($search.'&search=Suppl')->assertOk()->assertJsonCount(2, 'purchases');
+    // Each line carries the branch's stock, as the web table's «المخزون» column.
+    $this->getJson('/api/pos/purchases?branch_id='.$this->branch->id)->assertOk()
+        ->assertJsonPath('purchase.items.0.stock', 44);
+
+    // 12 units each came in; 40 is owed for each (70 - 30 paid).
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(44.0)
+        ->and((float) $this->supplier->fresh()->current_balance)->toBe(80.0);
+    $this->deleteJson('/api/pos/purchases/'.$second)->assertOk()
+        ->assertJsonPath('message', 'تم حذف فاتورة المشتريات SUP-77 وسحب مخزونها وتعديل رصيد المورد.');
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(32.0)
+        ->and((float) $this->supplier->fresh()->current_balance)->toBe(40.0)
+        ->and(Payment::where('purchase_id', $second)->count())->toBe(0)
+        ->and(DB::table('purchases')->whereNull('deleted_at')->pluck('id')->all())->toBe([$first]);
+    $this->deleteJson('/api/pos/purchases/'.$second)->assertUnprocessable();
+});
+
+test('deleting a purchase needs the delete permission', function (): void {
+    $purchaseId = $this->postJson('/api/pos/purchases', $this->payload)->assertCreated()->json('purchase.id');
+    $clerk = User::factory()->create(['tenant_id' => $this->tenant->id, 'is_owner' => false, 'is_active' => true,
+        'branch_id' => $this->branch->id]);
+    $this->actingAs($clerk)->deleteJson('/api/pos/purchases/'.$purchaseId)->assertForbidden();
+    expect(DB::table('purchases')->whereNull('deleted_at')->count())->toBe(1);
+});
+
+test('the app prints the same purchase invoice PDF as the web, on A4 or the thermal roll', function (): void {
+    $purchaseId = $this->postJson('/api/pos/purchases', $this->payload)->assertCreated()->json('purchase.id');
+    $a4 = $this->get('/api/pos/purchases/'.$purchaseId.'/pdf')->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Print-Paper', 'a4');
+    expect($a4->streamedContent())->toStartWith('%PDF');
+    $thermal = $this->get('/api/pos/purchases/'.$purchaseId.'/pdf?paper=80mm')->assertOk()
+        ->assertHeader('X-Print-Paper', '80mm');
+    expect($thermal->streamedContent())->toStartWith('%PDF');
+});

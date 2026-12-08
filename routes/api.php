@@ -57,6 +57,11 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     // The cashier app's «فاتورة مشتريات»: browse one invoice, or save a new or edited one.
     Route::get('/pos/purchases', [PurchaseInvoiceController::class, 'show'])->middleware('can:purchases.view');
     Route::post('/pos/purchases', [PurchaseInvoiceController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
+    Route::get('/pos/purchases/search', [PurchaseInvoiceController::class, 'search'])->middleware('can:purchases.view');
+    Route::get('/pos/purchases/{purchase}/pdf', [PurchaseInvoiceController::class, 'pdf'])
+        ->whereNumber('purchase')->middleware('can:purchases.view');
+    Route::delete('/pos/purchases/{purchase}', [PurchaseInvoiceController::class, 'destroy'])
+        ->whereNumber('purchase')->middleware('can:purchases.delete');
     Route::post('/pos/orders', [PosController::class, 'storeOrder'])->middleware(['can:pos.sale.checkout', EnsureSaleIdempotency::class]);
     Route::get('/sale-operations/{operationUuid}', [SaleOperationController::class, 'show'])->whereUuid('operationUuid');
     Route::get('/pos/held', [PosController::class, 'held'])->middleware('can:pos.invoice.search');

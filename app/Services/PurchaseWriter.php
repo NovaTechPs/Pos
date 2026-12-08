@@ -6,6 +6,7 @@ use App\Models\BranchProduct;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -175,6 +176,74 @@ class PurchaseWriter
             }
 
             return $purchaseId;
+        });
+    }
+
+    /**
+     * Deletes a saved purchase invoice as the web page does (deleteInvoice): its stock goes back
+     * out, the moving average cost takes its lines back, its payment vouchers are removed and the
+     * supplier's balance drops by what the invoice left unpaid. Returns the invoice's number.
+     */
+    public function delete(User $user, int $purchaseId): string
+    {
+        $tenantId = (int) $user->tenant_id;
+
+        return DB::transaction(function () use ($user, $tenantId, $purchaseId): string {
+            $purchase = DB::table('purchases')->where('tenant_id', $tenantId)->where('id', $purchaseId)
+                ->whereNull('deleted_at')->lockForUpdate()->first();
+            if (! $purchase) {
+                throw ValidationException::withMessages(['purchase_id' => 'الفاتورة غير موجودة أو حُذفت من قبل.']);
+            }
+            abort_unless(app(DataScope::class)->canChange($user, 'purchases',
+                $purchase->branch_id ? (int) $purchase->branch_id : null,
+                $purchase->created_by ? (int) $purchase->created_by : null), 403, DataScope::refusal('purchases'));
+            if (DB::table('purchase_returns')->where('tenant_id', $tenantId)->where('purchase_id', $purchase->id)->exists()) {
+                throw ValidationException::withMessages(['purchase_id' => 'لا يمكن حذف فاتورة مشتريات مرتبطة بمرتجعات.']);
+            }
+
+            $lines = DB::table('purchase_items')->where('purchase_id', $purchase->id)
+                ->get(['product_id', 'quantity', 'bonus_quantity', 'unit_cost', 'subtotal']);
+            $previousQuantities = [];
+            $costLines = [];
+            foreach ($lines as $line) {
+                $units = (float) $line->quantity + (float) ($line->bonus_quantity ?? 0);
+                $previousQuantities[(int) $line->product_id] = ($previousQuantities[(int) $line->product_id] ?? 0) + $units;
+                $costLines[(int) $line->product_id][] = [-$units, $units > 0 ? (float) $line->subtotal / $units : (float) $line->unit_cost];
+            }
+
+            $averageCost = app(MovingAverageCost::class);
+            $stockBefore = $averageCost->enabled($tenantId) ? $averageCost->stockOnHand($tenantId, array_keys($costLines)) : [];
+
+            // With no lines wanted, the stock sync takes back everything this purchase brought in.
+            $this->synchronizeStock($user, $tenantId, (int) $purchase->id, (int) $purchase->branch_id, [],
+                $previousQuantities, (int) $purchase->branch_id);
+
+            if ($averageCost->enabled($tenantId)) {
+                foreach ($costLines as $productId => $moves) {
+                    $product = Product::query()->where('tenant_id', $tenantId)->lockForUpdate()->find($productId);
+                    if ($product) {
+                        $averageCost->apply($product, $stockBefore[$productId] ?? 0.0, $moves);
+                    }
+                }
+            }
+
+            $payments = Payment::query()->where('tenant_id', $tenantId)->where('purchase_id', $purchase->id)->lockForUpdate()->get();
+            $linkedPaid = (float) $payments->where('type', 'payment')->sum(fn (Payment $payment): float => (float) $payment->amount)
+                - (float) $payments->where('type', 'receipt')->sum(fn (Payment $payment): float => (float) $payment->amount);
+            $paid = $payments->isNotEmpty() ? $linkedPaid : (float) $purchase->paid_amount;
+            $outstanding = round((float) $purchase->total - $paid, 2);
+
+            if ($purchase->supplier_id) {
+                $supplier = Party::query()->where('tenant_id', $tenantId)->lockForUpdate()->find($purchase->supplier_id);
+                if ($supplier && abs($outstanding) >= 0.005) {
+                    app(PartyBalance::class)->applyPurchase($supplier, -$outstanding);
+                }
+            }
+
+            $payments->each(fn (Payment $payment) => $payment->delete());
+            Purchase::query()->where('tenant_id', $tenantId)->whereKey($purchase->id)->delete();
+
+            return (string) $purchase->reference_number;
         });
     }
 
