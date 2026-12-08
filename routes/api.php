@@ -36,6 +36,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/app-update/download', [AppUpdateController::class, 'download'])->middleware('throttle:6,1');
     Route::get('/branches', [BranchController::class, 'index'])->middleware('can:branches.view');
 
+    Route::get('/pos/invoices/recent', [PosController::class, 'recentInvoices'])->middleware('can:pos.invoice.search');
     Route::get('/pos/invoices', [PosController::class, 'invoice'])->middleware('can:pos.invoice.search');
     Route::patch('/pos/invoices/{order}/receipt', [WholesaleWorkspaceController::class, 'updateInvoiceReceipt'])->middleware('can:sales_invoices.edit');
     Route::delete('/pos/invoices/{order}', [PosController::class, 'deleteInvoice'])->middleware('can:sales_invoices.delete');

@@ -21,6 +21,7 @@ use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use App\Services\SalesInvoiceNumber;
 use App\Services\StockMovementContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,12 +58,46 @@ class PosController extends Controller
             $query->orderByDesc('id');
         }
 
-        $order = $query->with([
+        $order = $this->withInvoiceDetails($query)->firstOrFail();
+
+        return response()->json(['order' => $this->presentInvoice($order, $user)]);
+    }
+
+    /**
+     * The newest invoices of a branch in the shape of [invoice], so the app can keep them on the
+     * device and browse them without internet.
+     */
+    public function recentInvoices(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'branch_id' => ['required', 'integer'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:300'],
+        ]);
+        $user = $request->user();
+        $query = Order::query()->where('tenant_id', $user->tenant_id)
+            ->where('branch_id', $validated['branch_id'])
+            ->whereIn('type', ['pos', 'wholesale', 'online'])->where('status', 'completed')
+            ->tap(fn ($query) => $this->visibleOrders($query, $user))
+            ->orderByDesc('id')->limit($validated['limit'] ?? 200);
+        $orders = $this->withInvoiceDetails($query)->get()
+            ->map(fn (Order $order): Order => $this->presentInvoice($order, $user));
+
+        return response()->json(['orders' => $orders->values()]);
+    }
+
+    /** @param  Builder<Order>  $query */
+    private function withInvoiceDetails(Builder $query): Builder
+    {
+        return $query->with([
             'items.product',
             'party',
             'branch',
             'payments' => fn ($payments) => $payments->where('type', 'receipt')->with('party')->orderBy('id'),
-        ])->withSum('payments as collected_amount', 'amount')->firstOrFail();
+        ])->withSum('payments as collected_amount', 'amount');
+    }
+
+    private function presentInvoice(Order $order, $user): Order
+    {
         $receipt = $order->payments->first();
         $order->unsetRelation('payments');
         $order->setAttribute('linked_receipt', $receipt);
@@ -70,7 +105,7 @@ class PosController extends Controller
         // Only point-of-sale invoices are edited or deleted from the POS app; the rest from the sales invoice page.
         $order->setAttribute('editable_in_pos', $order->type === 'pos' && $this->mayChangeOrder($order, $user));
 
-        return response()->json(['order' => $order]);
+        return $order;
     }
 
     private function reverseInvoice(Order $order): void

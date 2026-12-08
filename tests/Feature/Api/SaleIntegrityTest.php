@@ -475,3 +475,22 @@ test('retail can sell to a supplier without changing its classification or balan
     $this->postJson('/api/pos/orders', $payload)->assertCreated()->assertJsonPath('order.customer_id', $party->id);
     expect($party->fresh()->type)->toBe('supplier')->and((float) $party->fresh()->current_balance)->toBe(100.0);
 });
+
+test('the newest invoices come in one call, as the single invoice, for browsing without internet', function (): void {
+    $ids = [];
+    foreach ([1, 2, 3] as $quantity) {
+        $payload = array_replace($this->payload, ['operation_uuid' => (string) Str::uuid(),
+            'subtotal' => 10 * $quantity, 'total_amount' => 10 * $quantity,
+            'items' => [['product_id' => $this->product->id, 'quantity' => $quantity, 'price' => 10]]]);
+        $ids[] = $this->postJson('/api/pos/orders', $payload)->assertCreated()->json('order.id');
+    }
+
+    $recent = $this->getJson('/api/pos/invoices/recent?branch_id='.$this->branch->id.'&limit=2')->assertOk();
+    expect($recent->json('orders.*.id'))->toBe([$ids[2], $ids[1]]);
+    $single = $this->getJson('/api/pos/invoices?branch_id='.$this->branch->id.'&search='.$ids[2])->assertOk()->json('order');
+    expect(array_keys($recent->json('orders.0')))->toEqualCanonicalizing(array_keys($single))
+        ->and($recent->json('orders.0.items.0.product.name'))->toBe('Coffee')
+        ->and($recent->json('orders.0.editable_in_pos'))->toBeTrue();
+
+    $this->getJson('/api/pos/invoices/recent?branch_id='.$this->branch->id.'&limit=301')->assertUnprocessable();
+});
