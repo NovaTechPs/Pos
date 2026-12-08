@@ -52,7 +52,7 @@ test('the customers and suppliers page uses the WaslaPOS theme with a navy table
 test('flux save buttons are green and the blue theme uses the WaslaPOS primary', function (): void {
     expect(file_get_contents(resource_path('css/wasla-theme.css')))
         ->toContain('[data-flux-button][data-wp-save] { background-color: var(--color-wp-success-strong); color: #ffffff; }')
-        ->and(file_get_contents(resource_path('css/app.css')))->toContain('--color-accent: #2463d9;');
+        ->and(file_get_contents(resource_path('css/app.css')))->toContain('--color-accent: #1f4fd6;');
 });
 
 test('the stock pages use the WaslaPOS theme with navy table heads and green save buttons', function (string $page): void {
@@ -83,7 +83,7 @@ test('the report center takes the WaslaPOS theme on screen only, leaving print a
     expect($theme)->toStartWith(' (resources/css/wasla-theme.css)')
         ->toContain('@media screen {')
         ->toContain('html:not(.dark) .reports-center { --report-blue: var(--color-wp-primary);')
-        ->toContain('thead th { background: var(--color-wp-navy); color: #ffffff; font-weight: 700; }')
+        ->toContain('thead th { background: var(--ui-table-head); color: var(--ui-text-secondary); font-weight: 600;')
         ->toContain('.reports-category-tab.is-active { background: var(--color-wp-navy);')
         ->not->toContain('@media print');
 });

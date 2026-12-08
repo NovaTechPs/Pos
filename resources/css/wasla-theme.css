@@ -7,36 +7,36 @@
 | classes and the `wp-*` Tailwind colours, so existing pages are unchanged
 | until they adopt it. The style guide lives at /dashboard/style-guide.
 |
+| The colours follow the Wasla UI identity (wasla-ui.css, /dashboard/design-system):
+| the `wp-*` names stay, so every page that uses them picks up the new values.
 | Contrast (WCAG AA, 4.5:1 for normal text) was measured for every pair used:
-| white on primary 5.4, white on navy 15.6, white on success-strong 4.9,
-| secondary text on white 4.8, muted text on the page background 4.9.
-| The brand green #07966B is 3.8 with white text, so buttons carrying text use
-| the deeper success-strong and the brand green is kept for icons and accents.
+| white on primary 6.7, white on navy 16.3, white on success 4.6, white on
+| danger 4.9, secondary text on white 6.9, muted text on the page background 5.0.
 */
 
 /* `static` always emits every colour, because plain CSS (workspace-tabs.css…) reads them with var() too. */
 @theme static {
-    --color-wp-primary: #2463d9;
-    --color-wp-primary-hover: #1d4fb8;
-    --color-wp-primary-active: #193f94;
-    --color-wp-primary-soft: #eaf1ff;
-    --color-wp-navy: #17243a;
-    --color-wp-navy-soft: #22324d;
-    --color-wp-success: #07966b;
-    --color-wp-success-strong: #06805c;
-    --color-wp-success-hover: #056b4d;
-    --color-wp-success-soft: #e6f5ef;
-    --color-wp-danger: #b91c1c;
-    --color-wp-danger-soft: #fdecec;
-    --color-wp-warning: #b45309;
-    --color-wp-warning-soft: #fff4e0;
-    --color-wp-bg: #f1f4f8;
+    --color-wp-primary: #1f4fd6;
+    --color-wp-primary-hover: #1a40b0;
+    --color-wp-primary-active: #1a378c;
+    --color-wp-primary-soft: #eff4ff;
+    --color-wp-navy: #172033;
+    --color-wp-navy-soft: #243047;
+    --color-wp-success: #18864f;
+    --color-wp-success-strong: #18864f;
+    --color-wp-success-hover: #136b40;
+    --color-wp-success-soft: #eaf7f0;
+    --color-wp-danger: #cc3b3b;
+    --color-wp-danger-soft: #fdeeee;
+    --color-wp-warning: #a5530a;
+    --color-wp-warning-soft: #fff4e6;
+    --color-wp-bg: #f3f5f9;
     --color-wp-surface: #ffffff;
-    --color-wp-surface-alt: #f8fafc;
-    --color-wp-border: #dce3ec;
-    --color-wp-border-strong: #c3cdd9;
-    --color-wp-text: #17243a;
-    --color-wp-text-secondary: #64748b;
+    --color-wp-surface-alt: #f9fafc;
+    --color-wp-border: #dce2eb;
+    --color-wp-border-strong: #c5cedb;
+    --color-wp-text: #172033;
+    --color-wp-text-secondary: #4f5b6e;
     --color-wp-text-muted: #5b6b80;
 }
 
@@ -44,7 +44,7 @@
     --wp-radius-sm: 6px;
     --wp-radius: 8px;
     --wp-radius-lg: 12px;
-    --wp-control-height: 2.125rem;
+    --wp-control-height: 2rem;
     --wp-shadow-sm: 0 1px 2px rgb(23 36 58 / 0.06);
     --wp-shadow: 0 4px 14px rgb(23 36 58 / 0.08);
     --wp-shadow-lg: 0 18px 48px rgb(23 36 58 / 0.22);
@@ -54,7 +54,7 @@
 
 /* Touch screens and POS tills get finger-sized controls. */
 @media (pointer: coarse) {
-    :root { --wp-control-height: 2.75rem; }
+    :root { --wp-control-height: 2.5rem; }
 }
 
 /* Components sit in the components layer, so Tailwind utilities (md:hidden, w-auto, ms-auto…) can still adjust them. */

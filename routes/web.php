@@ -42,6 +42,9 @@ Route::middleware(['auth', 'verified'])
         // WaslaPOS Professional ERP Theme: the shared design system shown for review.
         Route::view('/style-guide', 'pages.tenant.style-guide')->name('style-guide');
 
+        // Wasla UI: the proposed WaslaPOS identity and design system, shown for approval before it reaches the pages.
+        Route::view('/design-system', 'pages.tenant.design-system')->name('design-system');
+
         // Branches / Employees / Roles / Customers
         Route::livewire('/branch', 'pages::tenant.branches.index')
             ->middleware('can:branches.view')
@@ -171,15 +174,15 @@ Route::middleware(['auth', 'verified'])
             ->middleware('can:accounting.receipt.view')
             ->name('receipts');
 
-        // System
-        Route::livewire('/excel', 'pages::tenant.system.excel')
-            ->middleware('can:excel.manage')
         Route::livewire('/account-notes', 'pages::tenant.accounting.notes')
             ->middleware('can:accounting.notes.view')
             ->name('account-notes');
         Route::get('/account-notes/{noteId}/pdf', [TenantInvoicePdfController::class, 'accountNote'])
             ->middleware('can:accounting.notes.view')->whereNumber('noteId')->name('account-notes.pdf');
 
+        // System
+        Route::livewire('/excel', 'pages::tenant.system.excel')
+            ->middleware('can:excel.manage')
             ->name('excel');
 
         Route::get('/tenant-backups', [TenantBackupController::class, 'index'])->middleware('can:backup.view')->name('tenant-backups');

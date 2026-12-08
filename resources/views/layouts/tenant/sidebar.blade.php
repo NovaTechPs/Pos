@@ -2,9 +2,9 @@
     sticky
     collapsible
     data-tenant-navigation-drawer
-    class="w-72 gap-3 border-e border-slate-200 bg-gradient-to-b from-slate-50 via-white to-blue-50/70 p-3 shadow-[0_0_28px_rgba(15,23,42,0.05)] dark:border-zinc-700 dark:from-zinc-950 dark:via-zinc-900 dark:to-slate-950"
+    class="w-72 gap-3 border-e border-(--ui-border) bg-(--ui-surface) p-3 shadow-(--ui-shadow-xs)"
 >
-    <flux:sidebar.header class="rounded-2xl border border-slate-200 bg-white px-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+    <flux:sidebar.header class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-2">
         <x-app-logo
             :sidebar="true"
             href="{{ route('tenant.dashboard') }}"
@@ -28,7 +28,7 @@
     <flux:spacer />
 
     {{-- Sidebar Footer --}}
-    <div data-tenant-navigation-footer class="border-t border-slate-200 px-2 pt-3 dark:border-zinc-700">
+    <div data-tenant-navigation-footer class="border-t border-(--ui-border) px-2 pt-3">
         <livewire:layouts::partials.language-switcher />
     </div>
 

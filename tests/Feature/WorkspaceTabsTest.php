@@ -263,11 +263,11 @@ test('a page keeps its tile colour whatever pages the role hides', function (): 
 
 test('the top bar marks the current page apart from hover and follows the reading direction', function (): void {
     $css = file_get_contents(resource_path('css/workspace-tabs.css'));
-    // WaslaPOS theme: hover is a soft navy, the current page is filled blue and underlined.
-    expect($css)->toContain('.tenant-topnav-button:hover { border-color: transparent; background: var(--color-wp-navy-soft);')
-        ->toContain('.tenant-topnav-button[data-current] { border-color: var(--color-wp-primary); background: var(--color-wp-primary);')
+    // Wasla UI identity: hover is a soft navy, the current page is filled blue and underlined.
+    expect($css)->toContain('.tenant-topnav-button:hover { border-color: transparent; background: var(--ui-nav-hover);')
+        ->toContain('.tenant-topnav-button[data-current] { border-color: var(--ui-nav-active); background: var(--ui-nav-active);')
         ->toContain('.tenant-topnav-button[data-current]::after')
-        ->toContain('.tenant-topnav-card[data-current] { background: #eaf1ff; box-shadow: inset 0 0 0 2px #2463d9; }');
+        ->toContain('.tenant-topnav-card[data-current] { background: var(--ui-primary-soft); box-shadow: inset 0 0 0 2px var(--ui-primary); }');
 
     $view = file_get_contents(resource_path('views/layouts/tenant/topnav.blade.php'));
     expect($view)->toContain("isRtl() { return getComputedStyle(this.\$root).direction === 'rtl' }")
@@ -331,7 +331,7 @@ test('top bar panels support Home, End and going back up, and separate cards onl
     expect($css)->toContain('.tenant-topnav-card:not([data-row-start])::before')
         ->not->toContain('.tenant-topnav-card:not(:first-child)')
         // An open group is outlined on the navy bar, not filled with the blue of the current page.
-        ->toContain('.tenant-topnav-button[data-open="true"] { border-color: #6f9cf0; background: var(--color-wp-navy-soft);');
+        ->toContain('.tenant-topnav-button[data-open="true"] { border-color: var(--ui-blue-400); background: var(--ui-nav-hover);');
 });
 
 test('the top bar search matches Arabic page names loosely', function (): void {

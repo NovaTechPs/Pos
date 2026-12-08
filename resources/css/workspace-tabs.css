@@ -1,9 +1,9 @@
 @media screen {
     [data-flux-sidebar] [data-flux-sidebar-item][data-current] {
-        background-color: #123b86 !important;
-        border-color: #123b86 !important;
+        background-color: var(--ui-primary) !important;
+        border-color: var(--ui-primary) !important;
         color: #fff !important;
-        box-shadow: 0 5px 12px rgba(18, 59, 134, 0.18);
+        box-shadow: var(--ui-shadow-xs);
     }
 
     [data-flux-sidebar] [data-flux-sidebar-item][data-current] svg {
@@ -11,8 +11,8 @@
     }
 
     [data-flux-sidebar] details:has([data-flux-sidebar-item][data-current]) > summary {
-        background-color: #e8f0ff;
-        color: #123b86;
+        background-color: var(--ui-primary-soft);
+        color: var(--ui-primary-text);
     }
 
     [data-flux-sidebar] details:has([data-flux-sidebar-item][data-current]) > summary svg {
@@ -23,12 +23,12 @@
         transform: rotate(180deg);
     }
     .workspace-shell { grid-area: main; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100dvh; overflow: hidden; }
-    /* Open page tabs in the WaslaPOS theme: the active tab is white and joins the page, with a blue line on top. */
-    .workspace-toolbar { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 0; background: #e4e9f0; border-bottom: 1px solid var(--color-wp-border-strong); }
+    /* Open page tabs (Wasla UI): the active tab is the page surface and joins it, with a blue line on top. */
+    .workspace-toolbar { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 0; background: var(--ui-surface-sunken); border-bottom: 1px solid var(--ui-border-strong); }
     .workspace-tab-list { display: flex; align-items: flex-end; flex: 1; min-width: 0; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-    .workspace-tab { display: flex; flex: none; align-items: center; max-width: 240px; border: 1px solid transparent; border-bottom: 0; border-radius: var(--wp-radius) var(--wp-radius) 0 0; background: transparent; color: var(--color-wp-text-muted); }
-    .workspace-tab:hover { background: #f4f6fa; color: var(--color-wp-text); }
-    .workspace-tab[data-active="true"] { position: relative; margin-bottom: -1px; background: var(--color-wp-surface); color: var(--color-wp-text); border-color: var(--color-wp-border-strong); box-shadow: inset 0 2px 0 var(--color-wp-primary); }
+    .workspace-tab { display: flex; flex: none; align-items: center; max-width: 240px; border: 1px solid transparent; border-bottom: 0; border-radius: var(--wp-radius) var(--wp-radius) 0 0; background: transparent; color: var(--ui-text-muted); }
+    .workspace-tab:hover { background: var(--ui-surface-alt); color: var(--ui-text); }
+    .workspace-tab[data-active="true"] { position: relative; margin-bottom: -1px; background: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border-strong); box-shadow: inset 0 2px 0 var(--ui-primary); }
     .workspace-tab > [role="tab"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .workspace-tab-close { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-inline-end: 4px; border-radius: var(--wp-radius-sm); color: var(--color-wp-text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
     .workspace-tab-close:hover { background: var(--color-wp-danger-soft); color: var(--color-wp-danger); }
@@ -38,10 +38,10 @@
     .workspace-initial > .pos-page { min-height: 100%; }
     .workspace-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: white; }
     .workspace-panels > [hidden] { display: none !important; }
-    .dark .workspace-menu-panel { background: #18181b; color: #f4f4f5; }
+    .dark .workspace-menu-panel { background: var(--ui-surface); color: var(--ui-text); }
     .workspace-menu { flex: none; }
-    .workspace-menu summary { list-style: none; padding: 9px 12px; background: white; border: 1px solid #cbd5e1; border-radius: 8px; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .workspace-menu-panel { position: fixed; inset-inline-start: auto; z-index: 100; width: min(300px, calc(100vw - 24px)); max-height: 70dvh; margin-top: 6px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 12px; background: white; color: #334155; overflow-y: auto; box-shadow: 0 12px 35px #0f172a26; }
+    .workspace-menu summary { list-style: none; padding: 9px 12px; background: var(--ui-surface); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); color: var(--ui-text-secondary); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .workspace-menu-panel { position: fixed; inset-inline-start: auto; z-index: 100; width: min(300px, calc(100vw - 24px)); max-height: 70dvh; margin-top: 6px; padding: 8px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface); color: var(--ui-text-secondary); overflow-y: auto; box-shadow: 0 12px 35px #0f172a26; }
     .pos-shell:has([data-workspace-tabs]) { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
     .pos-shell > main { min-height: 0; flex: 1; }
     .pos-shell > main > .workspace-shell { height: 100%; flex: 1; }
@@ -145,8 +145,8 @@
     .workspace-loading { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f8fafcf5; color: #334155; font-size: 14px; font-weight: 700; }
     .workspace-loading [hidden] { display: none !important; }
     .workspace-spinner { display: inline-block; flex: none; width: 16px; height: 16px; margin-inline-end: 7px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: workspace-spin .8s linear infinite; vertical-align: middle; }
-    .workspace-loading > .workspace-spinner { width: 34px; height: 34px; border-width: 3px; color: #2563eb; margin: 0; }
-    .workspace-loading button { padding: 9px 16px; border-radius: 9px; background: #2563eb; color: white; cursor: pointer; }
+    .workspace-loading > .workspace-spinner { width: 34px; height: 34px; border-width: 3px; color: var(--ui-primary); margin: 0; }
+    .workspace-loading button { padding: 9px 16px; border-radius: var(--ui-radius-sm); background: var(--ui-primary); color: white; cursor: pointer; }
     @keyframes workspace-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .workspace-spinner { animation: none; } }
 }
@@ -176,25 +176,25 @@
     body:has([data-tenant-topnav]) [data-tenant-navigation-trigger],
     body:has([data-tenant-topnav]) .workspace-menu.workspace-menu-pos-only { display: none !important; }
 
-    /* WaslaPOS theme (resources/css/wasla-theme.css): a full-width navy bar with light text. */
-    .tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .75rem; border: 0; border-radius: 0; background: var(--color-wp-navy); color: #fff; box-shadow: 0 1px 0 rgb(0 0 0 / .2); }
+    /* Wasla UI identity (resources/css/wasla-ui.css): a full-width deep navy bar with light text. */
+    .tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .75rem; border: 0; border-radius: 0; background: var(--ui-nav-bg); color: #fff; box-shadow: 0 1px 0 rgb(0 0 0 / .2); }
     .tenant-topnav-brand { display: inline-flex; flex: none; align-items: center; gap: .5rem; padding-inline: .25rem .5rem; color: #fff; font-size: 1.0625rem; font-weight: 800; }
     /* The groups sit in the middle of the bar, between the brand and the store, search and user buttons. */
     .tenant-topnav-groups { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: safe center; gap: .375rem; }
     .tenant-topnav-end { display: flex; flex: none; align-items: center; gap: .375rem; margin-inline-start: auto; }
     .tenant-topnav-group { position: relative; }
-    .tenant-topnav-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid transparent; border-radius: var(--wp-radius-sm); background: transparent; color: #dbe4f3; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
-    .tenant-topnav-button > svg:first-child { color: #a9bfe6; }
+    .tenant-topnav-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid transparent; border-radius: var(--wp-radius-sm); background: transparent; color: var(--ui-nav-text); font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+    .tenant-topnav-button > svg:first-child { color: var(--ui-blue-300); }
     /* Hover is a soft navy; the current page is filled blue with a bar under it, so the two never look alike. */
     .tenant-topnav-button { position: relative; }
-    .tenant-topnav-button:hover { border-color: transparent; background: var(--color-wp-navy-soft); color: #fff; }
-    .tenant-topnav-button[data-current] { border-color: var(--color-wp-primary); background: var(--color-wp-primary); color: #fff; }
+    .tenant-topnav-button:hover { border-color: transparent; background: var(--ui-nav-hover); color: #fff; }
+    .tenant-topnav-button[data-current] { border-color: var(--ui-nav-active); background: var(--ui-nav-active); color: #fff; }
     .tenant-topnav-button[data-current] > svg:first-child { color: #fff; }
     .tenant-topnav-button[data-current]::after { content: ""; position: absolute; inset-inline: .75rem; bottom: 3px; height: 2px; border-radius: 9999px; background: rgb(255 255 255 / .75); }
     /* An open group is outlined, not filled, so it does not compete with the current page or the active tab. */
-    .tenant-topnav-button[data-open="true"] { border-color: #6f9cf0; background: var(--color-wp-navy-soft); color: #fff; box-shadow: 0 0 0 2px rgb(36 99 217 / .35); }
+    .tenant-topnav-button[data-open="true"] { border-color: var(--ui-blue-400); background: var(--ui-nav-hover); color: #fff; box-shadow: 0 0 0 2px rgb(31 79 214 / .35); }
     .tenant-topnav-button[data-open="true"] > svg { color: #fff; }
-    .tenant-topnav-chevron { color: #9fb0c9; transition: transform .15s; }
+    .tenant-topnav-chevron { color: var(--ui-gray-400); transition: transform .15s; }
     .tenant-topnav-button[data-open="true"] .tenant-topnav-chevron { transform: rotate(180deg); }
     .tenant-topnav-user { padding-inline: .375rem .625rem; }
     .tenant-topnav-context .tenant-topnav-label { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
@@ -206,10 +206,10 @@
     /* Each page is a compact row: its icon tile, then the title over a one-line description. */
     .tenant-topnav-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: .625rem; padding: .5rem .625rem; border-radius: var(--wp-radius); color: var(--color-wp-text); text-align: start; transition: background-color .15s; }
     /* A thin line between neighbouring cards, never on the first card of a row. */
-    .tenant-topnav-card:not([data-row-start])::before { content: ""; position: absolute; inset-inline-start: -.125rem; top: .625rem; bottom: .625rem; width: 1px; background: #edf1f6; }
+    .tenant-topnav-card:not([data-row-start])::before { content: ""; position: absolute; inset-inline-start: -.125rem; top: .625rem; bottom: .625rem; width: 1px; background: var(--ui-gray-100); }
     .tenant-topnav-card:hover, .tenant-topnav-card:focus-visible { background: var(--color-wp-primary-soft); }
-    .tenant-topnav-card[data-current] { background: #eaf1ff; box-shadow: inset 0 0 0 2px #2463d9; }
-    .tenant-topnav-card[data-current] .tenant-topnav-card-title { color: var(--color-wp-primary-hover); }
+    .tenant-topnav-card[data-current] { background: var(--ui-primary-soft); box-shadow: inset 0 0 0 2px var(--ui-primary); }
+    .tenant-topnav-card[data-current] .tenant-topnav-card-title { color: var(--ui-primary-text); }
     .tenant-topnav-tile { grid-row: span 2; display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: var(--wp-radius); }
     .tenant-topnav-tile svg { width: 1.25rem; height: 1.25rem; }
     .tenant-topnav-card-title { align-self: end; font-size: .8125rem; font-weight: 700; line-height: 1.35; }
@@ -217,10 +217,10 @@
     .tenant-topnav > * > :is(a, button):focus-visible, .tenant-topnav-group > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .tenant-topnav-panel :is(a, button):focus-visible { outline: 2px solid var(--color-wp-primary); outline-offset: 1px; }
 
-    .tenant-topnav-kbd { padding: .0625rem .375rem; border: 1px solid rgb(255 255 255 / .25); border-radius: .25rem; background: rgb(255 255 255 / .1); color: #dbe4f3; font: 600 .75rem/1.4 ui-monospace, monospace; }
+    .tenant-topnav-kbd { padding: .0625rem .375rem; border: 1px solid rgb(255 255 255 / .25); border-radius: .25rem; background: rgb(255 255 255 / .1); color: var(--ui-nav-text); font: 600 .75rem/1.4 ui-monospace, monospace; }
     .tenant-topnav-search-panel { display: block; width: 24rem; }
     .tenant-topnav-search-input { width: 100%; min-height: 2.5rem; padding: .5rem .75rem; border: 1px solid var(--color-wp-border-strong); border-radius: var(--wp-radius-sm); background: #fff; color: var(--color-wp-text); font-size: .875rem; font-weight: 600; outline: none; }
-    .tenant-topnav-search-input:focus { border-color: var(--color-wp-primary); box-shadow: 0 0 0 3px rgb(36 99 217 / .18); }
+    .tenant-topnav-search-input:focus { border-color: var(--color-wp-primary); box-shadow: 0 0 0 3px var(--ui-primary-soft-hover); }
     .tenant-topnav-search-results { display: flex; flex-direction: column; gap: .125rem; max-height: min(26rem, 60dvh); margin-top: .5rem; overflow-y: auto; overscroll-behavior: contain; }
     .tenant-topnav-search-item { display: flex; align-items: center; gap: .625rem; min-height: 2.5rem; padding: .375rem .5rem; border-radius: var(--wp-radius); color: var(--color-wp-text); text-align: start; }
     .tenant-topnav-search-item:hover, .tenant-topnav-search-item:focus-visible { background: var(--color-wp-primary-soft); }
@@ -249,22 +249,16 @@
         .tenant-topnav-context .tenant-topnav-label { max-width: 5rem; }
     }
 
-    .dark .tenant-topnav, .dark .tenant-topnav-panel, .dark .tenant-topnav-button { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }
-    .dark .tenant-topnav-brand, .dark .tenant-topnav-card { color: #f4f4f5; }
-    .dark .tenant-topnav-button:hover, .dark .tenant-topnav-card:hover { background: #27272a; color: #f4f4f5; }
-    .dark .tenant-topnav-button[data-current], .dark .tenant-topnav-card[data-current] { background: #1e293b; color: #bfdbfe; }
-    .dark .tenant-topnav-button[data-current]::after { background: #60a5fa; }
-    .dark .tenant-topnav-button[data-open="true"] { border-color: #3b82f6; background: #1e293b; color: #bfdbfe; box-shadow: 0 0 0 3px rgb(59 130 246 / .25); }
-    .dark .tenant-topnav-button[data-open="true"] > svg { color: #93c5fd; }
-    .dark .tenant-topnav-kbd { border-color: #3f3f46; background: #27272a; color: #a1a1aa; }
-    .dark .tenant-topnav-search-input { border-color: #3f3f46; background: #09090b; color: #f4f4f5; }
-    .dark .tenant-topnav-search-item { color: #f4f4f5; }
-    .dark .tenant-topnav-search-item:hover, .dark .tenant-topnav-search-item:focus-visible { background: #27272a; }
-    .dark .tenant-topnav-search-empty { color: #a1a1aa; }
-    .dark .tenant-topnav-card[data-current] { box-shadow: inset 0 0 0 2px #1d4ed8; }
-    .dark .tenant-topnav-card[data-current] .tenant-topnav-card-title { color: #bfdbfe; }
-    .dark .tenant-topnav-card-text { color: #a1a1aa; }
-    .dark .tenant-topnav-card:not([data-row-start])::before { background: #27272a; }
+    /* Dark mode reads the same Wasla UI tokens (html.dark switches them): the bar stays navy, panels use the dark surface. */
+    .dark .tenant-topnav { background: var(--ui-nav-bg); color: #fff; }
+    .dark .tenant-topnav-panel { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text); }
+    .dark .tenant-topnav-card, .dark .tenant-topnav-search-item { color: var(--ui-text); }
+    .dark .tenant-topnav-card:hover, .dark .tenant-topnav-card:focus-visible,
+    .dark .tenant-topnav-search-item:hover, .dark .tenant-topnav-search-item:focus-visible { background: var(--ui-primary-soft); }
+    .dark .tenant-topnav-card[data-current] { background: var(--ui-primary-soft-hover); box-shadow: inset 0 0 0 2px var(--ui-primary); }
+    .dark .tenant-topnav-card-text, .dark .tenant-topnav-search-empty { color: var(--ui-text-secondary); }
+    .dark .tenant-topnav-card:not([data-row-start])::before { background: var(--ui-border); }
+    .dark .tenant-topnav-search-input { border-color: var(--ui-border-strong); background: var(--ui-bg); color: var(--ui-text); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,7 @@ test('browser tab includes the page name and WaslaPOS brand in English', functio
         ->assertOk()
         ->assertSee('<title>Login - WaslaPOS</title>', false)
         ->assertSee('favicon.ico?v=waslapos-1', false)
-        ->assertSee('favicon.svg?v=waslapos-1', false);
+        ->assertSee('favicon.svg?v=waslapos-2', false);
 });
 
 test('new visitors see Arabic by default', function (): void {

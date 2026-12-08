@@ -34,14 +34,14 @@ test('the theme defines the approved palette as tokens and is loaded with the ap
 
     expect(file_get_contents(resource_path('css/app.css')))->toContain("@import './wasla-theme.css';")
         ->and($theme)->toContain(
-            '--color-wp-primary: #2463d9;',
-            '--color-wp-navy: #17243a;',
-            '--color-wp-success: #07966b;',
-            '--color-wp-bg: #f1f4f8;',
+            '--color-wp-primary: #1f4fd6;',
+            '--color-wp-navy: #172033;',
+            '--color-wp-success: #18864f;',
+            '--color-wp-bg: #f3f5f9;',
             '--color-wp-surface: #ffffff;',
-            '--color-wp-border: #dce3ec;',
-            '--color-wp-text-secondary: #64748b;',
-            '--color-wp-primary-soft: #eaf1ff;',
+            '--color-wp-border: #dce2eb;',
+            '--color-wp-text-secondary: #4f5b6e;',
+            '--color-wp-primary-soft: #eff4ff;',
         );
 });
 
@@ -49,10 +49,10 @@ test('the top bar and the open page tabs use the WaslaPOS theme colours', functi
     $css = file_get_contents(resource_path('css/workspace-tabs.css'));
 
     expect(file_get_contents(resource_path('css/wasla-theme.css')))->toContain('@theme static {')
-        ->and($css)->toContain('.tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .75rem; border: 0; border-radius: 0; background: var(--color-wp-navy);')
+        ->and($css)->toContain('.tenant-topnav { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .75rem; border: 0; border-radius: 0; background: var(--ui-nav-bg);')
         ->toContain('.tenant-topnav-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);')
-        ->toContain('.workspace-tab[data-active="true"] { position: relative; margin-bottom: -1px; background: var(--color-wp-surface);')
-        ->toContain('box-shadow: inset 0 2px 0 var(--color-wp-primary); }')
+        ->toContain('.workspace-tab[data-active="true"] { position: relative; margin-bottom: -1px; background: var(--ui-surface);')
+        ->toContain('box-shadow: inset 0 2px 0 var(--ui-primary); }')
         ->toContain('.workspace-tab-close:hover { background: var(--color-wp-danger-soft); color: var(--color-wp-danger); }')
         ->not->toContain('.workspace-tab[data-active="true"] { background: #2563eb;');
 });

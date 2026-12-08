@@ -9,15 +9,15 @@
     ];
 
     $colors = [
-        ['name' => 'Primary Blue', 'ar' => 'الأزرق الأساسي', 'hex' => '#2463D9', 'token' => 'wp-primary', 'use' => 'الإجراءات الأساسية، الروابط، التبويب النشط', 'dark' => true],
-        ['name' => 'Dark Navy', 'ar' => 'الكحلي', 'hex' => '#17243A', 'token' => 'wp-navy', 'use' => 'القائمة العلوية، رؤوس الجداول والنوافذ، النص الأساسي', 'dark' => true],
-        ['name' => 'Success Green', 'ar' => 'الأخضر', 'hex' => '#07966B', 'token' => 'wp-success', 'use' => 'الأيقونات والمؤشرات الإيجابية', 'dark' => true],
-        ['name' => 'Save Green', 'ar' => 'أخضر الحفظ', 'hex' => '#06805C', 'token' => 'wp-success-strong', 'use' => 'أزرار الحفظ (تباين 4.9 مع الأبيض)', 'dark' => true],
-        ['name' => 'Background', 'ar' => 'الخلفية', 'hex' => '#F1F4F8', 'token' => 'wp-bg', 'use' => 'خلفية الصفحات', 'dark' => false],
+        ['name' => 'Primary Blue', 'ar' => 'الأزرق الأساسي', 'hex' => '#1F4FD6', 'token' => 'wp-primary', 'use' => 'الإجراءات الأساسية، الروابط، التبويب النشط', 'dark' => true],
+        ['name' => 'Dark Navy', 'ar' => 'الكحلي', 'hex' => '#172033', 'token' => 'wp-navy', 'use' => 'القائمة العلوية، رؤوس الجداول والنوافذ، النص الأساسي', 'dark' => true],
+        ['name' => 'Success Green', 'ar' => 'الأخضر', 'hex' => '#18864F', 'token' => 'wp-success', 'use' => 'الأيقونات والمؤشرات الإيجابية', 'dark' => true],
+        ['name' => 'Save Green', 'ar' => 'أخضر الحفظ', 'hex' => '#18864F', 'token' => 'wp-success-strong', 'use' => 'أزرار الحفظ (تباين 4.6 مع الأبيض)', 'dark' => true],
+        ['name' => 'Background', 'ar' => 'الخلفية', 'hex' => '#F3F5F9', 'token' => 'wp-bg', 'use' => 'خلفية الصفحات', 'dark' => false],
         ['name' => 'Surface', 'ar' => 'السطح', 'hex' => '#FFFFFF', 'token' => 'wp-surface', 'use' => 'البطاقات والجداول والنوافذ', 'dark' => false],
-        ['name' => 'Border', 'ar' => 'الحدود', 'hex' => '#DCE3EC', 'token' => 'wp-border', 'use' => 'حدود البطاقات والفواصل', 'dark' => false],
-        ['name' => 'Secondary Text', 'ar' => 'النص الثانوي', 'hex' => '#64748B', 'token' => 'wp-text-secondary', 'use' => 'النص المساعد على الأبيض فقط', 'dark' => true],
-        ['name' => 'Light Blue', 'ar' => 'الأزرق الفاتح', 'hex' => '#EAF1FF', 'token' => 'wp-primary-soft', 'use' => 'التحديد، المرور، خلفية الأيقونات', 'dark' => false],
+        ['name' => 'Border', 'ar' => 'الحدود', 'hex' => '#DCE2EB', 'token' => 'wp-border', 'use' => 'حدود البطاقات والفواصل', 'dark' => false],
+        ['name' => 'Secondary Text', 'ar' => 'النص الثانوي', 'hex' => '#4F5B6E', 'token' => 'wp-text-secondary', 'use' => 'النص المساعد على الأبيض فقط', 'dark' => true],
+        ['name' => 'Light Blue', 'ar' => 'الأزرق الفاتح', 'hex' => '#EFF4FF', 'token' => 'wp-primary-soft', 'use' => 'التحديد، المرور، خلفية الأيقونات', 'dark' => false],
     ];
 
     $menuGroups = [

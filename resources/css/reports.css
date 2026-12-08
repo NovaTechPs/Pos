@@ -374,7 +374,7 @@ html:not(.dark) .reports-center :is(.reports-category-tab, .reports-report-tab).
 html:not(.dark) .reports-center .reports-category-tab.is-active { background: var(--color-wp-navy); border-color: var(--color-wp-navy); }
 html:not(.dark) .reports-center :is(button, a, input, select, summary):focus-visible { outline-color: var(--color-wp-primary); }
 html:not(.dark) .reports-center .reports-result thead,
-html:not(.dark) .reports-center :is(.reports-statement-table, .reports-data-scroll, .reports-marked-table) thead th { background: var(--color-wp-navy); color: #ffffff; font-weight: 700; }
+html:not(.dark) .reports-center :is(.reports-statement-table, .reports-data-scroll, .reports-marked-table) thead th { background: var(--ui-table-head); color: var(--ui-text-secondary); font-weight: 600; box-shadow: inset 0 -1px 0 var(--ui-border-strong); }
 html:not(.dark) .reports-center .reports-result tbody tr:hover { background: var(--color-wp-primary-soft); }
 html:not(.dark) .reports-center .reports-statement-table tbody tr:is(:hover, :focus, :focus-within, .is-selected) td,
 html:not(.dark) .reports-center .reports-marked-table tbody tr:is(:hover, :focus, :focus-within) td { background: #123b86 !important; color: #ffffff !important; }
