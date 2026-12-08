@@ -331,7 +331,7 @@ class ReportingService
     private const QUANTITY_COLUMNS = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity'];
 
     /** Columns printed as money with two decimals. */
-    private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'expenses', 'net_profit', 'average_invoice',
+    private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'invoice_discount', 'expenses', 'net_profit', 'average_invoice',
         'cash_in', 'cash_out', 'net_cash', 'card_in', 'transfer_in', 'cheque_in', 'total_in', 'total_out', 'net_total', 'taxable', 'output_tax', 'input_tax', 'total',
         'age_0_30', 'age_31_60', 'age_61_90', 'age_over_90', 'purchases_total', 'delivery_fees', 'tax_amount', 'total_sales', 'total_returns', 'total_cash', 'total_card', 'profit_margin'];
 
@@ -659,7 +659,12 @@ class ReportingService
             ->join('products', 'products.id', '=', 'order_items.product_id')->where('products.tenant_id', $this->tenantId);
         $this->productFilters($query, 'products.id');
         $this->customerFilter($query);
+        // Every line carries its share of the invoice's extra discount, in proportion to the line's value in that invoice.
+        $invoiceLines = DB::table('order_items')->where('tenant_id', $this->tenantId)
+            ->select('order_id')->selectRaw('SUM(ABS(total_price)) as lines_total')->groupBy('order_id');
+        $query->leftJoinSub($invoiceLines, 'invoice_lines', 'invoice_lines.order_id', '=', 'orders.id');
         $query->select('products.id', 'products.product_number', 'products.name')
+            ->selectRaw("SUM(CASE WHEN invoice_lines.lines_total > 0 THEN (CASE WHEN orders.type = 'return' THEN -1 ELSE 1 END) * ABS(COALESCE(orders.discount, 0)) * ABS(order_items.total_price) / invoice_lines.lines_total ELSE 0 END) as invoice_discount")
             ->selectRaw("SUM(CASE WHEN orders.type != 'return' AND COALESCE(order_items.is_gift, false) = false THEN ABS(order_items.quantity) ELSE 0 END) as sold, SUM(CASE WHEN orders.type != 'return' AND order_items.is_gift = true THEN ABS(order_items.quantity) ELSE 0 END) as gift_quantity, SUM(CASE WHEN orders.type = 'return' THEN ABS(order_items.quantity) ELSE 0 END) as returned, SUM(CASE WHEN orders.type = 'return' AND order_items.returned_to_stock = true THEN ABS(order_items.quantity) ELSE 0 END) as returned_usable, SUM(CASE WHEN orders.type = 'return' AND order_items.returned_to_stock = false THEN ABS(order_items.quantity) ELSE 0 END) as returned_damaged, SUM(CASE WHEN orders.type = 'return' THEN -ABS(order_items.quantity) ELSE order_items.quantity END) as net_quantity, SUM(CASE WHEN orders.type = 'return' THEN -ABS(order_items.total_price) ELSE order_items.total_price END) as revenue")
             ->groupBy('products.id', 'products.product_number', 'products.name')->orderByDesc('sold')->orderBy('products.id');
         if ($detailed) {
@@ -701,18 +706,18 @@ class ReportingService
                         ->on('product_costs.sale_price', '=', 'product_sales.sale_price');
                 }
             })
-            ->select('product_sales.*')->selectRaw('COALESCE(product_costs.cost, 0) as cost, revenue - COALESCE(product_costs.cost, 0) as gross_profit')
+            ->select('product_sales.*')->selectRaw('COALESCE(product_costs.cost, 0) as cost, revenue - invoice_discount - COALESCE(product_costs.cost, 0) as gross_profit')
             ->selectRaw('1.0 * COALESCE(product_costs.cost, 0) / NULLIF(net_quantity, 0) as cost_price')
             ->orderByDesc($sortByProfit ? 'gross_profit' : 'sold')->orderBy('product_sales.id');
         if ($detailed) {
             $query->reorder()->orderBy('product_sales.invoice_date')->orderBy('product_sales.order_id')->orderBy('product_sales.id')->orderBy('product_sales.sale_price');
         }
         $totals = DB::query()->fromSub(clone $query, 'product_profit_totals')
-            ->selectRaw('COALESCE(SUM(cost), 0) as cost, COALESCE(SUM(gross_profit), 0) as gross_profit')->first();
+            ->selectRaw('COALESCE(SUM(invoice_discount), 0) as invoice_discount, COALESCE(SUM(cost), 0) as cost, COALESCE(SUM(gross_profit), 0) as gross_profit')->first();
 
-        return $this->definition($query, $sales['columns'] + ['cost_price' => 'تكلفة القطعة', 'cost' => 'إجمالي التكلفة', 'gross_profit' => 'إجمالي ربح الصنف'],
-            $sales['summary'] + ['إجمالي التكلفة' => $totals->cost, 'إجمالي الربح' => $totals->gross_profit],
-            [...$sales['notes'], ...$this->costNotes(), 'تكلفة القطعة = إجمالي التكلفة ÷ الكمية. إجمالي ربح الصنف = مجموع البيع − إجمالي التكلفة، قبل توزيع خصم الفاتورة العام والمصروفات.']);
+        return $this->definition($query, $sales['columns'] + ['invoice_discount' => 'حصة خصم الفاتورة', 'cost_price' => 'تكلفة القطعة', 'cost' => 'إجمالي التكلفة', 'gross_profit' => 'إجمالي ربح الصنف'],
+            $sales['summary'] + ['خصم الفواتير الموزع' => $totals->invoice_discount, 'إجمالي التكلفة' => $totals->cost, 'إجمالي الربح' => $totals->gross_profit],
+            [...$sales['notes'], ...$this->costNotes(), 'الربح محسوب من كل سطر في كل فاتورة بسعر بيعه فيها. حصة خصم الفاتورة = خصم الفاتورة العام × (قيمة سطر الصنف ÷ مجموع سطور الفاتورة).', 'تكلفة القطعة = إجمالي التكلفة ÷ الكمية. إجمالي ربح الصنف = مجموع البيع − حصة خصم الفاتورة − إجمالي التكلفة، قبل المصروفات.']);
     }
 
     /**

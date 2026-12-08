@@ -94,7 +94,7 @@ test('product reports distinguish damaged returns from usable returns per invoic
         ->and((float) $row->returned_usable)->toBe(2.0)
         ->and((float) $definition['summary']['الكمية'])->toBe(-17.0)
         ->and((float) $definition['summary']['مجموع البيع'])->toBe(-170.0)
-        ->and(array_keys($definition['columns']))->toBe(['product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'cost_price', 'cost', 'gross_profit'])
+        ->and(array_keys($definition['columns']))->toBe(['product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'invoice_discount', 'cost_price', 'cost', 'gross_profit'])
         ->and($definition['columns']['revenue'])->toBe('مجموع البيع')
         ->and($definition['summary'])->not->toHaveKeys(['الهدايا', 'مرتجع تالف', 'مرتجع سليم']);
 
@@ -220,7 +220,7 @@ test('product pricing columns reconcile mixed prices gifts returns and zero net 
     }
     $definition = (new ReportingService($this->user))->prepare($report, $this->filters);
     $row = $definition['query']->sole();
-    expect(array_values($definition['columns']))->toBe(['رقم الصنف', 'الصنف', 'الكمية', 'سعر البيع', 'مجموع البيع', 'تكلفة القطعة', 'إجمالي التكلفة', 'إجمالي ربح الصنف'])
+    expect(array_values($definition['columns']))->toBe(['رقم الصنف', 'الصنف', 'الكمية', 'سعر البيع', 'مجموع البيع', 'حصة خصم الفاتورة', 'تكلفة القطعة', 'إجمالي التكلفة', 'إجمالي ربح الصنف'])
         ->and((float) $row->net_quantity)->toBe(3.0)
         ->and((float) $row->unit_price)->toBe(20.0)
         ->and((float) $row->revenue)->toBe(60.0)
@@ -238,6 +238,37 @@ test('product pricing columns reconcile mixed prices gifts returns and zero net 
         ->and(ReportingService::formatCell('unit_price', $row->unit_price))->toBe('—');
 })->with(['product-sales', 'product-profit']);
 
+test('product profit is counted per invoice line and each line takes its share of the invoice discount', function (): void {
+    $tea = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'شاي التقارير', 'product_number' => 'P-43']);
+    // Coffee sells at 3 in one invoice and at 4 in another; the second invoice also has tea and a discount of 10.
+    $cheap = ($this->makeOrder)(['invoice_number' => 'PRICE-3', 'subtotal' => 30, 'total' => 30]);
+    $cheap->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 10, 'unit_price' => 3, 'total_price' => 30, 'cost_price' => 2, 'total_cost' => 20]);
+    $discounted = ($this->makeOrder)(['invoice_number' => 'PRICE-4', 'subtotal' => 100, 'discount' => 10, 'total' => 90]);
+    $discounted->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 10, 'unit_price' => 4, 'total_price' => 40, 'cost_price' => 2, 'total_cost' => 20]);
+    $discounted->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $tea->id, 'quantity' => 6, 'unit_price' => 10, 'total_price' => 60, 'cost_price' => 5, 'total_cost' => 30]);
+    // A returned coffee from the discounted invoice gives its discount share back.
+    $return = ($this->makeOrder)(['invoice_number' => 'RETURN-4', 'type' => 'return', 'subtotal' => -8, 'discount' => -0.8, 'total' => -7.2]);
+    $return->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => -2, 'unit_price' => 4, 'total_price' => -8, 'cost_price' => 2, 'total_cost' => -4]);
+
+    $definition = (new ReportingService($this->user))->prepare('product-profit', $this->filters);
+    $rows = $definition['query']->get()->keyBy('name');
+    // Coffee: 30 + 40 − 8 = 62 sold, 10 × 40/100 − 0.8 = 3.2 discount, 36 cost → 22.8 profit.
+    expect(round((float) $rows[$this->product->name]->revenue, 2))->toBe(62.0)
+        ->and(round((float) $rows[$this->product->name]->invoice_discount, 2))->toBe(3.2)
+        ->and(round((float) $rows[$this->product->name]->gross_profit, 2))->toBe(22.8)
+        // Tea: 60 sold, 10 × 60/100 = 6 discount, 30 cost → 24 profit.
+        ->and(round((float) $rows[$tea->name]->invoice_discount, 2))->toBe(6.0)
+        ->and(round((float) $rows[$tea->name]->gross_profit, 2))->toBe(24.0)
+        ->and(round((float) $definition['summary']['خصم الفواتير الموزع'], 2))->toBe(9.2)
+        ->and(round((float) $definition['summary']['إجمالي الربح'], 2))->toBe(46.8);
+
+    $lines = (new ReportingService($this->user))->prepare('product-profit', $this->filters + ['product_view' => 'detailed'])['query']->get()
+        ->where('id', $this->product->id)->keyBy('invoice_number');
+    expect(round((float) $lines['PRICE-3']->gross_profit, 2))->toBe(10.0)
+        ->and(round((float) $lines['PRICE-4']->gross_profit, 2))->toBe(16.0)
+        ->and(round((float) $lines['RETURN-4']->gross_profit, 2))->toBe(-3.2);
+});
+
 test('product report detail groups by invoice product and sale price while preserving summary totals', function (string $report, string $method): void {
     $first = ($this->makeOrder)(['invoice_number' => 'DETAIL-FIRST']);
     $second = ($this->makeOrder)(['invoice_number' => 'DETAIL-SECOND']);
@@ -254,7 +285,7 @@ test('product report detail groups by invoice product and sale price while prese
     $detail = $service->prepare($report, $filters + ['product_view' => 'detailed']);
     $rows = $detail['query']->get();
     expect($rows)->toHaveCount(4)
-        ->and(array_keys($detail['columns']))->toBe(['invoice_number', 'invoice_date', 'party_name', 'product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'cost_price', 'cost', 'gross_profit'])
+        ->and(array_keys($detail['columns']))->toBe(['invoice_number', 'invoice_date', 'party_name', 'product_number', 'name', 'net_quantity', 'unit_price', 'revenue', 'invoice_discount', 'cost_price', 'cost', 'gross_profit'])
         ->and($detail['summary'])->toBe($summary['summary'])
         ->and($rows->where('invoice_number', 'DETAIL-FIRST'))->toHaveCount(2);
     $firstPrice = $rows->first(fn (object $row): bool => $row->order_id === $first->id && (float) $row->unit_price === 10.0);
