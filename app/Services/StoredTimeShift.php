@@ -19,10 +19,19 @@ class StoredTimeShift
     private const SKIPPED_TABLES = ['migrations'];
 
     /**
+     * @param  string|null  $savedBefore  only values below this one (as saved, "Y-m-d H:i:s") move: values
+     *                                    written after the application already ran on the new timezone stay
      * @return array<string, list<string>> the date-time columns rewritten, by table
      */
-    public function shift(string $fromTimezone, string $toTimezone): array
+    public function shift(string $fromTimezone, string $toTimezone, ?string $savedBefore = null): array
     {
+        if ($savedBefore !== null) {
+            $cutoff = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $savedBefore);
+            if ($cutoff === false || $cutoff->format('Y-m-d H:i:s') !== $savedBefore) {
+                throw new \InvalidArgumentException('savedBefore must be written as Y-m-d H:i:s.');
+            }
+        }
+
         if ((new DateTimeZone($fromTimezone))->getName() === (new DateTimeZone($toTimezone))->getName()) {
             return [];
         }
@@ -32,15 +41,80 @@ class StoredTimeShift
         foreach ($this->timeColumns() as $table => $columns) {
             $grammar = DB::connection()->getQueryGrammar();
             $assignments = collect($columns)
-                ->map(fn (string $column): string => $grammar->wrap($column).' = '.$this->shiftedExpression($grammar->wrap($column), $fromTimezone, $toTimezone))
+                ->map(function (string $column) use ($grammar, $fromTimezone, $toTimezone, $savedBefore): string {
+                    $wrapped = $grammar->wrap($column);
+                    $shiftedValue = $this->shiftedExpression($wrapped, $fromTimezone, $toTimezone);
+
+                    return $wrapped.' = '.($savedBefore === null ? $shiftedValue : "CASE WHEN {$wrapped} < '{$savedBefore}' THEN {$shiftedValue} ELSE {$wrapped} END");
+                })
                 ->implode(', ');
 
             // One statement per table, so no column is changed twice or touched by an "on update" default.
-            DB::statement('UPDATE '.$grammar->wrapTable($table).' SET '.$assignments);
+            $this->withoutTriggers($table, fn () => DB::statement('UPDATE '.$grammar->wrapTable($table).' SET '.$assignments));
             $shifted[$table] = $columns;
         }
 
         return $shifted;
+    }
+
+    /**
+     * Runs the update with the table's own triggers off: the guards that keep stock movements
+     * unchangeable and check every edited row are for business changes, not for moving a time.
+     * PostgreSQL turns them off inside the migration's transaction; MySQL and SQLite cannot, so
+     * their update triggers are dropped and created again as they were.
+     *
+     * @param  \Closure(): mixed  $update
+     */
+    private function withoutTriggers(string $table, \Closure $update): void
+    {
+        $connection = DB::connection();
+        $wrappedTable = $connection->getQueryGrammar()->wrapTable($table);
+
+        if ($connection->getDriverName() === 'pgsql') {
+            $connection->statement("ALTER TABLE {$wrappedTable} DISABLE TRIGGER USER");
+            $update();
+            $connection->statement("ALTER TABLE {$wrappedTable} ENABLE TRIGGER USER");
+
+            return;
+        }
+
+        $definitions = $this->updateTriggerDefinitions($table);
+        foreach (array_keys($definitions) as $trigger) {
+            $connection->unprepared('DROP TRIGGER IF EXISTS '.$connection->getQueryGrammar()->wrap($trigger));
+        }
+
+        try {
+            $update();
+        } finally {
+            foreach ($definitions as $definition) {
+                $connection->unprepared($definition);
+            }
+        }
+    }
+
+    /**
+     * The CREATE statements of the table's UPDATE triggers, by trigger name (MySQL and SQLite).
+     *
+     * @return array<string, string>
+     */
+    private function updateTriggerDefinitions(string $table): array
+    {
+        $connection = DB::connection();
+
+        return match ($connection->getDriverName()) {
+            'sqlite' => collect($connection->select("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", [$table]))
+                ->filter(fn (object $trigger): bool => (bool) preg_match('/\b(BEFORE|AFTER|INSTEAD\s+OF)\s+UPDATE\b/i', (string) $trigger->sql))
+                ->mapWithKeys(fn (object $trigger): array => [$trigger->name => (string) $trigger->sql])
+                ->all(),
+            'mysql', 'mariadb' => collect($connection->select('SELECT TRIGGER_NAME AS name FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = DATABASE() AND EVENT_OBJECT_TABLE = ? AND EVENT_MANIPULATION = ?', [$table, 'UPDATE']))
+                ->mapWithKeys(function (object $trigger) use ($connection): array {
+                    $created = (array) $connection->selectOne('SHOW CREATE TRIGGER '.$connection->getQueryGrammar()->wrap($trigger->name));
+
+                    return [$trigger->name => preg_replace('/^CREATE\s+DEFINER\s*=\s*\S+\s+/i', 'CREATE ', (string) $created['SQL Original Statement'])];
+                })
+                ->all(),
+            default => [],
+        };
     }
 
     /**
