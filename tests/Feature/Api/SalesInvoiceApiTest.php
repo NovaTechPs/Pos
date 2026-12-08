@@ -100,6 +100,11 @@ test('sales invoices are browsed, listed and deleted with or without their recei
         ->and(Order::count())->toBe(0);
 });
 
+test('the invoice screen learns what the user may see', function (): void {
+    $this->getJson('/api/pos/sales-invoices/setup')->assertOk()
+        ->assertJsonPath('show_tax', true)->assertJsonPath('tax_percent', 16)->assertJsonPath('can_view_cost', true);
+});
+
 test('a sales invoice needs a customer and the sales permission', function (): void {
     $this->postJson('/api/pos/sales-invoices', array_replace($this->payload, ['customer_id' => 999999]))
         ->assertUnprocessable()->assertJsonValidationErrors('customer_id');

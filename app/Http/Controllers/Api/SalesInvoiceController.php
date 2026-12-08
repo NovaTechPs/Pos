@@ -23,6 +23,22 @@ use Illuminate\Support\Facades\DB;
  */
 class SalesInvoiceController extends Controller
 {
+    /** What the invoice screen shows for this user: the tax fields, the cost and profit, and receipts. */
+    public function setup(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'show_tax' => TenantSetting::getBool((int) $user->tenant_id, 'show_tax', true),
+            'tax_percent' => 16,
+            'can_view_cost' => $user->hasPermission('products.cost.view'),
+            'can_create_receipt' => $user->hasPermission('accounting.receipt.create'),
+            'can_edit_receipt' => $user->hasPermission('accounting.receipt.edit'),
+            'can_edit' => $user->hasPermission('sales_invoices.edit'),
+            'can_delete' => $user->hasPermission('sales_invoices.delete'),
+        ]);
+    }
+
     /** One sales invoice: the newest, the one before/after another, one by id, or one found by its number. */
     public function show(Request $request): JsonResponse
     {

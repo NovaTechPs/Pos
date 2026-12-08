@@ -66,6 +66,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/pos/sales-invoices', [SalesInvoiceController::class, 'show'])->middleware('can:sales_invoices.view');
     Route::post('/pos/sales-invoices', [SalesInvoiceController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
     Route::get('/pos/sales-invoices/search', [SalesInvoiceController::class, 'search'])->middleware('can:sales_invoices.view');
+    Route::get('/pos/sales-invoices/setup', [SalesInvoiceController::class, 'setup'])->middleware('can:sales_invoices.view');
     Route::get('/pos/sales-invoices/{order}/pdf', [SalesInvoiceController::class, 'pdf'])
         ->whereNumber('order')->middleware('can:sales_invoices.view');
     Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order');
