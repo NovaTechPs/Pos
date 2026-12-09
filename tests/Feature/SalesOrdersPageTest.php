@@ -86,3 +86,21 @@ test('an open order is edited and cancelled from the orders page', function (): 
     expect($order->fresh()->status)->toBe('cancelled');
     $this->get(route('tenant.sales-orders.edit', $order->id))->assertNotFound();
 });
+
+test('«فوترة المتوفر» invoices what is in stock and leaves the rest waiting', function (): void {
+    Livewire::test('pages::tenant.sales-orders.edit')->call('pickCustomer', $this->party->id)
+        ->call('addProduct', $this->kettle->id)->set('lines.0.quantity', 3)->call('save');
+    $order = CustomerOrder::query()->sole();
+    Livewire::test('pages::tenant.sales-orders.index')->call('show', $order->id)->assertSee('فوترة المتوفر فقط والباقي ينتظر');
+
+    Shift::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'opened_by' => $this->owner->id,
+        'opened_at' => now(), 'status' => 'open', 'opening_cash' => 0]);
+    $page = Livewire::withQueryParams(['customer_order' => $order->id, 'available_only' => 1])->test('pages::tenant.sales.invoices');
+    expect((float) collect($page->get('cart'))->sole()['quantity'])->toBe(1.0);
+    $page->call('saveInvoice')->assertSet('errorMessage', null);
+
+    expect($order->fresh()->status)->toBe('waiting')->and($order->fresh()->order_id)->toBeNull()
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(0.0);
+    Livewire::test('pages::tenant.sales-orders.index')->call('show', $order->id)->assertSee('فُوتر 1 — الباقي 2')
+        ->assertSee(Order::query()->sole()->invoice_number);
+});

@@ -241,7 +241,7 @@ test('a staff member links their own Telegram and only gets notifications their 
     expect(TelegramLink::query()->where('user_id', $accountant->id)->value('notifications'))
         ->toEqual(['daily_summary' => false, 'shift_closed' => true, 'online_orders' => false, 'sales_invoices' => false,
             'sales_returns' => false, 'receipts' => false, 'payments' => false, 'purchases' => false, 'document_changes' => false,
-            'shift_problems' => false, 'low_stock' => false, 'risky_sales' => false, 'weekly_report' => false, 'monthly_report' => false]);
+            'shift_problems' => false, 'low_stock' => false, 'risky_sales' => false, 'weekly_report' => false, 'monthly_report' => false, 'orders_ready' => false]);
 });
 
 test('a shop customer opens the bot from their account page', function (): void {
@@ -467,4 +467,20 @@ test('the owner saves the discount alert and the debt reminder from the Telegram
 
     expect(TenantSetting::get($this->tenant->id, 'telegram_discount_alert_percent'))->toBe('20')
         ->and(TenantSetting::get($this->tenant->id, 'telegram_debt_reminder_days'))->toBe('15');
+});
+
+test('staff hear when a customer order they took is ready, not as a new online order', function (): void {
+    TelegramLink::query()->create(['tenant_id' => $this->tenant->id, 'user_id' => $this->owner->id, 'chat_id' => '1001', 'linked_at' => now(),
+        'notifications' => ['online_orders' => true, 'orders_ready' => true]]);
+    $order = CustomerOrder::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'reference' => 'ORD-1',
+        'tracking_token' => str_repeat('b', 48), 'customer_name' => 'محل النور', 'customer_phone' => '', 'price_list' => 'wholesale',
+        'status' => 'waiting', 'total' => 60, 'source' => 'staff', 'visit_date' => '2026-12-20']);
+    app()->terminate();
+    expect(($this->sentTexts)())->toBe([]);
+
+    $order->update(['status' => 'ready']);
+    app()->terminate();
+
+    expect(($this->sentTexts)())->toHaveCount(1)
+        ->and(($this->sentTexts)()[0])->toContain('طلبية جاهزة للتجهيز')->toContain('ORD-1')->toContain('2026-12-20')->toContain('60.00');
 });

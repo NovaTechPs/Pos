@@ -32,6 +32,14 @@ Schedule::call(fn () => Tenant::query()->pluck('id')
     ->withoutOverlapping()
     ->when(fn (): bool => config('branch-sync.mode') !== 'edge');
 
+// Staff orders waiting for their goods turn ready as the stock comes in (purchases, transfers, counts…),
+// which also sends the «طلبية جاهزة» notice; the orders page checks them too when it is opened.
+Schedule::call(fn () => app(\App\Services\CustomerOrderBook::class)->refreshAll())
+    ->everyFiveMinutes()
+    ->name('customer-orders-ready')
+    ->withoutOverlapping()
+    ->when(fn (): bool => config('branch-sync.mode') !== 'edge');
+
 // Create today's recurring employee tasks shortly after midnight (the tasks page also does this
 // when it is opened, so stores without a running scheduler still get them).
 Schedule::call(fn () => Tenant::query()->pluck('id')

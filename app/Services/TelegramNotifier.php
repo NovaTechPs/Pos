@@ -95,10 +95,24 @@ class TelegramNotifier
             }
         });
         CustomerOrder::created(function (CustomerOrder $order): void {
-            app(self::class)->later('customer-order:'.$order->id, fn (self $notifier) => $notifier->onlineOrderPlaced($order->id));
+            // Orders the staff take themselves («طلبية») are not online shop orders.
+            if ($order->source !== 'staff') {
+                app(self::class)->later('customer-order:'.$order->id, fn (self $notifier) => $notifier->onlineOrderPlaced($order->id));
+            }
         });
         CustomerOrder::updated(function (CustomerOrder $order): void {
-            if ($order->wasChanged('status') && $order->party_id) {
+            if (! $order->wasChanged('status')) {
+                return;
+            }
+            if ($order->source === 'staff') {
+                // A staff order moves between waiting and ready with the stock: only its goods arriving is news.
+                if ($order->status === 'ready' && $order->getOriginal('status') === 'waiting') {
+                    app(self::class)->later('customer-order-ready:'.$order->id, fn (self $notifier) => $notifier->staffOrderReady($order->id));
+                }
+
+                return;
+            }
+            if ($order->party_id) {
                 app(self::class)->later('customer-order-status:'.$order->id, fn (self $notifier) => $notifier->customerOrderStatus($order->id));
             }
         });
@@ -283,6 +297,20 @@ class TelegramNotifier
         }
 
         $this->telegram->sendTo($link->chat_id, '📦 طلبك رقم '.$order->reference.' أصبح: '.(CustomerOrder::STATUSES[$order->status] ?? $order->status));
+    }
+
+    /** A staff order whose goods all arrived: time to prepare it and send it with an invoice. */
+    public function staffOrderReady(int $customerOrderId): void
+    {
+        $order = CustomerOrder::query()->with('branch:id,name')->find($customerOrderId);
+        if (! $order || $order->status !== 'ready') {
+            return;
+        }
+        $text = "📦 طلبية جاهزة للتجهيز\nرقم الطلبية: {$order->reference}\nالزبون: {$order->customer_name}"
+            .($order->visit_date ? "\nموعد الزيارة: ".$order->visit_date->format('Y-m-d') : '')
+            .($order->branch ? "\nالفرع: {$order->branch->name}" : '')
+            ."\nالمبلغ: ".$this->money($order->total);
+        $this->staffLinks($order->tenant_id, 'orders_ready')->each(fn (TelegramLink $link) => $this->telegram->sendTo($link->chat_id, $text));
     }
 
     public function onlineOrderPlaced(int $customerOrderId): void

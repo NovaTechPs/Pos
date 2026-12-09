@@ -90,6 +90,7 @@ new class extends Component
             'orders' => $orders,
             'selectedOrder' => $selectedOrder,
             'lines' => $selectedOrder ? $book->lines($selectedOrder) : collect(),
+            'invoices' => $selectedOrder ? $book->invoices($selectedOrder) : [],
             'readyCount' => $book->readyCount($this->tenantId()),
             'canCreate' => auth()->user()->can('sales_invoices.create'),
         ])->layout('layouts::tenant');
@@ -173,7 +174,10 @@ new class extends Component
                             <div class="flex items-center justify-between gap-2 p-2" data-order-detail-line>
                                 <div class="min-w-0">
                                     <div class="truncate font-bold">{{ $line['name'] }} × {{ rtrim(rtrim(number_format($line['quantity'], 3, '.', ''), '0'), '.') }}</div>
-                                    @if (in_array($selectedOrder->status, \App\Models\CustomerOrder::OPEN, true))
+                                    @if ($line['delivered'] > 0)
+                                        <div class="text-xs font-bold text-slate-500">فُوتر {{ rtrim(rtrim(number_format($line['delivered'], 3, '.', ''), '0'), '.') }} — الباقي {{ rtrim(rtrim(number_format($line['remaining'], 3, '.', ''), '0'), '.') }}</div>
+                                    @endif
+                                    @if (in_array($selectedOrder->status, \App\Models\CustomerOrder::OPEN, true) && $line['remaining'] > 0)
                                         @if ($line['short'] > 0)
                                             <div class="text-xs font-bold text-amber-700">ناقص {{ rtrim(rtrim(number_format($line['short'], 3, '.', ''), '0'), '.') }} — المتوفر {{ rtrim(rtrim(number_format($line['available'], 3, '.', ''), '0'), '.') }}</div>
                                         @else
@@ -187,10 +191,29 @@ new class extends Component
                         <div class="flex justify-between bg-slate-50 p-2 font-black"><span>المجموع</span><span class="font-mono">{{ number_format((float) $selectedOrder->total, 2) }}</span></div>
                     </div>
 
-                    @if (! $selectedOrder->order_id && in_array($selectedOrder->status, \App\Models\CustomerOrder::OPEN, true) && $canCreate)
+                    @if ($invoices !== [])
+                        <div class="mt-2 flex flex-wrap gap-1.5 text-xs" data-order-invoices>
+                            <span class="font-bold text-slate-500">فواتيرها:</span>
+                            @foreach ($invoices as $invoice)
+                                <a href="{{ route('tenant.sale-invoices', ['invoice' => $invoice['id']]) }}" wire:navigate class="rounded-md bg-emerald-50 px-2 py-0.5 font-mono font-bold text-emerald-800">{{ $invoice['invoice_number'] }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @php
+                        $remainingLines = $lines->filter(fn ($line) => $line['remaining'] > 0)->count();
+                        $availableLines = $lines->filter(fn ($line) => min($line['remaining'], $line['available']) > 0)->count();
+                        $shortLines = $lines->filter(fn ($line) => $line['short'] > 0)->count();
+                    @endphp
+                    @if (! $selectedOrder->order_id && in_array($selectedOrder->status, \App\Models\CustomerOrder::OPEN, true) && $canCreate && $remainingLines > 0)
                         <div class="mt-3 flex flex-col gap-2">
                             <a href="{{ route('tenant.sale-invoices', ['customer_order' => $selectedOrder->id]) }}" wire:navigate data-convert-order class="wp-btn wp-btn-save">
                                 <flux:icon.document-text class="size-4" /> حوّل لفاتورة مبيعات</a>
+                            @if ($shortLines > 0 && $availableLines > 0)
+                                {{-- Sends what is in stock now; the rest stays on the order, waiting for its goods. --}}
+                                <a href="{{ route('tenant.sale-invoices', ['customer_order' => $selectedOrder->id, 'available_only' => 1]) }}" wire:navigate data-convert-available class="wp-btn wp-btn-success-soft">
+                                    فوترة المتوفر فقط والباقي ينتظر</a>
+                            @endif
                             <div class="grid grid-cols-2 gap-2">
                                 <a href="{{ route('tenant.sales-orders.edit', $selectedOrder->id) }}" wire:navigate class="wp-btn wp-btn-warning-soft" data-edit-order>تعديل</a>
                                 @if ($selectedOrder->status === 'processing')

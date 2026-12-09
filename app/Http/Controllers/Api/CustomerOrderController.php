@@ -126,6 +126,8 @@ class CustomerOrderController extends Controller
     {
         $lines = $book->lines($order);
         $open = ! $order->order_id && in_array($order->status, CustomerOrder::OPEN, true);
+        $invoices = $book->invoices($order);
+        $remaining = $lines->sum('remaining');
 
         return [
             'id' => $order->id,
@@ -143,12 +145,18 @@ class CustomerOrderController extends Controller
             'total' => (float) $order->total,
             'invoice_id' => $order->order_id ? (int) $order->order_id : null,
             'invoice_number' => $order->order?->invoice_number,
+            // Every invoice made from it; more than one when it was invoiced in parts.
+            'invoices' => $invoices,
+            'partly_invoiced' => $open && $invoices !== [],
+            'remaining_total' => round($lines->sum(fn (array $line): float => $line['remaining'] * $line['price']), 2),
             'created_by' => $order->creator?->name,
             'created_at' => $order->created_at?->format('Y-m-d H:i'),
             'items' => $lines->all(),
             'short_lines' => $lines->filter(fn (array $line): bool => $line['short'] > 0)->count(),
+            // Lines with something in stock now: «فوترة المتوفر» can invoice them before the rest arrives.
+            'available_lines' => $lines->filter(fn (array $line): bool => min($line['remaining'], $line['available']) > 0)->count(),
             'editable' => $open && $order->source === 'staff',
-            'convertible' => $open && ($order->source === 'staff' || $request->user()->hasPermission('store.orders.update')),
+            'convertible' => $open && $remaining > 0 && ($order->source === 'staff' || $request->user()->hasPermission('store.orders.update')),
         ];
     }
 }

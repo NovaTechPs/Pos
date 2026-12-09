@@ -24,6 +24,7 @@ class TelegramLink extends Model
         'shift_problems' => ['label' => 'إغلاق وردية فيها عجز أو زيادة فقط', 'permission' => 'reports.daily_settlement', 'owner_only' => false, 'default' => false],
         'low_stock' => ['label' => 'تنبيه فوري عندما يصل صنف إلى حد الطلب بعد البيع', 'permission' => 'products.view', 'owner_only' => false, 'default' => true],
         'online_orders' => ['label' => 'طلبات المتجر الإلكتروني الجديدة', 'permission' => 'store.orders.view', 'owner_only' => false, 'default' => true],
+        'orders_ready' => ['label' => 'طلبية زبون أصبحت جاهزة للتجهيز بعد وصول بضاعتها', 'permission' => 'sales_invoices.view', 'owner_only' => false, 'default' => true],
         'sales_invoices' => ['label' => 'كل فاتورة مبيعات (الرقم، الزبون، المبلغ، المدفوع)', 'permission' => 'sales_invoices.view', 'owner_only' => true, 'default' => false],
         'sales_returns' => ['label' => 'كل مردود مبيعات', 'permission' => 'returns.view', 'owner_only' => true, 'default' => false],
         'receipts' => ['label' => 'كل سند قبض (دفعات الزبائن)', 'permission' => 'accounting.receipt.view', 'owner_only' => true, 'default' => false],

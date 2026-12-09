@@ -172,11 +172,10 @@ class SalesInvoiceWriter
                 ]);
             }
 
-            // A new invoice made from a customer's order («طلبية» or online shop) closes that order.
+            // A new invoice made from a customer's order («طلبية» or online shop) takes its lines from it,
+            // closing the order once nothing is left of it.
             if (! $editingId && ! empty($data['customer_order_id'])) {
-                CustomerOrder::query()->where('tenant_id', $tenantId)->whereKey((int) $data['customer_order_id'])
-                    ->whereNull('order_id')->whereIn('status', CustomerOrder::OPEN)
-                    ->update(['status' => 'invoiced', 'order_id' => $order->id, 'updated_at' => now()]);
+                app(CustomerOrderBook::class)->recordInvoice($tenantId, (int) $data['customer_order_id'], $order);
             }
 
             // Payments on an invoice belong to its customer, also after the customer is changed.

@@ -8,6 +8,8 @@ use App\Models\Party;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\CustomerOrderBook;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
@@ -90,4 +92,36 @@ test('orders refuse a customer or a product the branch does not have', function 
     $this->postJson('/api/pos/customer-orders', array_replace($this->payload, ['operation_uuid' => (string) Str::uuid(),
         'items' => [['product_id' => $other->id, 'quantity' => 1, 'price' => 1]]]))
         ->assertUnprocessable()->assertJsonValidationErrors('items');
+});
+
+test('an order is invoiced in parts: what is in stock now, then the rest when it arrives', function (): void {
+    $id = $this->postJson('/api/pos/customer-orders', $this->payload)->assertJsonPath('order.status', 'waiting')
+        ->assertJsonPath('order.available_lines', 1)->json('order.id');
+    $invoice = fn (array $items) => $this->postJson('/api/pos/sales-invoices', ['branch_id' => $this->branch->id,
+        'customer_id' => $this->customer->id, 'customer_order_id' => $id, 'tax_percent' => 0,
+        'operation_uuid' => (string) Str::uuid(), 'items' => $items])->assertCreated()->json('invoice.id');
+
+    // The teapots are in stock: they go now, the cups stay on the order.
+    $first = $invoice([['product_id' => $this->teapot->id, 'quantity' => 4, 'price' => 9]]);
+    $this->getJson("/api/pos/customer-orders/{$id}")->assertOk()
+        ->assertJsonPath('order.status', 'waiting')->assertJsonPath('order.partly_invoiced', true)
+        ->assertJsonPath('order.items.0.delivered', 4)->assertJsonPath('order.items.0.remaining', 0)
+        ->assertJsonPath('order.items.1.remaining', 12)->assertJsonPath('order.remaining_total', 30)
+        ->assertJsonPath('order.invoices.0.id', $first)->assertJsonPath('order.convertible', true);
+
+    // The cups arrive (a purchase writes the stock directly): the scheduler finds the order ready.
+    DB::table('branch_products')->where('id', $this->cupStock->id)->update(['stock_quantity' => 20]);
+    app(CustomerOrderBook::class)->refreshAll();
+    expect(CustomerOrder::find($id)->status)->toBe('ready');
+
+    $second = $invoice([['product_id' => $this->cup->id, 'quantity' => 12, 'price' => 2.5]]);
+    $order = CustomerOrder::find($id);
+    expect($order->status)->toBe('invoiced')->and((int) $order->order_id)->toBe($second);
+    $this->getJson("/api/pos/customer-orders/{$id}")->assertJsonCount(2, 'order.invoices')->assertJsonPath('order.convertible', false);
+
+    // Deleting the first invoice gives the teapots back to the order.
+    $this->deleteJson("/api/pos/sales-invoices/{$first}?delete_receipts=1")->assertOk();
+    $this->getJson("/api/pos/customer-orders/{$id}")->assertJsonPath('order.status', 'ready')
+        ->assertJsonPath('order.items.0.remaining', 4)->assertJsonPath('order.items.1.remaining', 0)
+        ->assertJsonCount(1, 'order.invoices');
 });

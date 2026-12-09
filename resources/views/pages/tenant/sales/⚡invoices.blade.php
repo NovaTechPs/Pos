@@ -230,13 +230,19 @@ new class extends Component {
         $this->authorize($request->source === 'staff' ? 'sales_invoices.create' : 'store.orders.update');
 
         $this->selectedCustomerId = $request->party_id ? (int) $request->party_id : null;
-        foreach ($request->items as $item) {
-            $this->selectProduct((int) $item->product_id);
-            if ($this->selectedProductId !== (int) $item->product_id) {
+        // What is left of the order; with «فوترة المتوفر» only what the branch holds of it now.
+        $availableOnly = request()->boolean('available_only');
+        foreach (app(\App\Services\CustomerOrderBook::class)->lines($request) as $line) {
+            $quantity = $availableOnly ? min($line['remaining'], $line['available']) : $line['remaining'];
+            if ($quantity <= 0) {
                 continue;
             }
-            $this->selectedQuantity = (float) $item->quantity;
-            $this->selectedPrice = (float) $item->unit_price;
+            $this->selectProduct($line['product_id']);
+            if ($this->selectedProductId !== $line['product_id']) {
+                continue;
+            }
+            $this->selectedQuantity = $quantity;
+            $this->selectedPrice = $line['price'];
             $this->commitRowToCart();
         }
         $this->notes = $request->source === 'staff'
@@ -1656,8 +1662,7 @@ new class extends Component {
                 : 'تم حفظ الفاتورة بنجاح.';
 
             if ($this->customerOrderId && ! $wasEditingInvoice) {
-                \App\Models\CustomerOrder::query()->where('tenant_id', $this->tenantId())->whereKey($this->customerOrderId)->whereNull('order_id')
-                    ->whereIn('status', \App\Models\CustomerOrder::OPEN)->update(['status' => 'invoiced', 'order_id' => $order->id, 'updated_at' => now()]);
+                app(\App\Services\CustomerOrderBook::class)->recordInvoice((int) $this->tenantId(), (int) $this->customerOrderId, $order);
                 $this->customerOrderId = null;
             }
 
