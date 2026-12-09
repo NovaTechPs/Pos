@@ -1219,7 +1219,7 @@ new class extends Component
         {{-- ================================================================
              شريط الأدوات الرئيسي
         ================================================================= --}}
-        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-wp-border bg-white px-3 py-2 shadow-sm">
+        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 shadow-sm">
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg {{ $isSale ? 'bg-wp-danger-soft text-wp-danger' : 'bg-wp-warning-soft text-wp-warning' }}"><flux:icon.arrow-uturn-left class="size-6" /></span>
@@ -1377,7 +1377,7 @@ new class extends Component
             {{-- ================================================================
                  بيانات رأس الفاتورة
             ================================================================= --}}
-            <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-wp-border bg-white p-3 shadow-sm">
+            <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 shadow-sm">
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
                     <div class="xl:col-span-2">
                         <label for="return-number" class="wp-label mb-1 block">رقم الفاتورة</label>
@@ -1568,7 +1568,7 @@ new class extends Component
                                 <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</div>
                             @else
                                 <table class="w-full text-right text-sm">
-                                    <thead class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
+                                    <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
                                     <tbody>
                                         @foreach ($productResults as $product)
                                             <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50">
@@ -1648,14 +1648,14 @@ new class extends Component
                     </div>
 
                     {{-- إجمالي المردود --}}
-                    <div data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy px-4 py-1.5 text-white sm:min-w-52">
+                    <div data-wp-grand-total class="flex shrink-0 flex-col justify-center border-s-[3px] border-(--ui-primary) bg-(--ui-primary-soft) px-4 py-1.5 text-(--ui-text) sm:min-w-52">
                         <div class="flex items-baseline justify-between gap-3">
-                            <span class="text-xs font-black text-white/90">إجمالي المردود</span>
+                            <span class="text-xs font-black text-(--ui-primary-text)">إجمالي المردود</span>
                             <span class="font-mono text-xl font-black tabular-nums">{{ number_format($totals['total'], 2) }}</span>
                         </div>
                         @if ($selectedPartyId)
-                            <div class="return-balance-summary flex w-full justify-between gap-3 text-xs font-bold text-[#dbe4f3]" style="position: static !important; inset: auto !important; width: 100% !important;">
-                                <span>الرصيد بعد الدفعة</span><strong class="font-mono text-white">{{ number_format($totals['balance'], 2) }}</strong>
+                            <div class="return-balance-summary flex w-full justify-between gap-3 text-xs font-bold text-(--ui-text-secondary)" style="position: static !important; inset: auto !important; width: 100% !important;">
+                                <span>الرصيد بعد الدفعة</span><strong class="font-mono text-(--ui-text)">{{ number_format($totals['balance'], 2) }}</strong>
                             </div>
                         @endif
                     </div>
@@ -1668,15 +1668,15 @@ new class extends Component
         {{-- ================================================================
              اختصارات لوحة المفاتيح
         ================================================================= --}}
-        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy px-3 py-1.5 text-xs font-bold text-[#dbe4f3]">
-            <span class="inline-flex items-center gap-1.5 text-[#a9bfe6]"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Enter</kbd> اختيار / إضافة السطر</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">↑ ↓</kbd> التنقل في النتائج</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F3</kbd> حفظ</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F6</kbd> حفظ وطباعة</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Shift+F2</kbd> جديد</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F7</kbd> استعلام</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F9</kbd> الصنف</span>
+        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-1.5 text-xs font-semibold text-(--ui-text-secondary)">
+            <span class="inline-flex items-center gap-1.5 text-(--ui-primary-text)"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
+            <span><kbd class="wp-kbd">Enter</kbd> اختيار / إضافة السطر</span>
+            <span><kbd class="wp-kbd">↑ ↓</kbd> التنقل في النتائج</span>
+            <span><kbd class="wp-kbd">F3</kbd> حفظ</span>
+            <span><kbd class="wp-kbd">F6</kbd> حفظ وطباعة</span>
+            <span><kbd class="wp-kbd">Shift+F2</kbd> جديد</span>
+            <span><kbd class="wp-kbd">F7</kbd> استعلام</span>
+            <span><kbd class="wp-kbd">F9</kbd> الصنف</span>
         </div>
     </div>
     {{-- Fixed keys keep these child components attached across the page re-renders. --}}

@@ -2471,7 +2471,7 @@ new class extends Component {
         {{-- شريط الأدوات --}}
         <livewire:product-history :key="'purchase-product-history-singleton'" />
 
-        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-wp-border bg-white px-3 py-2 shadow-sm">
+        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 shadow-sm">
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
 
                 <div class="flex min-w-0 items-center gap-3">
@@ -2653,7 +2653,7 @@ new class extends Component {
             $showBranchField = ! auth()->user()->isTenantOwner() && ! auth()->user()->isSaaSAdmin();
         @endphp
 
-        <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-wp-border bg-white p-3 shadow-sm">
+        <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 shadow-sm">
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
 
                 <div class="xl:col-span-2">
@@ -2732,7 +2732,7 @@ new class extends Component {
         <div class="relative z-30 mb-2 flex flex-col rounded-xl focus-within:z-50 border border-wp-border bg-white shadow-sm xl:min-h-56 xl:flex-1" data-invoice-search-group x-data="{ productSearchOpen: false }" x-on:purchase-product-selected.window="productSearchOpen = false" x-on:focusout="if (!$el.contains($event.relatedTarget)) productSearchOpen = false" x-on:click.outside="productSearchOpen = false" x-on:keydown.escape.stop="productSearchOpen = false">
             <div class="app-table-scroll max-h-[62vh] overflow-auto rounded-xl xl:max-h-none xl:min-h-0" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                 <table class="w-full min-w-[900px] border-collapse text-right">
-                    <thead class="sticky top-0 z-20 bg-wp-navy">
+                    <thead data-wp-table-head class="sticky top-0 z-20 bg-wp-navy">
                         <tr data-wp-table-head class="text-xs font-bold text-white">
                             <th class="w-12 border-l border-wp-navy-soft px-3 py-2.5 text-center">#</th>
                             <th class="w-32 border-l border-wp-navy-soft px-3 py-2.5 text-center">رقم الصنف</th>
@@ -2950,7 +2950,7 @@ new class extends Component {
                 <div data-invoice-search-results x-cloak x-show="productSearchOpen" x-bind:style="searchDropUp ? { bottom: searchOffset + 'px' } : { top: searchOffset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
                     <div class="overflow-auto" x-ref="productResults" x-bind:style="{ maxHeight: searchMaxHeight + 'px' }">
                         <table class="w-full text-right text-sm">
-                            <thead class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
+                            <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
                             <tbody>
                                 @foreach ($productResults as $product)
                                     @php
@@ -3040,15 +3040,15 @@ new class extends Component {
                 </div>
 
                 {{-- الإجمالي النهائي --}}
-                <div data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy px-4 py-1.5 text-white sm:min-w-52">
+                <div data-wp-grand-total class="flex shrink-0 flex-col justify-center border-s-[3px] border-(--ui-primary) bg-(--ui-primary-soft) px-4 py-1.5 text-(--ui-text) sm:min-w-52">
                     <div class="flex items-baseline justify-between gap-3">
-                        <span class="text-xs font-black text-[#dbe4f3]">الإجمالي النهائي</span>
+                        <span class="text-xs font-black text-(--ui-primary-text)">الإجمالي النهائي</span>
                         <span class="font-mono text-xl font-black tabular-nums">{{ number_format($grandTotal, 2) }}</span>
                     </div>
                     @if ($selectedSupplier)
-                        <div class="flex justify-between gap-3 text-xs font-bold text-[#dbe4f3]">
+                        <div class="flex justify-between gap-3 text-xs font-bold text-(--ui-text-secondary)">
                             <span>المتبقي</span>
-                            <span class="font-mono font-black text-white">{{ number_format($remainingTotal, 2) }}</span>
+                            <span class="font-mono font-black text-(--ui-text)">{{ number_format($remainingTotal, 2) }}</span>
                         </div>
                     @endif
                 </div>
@@ -3071,18 +3071,18 @@ new class extends Component {
         </fieldset>
 
         {{-- اختصارات لوحة المفاتيح --}}
-        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy px-3 py-1.5 text-xs font-bold text-[#dbe4f3]">
-            <span class="inline-flex items-center gap-1.5 text-slate-300"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Enter</kbd> اختيار / إضافة</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">↑ ↓ ← →</kbd> التنقل بين الخانات</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F3</kbd> حفظ</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F6</kbd> حفظ وطباعة / طباعة المحفوظة</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Shift+F2</kbd> جديد</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F2</kbd> الأسعار</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F7</kbd> استعلام</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F8</kbd> المورد</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F9</kbd> المادة</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Esc</kbd> إغلاق</span>
+        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-1.5 text-xs font-semibold text-(--ui-text-secondary)">
+            <span class="inline-flex items-center gap-1.5 text-(--ui-primary-text)"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
+            <span><kbd class="wp-kbd">Enter</kbd> اختيار / إضافة</span>
+            <span><kbd class="wp-kbd">↑ ↓ ← →</kbd> التنقل بين الخانات</span>
+            <span><kbd class="wp-kbd">F3</kbd> حفظ</span>
+            <span><kbd class="wp-kbd">F6</kbd> حفظ وطباعة / طباعة المحفوظة</span>
+            <span><kbd class="wp-kbd">Shift+F2</kbd> جديد</span>
+            <span><kbd class="wp-kbd">F2</kbd> الأسعار</span>
+            <span><kbd class="wp-kbd">F7</kbd> استعلام</span>
+            <span><kbd class="wp-kbd">F8</kbd> المورد</span>
+            <span><kbd class="wp-kbd">F9</kbd> المادة</span>
+            <span><kbd class="wp-kbd">Esc</kbd> إغلاق</span>
         </div>
     </div>
     @if ($showNewInvoiceModal)

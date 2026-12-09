@@ -150,8 +150,8 @@ test('the sales invoice uses the WaslaPOS theme: navy table head, green save, bl
         ->assertSeeHtml('class="wp-btn wp-btn-primary wp-btn-icon size-9"')
         ->assertSeeHtml('<span class="wp-badge wp-badge-success">فاتورة جديدة</span>')
         ->assertSeeHtml('class="wp-input pl-3 pr-9 font-bold"')
-        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy')
-        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy')
+        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center border-s-[3px] border-(--ui-primary) bg-(--ui-primary-soft)')
+        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-(--ui-border) bg-(--ui-surface)')
         ->html();
 
     expect($html)->not->toContain('bg-slate-800 text-xs font-bold text-white')

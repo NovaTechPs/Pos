@@ -79,8 +79,8 @@ test('return pages use the WaslaPOS theme: navy table head, green save, blue act
         ->assertSeeHtml('<kbd class="wp-kbd">F3</kbd>')
         ->assertSeeHtml('class="wp-btn wp-btn-primary wp-btn-icon size-9"')
         ->assertSeeHtml('class="wp-input pl-3 pr-9 font-bold"')
-        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy')
-        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy')
+        ->assertSeeHtml('data-wp-grand-total class="flex shrink-0 flex-col justify-center border-s-[3px] border-(--ui-primary) bg-(--ui-primary-soft)')
+        ->assertSeeHtml('data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-(--ui-border) bg-(--ui-surface)')
         ->html();
 
     expect($html)->not->toContain('bg-slate-800')
@@ -224,7 +224,7 @@ test('the return entry row searches like the sales invoice: a number or barcode 
     // The name results show the price the line would get, under a dark header like the invoice search.
     $component->set('productSearch', 'Return')
         ->assertViewHas('productResults', fn ($results): bool => count($results) === 1 && $results[0]['price'] === 10.0)
-        ->assertSeeHtml('bg-wp-navy text-xs text-white')->assertSee('المتاح للإرجاع')->assertSee('10.00');
+        ->assertSeeHtml('<thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white">')->assertSee('المتاح للإرجاع')->assertSee('10.00');
 })->with(['sale', 'purchase']);
 
 test('return pages select products before adding chosen quantities and prices', function (string $kind): void {

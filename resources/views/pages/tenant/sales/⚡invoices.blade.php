@@ -2714,7 +2714,7 @@ new class extends Component {
              شريط الأدوات الرئيسي
         ================================================================= --}}
 
-        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-wp-border bg-white px-3 py-2 shadow-sm">
+        <div data-wp-toolbar class="mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 shadow-sm">
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
 
                 <div class="flex min-w-0 items-center gap-3">
@@ -2997,7 +2997,7 @@ new class extends Component {
             $showBranchField = ! auth()->user()->isTenantOwner() && ! auth()->user()->isSaaSAdmin();
         @endphp
 
-        <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-wp-border bg-white p-3 shadow-sm">
+        <div data-wp-invoice-header class="relative z-40 mb-2 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 shadow-sm">
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
 
                 {{-- رقم الفاتورة --}}
@@ -3419,7 +3419,7 @@ new class extends Component {
                             <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة للبحث.</div>
                         @else
                         <table class="w-full text-right text-sm">
-                            <thead class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
+                            <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
                             <tbody>
                                 @foreach ($productResults as $product)
                                     @php
@@ -3539,18 +3539,18 @@ new class extends Component {
                 </div>
 
                 {{-- الإجمالي النهائي --}}
-                <div data-wp-grand-total class="flex shrink-0 flex-col justify-center bg-wp-navy px-4 py-1.5 text-white sm:min-w-52">
+                <div data-wp-grand-total class="flex shrink-0 flex-col justify-center border-s-[3px] border-(--ui-primary) bg-(--ui-primary-soft) px-4 py-1.5 text-(--ui-text) sm:min-w-52">
                     <div class="flex items-baseline justify-between gap-3">
-                        <span class="text-xs font-black text-[#dbe4f3]">الإجمالي النهائي</span>
+                        <span class="text-xs font-black text-(--ui-primary-text)">الإجمالي النهائي</span>
                         <span class="font-mono text-xl font-black tabular-nums">{{ number_format($grandTotal, 2) }}</span>
                     </div>
                     @if ($currentOrderType === 'pos' && $posDeliveryFee > 0)
-                        <div class="text-xs font-bold text-[#dbe4f3]">يشمل التوصيل: {{ number_format($posDeliveryFee, 2) }}</div>
+                        <div class="text-xs font-bold text-(--ui-text-secondary)">يشمل التوصيل: {{ number_format($posDeliveryFee, 2) }}</div>
                     @endif
                     @if ($accountBalanceAfterInvoice !== null)
-                        <div class="flex justify-between gap-3 text-xs font-bold text-[#dbe4f3]">
+                        <div class="flex justify-between gap-3 text-xs font-bold text-(--ui-text-secondary)">
                             <span>الرصيد بعد الفاتورة</span>
-                            <span class="font-mono font-black text-white">{{ number_format($accountBalanceAfterInvoice, 2) }}</span>
+                            <span class="font-mono font-black text-(--ui-text)">{{ number_format($accountBalanceAfterInvoice, 2) }}</span>
                         </div>
                     @endif
                 </div>
@@ -3564,18 +3564,18 @@ new class extends Component {
              اختصارات لوحة المفاتيح
         ================================================================= --}}
 
-        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-wp-navy px-3 py-1.5 text-xs font-bold text-[#dbe4f3]">
-            <span class="inline-flex items-center gap-1.5 text-[#a9bfe6]"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Enter</kbd> إضافة سطر / التالي</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">↑ ↓ ← →</kbd> التنقل بين الخانات</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F3</kbd> حفظ</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F6</kbd> حفظ وطباعة / طباعة المحفوظة</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Shift+F2</kbd> جديد</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F2</kbd> الأسعار</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F7</kbd> استعلام</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F8</kbd> سعر الزبون السابق / الزبون</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">F9</kbd> الصنف</span>
-            <span><kbd class="wp-kbd border-white/25 bg-white/10 text-white">Esc</kbd> إغلاق القوائم</span>
+        <div data-wp-shortcuts class="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-1.5 text-xs font-semibold text-(--ui-text-secondary)">
+            <span class="inline-flex items-center gap-1.5 text-(--ui-primary-text)"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
+            <span><kbd class="wp-kbd">Enter</kbd> إضافة سطر / التالي</span>
+            <span><kbd class="wp-kbd">↑ ↓ ← →</kbd> التنقل بين الخانات</span>
+            <span><kbd class="wp-kbd">F3</kbd> حفظ</span>
+            <span><kbd class="wp-kbd">F6</kbd> حفظ وطباعة / طباعة المحفوظة</span>
+            <span><kbd class="wp-kbd">Shift+F2</kbd> جديد</span>
+            <span><kbd class="wp-kbd">F2</kbd> الأسعار</span>
+            <span><kbd class="wp-kbd">F7</kbd> استعلام</span>
+            <span><kbd class="wp-kbd">F8</kbd> سعر الزبون السابق / الزبون</span>
+            <span><kbd class="wp-kbd">F9</kbd> الصنف</span>
+            <span><kbd class="wp-kbd">Esc</kbd> إغلاق القوائم</span>
         </div>
 
         {{-- ================================================================
@@ -3606,7 +3606,7 @@ new class extends Component {
                 </div>
                 <div class="min-h-0 flex-1 overflow-auto">
                     <table class="w-full min-w-[680px] text-right text-sm">
-                        <thead class="sticky top-0 bg-wp-navy text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">البيان</th><th class="p-3">مدين</th><th class="p-3">دائن</th><th class="p-3">الرصيد</th></tr></thead>
+                        <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">البيان</th><th class="p-3">مدين</th><th class="p-3">دائن</th><th class="p-3">الرصيد</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr class="bg-slate-50 font-bold"><td class="p-3">—</td><td class="p-3">رصيد افتتاحي</td><td class="p-3">{{ $customerStatementOpeningBalance > 0 ? number_format($customerStatementOpeningBalance, 2) : '—' }}</td><td class="p-3">{{ $customerStatementOpeningBalance < 0 ? number_format(abs($customerStatementOpeningBalance), 2) : '—' }}</td><td class="p-3">{{ number_format($customerStatementOpeningBalance, 2) }}</td></tr>
                             @forelse ($customerStatementRows as $transaction)
