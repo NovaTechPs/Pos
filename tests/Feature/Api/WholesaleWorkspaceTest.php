@@ -309,6 +309,15 @@ test('customer price history spans branches and sellers while excluding unrelate
     $response = $this->getJson('/api/wholesale/price-history'.$query)->assertOk()->assertJsonCount(2, 'history')
         ->assertJsonPath('history.0.order_id', $latest->id)->assertJsonPath('history.1.order_id', $older->id);
     expect((float) $response->json('history.0.unit_price'))->toBe(17.0);
+    // Every customer's prices come too, with the invoice and customer name.
+    $response->assertJsonCount(3, 'sales')->assertJsonPath('sales.2.order_id', $older->id);
+    $sales = collect($response->json('sales'))->keyBy('order_id');
+    expect($sales[$latest->id]['invoice_number'])->toBe($latest->invoice_number)
+        ->and($sales[$latest->id]['customer_name'])->toBe($this->party->name)
+        ->and($sales->pluck('customer_name'))->toContain($otherCustomer->name);
+    // Without a customer: no customer prices, all customers' prices still listed.
+    $this->getJson('/api/wholesale/price-history?branch_id='.$this->branch->id.'&product_id='.$this->product->id)->assertOk()
+        ->assertJsonCount(0, 'history')->assertJsonCount(3, 'sales');
     $this->getJson('/api/wholesale/price-history?branch_id='.$this->branch->id.'&customer_id='.$foreignCustomer->id.'&product_id='.$this->product->id)->assertNotFound();
     $this->getJson('/api/wholesale/price-history?branch_id='.$this->branch->id.'&customer_id='.$this->party->id.'&product_id='.$foreignProduct->id)->assertNotFound();
 })->with(['wholesale', 'pos', 'online']);

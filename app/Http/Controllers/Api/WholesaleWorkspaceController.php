@@ -362,16 +362,24 @@ class WholesaleWorkspaceController extends Controller
 
     public function priceHistory(Request $request): JsonResponse
     {
-        $data = $request->validate(['branch_id' => ['required', 'integer'], 'product_id' => ['required', 'integer'], 'customer_id' => ['required', 'integer']]);
+        $data = $request->validate(['branch_id' => ['required', 'integer'], 'product_id' => ['required', 'integer'], 'customer_id' => ['nullable', 'integer']]);
         $tenantId = $request->user()->tenant_id;
         Product::where('tenant_id', $tenantId)->whereKey($data['product_id'])->firstOrFail();
-        $customer = Party::where('tenant_id', $tenantId)->whereIn('type', ['customer', 'supplier', 'both'])->whereKey($data['customer_id'])->firstOrFail();
+        $customer = isset($data['customer_id'])
+            ? Party::where('tenant_id', $tenantId)->whereIn('type', ['customer', 'supplier', 'both'])->whereKey($data['customer_id'])->firstOrFail()
+            : null;
+        // Completed sales of the product, newest first, with the invoice and customer.
+        $sales = fn (?int $customerId) => OrderItem::query()->select('order_items.unit_price', 'order_items.quantity', 'order_items.created_at', 'order_items.order_id')
+            ->addSelect(['orders.invoice_number', 'parties.name as customer_name'])
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->leftJoin('parties', 'parties.id', '=', 'orders.customer_id')
+            ->where('order_items.tenant_id', $tenantId)->where('order_items.product_id', $data['product_id'])
+            ->where('orders.tenant_id', $tenantId)->whereNull('orders.deleted_at')->where('orders.type', '!=', 'return')->where('orders.status', 'completed')
+            ->when($customerId, fn ($q) => $q->where('orders.customer_id', $customerId))
+            ->orderByDesc('order_items.created_at')->orderByDesc('order_items.id')->limit(10)->get();
 
-        $items = OrderItem::where('tenant_id', $tenantId)->where('product_id', $data['product_id'])
-            ->whereHas('order', fn ($q) => $q->where('tenant_id', $tenantId)->where('customer_id', $customer->id)->where('type', '!=', 'return')->where('status', 'completed'))
-            ->latest('created_at')->latest('id')->limit(10)->get(['unit_price', 'quantity', 'created_at', 'order_id']);
-
-        return response()->json(['history' => $items]);
+        // «history»: this customer's prices (empty without a customer); «sales»: every customer's.
+        return response()->json(['history' => $customer ? $sales($customer->id) : [], 'sales' => $sales(null)]);
     }
 
     private function reverse(Order $order): void
