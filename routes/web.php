@@ -139,6 +139,18 @@ Route::middleware(['auth', 'verified'])
             ->middleware('can:store.view')
             ->name('store');
 
+        // Orders staff take for a customer's next visit («الطلبيات»).
+        Route::livewire('/sales-orders', 'pages::tenant.sales-orders.index')
+            ->middleware('can:sales_invoices.view')
+            ->name('sales-orders');
+        Route::livewire('/sales-orders/create', 'pages::tenant.sales-orders.edit')
+            ->middleware('can:sales_invoices.create')
+            ->name('sales-orders.create');
+        Route::livewire('/sales-orders/{order}/edit', 'pages::tenant.sales-orders.edit')
+            ->whereNumber('order')
+            ->middleware('can:sales_invoices.create')
+            ->name('sales-orders.edit');
+
         Route::livewire('/customer-orders', 'pages::tenant.customer-orders.index')
             ->middleware('can:store.orders.view')
             ->name('customer-orders');

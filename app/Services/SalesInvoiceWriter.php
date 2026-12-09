@@ -172,6 +172,13 @@ class SalesInvoiceWriter
                 ]);
             }
 
+            // A new invoice made from a customer's order («طلبية» or online shop) closes that order.
+            if (! $editingId && ! empty($data['customer_order_id'])) {
+                CustomerOrder::query()->where('tenant_id', $tenantId)->whereKey((int) $data['customer_order_id'])
+                    ->whereNull('order_id')->whereIn('status', CustomerOrder::OPEN)
+                    ->update(['status' => 'invoiced', 'order_id' => $order->id, 'updated_at' => now()]);
+            }
+
             // Payments on an invoice belong to its customer, also after the customer is changed.
             Payment::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)
                 ->where(fn ($query) => $query->whereNull('party_id')->orWhere('party_id', '!=', $customer->id))
@@ -319,8 +326,8 @@ class SalesInvoiceWriter
                     app(PartyBalance::class)->applySale($customer, -$outstanding);
                 }
             }
-            CustomerOrder::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)
-                ->update(['order_id' => null, 'status' => 'processing', 'updated_at' => now()]);
+            // The order the invoice filled is open again: an online order to prepare, a «طلبية» checked against the stock.
+            app(CustomerOrderBook::class)->reopen($tenantId, (int) $order->id);
             $order->delete();
 
             return (string) $order->invoice_number;

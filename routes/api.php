@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BranchSyncCatalogController;
 use App\Http\Controllers\Api\BranchSyncOperationController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\CustomerVisitController;
 use App\Http\Controllers\Api\EmployeeApiController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -73,6 +74,13 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order');
     Route::delete('/pos/sales-invoices/{order}', [SalesInvoiceController::class, 'destroy'])
         ->whereNumber('order')->middleware('can:sales_invoices.delete');
+    Route::get('/pos/customer-orders', [CustomerOrderController::class, 'index'])->middleware('can:sales_invoices.view');
+    Route::post('/pos/customer-orders', [CustomerOrderController::class, 'store'])
+        ->middleware(['can:sales_invoices.create', EnsureSaleIdempotency::class]);
+    Route::get('/pos/customer-orders/{order}', [CustomerOrderController::class, 'show'])
+        ->whereNumber('order')->middleware('can:sales_invoices.view');
+    Route::post('/pos/customer-orders/{order}/status', [CustomerOrderController::class, 'status'])
+        ->whereNumber('order')->middleware('can:sales_invoices.create');
     Route::post('/pos/orders', [PosController::class, 'storeOrder'])->middleware(['can:pos.sale.checkout', EnsureSaleIdempotency::class]);
     Route::get('/sale-operations/{operationUuid}', [SaleOperationController::class, 'show'])->whereUuid('operationUuid');
     Route::get('/pos/held', [PosController::class, 'held'])->middleware('can:pos.invoice.search');

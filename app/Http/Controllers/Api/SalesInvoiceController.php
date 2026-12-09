@@ -131,6 +131,8 @@ class SalesInvoiceController extends Controller
             'paid_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999', 'decimal:0,2'],
             'payment_method' => ['nullable', 'in:cash,card,bank_transfer,cheque'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            // The «طلبية» this new invoice is made from; it is closed with the invoice.
+            'customer_order_id' => ['nullable', 'integer', 'prohibits:order_id'],
         ] + OfflineSale::rules());
         $user = $request->user();
         $editing = ! empty($validated['order_id']);

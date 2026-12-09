@@ -1,0 +1,88 @@
+<?php
+
+use App\Models\Branch;
+use App\Models\BranchProduct;
+use App\Models\CustomerOrder;
+use App\Models\Order;
+use App\Models\Party;
+use App\Models\Product;
+use App\Models\Shift;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\TenantNavigation;
+use Livewire\Livewire;
+
+beforeEach(function (): void {
+    $this->tenant = Tenant::create(['name' => 'Orders store', 'is_active' => true]);
+    $this->branch = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Main']);
+    $this->owner = User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'is_owner' => true, 'is_active' => true]);
+    $this->kettle = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'Kettle', 'product_number' => 'K1', 'cost_price' => 5]);
+    $this->stock = BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id,
+        'product_id' => $this->kettle->id, 'stock_quantity' => 1, 'retail_price' => 25, 'wholesale_price' => 20]);
+    $this->party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'محل النور', 'phone' => '0598000000',
+        'type' => 'customer', 'is_active' => true, 'opening_balance' => 0, 'current_balance' => 0]);
+    $this->actingAs($this->owner)->withSession(['active_tenant_id' => $this->tenant->id, 'active_branch_id' => $this->branch->id]);
+});
+
+test('the invoices menu offers a new order and the orders list', function (): void {
+    $invoices = collect(TenantNavigation::groups($this->owner))->firstWhere('label', __('Invoices'));
+    expect(collect($invoices['items'])->pluck('route')->all())
+        ->toContain('tenant.sales-orders.create')->toContain('tenant.sales-orders');
+    $this->get(route('tenant.sales-orders.create'))->assertOk()->assertSee('طلبية جديدة');
+    $this->get(route('tenant.sales-orders'))->assertOk()->assertSee('الطلبيات');
+});
+
+test('an order taken for a customer waits for its goods, then becomes a sales invoice', function (): void {
+    Livewire::test('pages::tenant.sales-orders.edit')
+        ->set('customerSearch', 'النور')->assertSee('محل النور')
+        ->call('pickCustomer', $this->party->id)
+        ->set('productSearch', 'Kett')->assertSee('Kettle')
+        ->call('addFirst')
+        ->set('lines.0.quantity', 3)
+        ->set('visitDate', '2026-12-20')
+        ->assertSee('ناقص 2')
+        ->call('save')->assertSet('errorMessage', null)->assertRedirect();
+
+    $order = CustomerOrder::query()->sole();
+    expect($order->status)->toBe('waiting')->and($order->source)->toBe('staff')
+        ->and((float) $order->total)->toBe(60.0)
+        ->and($order->visit_date->toDateString())->toBe('2026-12-20')
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(1.0)
+        ->and((float) $this->party->fresh()->current_balance)->toBe(0.0);
+
+    Livewire::test('pages::tenant.sales-orders.index')->assertSee($order->reference)->assertSee('بانتظار البضاعة')
+        ->call('show', $order->id)->assertSee('ناقص 2');
+
+    // The goods arrive: the order is ready, and is turned into the invoice.
+    $this->stock->update(['stock_quantity' => 5]);
+    Livewire::test('pages::tenant.sales-orders.index')->assertSee('1 جاهزة للتجهيز')->call('show', $order->id)->assertSee('حوّل لفاتورة مبيعات');
+    expect($order->fresh()->status)->toBe('ready');
+
+    Shift::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'opened_by' => $this->owner->id,
+        'opened_at' => now(), 'status' => 'open', 'opening_cash' => 0]);
+    $invoicePage = Livewire::withQueryParams(['customer_order' => $order->id])->test('pages::tenant.sales.invoices')
+        ->assertSet('selectedCustomerId', $this->party->id)->assertSet('customerOrderId', $order->id);
+    $line = collect($invoicePage->get('cart'))->sole();
+    expect((float) $line['quantity'])->toBe(3.0)->and((float) $line['price'])->toBe(20.0);
+    $invoicePage->call('saveInvoice')->assertSet('errorMessage', null);
+
+    $invoice = Order::query()->where('customer_id', $this->party->id)->sole();
+    expect($order->fresh()->status)->toBe('invoiced')->and((int) $order->fresh()->order_id)->toBe($invoice->id)
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(2.0)
+        ->and((float) $this->party->fresh()->current_balance)->toBe(60.0);
+});
+
+test('an open order is edited and cancelled from the orders page', function (): void {
+    Livewire::test('pages::tenant.sales-orders.edit')->call('pickCustomer', $this->party->id)
+        ->call('addProduct', $this->kettle->id)->call('save');
+    $order = CustomerOrder::query()->sole();
+    expect($order->status)->toBe('ready');
+
+    Livewire::test('pages::tenant.sales-orders.edit', ['order' => $order->id])
+        ->assertSet('customerId', $this->party->id)->set('lines.0.price', 18)->set('notes', 'Blue only')->call('save');
+    expect((float) $order->fresh()->total)->toBe(18.0)->and($order->fresh()->notes)->toBe('Blue only');
+
+    Livewire::test('pages::tenant.sales-orders.index')->call('setStatus', $order->id, 'cancelled');
+    expect($order->fresh()->status)->toBe('cancelled');
+    $this->get(route('tenant.sales-orders.edit', $order->id))->assertNotFound();
+});

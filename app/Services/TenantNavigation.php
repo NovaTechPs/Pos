@@ -62,6 +62,8 @@ class TenantNavigation
             'items' => [
                 ['permission' => 'pos.view', 'route' => 'tenant.pos', 'label' => 'POS', 'icon' => 'calculator', 'description' => 'البيع السريع', 'tone' => 'blue'],
                 ['permission' => 'sales_invoices.view', 'route' => 'tenant.sale-invoices', 'label' => 'Sales Invoices', 'icon' => 'document-text', 'description' => 'فواتير الزبائن', 'tone' => 'violet'],
+                ['permission' => 'sales_invoices.create', 'route' => 'tenant.sales-orders.create', 'label' => 'طلبية جديدة', 'icon' => 'clipboard-document-list', 'description' => 'طلب زبون للزيارة القادمة', 'tone' => 'teal'],
+                ['permission' => 'sales_invoices.view', 'route' => 'tenant.sales-orders', 'label' => 'الطلبيات', 'icon' => 'queue-list', 'description' => 'بانتظار البضاعة والجاهزة', 'tone' => 'amber'],
                 ['permission' => 'returns.view', 'route' => 'tenant.sales-returns', 'label' => 'Sales Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع من الزبائن', 'tone' => 'emerald'],
                 ['permission' => 'purchases.view', 'route' => 'tenant.purchase-invoices', 'label' => 'Purchase Invoices', 'icon' => 'arrow-down-tray', 'description' => 'فواتير الموردين', 'tone' => 'orange'],
                 ['permission' => 'returns.view', 'route' => 'tenant.purchase-returns', 'label' => 'Purchase Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع للموردين', 'tone' => 'sky'],

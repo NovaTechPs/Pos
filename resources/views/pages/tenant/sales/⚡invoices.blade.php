@@ -217,17 +217,17 @@ new class extends Component {
         }
     }
 
-    /** Fills a new invoice from an online shop order, at the prices the customer saw. */
+    /** Fills a new invoice from an online shop order or a «طلبية», at the prices the customer was given. */
     private function loadCustomerOrder(int $customerOrderId): void
     {
-        $this->authorize('store.orders.update');
         $request = \App\Models\CustomerOrder::query()->where('tenant_id', $this->tenantId())
-            ->whereIn('status', ['new', 'processing'])->whereNull('order_id')->with('items')->find($customerOrderId);
+            ->whereIn('status', \App\Models\CustomerOrder::OPEN)->whereNull('order_id')->with('items')->find($customerOrderId);
         if (! $request) {
-            $this->errorMessage = 'طلب المتجر غير متاح للفوترة؛ ربما تمت فوترته أو إلغاؤه.';
+            $this->errorMessage = 'الطلب غير متاح للفوترة؛ ربما تمت فوترته أو إلغاؤه.';
 
             return;
         }
+        $this->authorize($request->source === 'staff' ? 'sales_invoices.create' : 'store.orders.update');
 
         $this->selectedCustomerId = $request->party_id ? (int) $request->party_id : null;
         foreach ($request->items as $item) {
@@ -239,10 +239,12 @@ new class extends Component {
             $this->selectedPrice = (float) $item->unit_price;
             $this->commitRowToCart();
         }
-        $this->notes = trim('طلب المتجر '.$request->reference.' — '.$request->customer_name.' '.$request->customer_phone.' '.($request->customer_address ?? '')
-            .($request->notes ? "\n".$request->notes : ''));
+        $this->notes = $request->source === 'staff'
+            ? trim('طلبية '.$request->reference.($request->notes ? "\n".$request->notes : ''))
+            : trim('طلب المتجر '.$request->reference.' — '.$request->customer_name.' '.$request->customer_phone.' '.($request->customer_address ?? '')
+                .($request->notes ? "\n".$request->notes : ''));
         $this->customerOrderId = $request->id;
-        $this->dispatch('toast', type: 'success', message: 'تم تعبئة الفاتورة من طلب المتجر '.$request->reference.'. راجعها ثم احفظها.');
+        $this->dispatch('toast', type: 'success', message: 'تم تعبئة الفاتورة من '.($request->source === 'staff' ? 'الطلبية ' : 'طلب المتجر ').$request->reference.'. راجعها ثم احفظها.');
     }
 
     /*
@@ -1655,7 +1657,7 @@ new class extends Component {
 
             if ($this->customerOrderId && ! $wasEditingInvoice) {
                 \App\Models\CustomerOrder::query()->where('tenant_id', $this->tenantId())->whereKey($this->customerOrderId)->whereNull('order_id')
-                    ->update(['status' => 'invoiced', 'order_id' => $order->id, 'updated_at' => now()]);
+                    ->whereIn('status', \App\Models\CustomerOrder::OPEN)->update(['status' => 'invoiced', 'order_id' => $order->id, 'updated_at' => now()]);
                 $this->customerOrderId = null;
             }
 
@@ -2342,8 +2344,8 @@ new class extends Component {
                     }
                 }
 
-                \App\Models\CustomerOrder::query()->where('tenant_id', $tenantId)->where('order_id', $order->id)
-                    ->update(['order_id' => null, 'status' => 'processing', 'updated_at' => now()]);
+                // The order the invoice filled is open again: an online order to prepare, a «طلبية» checked against the stock.
+                app(\App\Services\CustomerOrderBook::class)->reopen($tenantId, (int) $order->id);
                 $order->delete();
 
                 return (string) $order->invoice_number;
