@@ -105,7 +105,14 @@ class AuthController extends Controller
             'user' => $user,
             'employee' => $employeeProfile,
             'today_attendance' => $todayAttendance,
+            'invoice_pin' => $user->invoicePinForApp(),
         ]);
+    }
+
+    /** The employee's code for previous invoices, as the manager last set it (null: none). */
+    public function invoicePin(Request $request): JsonResponse
+    {
+        return response()->json(['invoice_pin' => $request->user()->invoicePinForApp()]);
     }
 
     public function logout(Request $request): JsonResponse

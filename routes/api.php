@@ -32,6 +32,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 
 Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
+    Route::get('/invoice-pin', [AuthController::class, 'invoicePin'])->middleware('throttle:60,1');
     Route::get('/theme', [ThemeController::class, 'show'])->name('api.theme');
     Route::get('/app-update', [AppUpdateController::class, 'latest'])->middleware('throttle:30,1');
     Route::get('/app-update/download', [AppUpdateController::class, 'download'])->middleware('throttle:6,1');

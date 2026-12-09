@@ -89,6 +89,8 @@ class User extends Authenticatable implements PasskeyUser
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
+        'invoice_pin_salt',
+        'invoice_pin_hash',
     ];
 
     protected function casts(): array
@@ -154,6 +156,27 @@ class User extends Authenticatable implements PasskeyUser
     public function isSaaSAdmin(): bool
     {
         return $this->type === 'saas_admin';
+    }
+
+    /**
+     * Sets, or with null removes, the 4-digit code for opening previous invoices in the cashier app.
+     * The app checks sha256("wasla-invoice-pin|salt|code") against the hash, offline too.
+     */
+    public function setInvoicePin(?string $pin): void
+    {
+        $this->invoice_pin_salt = $pin === null ? null : Str::random(32);
+        $this->invoice_pin_hash = $pin === null ? null : hash('sha256', 'wasla-invoice-pin|'.$this->invoice_pin_salt.'|'.$pin);
+    }
+
+    public function hasInvoicePin(): bool
+    {
+        return $this->invoice_pin_hash !== null;
+    }
+
+    /** @return array{salt: string, hash: string}|null What the app needs to check the code, or null for none. */
+    public function invoicePinForApp(): ?array
+    {
+        return $this->hasInvoicePin() ? ['salt' => $this->invoice_pin_salt, 'hash' => $this->invoice_pin_hash] : null;
     }
 
     public function isTenantOwner(): bool

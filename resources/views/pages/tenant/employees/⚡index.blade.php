@@ -36,6 +36,11 @@ new class extends Component
     public string $email = '';
     public string $password = '';
 
+    /** The 4-digit code for previous invoices in the cashier app; blank keeps the current one. */
+    public string $invoice_pin = '';
+    public bool $remove_invoice_pin = false;
+    public bool $has_invoice_pin = false;
+
     public $employee_profile_id = null;
     public $branch_id = null;
     public $role_id = null;
@@ -119,6 +124,9 @@ new class extends Component
                 'string',
                 'min:8',
             ],
+
+            'invoice_pin' => ['nullable', 'digits:4'],
+            'remove_invoice_pin' => ['boolean'],
 
             'branch_id' => [
                 'required',
@@ -385,6 +393,9 @@ new class extends Component
         }
 
         $this->password = '';
+        $this->invoice_pin = '';
+        $this->remove_invoice_pin = false;
+        $this->has_invoice_pin = $employee->hasInvoicePin();
 
         $this->resetValidation();
 
@@ -491,6 +502,12 @@ new class extends Component
                 $employee->password = Hash::make($validated['password']);
             }
 
+            if (filled($validated['invoice_pin'] ?? null)) {
+                $employee->setInvoicePin($validated['invoice_pin']);
+            } elseif ($validated['remove_invoice_pin'] ?? false) {
+                $employee->setInvoicePin(null);
+            }
+
             $employee->save();
 
             Employee::query()
@@ -561,6 +578,9 @@ new class extends Component
 
         $this->email = '';
         $this->password = '';
+        $this->invoice_pin = '';
+        $this->remove_invoice_pin = false;
+        $this->has_invoice_pin = false;
 
         $this->employee_profile_id = null;
         $this->is_partner = false;
@@ -1357,6 +1377,36 @@ new class extends Component
                     />
 
                     <flux:error name="password" />
+
+                </flux:field>
+
+
+                {{-- Previous invoices code --}}
+
+                <flux:field data-invoice-pin-field>
+
+                    <flux:label>
+                        رمز الفواتير السابقة
+                        <span class="text-xs font-normal text-zinc-400">
+                            — {{ $has_invoice_pin ? 'مفعّل؛ اكتب رمزاً جديداً لتغييره' : '4 أرقام يطلبها تطبيق الكاشير قبل فتح فاتورة سابقة' }}
+                        </span>
+                    </flux:label>
+
+                    <flux:input
+                        type="password"
+                        wire:model="invoice_pin"
+                        inputmode="numeric"
+                        maxlength="4"
+                        placeholder="{{ $has_invoice_pin ? '••••' : 'بدون رمز' }}"
+                        autocomplete="off"
+                        dir="ltr"
+                    />
+
+                    <flux:error name="invoice_pin" />
+
+                    @if ($has_invoice_pin)
+                        <flux:checkbox wire:model="remove_invoice_pin" label="إزالة الرمز (تُفتح الفواتير السابقة بدونه)" class="mt-2" />
+                    @endif
 
                 </flux:field>
 
