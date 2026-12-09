@@ -8,7 +8,7 @@
         <thead>@include('pages.tenant.reports.partials.column-filters')</thead>
         <tbody>
             @if ($hasParty && $rows->onFirstPage())
-                <tr data-statement-opening><td class="reports-mark-col"></td><td class="reports-open-col"></td><td><span class="reports-date"><flux:icon.calendar variant="outline" />{{ $from }}</span></td><td>—</td><td>رصيد افتتاحي</td><td>—</td><td>{{ $money(0) }}</td><td>{{ $money(0) }}</td><td class="reports-balance">{{ $money($summary['رصيد أول الفترة']) }}</td></tr>
+                <tr data-statement-opening><td class="reports-mark-col"></td><td class="reports-open-col"></td><td><span class="reports-date"><flux:icon.calendar variant="outline" />{{ $from }}</span></td><td>—</td><td>@if ($partyId)<button type="button" data-statement-opening-edit wire:click="openPartyDetails({{ (int) $partyId }})" title="عرض الرصيد الافتتاحي وتعديله" class="font-bold text-indigo-700 hover:underline dark:text-indigo-300">رصيد افتتاحي</button>@else رصيد افتتاحي @endif</td><td>—</td><td>{{ $money(0) }}</td><td>{{ $money(0) }}</td><td class="reports-balance">{{ $money($summary['رصيد أول الفترة']) }}</td></tr>
             @endif
             @forelse ($rows as $row)
                 @php

@@ -334,24 +334,7 @@ new class extends Component {
              * حتى يبقى كشف الحساب مطابقاً للرصيد المسجّل.
              * current_balance لا يُعدَّل مباشرة من هنا.
              */
-            unset($validated['current_balance']);
-
-            DB::transaction(function () use ($validated, $tenantId): void {
-                $party = Party::query()
-                    ->where('tenant_id', $tenantId)
-                    ->lockForUpdate()
-                    ->findOrFail($this->partyId);
-
-                $newOpeningBalance = round((float) ($validated['opening_balance'] ?? 0), 2);
-                $difference = round($newOpeningBalance - (float) $party->opening_balance, 2);
-                $validated['opening_balance'] = $newOpeningBalance;
-
-                if (abs($difference) >= 0.005) {
-                    $validated['current_balance'] = round((float) $party->current_balance + $difference, 2);
-                }
-
-                $party->update($validated);
-            });
+            app(\App\Services\PartyDetailsWriter::class)->update($tenantId, $this->partyId, $validated);
 
             session()->flash(
                 'message',

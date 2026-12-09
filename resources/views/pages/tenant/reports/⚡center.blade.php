@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseReturn;
 use App\Services\BackfillLegacySalesReceipts;
 use App\Services\DataScope;
+use App\Services\PartyDetailsWriter;
 use App\Services\PosProductSearch;
 use App\Services\ReportingService;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +158,17 @@ new class extends Component
 
     /** Shows the recipient, phone, address, company and fee of delivery invoices in the statement and invoice reports. */
     public bool $showDeliveryDetails = false;
+
+    /** The customer or supplier card opened from a report: read-only until «تعديل» is pressed. */
+    public bool $showPartyDetails = false;
+
+    public bool $editingPartyDetails = false;
+
+    #[Locked]
+    public ?int $detailsPartyId = null;
+
+    /** @var array{name?: string, phone?: ?string, email?: ?string, address?: ?string, tax_number?: ?string, type?: string, opening_balance?: float|string|null, current_balance?: float} */
+    public array $partyDetails = [];
 
     #[Locked]
     public ?string $appliedStatementSignature = null;
@@ -351,10 +363,7 @@ new class extends Component
 
     public function selectStatementParty(int $partyId): void
     {
-        $service = $this->service();
-        $party = Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
-            ->when($service->branchId, fn ($query) => $query->where(fn ($query) => $query->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
-            ->findOrFail($partyId);
+        $party = $this->reportParty($partyId);
         $this->columnFilters = [];
         $this->partyId = $party->id;
         $this->appliedStatementSignature = null;
@@ -394,6 +403,87 @@ new class extends Component
         });
 
         $this->dispatch('toast', type: 'success', message: 'تمت تسوية رصيد '.$party->name.' حسب الكشف: '.number_format((float) $party->current_balance, 2));
+    }
+
+    /** A customer or supplier the reports may show: the tenant's own, in the chosen branch or shared by every branch. */
+    private function reportParty(int $partyId): Party
+    {
+        $service = $this->service();
+
+        return Party::withoutGlobalScopes()->where('tenant_id', $service->tenantId)->whereNull('deleted_at')
+            ->when($service->branchId, fn ($query) => $query->where(fn ($query) => $query->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
+            ->findOrFail($partyId);
+    }
+
+    private function fillPartyDetails(Party $party): void
+    {
+        $this->partyDetails = [
+            'name' => (string) $party->name, 'phone' => $party->phone, 'email' => $party->email, 'address' => $party->address,
+            'tax_number' => $party->tax_number, 'type' => (string) $party->type, 'opening_balance' => round((float) $party->opening_balance, 2),
+            // Shown only; validation keeps it out of what is saved.
+            'current_balance' => round((float) $party->current_balance, 2),
+        ];
+    }
+
+    /** Opens the account's card; with $edit and the right permission its fields open for editing straight away. */
+    public function openPartyDetails(int $partyId, bool $edit = false): void
+    {
+        abort_unless(auth()->user()->can('customers.view') || auth()->user()->can('suppliers.view'), 403);
+        $party = $this->reportParty($partyId);
+        $this->detailsPartyId = $party->id;
+        $this->fillPartyDetails($party);
+        $this->resetValidation();
+        $this->editingPartyDetails = $edit && auth()->user()->can('customers.edit');
+        $this->showPartyDetails = true;
+    }
+
+    public function startPartyDetailsEdit(): void
+    {
+        $this->authorize('customers.edit');
+        abort_unless($this->showPartyDetails && $this->detailsPartyId !== null, 404);
+        $this->editingPartyDetails = true;
+    }
+
+    public function cancelPartyDetailsEdit(): void
+    {
+        abort_unless($this->detailsPartyId !== null, 404);
+        $this->fillPartyDetails($this->reportParty($this->detailsPartyId));
+        $this->resetValidation();
+        $this->editingPartyDetails = false;
+    }
+
+    public function closePartyDetails(): void
+    {
+        $this->reset('showPartyDetails', 'editingPartyDetails', 'detailsPartyId', 'partyDetails');
+        $this->resetValidation();
+    }
+
+    /**
+     * Saves the account's details. A new opening balance moves the stored balance by the same
+     * difference, exactly as on the customers page, and the open statement shows it at once.
+     */
+    public function savePartyDetails(): void
+    {
+        $this->authorize('customers.edit');
+        abort_unless($this->editingPartyDetails && $this->detailsPartyId !== null, 404);
+        $party = $this->reportParty($this->detailsPartyId);
+        $validated = $this->validate([
+            'partyDetails.name' => ['required', 'string', 'max:255'],
+            'partyDetails.phone' => ['nullable', 'string', 'max:30'],
+            'partyDetails.email' => ['nullable', 'email', 'max:255'],
+            'partyDetails.address' => ['nullable', 'string', 'max:255'],
+            'partyDetails.tax_number' => ['nullable', 'string', 'max:50'],
+            'partyDetails.type' => ['required', 'in:customer,supplier,both'],
+            'partyDetails.opening_balance' => ['nullable', 'numeric'],
+        ], [], [
+            'partyDetails.name' => 'الاسم', 'partyDetails.phone' => 'الهاتف', 'partyDetails.email' => 'البريد الإلكتروني', 'partyDetails.address' => 'العنوان',
+            'partyDetails.tax_number' => 'الرقم الضريبي', 'partyDetails.type' => 'النوع', 'partyDetails.opening_balance' => 'الرصيد الافتتاحي',
+        ])['partyDetails'];
+
+        $party = app(PartyDetailsWriter::class)->update($this->service()->tenantId, $party->id, $validated);
+        $this->fillPartyDetails($party);
+        $this->editingPartyDetails = false;
+        $this->dispatch('toast', type: 'success', message: 'تم حفظ بيانات '.$party->name.'.');
     }
 
     /**
@@ -756,7 +846,7 @@ new class extends Component
                 <span>الحساب</span>
                 <div class="reports-selected-account-box">
                 @if ($statementParty)
-                    <strong>{{ $statementParty->name }}</strong>
+                    <button type="button" data-statement-party-details wire:click="openPartyDetails({{ $statementParty->id }})" title="بيانات الحساب ورصيده الافتتاحي" class="text-start hover:underline"><strong>{{ $statementParty->name }}</strong></button>
                     <small>{{ $statementParty->code ?: 'بدون رقم حساب' }} · {{ ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'][$statementParty->type] ?? $statementParty->type }}</small>
                 @else
                     <strong class="is-empty">اختر حساباً من القائمة</strong>
@@ -914,7 +1004,7 @@ new class extends Component
         wire:key="report-marks-{{ $report }}" x-data="reportRowMarks(@js('report-marks:'.$report))">
         <table class="reports-marked-table w-full whitespace-nowrap text-right text-sm">
             <thead class="bg-slate-100 dark:bg-slate-800">@include('pages.tenant.reports.partials.column-filters')</thead>
-            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-slate-100 dark:border-slate-800">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-indigo-600 dark:text-indigo-400" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($key === 'invoice_number' && $invoiceUrl)<a class="font-bold text-indigo-600 dark:text-indigo-400" data-report-invoice-link target="_blank" rel="noopener" href="{{ $invoiceUrl }}">{{ $row->invoice_number }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-slate-500">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
+            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-slate-100 dark:border-slate-800">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-indigo-600 dark:text-indigo-400" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($key === 'invoice_number' && $invoiceUrl)<a class="font-bold text-indigo-600 dark:text-indigo-400" data-report-invoice-link target="_blank" rel="noopener" href="{{ $invoiceUrl }}">{{ $row->invoice_number }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif (in_array($report, ['balances', 'aging'], true) && $key === 'name' && isset($row->id))<button type="button" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400" title="بيانات الحساب ورصيده الافتتاحي" data-report-party-details wire:click="openPartyDetails({{ (int) $row->id }})">{{ $row->name }}</button>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-slate-500">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
         </table>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3"><flux:text>عدد النتائج: {{ $rows->total() }} — {{ $from }} إلى {{ $to }}</flux:text>{{ $rows->links() }}</div>
@@ -932,6 +1022,52 @@ new class extends Component
     </section>
     </div>
     </div>
+    @if ($showPartyDetails)
+        @php($canEditParty = auth()->user()->can('customers.edit'))
+        @php($partyTypes = ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'])
+        <div data-report-party-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-2 sm:items-center sm:p-4" x-data x-on:keydown.escape.window.stop="$wire.closePartyDetails()" wire:click.self="closePartyDetails">
+            <div role="dialog" aria-modal="true" aria-labelledby="report-party-title" class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" dir="rtl">
+                <div class="flex items-center justify-between gap-3 bg-indigo-700 px-5 py-3 text-white">
+                    <h2 id="report-party-title" class="text-base font-black">{{ $editingPartyDetails ? 'تعديل بيانات الحساب' : 'بيانات الحساب' }}</h2>
+                    <button type="button" wire:click="closePartyDetails" aria-label="إغلاق" class="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
+                </div>
+                @if ($editingPartyDetails)
+                    <form wire:submit="savePartyDetails" data-report-party-form class="flex min-h-0 flex-1 flex-col">
+                        <div class="grid min-h-0 flex-1 gap-4 overflow-auto p-5 sm:grid-cols-2">
+                            <div class="sm:col-span-2"><flux:input label="الاسم" wire:model="partyDetails.name" required autofocus /></div>
+                            <flux:input label="الهاتف" wire:model="partyDetails.phone" dir="ltr" />
+                            <flux:select label="النوع" wire:model="partyDetails.type">@foreach ($partyTypes as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</flux:select>
+                            <flux:input label="البريد الإلكتروني" type="email" wire:model="partyDetails.email" dir="ltr" />
+                            <flux:input label="الرقم الضريبي" wire:model="partyDetails.tax_number" />
+                            <div class="sm:col-span-2"><flux:input label="العنوان" wire:model="partyDetails.address" /></div>
+                            <div class="sm:col-span-2">
+                                <flux:input label="الرصيد الافتتاحي" type="number" step="0.01" wire:model="partyDetails.opening_balance" data-report-party-opening dir="ltr" />
+                                <p class="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">تغيير الرصيد الافتتاحي يحرّك الرصيد الحالي بنفس الفرق، فيبقى كشف الحساب مطابقاً له.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                            <flux:button type="button" wire:click="cancelPartyDetailsEdit">إلغاء</flux:button>
+                            <flux:button type="submit" variant="primary" icon="check" data-report-party-save wire:loading.attr="disabled" wire:target="savePartyDetails">حفظ</flux:button>
+                        </div>
+                    </form>
+                @else
+                    <dl data-report-party-card class="grid min-h-0 flex-1 gap-x-4 gap-y-3 overflow-auto p-5 text-sm sm:grid-cols-2">
+                        @foreach (['name' => 'الاسم', 'phone' => 'الهاتف', 'type' => 'النوع', 'email' => 'البريد الإلكتروني', 'tax_number' => 'الرقم الضريبي', 'address' => 'العنوان'] as $field => $label)
+                            <div class="{{ in_array($field, ['name', 'address'], true) ? 'sm:col-span-2' : '' }}"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ $label }}</dt><dd class="mt-0.5 font-bold">{{ $field === 'type' ? ($partyTypes[$partyDetails['type'] ?? ''] ?? '—') : (filled($partyDetails[$field] ?? null) ? $partyDetails[$field] : '—') }}</dd></div>
+                        @endforeach
+                        <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">الرصيد الافتتاحي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr" data-report-party-opening-value>{{ number_format((float) ($partyDetails['opening_balance'] ?? 0), 2) }}</dd></div>
+                        <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">الرصيد الحالي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr">{{ number_format((float) ($partyDetails['current_balance'] ?? 0), 2) }}</dd></div>
+                    </dl>
+                    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                        <flux:button type="button" wire:click="closePartyDetails">إغلاق</flux:button>
+                        @if ($canEditParty)
+                            <flux:button type="button" variant="primary" icon="pencil-square" data-report-party-edit wire:click="startPartyDetailsEdit">تعديل</flux:button>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
 </flux:main>
 
 @script

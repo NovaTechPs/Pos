@@ -650,6 +650,56 @@ test('an employee allowed to see account statements sees every branch in the sta
     expect($printed)->toContain('OTHER-BRANCH-RECEIPT');
 });
 
+test('a report opens the account card read-only and its edit button saves the details and the opening balance', function (): void {
+    $this->customer->update(['current_balance' => 210]);
+    ($this->makeOrder)();
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'statement')
+        ->set('from', $this->filters['from'])->set('to', $this->filters['to'])
+        ->call('showStatementParty', $this->customer->id)
+        ->assertSeeHtml('data-statement-party-details')->assertSeeHtml('data-statement-opening-edit')
+        ->call('openPartyDetails', $this->customer->id)
+        ->assertSet('showPartyDetails', true)->assertSet('editingPartyDetails', false)
+        ->assertSeeHtml('data-report-party-card')->assertSeeHtml('data-report-party-edit')->assertDontSeeHtml('data-report-party-form')
+        ->call('startPartyDetailsEdit')
+        ->assertSeeHtml('data-report-party-form')->assertSeeHtml('data-report-party-opening')
+        ->set('partyDetails.name', '')->call('savePartyDetails')->assertHasErrors('partyDetails.name')
+        ->set('partyDetails.name', 'زبون معدّل')->set('partyDetails.phone', '0599000000')->set('partyDetails.opening_balance', '25')
+        ->set('partyDetails.current_balance', 9999)
+        ->call('savePartyDetails')->assertHasNoErrors()
+        ->assertSet('editingPartyDetails', false)
+        ->assertSeeHtml('data-report-party-card')->assertSee('زبون معدّل');
+
+    // The opening balance moves the stored balance by the same 15; the shown current balance is never saved.
+    $customer = $this->customer->fresh();
+    expect($customer->name)->toBe('زبون معدّل')->and($customer->phone)->toBe('0599000000')
+        ->and((float) $customer->opening_balance)->toBe(25.0)->and((float) $customer->current_balance)->toBe(225.0);
+    $statement = (new ReportingService($this->user))->prepare('statement', array_replace($this->filters, ['party_id' => $this->customer->id]));
+    expect((float) $statement['summary']['رصيد أول الفترة'])->toBe(25.0);
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'balances')
+        ->set('from', $this->filters['from'])->set('to', $this->filters['to'])->call('applyFilters')
+        ->assertSeeHtml('data-report-party-details')
+        ->call('openPartyDetails', $this->supplier->id, true)->assertSet('editingPartyDetails', true);
+});
+
+test('only users allowed to edit customers get the edit button on the report account card', function (): void {
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Report Viewers']);
+    foreach (['reports.analytics', 'customers.view', 'customers.statement'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'reports'])->id);
+    }
+    $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => null, 'is_owner' => false, 'type' => 'tenant_user']);
+
+    Livewire::actingAs($staff)->test('pages::tenant.reports.center')->set('report', 'statement')
+        ->call('openPartyDetails', $this->customer->id, true)
+        ->assertSet('editingPartyDetails', false)->assertDontSeeHtml('data-report-party-edit')
+        ->call('startPartyDetailsEdit')->assertForbidden();
+    $otherTenant = Tenant::create(['name' => 'متجر آخر']);
+    $foreign = Party::create(['tenant_id' => $otherTenant->id, 'name' => 'زبون غريب', 'type' => 'customer']);
+    Livewire::test('pages::tenant.reports.center')->call('openPartyDetails', $foreign->id)->assertNotFound();
+    expect((float) $this->customer->fresh()->opening_balance)->toBe(10.0);
+});
+
 test('the account statement needs the statement permission of the party type, not just viewing customers', function (): void {
     $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Customer Statements']);
     foreach (['reports.analytics', 'customers.view', 'suppliers.view'] as $name) {
