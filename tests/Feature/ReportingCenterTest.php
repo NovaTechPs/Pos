@@ -397,6 +397,31 @@ test('point-of-sale reports include invoices sold from the cashier app', functio
         ->and($service->prepare('sales', array_replace($this->filters, ['source' => 'pos', 'invoice_scope' => 'all']))['summary']['صافي المبيعات'])->toEqual(130);
 });
 
+test('the daily sales summary shows the cash of walk-in POS invoices and the receipt vouchers of each day', function (): void {
+    // Walk-in POS: 80 in cash, 50 by card, and a delivery invoice whose 10 fee the delivery company keeps.
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'total' => 80, 'paid_amount' => 80, 'payment_method' => 'cash']);
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'total' => 50, 'paid_amount' => 50, 'payment_method' => 'card']);
+    ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'total' => 40, 'paid_amount' => 40, 'delivery_fee' => 10, 'payment_method' => 'cash']);
+    // A customer's unpaid invoice is collected by receipt vouchers; a payment voucher is not a receipt.
+    ($this->makeOrder)(['total' => 300]);
+    ($this->makePayment)(['amount' => 120, 'payment_date' => '2026-10-15 13:00:00']);
+    ($this->makePayment)(['amount' => 30, 'payment_method' => 'bank_transfer', 'payment_date' => '2026-10-15 14:00:00']);
+    ($this->makePayment)(['type' => 'payment', 'amount' => 70, 'payment_date' => '2026-10-15 15:00:00']);
+    ($this->makePayment)(['amount' => 999, 'payment_date' => '2026-10-21 12:00:00']);
+
+    $report = (new ReportingService($this->user))->prepare('sales', $this->filters);
+    $row = $report['query']->sole();
+    expect(array_keys($report['columns']))->toBe(['day', 'invoices', 'sales', 'returns', 'net', 'pos_cash', 'receipts'])
+        ->and((float) $row->net)->toBe(470.0)
+        ->and((float) $row->pos_cash)->toBe(110.0)
+        ->and((float) $row->receipts)->toBe(150.0)
+        ->and((float) $report['summary']['كاش نقطة البيع'])->toBe(110.0)
+        ->and((float) $report['summary']['صافي سندات القبض'])->toBe(150.0);
+
+    $printed = $this->get(route('tenant.reports.print', ['report' => 'sales'] + $this->filters))->assertSuccessful()->streamedContent();
+    expect($printed)->toContain('كاش نقطة البيع', 'صافي سندات القبض');
+});
+
 test('the daily sales summary can show walk-in, customer-linked or all invoices', function (): void {
     ($this->makeOrder)(['customer_id' => null, 'source' => 'pos', 'invoice_number' => 'SCOPE-WALKIN', 'total' => 80]);
     ($this->makeOrder)(['customer_id' => $this->customer->id, 'source' => 'pos', 'invoice_number' => 'SCOPE-NAMED-POS', 'total' => 120]);

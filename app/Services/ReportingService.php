@@ -331,7 +331,7 @@ class ReportingService
     private const QUANTITY_COLUMNS = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity'];
 
     /** Columns printed as money with two decimals. */
-    private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'invoice_discount', 'expenses', 'net_profit', 'average_invoice',
+    private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'invoice_discount', 'pos_cash', 'receipts', 'expenses', 'net_profit', 'average_invoice',
         'cash_in', 'cash_out', 'net_cash', 'card_in', 'transfer_in', 'cheque_in', 'total_in', 'total_out', 'net_total', 'taxable', 'output_tax', 'input_tax', 'total',
         'age_0_30', 'age_31_60', 'age_61_90', 'age_over_90', 'purchases_total', 'delivery_fees', 'tax_amount', 'total_sales', 'total_returns', 'total_cash', 'total_card', 'profit_margin'];
 
@@ -589,15 +589,26 @@ class ReportingService
             'walk_in' => $this->shopSalesOrders(),
             default => $this->orders(),
         };
-        $query = $orders->selectRaw("DATE(orders.created_at) as day, SUM(CASE WHEN type != 'return' THEN 1 ELSE 0 END) as invoices, SUM(CASE WHEN type != 'return' THEN ABS(total) ELSE 0 END) as sales, SUM(CASE WHEN type = 'return' THEN ABS(total) ELSE 0 END) as returns, SUM(CASE WHEN type = 'return' THEN -ABS(total) ELSE total END) as net")
-            ->groupByRaw('DATE(orders.created_at)')->orderBy('day');
-        $totals = DB::query()->fromSub(clone $query, 'daily_totals')->selectRaw('COALESCE(SUM(sales),0) as sales, COALESCE(SUM(returns),0) as returns, COALESCE(SUM(net),0) as net')->first();
+        $daily = $orders->selectRaw("DATE(orders.created_at) as day, SUM(CASE WHEN type != 'return' THEN 1 ELSE 0 END) as invoices, SUM(CASE WHEN type != 'return' THEN ABS(total) ELSE 0 END) as sales, SUM(CASE WHEN type = 'return' THEN ABS(total) ELSE 0 END) as returns, SUM(CASE WHEN type = 'return' THEN -ABS(total) ELSE total END) as net")
+            ->groupByRaw('DATE(orders.created_at)');
+        // The same money as the daily cash report: cash the walk-in POS invoices put in the drawer, and the receipt vouchers of the day.
+        $collections = $this->cashEvents()->selectRaw('DATE(event_date) as day')
+            ->selectRaw("SUM(CASE WHEN source_order = 2 AND payment_method = 'cash' THEN amount ELSE 0 END) as pos_cash")
+            ->selectRaw("SUM(CASE WHEN source_order = 1 AND voucher_type = 'receipt' THEN amount ELSE 0 END) as receipts")
+            ->groupByRaw('DATE(event_date)');
+        $query = DB::query()->fromSub($daily, 'daily_sales')
+            ->leftJoinSub($collections, 'daily_collections', 'daily_collections.day', '=', 'daily_sales.day')
+            ->select('daily_sales.*')->selectRaw('COALESCE(daily_collections.pos_cash, 0) as pos_cash, COALESCE(daily_collections.receipts, 0) as receipts')
+            ->orderBy('daily_sales.day');
+        $totals = DB::query()->fromSub(clone $query, 'daily_totals')->selectRaw('COALESCE(SUM(sales),0) as sales, COALESCE(SUM(returns),0) as returns, COALESCE(SUM(net),0) as net, COALESCE(SUM(pos_cash),0) as pos_cash, COALESCE(SUM(receipts),0) as receipts')->first();
 
-        return $this->definition($query, ['day' => 'التاريخ', 'invoices' => 'عدد فواتير البيع', 'sales' => 'المبيعات', 'returns' => 'المردودات', 'net' => 'صافي المبيعات'], ['إجمالي المبيعات' => $totals->sales, 'المردودات' => $totals->returns, 'صافي المبيعات' => $totals->net], [match ($scope) {
-            'customer' => 'فواتير البيع المكتملة المرتبطة بزبون مسجل، من نقطة البيع أو فواتير المبيعات؛ مرتجعاتهم تُخصم من الصافي.',
-            'walk_in' => 'فواتير نقطة البيع للزبون العام فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
-            default => 'كل فواتير البيع المكتملة: الزبون العام والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
-        }, 'صافي المبيعات يشمل الضريبة ورسوم التوصيل كما في الفاتورة.']);
+        return $this->definition($query, ['day' => 'التاريخ', 'invoices' => 'عدد فواتير البيع', 'sales' => 'المبيعات', 'returns' => 'المردودات', 'net' => 'صافي المبيعات', 'pos_cash' => 'كاش نقطة البيع', 'receipts' => 'صافي سندات القبض'],
+            ['إجمالي المبيعات' => $totals->sales, 'المردودات' => $totals->returns, 'صافي المبيعات' => $totals->net, 'كاش نقطة البيع' => $totals->pos_cash, 'صافي سندات القبض' => $totals->receipts], [match ($scope) {
+                'customer' => 'فواتير البيع المكتملة المرتبطة بزبون مسجل، من نقطة البيع أو فواتير المبيعات؛ مرتجعاتهم تُخصم من الصافي.',
+                'walk_in' => 'فواتير نقطة البيع للزبون العام فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
+                default => 'كل فواتير البيع المكتملة: الزبون العام والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
+            }, 'صافي المبيعات يشمل الضريبة ورسوم التوصيل كما في الفاتورة.',
+                'كاش نقطة البيع = ما دفعه الزبون العام نقداً في فواتير نقطة البيع، دون رسوم التوصيل. صافي سندات القبض = مجموع سندات القبض في اليوم بكل طرق الدفع. العمودان لا يتأثران بفلتر الفواتير، ويطابقان تقرير الحركة النقدية اليومية؛ يوم بلا مبيعات لا يظهر هنا.']);
     }
 
     /**
