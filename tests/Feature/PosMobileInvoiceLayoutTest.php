@@ -75,6 +75,8 @@ test('the phone layout puts the newest item first and keeps the invoice header s
         ->toContain('.pos-cart tbody { display: flex; flex-direction: column-reverse; }')
         ->toContain('.pos-cart tbody > [data-pos-last-added] { order: 1;')
         ->toContain('.pos-mobile-pills { display: none; }')
+        ->and($styles)->toContain('grid-template-areas: "icon name name name name remove" "icon number qty price total remove" "icon stock qty price total remove";')
+        ->and($phoneBlock[0] ?? '')
         ->toContain('.pos-page .pos-toolbar .pos-invoice-actions > button > :not(:first-child) { display: none; }')
         ->and($styles)->toContain('.pos-toolbar:not([data-expanded="true"]) > [data-pos-toolbar-content] > .pos-toolbar-actions { display: none; }')
         ->not->toContain('.pos-toolbar:not([data-expanded="true"]) > [data-pos-toolbar-content] { display: none; }');

@@ -356,7 +356,8 @@
     .pos-cart thead { display: none; }
     .pos-cart tbody > tr:not([data-pos-cart-line]), .pos-cart tbody > tr:not([data-pos-cart-line]) > td { display: block; padding: 1.5rem 0; }
     .pos-cart [data-pos-cart-line] {
-        grid-template-areas: "icon name qty price total remove" "icon number stock price total remove";
+        /* The name gets the whole first row, so a long item name stays on one or two lines instead of a narrow column. */
+        grid-template-areas: "icon name name name name remove" "icon number qty price total remove" "icon stock qty price total remove";
         align-items: center;
         row-gap: .125rem;
         padding: .625rem .25rem;
