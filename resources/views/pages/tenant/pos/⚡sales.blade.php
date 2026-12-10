@@ -164,6 +164,9 @@ new class extends Component {
     public ?string $successMessage = null;
     public ?int $currentInvoiceId = null;
     public ?int $editingInvoiceId = null;
+    /** The deleted POS invoice being restored from the bin: completing the sale brings it back under its old number. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $restoringInvoiceId = null;
     public bool $invoiceEditMode = false;
     public array $heldInvoices = [];
     public bool $showHeldModal = false;
@@ -289,6 +292,51 @@ new class extends Component {
         if ($invoiceId > 0) {
             $this->loadInvoice($invoiceId);
         }
+
+        if (request()->integer('restore') > 0) {
+            $this->openDeletedInvoice(request()->integer('restore'), true);
+        } elseif (request()->integer('copy') > 0) {
+            $this->openDeletedInvoice(request()->integer('copy'), false);
+        }
+    }
+
+    /**
+     * Puts a deleted POS invoice from the bin back in the cart as a new sale of the open shift. Restoring
+     * keeps its number once the sale is completed; copying sells it under a new number. What was paid is
+     * taken again at checkout.
+     */
+    public function openDeletedInvoice(int $invoiceId, bool $restore): void
+    {
+        $this->authorize('pos.view');
+        if (config('branch-sync.mode') === 'edge' || app(DesktopPosConnection::class)->enabled()) {
+            $this->errorMessage = 'استرجاع الفواتير المحذوفة متاح من النظام المركزي فقط.';
+
+            return;
+        }
+
+        $invoice = app(\App\Services\DeletedInvoiceBin::class)->trashedOrder(Auth::user(), (int) $this->tenantId(), $invoiceId, 'pos');
+        if (! $invoice) {
+            $this->errorMessage = 'الفاتورة المحذوفة غير موجودة أو ليست ضمن نطاقك.';
+
+            return;
+        }
+
+        $this->clearCartState(false);
+        $this->cart = $this->cartFromInvoice($invoice);
+        $this->discount_amount = (float) ($invoice->discount ?? 0);
+        $this->discount_type = $invoice->discount_type ?? 'fixed';
+        $this->delivery_fee = (float) ($invoice->delivery_fee ?? 0);
+        $this->deliveryCustomerName = (float) ($invoice->delivery_fee ?? 0) > 0 ? (string) ($invoice->customer_name ?? '') : '';
+        $this->deliveryCompanyId = $invoice->delivery_party_id ? (int) $invoice->delivery_party_id : null;
+        $this->deliveryCustomerPhone = (float) ($invoice->delivery_fee ?? 0) > 0 ? (string) ($invoice->customer_phone ?? '') : '';
+        $this->deliveryCustomerAddress = (float) ($invoice->delivery_fee ?? 0) > 0 ? (string) ($invoice->customer_address ?? '') : '';
+        $this->notes = trim((string) ($invoice->notes ?? ''));
+        $this->selectedCustomerId = $invoice->customer_id ? (int) $invoice->customer_id : null;
+        $this->restoringInvoiceId = $restore ? $invoice->id : null;
+        $this->errorMessage = null;
+        $this->successMessage = $restore
+            ? 'تم فتح الفاتورة المحذوفة '.$invoice->invoice_number.' للاسترجاع. أتمّ البيع لتعود برقمها.'
+            : 'تم نسخ الفاتورة المحذوفة '.$invoice->invoice_number.' إلى فاتورة جديدة.';
     }
 
     public function refreshBranchSyncStatus(): void
@@ -2479,6 +2527,7 @@ new class extends Component {
         $this->custom_final_total = null;
         $this->currentInvoiceId = null;
         $this->editingInvoiceId = null;
+        $this->restoringInvoiceId = null;
         $this->invoiceEditMode = false;
         $this->isReturnMode = false;
         $this->cashReturnNumber = '';
@@ -2693,41 +2742,7 @@ new class extends Component {
         $this->currentInvoiceId = $invoice->id;
         $this->editingInvoiceId = $invoice->id;
         $this->invoiceEditMode = false;
-        $this->cart = [];
-
-        foreach ($invoice->items as $item) {
-            $lineKey = $this->mergeSimilarProducts && $invoice->type !== 'return' ? (string) $item->product_id . ($item->is_gift ? '_gift' : '') : 'invoice_' . $item->id;
-
-            if ($this->mergeSimilarProducts && isset($this->cart[$lineKey])) {
-                $this->cart[$lineKey]['quantity'] += (float) $item->quantity;
-                $this->cart[$lineKey]['subtotal'] = $this->roundMoney((float) $this->cart[$lineKey]['subtotal'] + (float) $item->total_price);
-
-                $quantity = (float) $this->cart[$lineKey]['quantity'];
-                if ($quantity !== 0) {
-                    $this->cart[$lineKey]['price'] = $this->roundMoney(abs((float) $this->cart[$lineKey]['subtotal'] / $quantity));
-                }
-
-                continue;
-            }
-
-            $this->cart[$lineKey] = [
-                'id' => $item->product_id,
-                'product_number' => $item->product?->product_number,
-                'is_gift' => (bool) $item->is_gift,
-                'returned_to_stock' => (bool) $item->returned_to_stock,
-                'name' => $item->product?->name ?? 'منتج غير محدد',
-                'barcode' => '',
-                'price' => (float) $item->unit_price,
-                'cost_price' => (float) ($item->cost_price ?? ($item->product?->cost_price ?? 0)),
-                'quantity' => (float) $item->quantity,
-                'subtotal' => (float) $item->total_price,
-                'price_manual' => false,
-                'offer_quantity' => 0,
-                'offer_price' => null,
-                'normal_total' => $this->roundMoney((float) $item->quantity * (float) $item->unit_price),
-                'promotion_savings' => 0,
-            ];
-        }
+        $this->cart = $this->cartFromInvoice($invoice);
 
         $this->paid_amount = (float) $invoice->paid_amount;
         $this->paidFollowsTotal = $invoice->type === 'pos' && abs((float) $invoice->total) > 0
@@ -2758,6 +2773,67 @@ new class extends Component {
         $this->isReturnMode = $invoice->type === 'return';
         $this->errorMessage = null;
         $this->successMessage = null;
+    }
+
+    /** The lines of a saved or deleted invoice as cart rows. @return array<string, array<string, mixed>> */
+    private function cartFromInvoice(Order $invoice): array
+    {
+        $cart = [];
+
+        foreach ($invoice->items as $item) {
+            $lineKey = $this->mergeSimilarProducts && $invoice->type !== 'return' ? (string) $item->product_id . ($item->is_gift ? '_gift' : '') : 'invoice_' . $item->id;
+
+            if ($this->mergeSimilarProducts && isset($cart[$lineKey])) {
+                $cart[$lineKey]['quantity'] += (float) $item->quantity;
+                $cart[$lineKey]['subtotal'] = $this->roundMoney((float) $cart[$lineKey]['subtotal'] + (float) $item->total_price);
+
+                $quantity = (float) $cart[$lineKey]['quantity'];
+                if ($quantity !== 0) {
+                    $cart[$lineKey]['price'] = $this->roundMoney(abs((float) $cart[$lineKey]['subtotal'] / $quantity));
+                }
+
+                continue;
+            }
+
+            $cart[$lineKey] = [
+                'id' => $item->product_id,
+                'product_number' => $item->product?->product_number,
+                'is_gift' => (bool) $item->is_gift,
+                'returned_to_stock' => (bool) $item->returned_to_stock,
+                'name' => $item->product?->name ?? 'منتج غير محدد',
+                'barcode' => '',
+                'price' => (float) $item->unit_price,
+                'cost_price' => (float) ($item->cost_price ?? ($item->product?->cost_price ?? 0)),
+                'quantity' => (float) $item->quantity,
+                'subtotal' => (float) $item->total_price,
+                'price_manual' => false,
+                'offer_quantity' => 0,
+                'offer_price' => null,
+                'normal_total' => $this->roundMoney((float) $item->quantity * (float) $item->unit_price),
+                'promotion_savings' => 0,
+            ];
+        }
+
+        return $cart;
+    }
+
+    /**
+     * The number of the deleted invoice being restored, taken out of the bin as the sale is saved.
+     * Null for an ordinary sale.
+     */
+    private function restoredInvoiceNumber(int $tenantId): ?string
+    {
+        if (! $this->restoringInvoiceId) {
+            return null;
+        }
+
+        $deleted = Order::onlyTrashed()->where('tenant_id', $tenantId)->where('type', 'pos')->whereKey($this->restoringInvoiceId)->first();
+        if (! $deleted) {
+            throw new \DomainException('الفاتورة المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.');
+        }
+        app(\App\Services\DeletedInvoiceBin::class)->forgetRestored('pos', $tenantId, (int) $deleted->id);
+
+        return (string) $deleted->invoice_number;
     }
 
     public function startNewInvoice(): void
@@ -4136,7 +4212,7 @@ new class extends Component {
                         'customer_name' => $invoiceCustomerName,
                         'customer_phone' => $invoiceCustomerPhone,
                         'customer_address' => $invoiceCustomerAddress,
-                        'invoice_number' => $this->makeInvoiceNumber($storedInvoiceType, $tenantId, $branchId),
+                        'invoice_number' => $this->restoredInvoiceNumber($tenantId) ?? $this->makeInvoiceNumber($storedInvoiceType, $tenantId, $branchId),
                         'type' => $storedInvoiceType,
                         'source' => 'pos',
                         'sale_kind' => 'retail',

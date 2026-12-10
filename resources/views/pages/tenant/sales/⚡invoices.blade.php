@@ -71,6 +71,10 @@ new class extends Component {
 
     public string $invoiceDate = '';
 
+    /** The deleted invoice being restored from the bin: saving brings it back under its old number. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $restoringOrderId = null;
+
     public ?int $selectedBranchId = null;
 
     public ?int $invoiceBranchFilter = null;
@@ -215,6 +219,46 @@ new class extends Component {
         if (request()->integer('customer_order') > 0) {
             $this->loadCustomerOrder(request()->integer('customer_order'));
         }
+
+        if (request()->integer('restore') > 0) {
+            $this->openDeletedInvoice(request()->integer('restore'), true);
+        } elseif (request()->integer('copy') > 0) {
+            $this->openDeletedInvoice(request()->integer('copy'), false);
+        }
+    }
+
+    /**
+     * Opens a deleted invoice from the bin as a new, unsaved invoice whose date can be changed. Restoring
+     * keeps its number and date; copying gives it a new number and today's date. Its receipts are not
+     * brought back, so what was paid is entered again.
+     */
+    public function openDeletedInvoice(int $orderId, bool $restore): void
+    {
+        $this->authorize('sales_invoices.create');
+        $order = app(\App\Services\DeletedInvoiceBin::class)->trashedOrder(auth()->user(), (int) $this->tenantId(), $orderId, 'sale');
+        if (! $order) {
+            $this->errorMessage = 'الفاتورة المحذوفة غير موجودة أو ليست ضمن نطاقك.';
+
+            return;
+        }
+
+        $this->startNewInvoice(false);
+        $this->selectedBranchId = $order->branch_id;
+        $this->selectedCustomerId = $order->customer_id;
+        $this->customerSearch = $order->customer_name ?: '';
+        $this->discount = (float) ($order->discount ?? 0);
+        $this->taxPercent = max(0, (float) ($order->tax_percent ?? 16));
+        $this->taxable = $this->taxPercent > 0;
+        $this->notes = $order->notes ?? '';
+        $this->cart = $this->cartFromOrder($order);
+        $this->restoringOrderId = $restore ? $order->id : null;
+        $this->invoiceNumber = $restore ? $order->invoice_number : $this->makeInvoiceNumber();
+        $this->invoiceDate = $restore
+            ? ($order->invoice_date?->format('Y-m-d') ?? $order->created_at?->format('Y-m-d') ?? now()->format('Y-m-d'))
+            : now()->format('Y-m-d');
+        $this->successMessage = $restore
+            ? "تم فتح الفاتورة المحذوفة {$order->invoice_number} للاسترجاع. غيّر التاريخ إن أردت ثم احفظها."
+            : "تم نسخ الفاتورة المحذوفة {$order->invoice_number} إلى فاتورة جديدة. راجعها ثم احفظها.";
     }
 
     /** Fills a new invoice from an online shop order or a «طلبية», at the prices the customer was given. */
@@ -460,6 +504,7 @@ new class extends Component {
     {
         $this->showNewInvoiceModal = false;
         $this->customerOrderId = null;
+        $this->restoringOrderId = null;
         $this->invoiceEditMode = true;
         $this->savedPaidAmount = 0.0;
         $this->paidAmount = 0.0;
@@ -1484,7 +1529,17 @@ new class extends Component {
 
                     $order->items()->delete();
                 } else {
-                    $this->invoiceNumber = \App\Services\SalesInvoiceNumber::next((int) $tenantId, (int) $this->selectedBranchId);
+                    if ($this->restoringOrderId) {
+                        // The restored invoice takes back its own number once its deleted original is gone.
+                        $deleted = Order::onlyTrashed()->where('tenant_id', $tenantId)->whereKey($this->restoringOrderId)->first();
+                        if (! $deleted) {
+                            throw new \DomainException('الفاتورة المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.');
+                        }
+                        app(\App\Services\DeletedInvoiceBin::class)->forgetRestored('sale', (int) $tenantId, (int) $deleted->id);
+                        $this->invoiceNumber = (string) $deleted->invoice_number;
+                    } else {
+                        $this->invoiceNumber = \App\Services\SalesInvoiceNumber::next((int) $tenantId, (int) $this->selectedBranchId);
+                    }
                     $order = Order::query()->create([
                         'tenant_id' => $tenantId,
                         'branch_id' => $this->selectedBranchId,
@@ -2083,14 +2138,35 @@ new class extends Component {
         $this->notes = $order->notes ?? '';
         $this->showNotesModal = false;
 
-        $this->cart = [];
+        $this->cart = $this->cartFromOrder($order);
         $this->replacingCartKey = null;
         $this->replacementSearch = '';
+
+        $this->selectedProductId = null;
+        $this->selectedProductName = '';
+        $this->selectedPrice = 0;
+        $this->selectedCost = 0;
+        $this->selectedStock = 0;
+        $this->selectedQuantity = 1;
+        $this->selectedDiscount = 0.0;
+        $this->selectedBonus = 0.0;
+        $this->productLookup = '';
+        $this->rowSearch = '';
+        $this->successMessage = $order->type === 'pos'
+            ? "تم تحميل فاتورة نقطة البيع {$order->invoice_number}، والتحصيل والشيفت مرتبطان بسند القبض."
+            : "تم تحميل الفاتورة {$order->invoice_number}.";
+        $this->errorMessage = null;
+    }
+
+    /** The invoice lines of a saved or deleted order as cart rows. @return array<string, array<string, mixed>> */
+    private function cartFromOrder(Order $order): array
+    {
+        $cart = [];
 
         foreach ($order->items as $item) {
             $key = $item->product_id . '-' . Str::uuid()->toString();
 
-            $this->cart[$key] = [
+            $cart[$key] = [
                 'id' => (int) $item->product_id,
                 'name' => $item->product?->name ?? 'مادة محذوفة',
                 'price' => (float) $item->unit_price,
@@ -2109,24 +2185,11 @@ new class extends Component {
 
             $calculatedLineTotal = max(0, ((float) $item->unit_price * (float) $item->quantity) - (float) $item->discount);
             if (abs($calculatedLineTotal - (float) $item->total_price) >= 0.005) {
-                $this->cart[$key]['total_override'] = (float) $item->total_price;
+                $cart[$key]['total_override'] = (float) $item->total_price;
             }
         }
 
-        $this->selectedProductId = null;
-        $this->selectedProductName = '';
-        $this->selectedPrice = 0;
-        $this->selectedCost = 0;
-        $this->selectedStock = 0;
-        $this->selectedQuantity = 1;
-        $this->selectedDiscount = 0.0;
-        $this->selectedBonus = 0.0;
-        $this->productLookup = '';
-        $this->rowSearch = '';
-        $this->successMessage = $order->type === 'pos'
-            ? "تم تحميل فاتورة نقطة البيع {$order->invoice_number}، والتحصيل والشيفت مرتبطان بسند القبض."
-            : "تم تحميل الفاتورة {$order->invoice_number}.";
-        $this->errorMessage = null;
+        return $cart;
     }
 
     public function previousInvoice(): void
@@ -2820,6 +2883,10 @@ new class extends Component {
                     <button type="button" wire:click="toggleInvoiceSearch" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
                         <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
                     </button>
+
+                    <a href="{{ route('tenant.deleted-invoices', ['kind' => 'sale']) }}" wire:navigate data-deleted-invoices-link class="wp-btn wp-btn-secondary">
+                        <flux:icon.trash class="size-4" /> المحذوفات
+                    </a>
 
                     @if ($currentOrderId && ! $invoiceEditMode)
                         <button type="button" wire:click="editLoadedInvoice" class="wp-btn wp-btn-warning-soft">

@@ -67,6 +67,7 @@ class TenantNavigation
                 ['permission' => 'returns.view', 'route' => 'tenant.sales-returns', 'label' => 'Sales Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع من الزبائن', 'tone' => 'emerald'],
                 ['permission' => 'purchases.view', 'route' => 'tenant.purchase-invoices', 'label' => 'Purchase Invoices', 'icon' => 'arrow-down-tray', 'description' => 'فواتير الموردين', 'tone' => 'orange'],
                 ['permission' => 'returns.view', 'route' => 'tenant.purchase-returns', 'label' => 'Purchase Returns', 'icon' => 'arrow-uturn-left', 'description' => 'إرجاع للموردين', 'tone' => 'sky'],
+                ['permission' => 'sales_invoices.view', 'route' => 'tenant.deleted-invoices', 'label' => 'الفواتير المحذوفة', 'icon' => 'trash', 'description' => 'استرجاع أو نسخ فاتورة محذوفة', 'tone' => 'rose'],
                 ['permission' => 'store.orders.view', 'route' => 'tenant.online-orders', 'label' => 'Online Orders', 'icon' => 'shopping-cart', 'description' => 'طلبات المتجر الإلكتروني', 'tone' => 'rose'],
                 ['permission' => 'accounting.receipt.view', 'route' => 'tenant.receipts', 'label' => 'Receipts', 'icon' => 'receipt-percent', 'description' => 'القبض من الزبائن', 'tone' => 'amber'],
                 ['permission' => 'accounting.voucher.view', 'route' => 'tenant.payment', 'label' => 'Vouchers', 'icon' => 'banknotes', 'description' => 'الدفع للموردين والمصاريف', 'tone' => 'teal'],
@@ -139,6 +140,11 @@ class TenantNavigation
 
     private static function isVisible(User $user, string $permission, string $route, ?string $storeDomain): bool
     {
+        // The bin shows each kind of invoice the user may bring back, whatever page they work on.
+        if ($route === 'tenant.deleted-invoices') {
+            return app(DeletedInvoiceBin::class)->kindsFor($user) !== [];
+        }
+
         if (! $user->can($permission)) {
             return false;
         }

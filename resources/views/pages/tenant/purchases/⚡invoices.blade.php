@@ -28,6 +28,10 @@ new class extends Component {
 
     public string $invoiceDate = '';
 
+    /** The deleted purchase invoice being restored from the bin: saving brings it back under its old number. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $restoringPurchaseId = null;
+
     public ?int $selectedBranchId = null;
 
     public ?int $purchaseBranchFilter = null;
@@ -144,6 +148,45 @@ new class extends Component {
         if ($purchaseId > 0) {
             $this->loadPurchase($purchaseId);
         }
+
+        if (request()->integer('restore') > 0) {
+            $this->openDeletedInvoice(request()->integer('restore'), true);
+        } elseif (request()->integer('copy') > 0) {
+            $this->openDeletedInvoice(request()->integer('copy'), false);
+        }
+    }
+
+    /**
+     * Opens a deleted purchase invoice from the bin as a new, unsaved invoice whose date can be changed.
+     * Restoring keeps its number and date; copying gives it a new number and today's date. Its payment
+     * vouchers are not brought back, so what was paid is entered again.
+     */
+    public function openDeletedInvoice(int $purchaseId, bool $restore): void
+    {
+        $this->authorize('purchases.create');
+        $purchase = app(\App\Services\DeletedInvoiceBin::class)->trashedPurchase(auth()->user(), (int) $this->tenantId(), $purchaseId);
+        if (! $purchase) {
+            $this->errorMessage = 'فاتورة المشتريات المحذوفة غير موجودة أو ليست ضمن نطاقك.';
+
+            return;
+        }
+
+        $this->startNewInvoice(false);
+        $this->selectedBranchId = $purchase->branch_id;
+        $this->selectedSupplierId = $purchase->supplier_id;
+        $this->supplierSearch = $purchase->supplier_id
+            ? (string) Party::query()->where('tenant_id', $this->tenantId())->whereKey($purchase->supplier_id)->value('name')
+            : '';
+        $this->notes = (string) ($purchase->notes ?? '');
+        $this->cart = $this->cartFromPurchase((int) $purchase->id);
+        $this->restoringPurchaseId = $restore ? (int) $purchase->id : null;
+        if ($restore) {
+            $this->invoiceNumber = (string) $purchase->reference_number;
+            $this->invoiceDate = \Carbon\Carbon::parse($purchase->invoice_date ?? $purchase->created_at ?? now())->format('Y-m-d');
+        }
+        $this->successMessage = $restore
+            ? "تم فتح فاتورة المشتريات المحذوفة {$purchase->reference_number} للاسترجاع. غيّر التاريخ إن أردت ثم احفظها."
+            : "تم نسخ فاتورة المشتريات المحذوفة {$purchase->reference_number} إلى فاتورة جديدة. راجعها ثم احفظها.";
     }
 
     /*
@@ -354,6 +397,7 @@ new class extends Component {
         $this->showNewInvoiceModal = false;
         $this->invoiceEditMode = true;
         $this->currentPurchaseId = null;
+        $this->restoringPurchaseId = null;
         $this->invoiceNumber = $this->makeInvoiceNumber();
         $this->invoiceDate = now()->format('Y-m-d');
 
@@ -1321,6 +1365,13 @@ new class extends Component {
                             'updated_at' => now(),
                         ]);
                 } else {
+                    if ($this->restoringPurchaseId) {
+                        if (! DB::table('purchases')->where('tenant_id', $tenantId)->whereNotNull('deleted_at')->where('id', $this->restoringPurchaseId)->exists()) {
+                            throw new \DomainException('فاتورة المشتريات المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.');
+                        }
+                        app(\App\Services\DeletedInvoiceBin::class)->forgetRestored('purchase', (int) $tenantId, (int) $this->restoringPurchaseId);
+                    }
+
                     $exists = DB::table('purchases')
                         ->where('tenant_id', $tenantId)
                         ->where('reference_number', $this->invoiceNumber)
@@ -1873,47 +1924,7 @@ new class extends Component {
             $this->supplierSearch = '';
         }
 
-        $items = DB::table('purchase_items as pi')
-            ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')
-            ->where('pi.purchase_id', $purchase->id)
-            ->orderBy('pi.id')
-            ->get([
-                'pi.id as item_id',
-                'pi.product_id',
-                'pi.quantity',
-                'pi.bonus_quantity',
-                'pi.unit_cost',
-                'pi.subtotal',
-                'pi.expiry_date',
-                'p.name as product_name',
-            ]);
-
-        $this->cart = [];
-
-        foreach ($items as $item) {
-            $key = $item->product_id . '-' . Str::uuid()->toString();
-
-            $this->cart[$key] = [
-                'id' => (int) $item->product_id,
-                'name' => $item->product_name ?? 'مادة محذوفة',
-                'price' => (float) $item->unit_cost,
-                'retail_price' => 0,
-                'quantity' => (float) $item->quantity,
-                'bonus' => (float) ($item->bonus_quantity ?? 0),
-                'discount' => max(0, ((float) $item->unit_cost * (float) $item->quantity) - (float) $item->subtotal),
-                'stock' => 0,
-                'expiry_date' => $item->expiry_date ? substr((string) $item->expiry_date, 0, 10) : null,
-            ];
-
-            $calculatedLineTotal = max(
-                0,
-                ((float) $item->unit_cost * (float) $item->quantity)
-                    - (float) $this->cart[$key]['discount']
-            );
-            if (abs($calculatedLineTotal - (float) $item->subtotal) >= 0.005) {
-                $this->cart[$key]['total_override'] = (float) $item->subtotal;
-            }
-        }
+        $this->cart = $this->cartFromPurchase((int) $purchase->id);
 
         $this->selectedProductId = null;
         $this->selectedProductName = '';
@@ -1929,6 +1940,54 @@ new class extends Component {
 
         $this->successMessage = "تم تحميل فاتورة المشتريات {$purchase->reference_number}.";
         $this->errorMessage = null;
+    }
+
+    /** The lines of a saved or deleted purchase invoice as cart rows. @return array<string, array<string, mixed>> */
+    private function cartFromPurchase(int $purchaseId): array
+    {
+        $items = DB::table('purchase_items as pi')
+            ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')
+            ->where('pi.purchase_id', $purchaseId)
+            ->orderBy('pi.id')
+            ->get([
+                'pi.id as item_id',
+                'pi.product_id',
+                'pi.quantity',
+                'pi.bonus_quantity',
+                'pi.unit_cost',
+                'pi.subtotal',
+                'pi.expiry_date',
+                'p.name as product_name',
+            ]);
+
+        $cart = [];
+
+        foreach ($items as $item) {
+            $key = $item->product_id . '-' . Str::uuid()->toString();
+
+            $cart[$key] = [
+                'id' => (int) $item->product_id,
+                'name' => $item->product_name ?? 'مادة محذوفة',
+                'price' => (float) $item->unit_cost,
+                'retail_price' => 0,
+                'quantity' => (float) $item->quantity,
+                'bonus' => (float) ($item->bonus_quantity ?? 0),
+                'discount' => max(0, ((float) $item->unit_cost * (float) $item->quantity) - (float) $item->subtotal),
+                'stock' => 0,
+                'expiry_date' => $item->expiry_date ? substr((string) $item->expiry_date, 0, 10) : null,
+            ];
+
+            $calculatedLineTotal = max(
+                0,
+                ((float) $item->unit_cost * (float) $item->quantity)
+                    - (float) $cart[$key]['discount']
+            );
+            if (abs($calculatedLineTotal - (float) $item->subtotal) >= 0.005) {
+                $cart[$key]['total_override'] = (float) $item->subtotal;
+            }
+        }
+
+        return $cart;
     }
 
     public function previousInvoice(): void
@@ -2552,6 +2611,10 @@ new class extends Component {
                     <button type="button" wire:click="togglePurchaseSearch" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
                         <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
                     </button>
+
+                    <a href="{{ route('tenant.deleted-invoices', ['kind' => 'purchase']) }}" wire:navigate data-deleted-invoices-link class="wp-btn wp-btn-secondary">
+                        <flux:icon.trash class="size-4" /> المحذوفات
+                    </a>
 
                     @if ($currentPurchaseId && ! $invoiceEditMode)
                         <button type="button" wire:click="editLoadedInvoice" class="wp-btn wp-btn-warning-soft">

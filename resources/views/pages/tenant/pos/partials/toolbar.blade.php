@@ -134,6 +134,11 @@
             @endif
         </button>
 
+        <a href="{{ route('tenant.deleted-invoices', ['kind' => 'pos']) }}" wire:navigate data-deleted-invoices-link title="استرجاع أو نسخ فاتورة محذوفة"
+            class="flex h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">
+            <flux:icon.trash class="size-4" aria-hidden="true" /> المحذوفات
+        </a>
+
         {{-- =====================================================
              فاتورة جديدة
         ====================================================== --}}

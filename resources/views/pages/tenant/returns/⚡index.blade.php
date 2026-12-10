@@ -30,6 +30,10 @@ new class extends Component
     #[Locked]
     public bool $editing = false;
 
+    /** The deleted return being restored from the bin: saving brings it back under its old number. */
+    #[Locked]
+    public ?int $restoringReturnId = null;
+
     public string $returnSearch = '';
 
     public bool $showReturnSearch = false;
@@ -120,11 +124,88 @@ new class extends Component
         if ($returnId > 0) {
             $this->loadReturn($returnId);
         }
+
+        if (request()->integer('restore') > 0) {
+            $this->openDeletedReturn(request()->integer('restore'), true);
+        } elseif (request()->integer('copy') > 0) {
+            $this->openDeletedReturn(request()->integer('copy'), false);
+        }
+    }
+
+    /**
+     * Opens a deleted return from the bin as a new, unsaved return whose date can be changed. Restoring
+     * keeps its number and date; copying gives it a new number and today's date. What was paid on it is
+     * entered again.
+     */
+    public function openDeletedReturn(int $id, bool $restore): void
+    {
+        Gate::authorize('returns.create');
+        $bin = app(\App\Services\DeletedInvoiceBin::class);
+        if ($this->kind === 'sale') {
+            $deleted = $bin->trashedOrder(auth()->user(), $this->tenantId(), $id, 'sale_return');
+            $deletedReturn = $deleted ? (object) [
+                'branch_id' => $deleted->branch_id, 'party_id' => $deleted->customer_id, 'number' => $deleted->invoice_number,
+                'date' => $deleted->created_at?->toDateString(), 'notes' => $deleted->notes,
+                'discount_type' => $deleted->discount_type, 'discount_rate' => $deleted->discount_rate,
+                'tax_amount' => abs((float) $deleted->tax_amount), 'total' => abs((float) $deleted->total),
+                'lines' => $deleted->items->map(fn ($item): array => ['product_id' => (int) $item->product_id, 'quantity' => abs((float) $item->quantity),
+                    'bonus' => abs((float) ($item->bonus_quantity ?? 0)), 'price' => (float) $item->unit_price, 'returned_to_stock' => (bool) ($item->returned_to_stock ?? true)])->all(),
+            ] : null;
+        } else {
+            $deleted = $bin->deletedPurchaseReturn(auth()->user(), $this->tenantId(), $id);
+            $payload = $deleted ? json_decode((string) $deleted->payload, true) : [];
+            $deletedReturn = $deleted ? (object) [
+                'branch_id' => $deleted->branch_id, 'party_id' => $deleted->supplier_id, 'number' => $deleted->reference_number,
+                'date' => $deleted->invoice_date, 'notes' => $payload['notes'] ?? null,
+                'discount_type' => $payload['discount_type'] ?? 'fixed', 'discount_rate' => $payload['discount_rate'] ?? 0,
+                'tax_amount' => abs((float) ($payload['tax_amount'] ?? 0)), 'total' => abs((float) $deleted->total),
+                'lines' => collect($payload['lines'] ?? [])->map(fn (array $line): array => ['product_id' => (int) $line['product_id'], 'quantity' => abs((float) $line['quantity']),
+                    'bonus' => abs((float) ($line['bonus_quantity'] ?? 0)), 'price' => (float) $line['unit_cost'], 'returned_to_stock' => true])->all(),
+            ] : null;
+        }
+
+        if (! $deletedReturn) {
+            $this->errorMessage = 'المردود المحذوف غير موجود أو ليس ضمن نطاقك.';
+
+            return;
+        }
+
+        $this->startNewReturn(false);
+        $this->selectedBranchId = $deletedReturn->branch_id ? (int) $deletedReturn->branch_id : $this->selectedBranchId;
+        $this->selectedPartyId = $deletedReturn->party_id ? (int) $deletedReturn->party_id : null;
+        $this->selectedPartyName = (string) Party::query()->where('tenant_id', $this->tenantId())->whereKey($this->selectedPartyId)->value('name');
+        $this->partySearch = $this->selectedPartyName;
+        $this->notes = (string) ($deletedReturn->notes ?? '');
+        $this->discountType = $deletedReturn->discount_type ?: 'fixed';
+        $this->discountRate = (float) $deletedReturn->discount_rate;
+        $net = $deletedReturn->total - $deletedReturn->tax_amount;
+        $this->taxPercent = $net > 0 ? round($deletedReturn->tax_amount / $net * 100, 2) : 0;
+        foreach ($deletedReturn->lines as $line) {
+            $product = Product::query()->where('tenant_id', $this->tenantId())->find($line['product_id']);
+            if (! $product) {
+                continue;
+            }
+            $this->lines[] = [
+                'id' => $product->id, 'name' => $product->name, 'product_number' => $product->product_number,
+                'quantity' => $line['quantity'], 'bonus' => $line['bonus'], 'price' => $line['price'],
+                'available' => $this->remainingQuantity($product->id, $this->selectedPartyId),
+                'returned_to_stock' => $line['returned_to_stock'],
+            ];
+        }
+        $this->restoringReturnId = $restore ? $id : null;
+        if ($restore) {
+            $this->invoiceNumber = (string) $deletedReturn->number;
+            $this->invoiceDate = $deletedReturn->date ? Carbon::parse($deletedReturn->date)->toDateString() : now()->toDateString();
+        }
+        $this->successMessage = $restore
+            ? 'تم فتح المردود المحذوف '.$deletedReturn->number.' للاسترجاع. غيّر التاريخ إن أردت ثم احفظه.'
+            : 'تم نسخ المردود المحذوف '.$deletedReturn->number.' إلى مردود جديد. راجعه ثم احفظه.';
     }
 
     public function startNewReturn(bool $showMessage = true): void
     {
         $this->currentReturnId = null;
+        $this->restoringReturnId = null;
         $this->editing = false;
         $this->discountType = 'fixed';
         $this->discountRate = 0;
@@ -937,13 +1018,13 @@ new class extends Component
 
             return;
         }
-        if (! $this->currentReturnId && $this->resolveTakenNumber()) {
+        if (! $this->currentReturnId && ! $this->restoringReturnId && $this->resolveTakenNumber()) {
             return;
         }
         $this->validate([
             'kind' => ['required', 'in:sale,purchase'],
             'selectedPartyId' => ['required', 'integer'], 'invoiceDate' => ['required', 'date'],
-            'invoiceNumber' => ['required', 'string', 'max:100', Rule::unique($this->kind === 'sale' ? 'orders' : 'purchase_returns', $this->kind === 'sale' ? 'invoice_number' : 'reference_number')->where('tenant_id', $this->tenantId())->ignore($this->currentReturnId)], 'notes' => ['nullable', 'string', 'max:5000'],
+            'invoiceNumber' => ['required', 'string', 'max:100', Rule::unique($this->kind === 'sale' ? 'orders' : 'purchase_returns', $this->kind === 'sale' ? 'invoice_number' : 'reference_number')->where('tenant_id', $this->tenantId())->ignore($this->currentReturnId ?? ($this->kind === 'sale' ? $this->restoringReturnId : null))], 'notes' => ['nullable', 'string', 'max:5000'],
             'lines' => ['required', 'array', 'min:1'], 'lines.*.id' => ['required', 'integer', 'distinct'],
             'lines.*.quantity' => ['required', 'numeric', 'min:0.01'], 'lines.*.bonus' => ['nullable', 'numeric', 'min:0'], 'lines.*.price' => ['required', 'numeric', 'min:0'],
             'lines.*.returned_to_stock' => ['sometimes', 'boolean'],
@@ -984,6 +1065,15 @@ new class extends Component
                         throw new DomainException('كمية المرتجع تتجاوز الكمية التي تعامل بها هذا الزبون أو المورد سابقاً.');
                     }
                     $cost += (float) $product->cost_price * ((float) $line['quantity'] + (float) ($line['bonus'] ?? 0));
+                }
+                if (! $old && $this->restoringReturnId) {
+                    $stillDeleted = $this->kind === 'sale'
+                        ? Order::onlyTrashed()->where('tenant_id', $tenantId)->whereKey($this->restoringReturnId)->exists()
+                        : DB::table('deleted_purchase_returns')->where('tenant_id', $tenantId)->where('id', $this->restoringReturnId)->exists();
+                    if (! $stillDeleted) {
+                        throw new DomainException('المردود المحذوف استُرجع من قبل أو لم يعد في سلة المحذوفات.');
+                    }
+                    app(\App\Services\DeletedInvoiceBin::class)->forgetRestored($this->kind === 'sale' ? 'sale_return' : 'purchase_return', $tenantId, (int) $this->restoringReturnId);
                 }
                 $changes = $this->stockChanges($old, $this->lines, $branchId);
                 $costPlan = $this->purchaseReturnCostPlan($old, $this->lines);
@@ -1098,6 +1188,8 @@ new class extends Component
                     Order::query()->where('tenant_id', $this->tenantId())->whereKey($old->id)->delete();
                 } else {
                     Payment::withTrashed()->where('tenant_id', $this->tenantId())->where($foreign, $old->id)->update([$foreign => null]);
+                    // A purchase return leaves its table, so the bin keeps its lines to restore or copy it later.
+                    app(\App\Services\DeletedInvoiceBin::class)->keepPurchaseReturn($old, $this->savedLines((int) $old->id), auth()->id());
                     DB::table('purchase_return_items')->where('tenant_id', $this->tenantId())->where($foreign, $old->id)->delete();
                     $this->returnQuery()->where('id', $old->id)->delete();
                 }
@@ -1295,6 +1387,10 @@ new class extends Component
                     <button type="button" wire:click="toggleReturnSearch" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
                         <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
                     </button>
+
+                    <a href="{{ route('tenant.deleted-invoices', ['kind' => $kind === 'sale' ? 'sale_return' : 'purchase_return']) }}" wire:navigate data-deleted-invoices-link class="wp-btn wp-btn-secondary">
+                        <flux:icon.trash class="size-4" /> المحذوفات
+                    </a>
 
                     @if ($viewOnly)
                         <button type="button" wire:click="editLoadedInvoice" class="wp-btn wp-btn-warning-soft">
