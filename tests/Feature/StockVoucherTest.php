@@ -193,6 +193,8 @@ test('stock voucher history filters past vouchers and opens one for editing', fu
     ]);
 
     $component = Livewire::test('pages::tenant.stock-vouchers.index')
+        ->assertSet('showHistoryModal', false)
+        ->set('showHistoryModal', true)
         ->assertSee('سجل سندات الإدخال والإخراج')
         ->assertSee('فتح وتعديل')
         ->assertSee('SIN-HISTORY-001')
@@ -204,6 +206,7 @@ test('stock voucher history filters past vouchers and opens one for editing', fu
         ->call('editVoucher', $stockOut->id)
         ->assertSet('editingVoucherId', $stockOut->id)
         ->assertSet('editingVoucherNumber', 'SOUT-HISTORY-001')
+        ->assertSet('showHistoryModal', false)
         ->assertSet('lines.0.quantity', 1.0);
 });
 
