@@ -571,7 +571,7 @@ new class extends Component
         </section>
 
         <section class="rounded-lg border border-wp-primary/30 bg-wp-primary-soft/40 p-3 dark:border-indigo-900 dark:bg-indigo-950/20" x-data="{ productSearchOpen: false }" x-on:stock-voucher-product-selected.window="productSearchOpen = false" x-on:stock-voucher-focus-product-search.window="$nextTick(() => $refs.productSearch?.focus())" x-on:stock-voucher-focus-quantity.window="$nextTick(() => $refs.quantity?.focus())" x-on:focusout="if (!$el.contains($event.relatedTarget)) productSearchOpen = false" x-on:click.outside="productSearchOpen = false" x-on:keydown.escape.stop="productSearchOpen = false">
-            <h2 class="mb-2 flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-5 items-center justify-center rounded-full bg-wp-primary text-[11px] text-white">1</span> إضافة صنف</h2>
+            <h2 class="mb-2 flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">1</span> إضافة صنف</h2>
             <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_8rem_9rem_8rem_auto]">
                 <div class="relative sm:col-span-2 lg:col-span-1">
                     <label for="stock-voucher-product-search" class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">الصنف / الباركود <kbd class="wp-kbd">F9</kbd></label>
@@ -613,7 +613,7 @@ new class extends Component
         </section>
 
         <section class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-5 items-center justify-center rounded-full bg-wp-primary text-[11px] text-white">2</span> أصناف السند <span class="text-xs font-semibold text-slate-500">— يمكنك تعديل الكمية والتكلفة مباشرة</span></h2><button type="button" wire:click="addLine" class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">+ إضافة سطر</button></div>
+            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">2</span> أصناف السند <span class="text-xs font-semibold text-slate-500">— يمكنك تعديل الكمية والتكلفة مباشرة</span></h2><button type="button" wire:click="addLine" class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">+ إضافة سطر</button></div>
             <div class="overflow-x-auto rounded-lg border border-wp-border dark:border-slate-700">
                 <table class="w-full min-w-[760px] text-right text-sm">
                     <thead data-wp-table-head class="text-white bg-wp-navy text-xs font-bold"><tr><th class="w-12 px-2 py-1.5 text-center">#</th><th class="min-w-64 px-2 py-1.5">الصنف</th><th class="w-36 px-2 py-1.5 text-center">الكمية</th><th class="w-40 px-2 py-1.5 text-center">تكلفة الوحدة</th><th class="w-40 px-2 py-1.5 text-center">إجمالي التكلفة</th><th class="w-20 px-2 py-1.5 text-center">حذف</th></tr></thead>
@@ -645,7 +645,7 @@ new class extends Component
         </section>
 
         <section class="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-5 items-center justify-center rounded-full bg-wp-primary text-[11px] text-white">3</span> الحفظ</h2>
+            <h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">3</span> الحفظ</h2>
             <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
             <flux:textarea id="stock-voucher-notes" rows="2" label="سبب السند أو ملاحظات (F4)" wire:model="notes" placeholder="مثال: بضاعة وصلت دون فاتورة / تلف / استعمال داخلي" />
             <div class="flex gap-2">
