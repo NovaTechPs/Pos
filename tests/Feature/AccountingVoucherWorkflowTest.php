@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\BackfillLegacySalesReceipts;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -407,6 +408,30 @@ test('linked receipt vouchers can be edited and deleted while keeping the invoic
         ->and((float) $order->fresh()->paid_amount)->toBe(0.0)
         ->and($order->fresh()->payment_status)->toBe('unpaid')
         ->and(Payment::withTrashed()->findOrFail($receipt->id)->trashed())->toBeTrue();
+});
+
+test('a linked receipt opened from the statement unlocks into a fresh editable form and saves', function (): void {
+    $branch = Branch::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Statement branch']);
+    $customer = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Statement customer', 'type' => 'customer', 'is_active' => true, 'current_balance' => 40]);
+    $order = Order::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $branch->id, 'customer_id' => $customer->id,
+        'invoice_number' => 'STATEMENT-LINKED', 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 100, 'total' => 100,
+        'paid_amount' => 60, 'payment_status' => 'partial']);
+    $receipt = app(BackfillLegacySalesReceipts::class)->createFor($order->id, $this->tenant->id);
+    $formKey = fn (string $state): string => 'wire:key="receipt-voucher-form-'.$receipt->id.'-'.$state.'"';
+
+    $page = Livewire::withQueryParams(['voucher' => $receipt->id])->test('pages::tenant.accounting.receipts')
+        ->assertSet('voucherLocked', true)
+        ->assertSeeHtml($formKey('locked'))->assertSeeHtml('data-voucher-locked')
+        ->call('unlockVoucher')
+        ->assertSet('voucherLocked', false)
+        ->assertSeeHtml($formKey('open'))->assertDontSeeHtml('data-voucher-locked')
+        ->set('amount', '80')
+        ->call('saveReceipt')
+        ->assertHasNoErrors();
+
+    expect((float) $receipt->fresh()->amount)->toBe(80.0)
+        ->and((float) $order->fresh()->paid_amount)->toBe(80.0)
+        ->and((float) $customer->fresh()->current_balance)->toBe(20.0);
 });
 
 test('editing a linked receipt with another customer shows a validation error instead of a not found page', function (): void {

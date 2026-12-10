@@ -159,6 +159,7 @@
                 <form
                     wire:submit="{{ $saveMethod }}"
                     id="{{ $formId }}"
+                    wire:key="{{ $formId }}-{{ $paymentId ?: 'new' }}-{{ $voucherLocked && $paymentId ? 'locked' : 'open' }}"
                     @if ($voucherLocked && $paymentId) inert data-voucher-locked @endif
                     class="space-y-2 p-3 sm:px-4"
                 >
