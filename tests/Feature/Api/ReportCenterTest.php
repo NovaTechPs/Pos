@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Party;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
@@ -89,4 +90,35 @@ test('parties and products can be looked up for the report filters', function ()
         ->assertOk()->assertJsonPath('parties.0.name', 'زبون التطبيق');
     $this->actingAs($this->owner)->getJson('/api/reports/products?search=شاي')
         ->assertOk()->assertJsonPath('products.0.product_number', 'P-77');
+});
+
+test('a statement row opens its invoice or voucher in the app', function (): void {
+    $product = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'بيبسي']);
+    $order = ($this->order)(['customer_id' => $this->customer->id, 'paid_amount' => 0, 'invoice_number' => 'S-77', 'notes' => 'ملاحظة']);
+    $order->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 60, 'total_price' => 120]);
+    $voucher = Payment::create([
+        'tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'party_id' => $this->customer->id, 'type' => 'receipt',
+        'voucher_number' => 'R-5', 'amount' => 50, 'payment_method' => 'cash', 'payment_date' => '2026-10-16',
+    ]);
+
+    $statement = $this->actingAs($this->owner)->getJson('/api/reports/statement?from=2026-10-01&to=2026-10-30&party_id='.$this->customer->id)->assertOk();
+    $documents = collect($statement->json('documents'));
+    expect($documents)->toHaveCount(count($statement->json('rows')))
+        ->and($documents)->toContain(['source_order' => 1, 'source_id' => $order->id])
+        ->and($documents)->toContain(['source_order' => 5, 'source_id' => $voucher->id]);
+
+    $this->getJson('/api/reports/statement/document?source_order=1&source_id='.$order->id)->assertOk()
+        ->assertJsonPath('title', 'فاتورة مبيعات S-77')->assertJsonPath('party', 'زبون التطبيق')->assertJsonPath('notes', 'ملاحظة')
+        ->assertJsonPath('lines.0.name', 'بيبسي')->assertJsonPath('lines.0.quantity', 2)->assertJsonPath('lines.0.total', '120.00');
+    $this->getJson('/api/reports/statement/document?source_order=5&source_id='.$voucher->id)->assertOk()
+        ->assertJsonPath('title', 'سند قبض R-5')->assertJsonPath('lines', [])
+        ->assertJsonPath('totals.0', ['label' => 'المبلغ', 'value' => '50.00'])->assertJsonPath('totals.1.value', 'نقداً');
+
+    // Another store's documents, and users without the report, are refused.
+    $other = Tenant::create(['name' => 'متجر آخر', 'is_active' => true]);
+    $foreign = Order::withoutEvents(fn () => Order::create(['tenant_id' => $other->id, 'branch_id' => Branch::withoutEvents(fn () => Branch::create(['tenant_id' => $other->id, 'name' => 'x']))->id,
+        'invoice_number' => 'F-1', 'type' => 'pos', 'status' => 'completed', 'subtotal' => 1, 'total' => 1, 'paid_amount' => 1]));
+    $this->getJson('/api/reports/statement/document?source_order=1&source_id='.$foreign->id)->assertNotFound();
+    $cashier = User::factory()->create(['tenant_id' => $this->tenant->id, 'type' => 'tenant_user', 'is_owner' => false, 'is_active' => true, 'branch_id' => $this->branch->id]);
+    $this->actingAs($cashier)->getJson('/api/reports/statement/document?source_order=1&source_id='.$order->id)->assertForbidden();
 });

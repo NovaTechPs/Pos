@@ -119,6 +119,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/reports', [ReportCenterController::class, 'index'])->middleware('can:reports.analytics');
     Route::get('/reports/parties', [ReportCenterController::class, 'parties'])->middleware('can:reports.analytics');
     Route::get('/reports/products', [ReportCenterController::class, 'products'])->middleware('can:reports.analytics');
+    Route::get('/reports/statement/document', [ReportCenterController::class, 'statementDocument'])->middleware('can:reports.analytics');
     Route::get('/reports/{report}', [ReportCenterController::class, 'show'])->middleware('can:reports.analytics');
 
     Route::get('/employee/profile', [EmployeeApiController::class, 'profile']);

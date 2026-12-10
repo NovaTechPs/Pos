@@ -3,14 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountNote;
 use App\Models\Branch;
+use App\Models\Order;
 use App\Models\Party;
+use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\PurchaseReturn;
 use App\Models\User;
 use App\Services\PosProductSearch;
 use App\Services\ReportingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The web «مركز التقارير» for the POS app: the same reports, filters, columns and totals,
@@ -116,10 +122,122 @@ class ReportCenterController extends Controller
                 'value' => number_format((float) $value, 2, '.', ','),
             ])->values(),
             'notes' => $definition['notes'],
+            // The statement's rows open their invoice or voucher in the app: [source_order, source_id] per row.
+            'documents' => $report === 'statement'
+                ? collect($rows->items())->map(fn (object $row): ?array => isset($row->source_order, $row->source_id)
+                    ? ['source_order' => (int) $row->source_order, 'source_id' => (int) $row->source_id] : null)->all()
+                : null,
             'page' => $rows->currentPage(),
             'last_page' => $rows->lastPage(),
             'total' => $rows->total(),
         ]);
+    }
+
+    /**
+     * The invoice, return, voucher or note behind a statement row, read-only, as the app shows it:
+     * the same documents the web statement opens (see the reports center's openStatementDocument).
+     */
+    public function statementDocument(Request $request): JsonResponse
+    {
+        $user = $this->staff($request);
+        abort_unless(isset((new ReportingService($user, null, false))->availableReports()['statement']), 403);
+        $data = $request->validate([
+            'source_order' => ['required', 'integer', 'between:1,8'],
+            'source_id' => ['required', 'integer', 'min:1'],
+        ]);
+        $data['source_order'] = (int) $data['source_order'];
+        $tenantId = $user->tenant_id;
+        $id = (int) $data['source_id'];
+        $money = fn (mixed $value): string => number_format((float) $value, 2, '.', ',');
+        $date = fn (mixed $value): ?string => $value ? substr((string) $value, 0, 10) : null;
+        $lines = fn (string $table, string $key, string $price, string $total) => DB::table($table)
+            ->leftJoin('products', 'products.id', '=', $table.'.product_id')->where($table.'.'.$key, $id)->orderBy($table.'.id')
+            ->get(['products.name', $table.'.quantity', $table.'.'.$price.' as price', $table.'.'.$total.' as total'])
+            ->map(fn (object $line): array => ['name' => $line->name ?? 'صنف', 'quantity' => (float) $line->quantity, 'price' => $money($line->price), 'total' => $money(abs((float) $line->total))])->all();
+        $methods = ['cash' => 'نقداً', 'card' => 'بطاقة', 'bank_transfer' => 'تحويل بنكي', 'transfer' => 'تحويل', 'cheque' => 'شيك', 'check' => 'شيك'];
+
+        $document = match (true) {
+            in_array($data['source_order'], [1, 2, 6], true) => (function () use ($tenantId, $id, $data, $money, $date, $lines): array {
+                $order = Order::query()->where('tenant_id', $tenantId)->with('party:id,name,type')->findOrFail($id);
+                $isReturn = $order->type === 'return';
+                if ($data['source_order'] === 6) {
+                    return ['party' => $order->party, 'document' => [
+                        'title' => 'سند قبض — دفعة على الفاتورة '.$order->invoice_number, 'number' => $order->invoice_number,
+                        'date' => $date($order->invoice_date ?? $order->created_at), 'notes' => null, 'lines' => [],
+                        'totals' => [['label' => 'المدفوع على الفاتورة', 'value' => $money($order->paid_amount)]],
+                    ]];
+                }
+
+                return ['party' => $order->party, 'document' => [
+                    'title' => ($isReturn ? 'مردود مبيعات ' : 'فاتورة مبيعات ').$order->invoice_number, 'number' => $order->invoice_number,
+                    'date' => $date($order->invoice_date ?? $order->created_at), 'notes' => $order->notes,
+                    'lines' => $lines('order_items', 'order_id', 'unit_price', 'total_price'),
+                    'totals' => array_values(array_filter([
+                        ['label' => 'المجموع', 'value' => $money(abs((float) $order->subtotal))],
+                        (float) $order->discount ? ['label' => 'الخصم', 'value' => $money($order->discount)] : null,
+                        (float) $order->tax_amount ? ['label' => 'الضريبة', 'value' => $money($order->tax_amount)] : null,
+                        (float) $order->delivery_fee ? ['label' => 'التوصيل', 'value' => $money($order->delivery_fee)] : null,
+                        ['label' => 'الإجمالي', 'value' => $money(abs((float) $order->total))],
+                        ['label' => $isReturn ? 'المبلغ المسترد' : 'المدفوع', 'value' => $money(abs((float) $order->paid_amount))],
+                    ])),
+                ]];
+            })(),
+            in_array($data['source_order'], [3, 7], true) => (function () use ($tenantId, $id, $money, $date, $lines): array {
+                $purchase = Purchase::query()->where('tenant_id', $tenantId)->with('supplier:id,name,type')->findOrFail($id);
+
+                return ['party' => $purchase->supplier, 'document' => [
+                    'title' => 'فاتورة مشتريات '.$purchase->reference_number, 'number' => $purchase->reference_number,
+                    'date' => $date($purchase->invoice_date ?? $purchase->created_at), 'notes' => $purchase->notes,
+                    'lines' => $lines('purchase_items', 'purchase_id', 'unit_cost', 'subtotal'),
+                    'totals' => array_values(array_filter([
+                        (float) $purchase->tax_amount ? ['label' => 'الضريبة', 'value' => $money($purchase->tax_amount)] : null,
+                        ['label' => 'الإجمالي', 'value' => $money(abs((float) $purchase->total))],
+                        ['label' => 'المدفوع', 'value' => $money($purchase->paid_amount)],
+                    ])),
+                ]];
+            })(),
+            $data['source_order'] === 4 => (function () use ($tenantId, $id, $money, $date, $lines): array {
+                $return = PurchaseReturn::query()->where('tenant_id', $tenantId)->with('supplier:id,name,type')->findOrFail($id);
+
+                return ['party' => $return->supplier, 'document' => [
+                    'title' => 'مردود مشتريات '.$return->reference_number, 'number' => $return->reference_number,
+                    'date' => $date($return->created_at), 'notes' => $return->notes,
+                    'lines' => $lines('purchase_return_items', 'purchase_return_id', 'unit_cost', 'subtotal'),
+                    'totals' => array_values(array_filter([
+                        (float) $return->discount ? ['label' => 'الخصم', 'value' => $money($return->discount)] : null,
+                        ['label' => 'الإجمالي', 'value' => $money(abs((float) $return->total))],
+                        ['label' => 'المسترد', 'value' => $money($return->paid_amount)],
+                    ])),
+                ]];
+            })(),
+            $data['source_order'] === 5 => (function () use ($tenantId, $id, $money, $date, $methods): array {
+                $payment = Payment::query()->where('tenant_id', $tenantId)->with(['party:id,name,type', 'order:id,invoice_number', 'purchase:id,reference_number'])->findOrFail($id);
+                $linked = $payment->order?->invoice_number ?? $payment->purchase?->reference_number;
+
+                return ['party' => $payment->party, 'document' => [
+                    'title' => ($payment->type === 'receipt' ? 'سند قبض ' : 'سند صرف ').$payment->voucher_number, 'number' => $payment->voucher_number,
+                    'date' => $date($payment->payment_date ?? $payment->created_at), 'notes' => $payment->notes, 'lines' => [],
+                    'totals' => array_values(array_filter([
+                        ['label' => 'المبلغ', 'value' => $money(abs((float) $payment->amount))],
+                        ['label' => 'طريقة الدفع', 'value' => $methods[$payment->payment_method] ?? (string) $payment->payment_method],
+                        $linked ? ['label' => 'على الفاتورة', 'value' => $linked] : null,
+                    ])),
+                ]];
+            })(),
+            default => (function () use ($tenantId, $id, $money, $date): array {
+                $note = AccountNote::query()->where('tenant_id', $tenantId)->with('party:id,name,type')->findOrFail($id);
+
+                return ['party' => $note->party, 'document' => [
+                    'title' => $note->label().' '.$note->note_number, 'number' => $note->note_number,
+                    'date' => $date($note->note_date), 'notes' => $note->notes, 'lines' => [],
+                    'totals' => [['label' => 'المبلغ', 'value' => $money($note->amount)]],
+                ]];
+            })(),
+        };
+        // Only documents of parties whose statement this user may open.
+        abort_unless($document['party'] !== null && in_array($document['party']->type, ReportingService::statementPartyTypes($user), true), 403);
+
+        return response()->json([...$document['document'], 'party' => $document['party']->name]);
     }
 
     /** Customers and suppliers for the report filters, by name, code or phone. */
