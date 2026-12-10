@@ -79,21 +79,22 @@ new class extends Component
     $money = fn (float $value): string => number_format($value, 2);
     $from = $data['from'];
     $to = $data['to'];
-    $palette = ['#2463d9', '#07966b', '#f59e0b', '#17243a', '#e11d48', '#0891b2', '#7c3aed', '#65a30d'];
+    // The Wasla UI chart palette: brand blue, teal, orange, red, then lighter steps; it reads on light and dark surfaces.
+    $palette = ['#1f4fd6', '#0e8079', '#f08a1c', '#cc3b3b', '#93b4fb', '#18864f', '#5fd3c3', '#657286'];
     $cards = array_filter([
-        ['key' => 'revenue', 'label' => 'صافي المبيعات', 'icon' => 'banknotes', 'report' => 'branches', 'hint' => 'دون الضريبة والتوصيل'],
-        ['key' => 'gross', 'label' => 'مجمل الربح', 'icon' => 'arrow-trending-up', 'report' => 'profit', 'hint' => 'المبيعات ناقص التكلفة'],
-        ['key' => 'after_expenses', 'label' => 'الربح بعد المصروفات', 'icon' => 'chart-pie', 'report' => 'profit', 'hint' => 'قبل الرواتب'],
-        $data['kpis']['net'] ? ['key' => 'net', 'label' => 'صافي الربح', 'icon' => 'trophy', 'report' => 'profit', 'hint' => 'بعد الرواتب المصروفة'] : null,
-        ['key' => 'invoices', 'label' => 'عدد الفواتير', 'icon' => 'document-text', 'report' => 'employees', 'hint' => 'متوسط الفاتورة '.$money($data['kpis']['average']), 'count' => true],
+        ['key' => 'revenue', 'label' => 'صافي المبيعات', 'icon' => 'banknotes', 'tile' => '', 'report' => 'branches', 'hint' => 'دون الضريبة والتوصيل'],
+        ['key' => 'gross', 'label' => 'مجمل الربح', 'icon' => 'arrow-trending-up', 'tile' => 'ui-icon-tile-success', 'report' => 'profit', 'hint' => 'المبيعات ناقص التكلفة'],
+        ['key' => 'after_expenses', 'label' => 'الربح بعد المصروفات', 'icon' => 'chart-pie', 'tile' => 'ui-icon-tile-accent', 'report' => 'profit', 'hint' => 'قبل الرواتب'],
+        $data['kpis']['net'] ? ['key' => 'net', 'label' => 'صافي الربح', 'icon' => 'trophy', 'tile' => 'ui-icon-tile-success', 'report' => 'profit', 'hint' => 'بعد الرواتب المصروفة'] : null,
+        ['key' => 'invoices', 'label' => 'عدد الفواتير', 'icon' => 'document-text', 'tile' => 'ui-icon-tile-warning', 'report' => 'employees', 'hint' => 'متوسط الفاتورة '.$money($data['kpis']['average']), 'count' => true],
     ]);
     $trendConfig = [
         'type' => 'bar',
         'data' => [
             'labels' => array_column($data['trend'], 'label'),
             'datasets' => [
-                ['type' => 'line', 'label' => 'صافي المبيعات', 'data' => array_column($data['trend'], 'revenue'), 'borderColor' => '#2463d9', 'backgroundColor' => 'rgba(36,99,217,0.12)', 'fill' => true, 'tension' => 0.35, 'yAxisID' => 'y'],
-                ['type' => 'bar', 'label' => 'عدد الفواتير', 'data' => array_column($data['trend'], 'invoices'), 'backgroundColor' => 'rgba(23,36,58,0.35)', 'borderRadius' => 4, 'yAxisID' => 'invoices'],
+                ['type' => 'line', 'label' => 'صافي المبيعات', 'data' => array_column($data['trend'], 'revenue'), 'borderColor' => '#1f4fd6', 'backgroundColor' => 'rgba(31,79,214,0.10)', 'fill' => true, 'tension' => 0.35, 'yAxisID' => 'y'],
+                ['type' => 'bar', 'label' => 'عدد الفواتير', 'data' => array_column($data['trend'], 'invoices'), 'backgroundColor' => 'rgba(14,128,121,0.35)', 'borderRadius' => 4, 'yAxisID' => 'invoices'],
             ],
         ],
         'options' => ['interaction' => ['mode' => 'index', 'intersect' => false], 'scales' => ['y' => ['position' => 'left', 'beginAtZero' => true], 'invoices' => ['position' => 'right', 'beginAtZero' => true, 'grid' => ['drawOnChartArea' => false]]]],
@@ -108,7 +109,7 @@ new class extends Component
         array_map(fn (array $branch): ?string => $this->reportUrl('branches', $from, $to), $data['branches']));
     $productConfig = [
         'type' => 'bar',
-        'data' => ['labels' => array_column($data['products'], 'name'), 'datasets' => [['label' => 'قيمة المبيعات', 'data' => array_column($data['products'], 'revenue'), 'backgroundColor' => '#2463d9', 'borderRadius' => 6]]],
+        'data' => ['labels' => array_column($data['products'], 'name'), 'datasets' => [['label' => 'قيمة المبيعات', 'data' => array_column($data['products'], 'revenue'), 'backgroundColor' => '#1f4fd6', 'borderRadius' => 4]]],
         'options' => ['indexAxis' => 'y', 'plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['beginAtZero' => true]]],
         'links' => array_map(fn (array $product): ?string => $this->reportUrl('product-history', $from, $to, ['product_id' => $product['id']]), $data['products']),
     ];
@@ -123,25 +124,25 @@ new class extends Component
     ];
 @endphp
 
-<div class="space-y-5" dir="rtl" data-home-dashboard>
+<div class="space-y-4" dir="rtl" data-home-dashboard>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-lg font-bold text-wp-text dark:text-white">أهلاً {{ auth()->user()->name }}</h1>
-            <p class="text-sm text-wp-text-muted">ملخص نشاط متجرك من {{ $from }} إلى {{ $to }}. اضغط أي رقم أو رسم لفتح تفاصيله.</p>
+            <h1 class="ui-h1">أهلاً {{ auth()->user()->name }}</h1>
+            <p class="ui-small mt-0.5">ملخص نشاط متجرك من {{ $from }} إلى {{ $to }}. اضغط أي رقم أو رسم لفتح تفاصيله.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if ($branches->isNotEmpty())
-                <select wire:model.live="branchId" aria-label="الفرع" class="wp-select h-9 w-auto dark:border-slate-700 dark:bg-slate-900">
+                <select wire:model.live="branchId" aria-label="الفرع" class="ui-select w-auto">
                     <option value="">كل الفروع</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                     @endforeach
                 </select>
             @endif
-            <div class="inline-flex rounded-md border border-wp-border-strong bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900" role="group" aria-label="الفترة">
+            <div class="ui-segmented" role="group" aria-label="الفترة">
                 @foreach ($periods as $key => $label)
-                    <button type="button" wire:click="$set('period', '{{ $key }}')" @class(['rounded-md px-3 py-1.5 text-xs font-bold', 'bg-wp-primary text-white' => $period === $key, 'text-wp-text-muted hover:bg-wp-primary-soft dark:text-slate-300 dark:hover:bg-slate-800' => $period !== $key])>{{ $label }}</button>
+                    <button type="button" wire:click="$set('period', '{{ $key }}')" aria-pressed="{{ $period === $key ? 'true' : 'false' }}">{{ $label }}</button>
                 @endforeach
             </div>
         </div>
@@ -151,22 +152,22 @@ new class extends Component
         @foreach ($cards as $card)
             @php($kpi = $data['kpis'][$card['key']])
             @php($url = $this->reportUrl($card['report'], $from, $to))
-            <div class="relative rounded-lg border border-wp-border bg-white p-4 shadow-sm transition hover:border-wp-primary hover:shadow-md dark:border-slate-700 dark:bg-slate-900" data-home-kpi="{{ $card['key'] }}">
+            <div class="ui-card ui-kpi relative transition hover:border-(--ui-primary)" data-home-kpi="{{ $card['key'] }}">
                 @if ($url)
-                    <a href="{{ $url }}" wire:navigate class="absolute inset-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-wp-primary" aria-label="تفاصيل: {{ $card['label'] }}"></a>
+                    <a href="{{ $url }}" wire:navigate class="absolute inset-0 rounded-(--ui-radius-md)" aria-label="تفاصيل: {{ $card['label'] }}"></a>
                 @endif
-                <div class="flex items-center gap-2 text-xs font-bold text-wp-text-muted">
-                    <span class="flex size-8 items-center justify-center rounded-md bg-wp-primary-soft text-wp-primary dark:bg-slate-800"><flux:icon :name="$card['icon']" class="size-4" /></span>
-                    {{ $card['label'] }}
+                <div class="ui-kpi-top">
+                    <span class="ui-kpi-label">{{ $card['label'] }}</span>
+                    <span class="ui-icon-tile {{ $card['tile'] }}"><flux:icon :name="$card['icon']" /></span>
                 </div>
-                <div class="mt-3 text-2xl font-black tabular-nums text-wp-text dark:text-white" dir="ltr">{{ ! empty($card['count']) ? number_format($kpi['value']) : $money($kpi['value']) }}</div>
-                <div class="mt-1 flex items-center justify-between gap-2 text-xs">
+                <div class="ui-kpi-value ui-num" dir="ltr">{{ ! empty($card['count']) ? number_format($kpi['value']) : $money($kpi['value']) }}</div>
+                <div class="flex items-center justify-between gap-2">
                     @if ($kpi['change'] !== null)
-                        <span @class(['font-bold', 'text-wp-success-strong' => $kpi['change'] >= 0, 'text-wp-danger' => $kpi['change'] < 0]) dir="ltr">{{ $kpi['change'] >= 0 ? '▲' : '▼' }} {{ abs($kpi['change']) }}%</span>
+                        <span @class(['ui-kpi-delta', 'ui-amount-positive' => $kpi['change'] >= 0, 'ui-amount-negative' => $kpi['change'] < 0]) dir="ltr">{{ $kpi['change'] >= 0 ? '▲' : '▼' }} {{ abs($kpi['change']) }}%</span>
                     @else
-                        <span class="text-wp-text-muted">—</span>
+                        <span class="ui-caption">—</span>
                     @endif
-                    <span class="truncate text-wp-text-muted">{{ $card['hint'] }}</span>
+                    <span class="ui-caption truncate">{{ $card['hint'] }}</span>
                 </div>
             </div>
         @endforeach
@@ -176,28 +177,28 @@ new class extends Component
         <section class="flex flex-wrap gap-2" data-home-alerts>
             @foreach ($data['alerts'] as $alert)
                 <a @if ($alert['url']) href="{{ $alert['url'] }}" wire:navigate @endif
-                    @class(['inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold',
-                        'border-rose-200 bg-rose-50 text-rose-700' => $alert['tone'] === 'rose',
-                        'border-amber-200 bg-amber-50 text-amber-800' => $alert['tone'] === 'amber',
-                        'border-indigo-200 bg-indigo-50 text-indigo-700' => $alert['tone'] === 'indigo'])>
-                    <span class="rounded-full bg-white px-1.5 tabular-nums">{{ $alert['count'] }}</span> {{ $alert['label'] }}
+                    @class(['ui-badge h-7 gap-1.5 px-2.5',
+                        'ui-badge-danger' => $alert['tone'] === 'rose',
+                        'ui-badge-warning' => $alert['tone'] === 'amber',
+                        'ui-badge-primary' => $alert['tone'] === 'indigo'])>
+                    <span class="ui-num rounded-full bg-(--ui-surface) px-1.5">{{ $alert['count'] }}</span> {{ $alert['label'] }}
                 </a>
             @endforeach
         </section>
     @endif
 
-    <section class="grid gap-4 lg:grid-cols-3">
+    <section class="grid gap-3 lg:grid-cols-3">
         @foreach ($charts as $chart)
             @php($chartUrl = $this->reportUrl($chart['report'], $from, $to))
-            <div @class(['rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900', 'lg:col-span-2' => ! empty($chart['wide'])]) data-home-chart="{{ $chart['id'] }}">
+            <div @class(['ui-card p-4', 'lg:col-span-2' => ! empty($chart['wide'])]) data-home-chart="{{ $chart['id'] }}">
                 <div class="mb-3 flex items-center justify-between gap-2">
-                    <h2 class="text-sm font-bold text-wp-text dark:text-slate-100">{{ $chart['title'] }}</h2>
+                    <h2 class="ui-h3">{{ $chart['title'] }}</h2>
                     @if ($chartUrl)
-                        <a href="{{ $chartUrl }}" wire:navigate class="text-xs font-bold text-wp-primary hover:underline">التفاصيل ←</a>
+                        <a href="{{ $chartUrl }}" wire:navigate class="ui-btn ui-btn-link ui-btn-sm">التفاصيل ←</a>
                     @endif
                 </div>
                 @if ($chart['empty'])
-                    <div class="flex h-56 items-center justify-center rounded-md border border-dashed border-wp-border-strong text-xs text-wp-text-muted dark:border-slate-700">لا توجد بيانات في هذه الفترة.</div>
+                    <div class="ui-caption flex h-56 items-center justify-center rounded-(--ui-radius-sm) border border-dashed border-(--ui-border-strong)">لا توجد بيانات في هذه الفترة.</div>
                 @else
                     <div class="relative h-56" wire:key="chart-{{ $chart['id'] }}-{{ $period }}-{{ $branchId ?? 'all' }}" wire:ignore x-data="dashboardChart(@js($chart['config']))">
                         <canvas x-ref="canvas" aria-label="{{ $chart['title'] }}" role="img"></canvas>

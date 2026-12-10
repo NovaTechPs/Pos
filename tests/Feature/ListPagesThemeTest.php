@@ -171,17 +171,22 @@ test('analytics buttons and the stock voucher totals use theme components', func
         ->toContain('<tfoot data-wp-table-foot class="border-t-2 border-wp-primary/40 bg-wp-primary-soft font-black text-wp-navy');
 });
 
-test('the home dashboard and welcome page use the WaslaPOS palette instead of teal and violet', function (): void {
+test('the home dashboard and welcome page use the Wasla UI identity: KPI cards, tinted tiles, a segmented period and the chart palette', function (): void {
     $home = file_get_contents(resource_path('views/pages/tenant/⚡home-dashboard.blade.php'));
     $welcome = file_get_contents(resource_path('views/pages/tenant/dashboard.blade.php'));
 
-    expect($home)->toContain("\$palette = ['#2463d9', '#07966b',")
-        ->toContain("'bg-wp-primary text-white' => \$period === \$key")
-        ->toContain('<div class="relative rounded-lg border border-wp-border bg-white p-4')
+    expect($home)->toContain("\$palette = ['#1f4fd6', '#0e8079', '#f08a1c', '#cc3b3b',")
+        ->toContain('<div class="ui-segmented" role="group" aria-label="الفترة">')
+        ->toContain("aria-pressed=\"{{ \$period === \$key ? 'true' : 'false' }}\"")
+        ->toContain('<div class="ui-card ui-kpi relative')
+        ->toContain("<span class=\"ui-icon-tile {{ \$card['tile'] }}\">")
+        ->toContain("'ui-badge-danger' => \$alert['tone'] === 'rose'")
+        ->not->toContain('dark:bg-slate-900')
         ->not->toMatch('/\bteal-\d/')
         ->not->toContain('text-[11px]')
         ->not->toContain('👋')
-        ->and($welcome)->toContain('bg-wp-bg px-4 py-6')
-        ->toContain('rounded-lg bg-wp-navy px-6 py-8 text-white')
+        ->and($welcome)->toContain('bg-(--ui-bg) px-4 py-6')
+        ->toContain('rounded-lg bg-(--ui-nav-bg) px-6 py-8 text-white')
+        ->not->toMatch('/\b(?:dark:)?(?:bg|text|border)-(?:zinc|indigo|violet|emerald|amber|cyan)-\d/')
         ->not->toContain('from-indigo-950 via-indigo-800 to-violet-700');
 });

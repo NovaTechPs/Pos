@@ -253,6 +253,9 @@ html.dark,
     color-scheme: dark;
 }
 
+/* Components sit in the components layer (like wasla-theme.css), so Tailwind utilities on the same element still win. */
+@layer components {
+
 /* ------------------------------------------------------------------------
  * 2. Base and typography
  * --------------------------------------------------------------------- */
@@ -685,6 +688,8 @@ html.dark,
 .ui-pos-total .ui-amount { font-size: var(--ui-text-3xl); font-weight: var(--ui-weight-bold); }
 .ui-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-1-5); }
 .ui-keypad .ui-btn { height: var(--ui-control-xl); font-size: var(--ui-text-lg); }
+
+} /* @layer components */
 
 /* ------------------------------------------------------------------------
  * App-wide adoption (phase 3)

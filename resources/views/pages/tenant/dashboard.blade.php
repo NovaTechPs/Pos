@@ -28,7 +28,7 @@
     </style>
 
     <flux:main>
-        <div class="min-h-[calc(100vh-5rem)] overflow-hidden bg-wp-bg px-4 py-6 dark:bg-zinc-950 sm:px-6 lg:px-8">
+        <div class="min-h-[calc(100vh-5rem)] overflow-hidden bg-(--ui-bg) px-4 py-6 sm:px-6 lg:px-8">
             <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
                 @php
                     $balanceCheck = auth()->user()?->isTenantOwner()
@@ -36,7 +36,7 @@
                         : null;
                 @endphp
                 @if ($balanceCheck && $balanceCheck['count'] > 0)
-                    <section data-party-balance-alert role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-sm dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100" dir="rtl">
+                    <section data-party-balance-alert role="alert" class="rounded-lg border border-(--ui-warning)/40 bg-(--ui-warning-soft) p-4 text-(--ui-text) shadow-(--ui-shadow-xs)" dir="rtl">
                         <h2 class="text-sm font-black">⚠ {{ $balanceCheck['count'] }} {{ $balanceCheck['count'] === 1 ? 'طرف رصيده' : 'أطراف أرصدتها' }} لا {{ $balanceCheck['count'] === 1 ? 'يطابق' : 'تطابق' }} كشف الحساب</h2>
                         <p class="mt-1 text-xs leading-6">
                             الفحص الأسبوعي · آخر فحص {{ \Illuminate\Support\Carbon::parse($balanceCheck['checked_at'])->locale('ar')->diffForHumans() }}.
@@ -44,8 +44,8 @@
                         </p>
                         <ul class="mt-3 grid gap-1.5 text-xs sm:grid-cols-2">
                             @foreach (array_slice($balanceCheck['differences'], 0, 10) as $difference)
-                                <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2 dark:bg-zinc-900/60">
-                                    <a href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $difference['id'], 'party_type' => 'all']) }}" class="font-bold text-wp-primary underline-offset-2 hover:underline dark:text-indigo-300">{{ $difference['name'] }}</a>
+                                <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-(--ui-surface)/70 px-3 py-2">
+                                    <a href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $difference['id'], 'party_type' => 'all']) }}" class="font-bold text-(--ui-primary-text) underline-offset-2 hover:underline">{{ $difference['name'] }}</a>
                                     <span class="font-mono">المسجل {{ number_format($difference['stored'], 2) }} · الكشف {{ number_format($difference['statement'], 2) }}</span>
                                 </li>
                             @endforeach
@@ -59,31 +59,31 @@
                 @if (auth()->user()?->tenant_id && auth()->user()->can('reports.analytics') && auth()->user()->can('reports.profit') && \App\Models\TenantSetting::getBool((int) auth()->user()->tenant_id, 'show_home_dashboard'))
                     <livewire:pages::tenant.home-dashboard />
                 @else
-                <section class="relative isolate overflow-hidden rounded-lg bg-wp-navy px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10 lg:px-12">
+                <section class="relative isolate overflow-hidden rounded-lg bg-(--ui-nav-bg) px-6 py-8 text-white shadow-(--ui-shadow-sm) sm:px-10 sm:py-10 lg:px-12">
                     <div class="absolute -end-16 -top-28 size-80 rounded-full bg-wp-primary/30 blur-3xl dashboard-glow"></div>
                     <div class="absolute -bottom-32 start-1/3 size-72 rounded-full bg-wp-primary/15 blur-3xl dashboard-glow"></div>
 
                     <div class="dashboard-orbit pointer-events-none absolute -end-16 top-1/2 hidden size-80 -translate-y-1/2 rounded-full border border-white/10 lg:block">
-                        <div class="absolute start-8 top-12 size-5 rounded-full bg-[#a9bfe6] shadow-[0_0_32px_8px_rgba(36,99,217,.55)]"></div>
+                        <div class="absolute start-8 top-12 size-5 rounded-full bg-(--ui-blue-300) shadow-[0_0_32px_8px_rgba(31,79,214,.55)]"></div>
                     </div>
 
                     <div class="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
                         <div class="max-w-2xl">
-                            <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-[#dbe4f3] backdrop-blur">
-                                <span class="size-2 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.9)]"></span>
+                            <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-(--ui-nav-text) backdrop-blur">
+                                <span class="size-2 rounded-full bg-(--ui-teal-400) shadow-[0_0_12px_rgba(95,211,195,.9)]"></span>
                                 {{ __('Your store at a glance') }}
                             </span>
 
                             <h1 class="mt-5 text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                                 {{ __('Welcome to your dashboard') }}
                             </h1>
-                            <p class="mt-4 max-w-xl text-sm leading-7 text-[#dbe4f3] sm:text-base">
+                            <p class="mt-4 max-w-xl text-sm leading-7 text-(--ui-nav-text) sm:text-base">
                                 {{ __('A clear view of today’s activity, with your most important tools close at hand.') }}
                             </p>
 
                             <div class="mt-7 flex flex-wrap gap-3">
                                 @can('pos.view')
-                                    <a href="{{ route('tenant.pos') }}" wire:navigate class="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-bold text-wp-navy shadow-lg transition hover:-translate-y-0.5 hover:bg-wp-primary-soft">
+                                    <a href="{{ route('tenant.pos') }}" wire:navigate class="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-bold text-(--ui-blue-900) shadow-lg transition hover:-translate-y-0.5 hover:bg-(--ui-blue-50)">
                                         <flux:icon.calculator class="size-4" />
                                         {{ __('Open point of sale') }}
                                     </a>
@@ -104,88 +104,88 @@
                             <div class="relative grid size-28 rotate-6 place-items-center rounded-[1.8rem] border border-white/30 bg-gradient-to-br from-white/30 to-white/5 shadow-[0_25px_60px_rgba(8,10,50,.4)] backdrop-blur-xl">
                                 <flux:icon.chart-bar-square class="size-12 text-white drop-shadow-lg" />
                             </div>
-                            <span class="absolute end-3 top-7 size-4 rounded-full bg-amber-300 shadow-[0_0_28px_8px_rgba(252,211,77,.45)]"></span>
-                            <span class="absolute bottom-7 start-3 size-3 rounded-full bg-[#6f9cf0] shadow-[0_0_24px_7px_rgba(111,156,240,.5)]"></span>
+                            <span class="absolute end-3 top-7 size-4 rounded-full bg-(--ui-orange-500) shadow-[0_0_28px_8px_rgba(240,138,28,.4)]"></span>
+                            <span class="absolute bottom-7 start-3 size-3 rounded-full bg-(--ui-blue-400) shadow-[0_0_24px_7px_rgba(95,141,245,.5)]"></span>
                         </div>
                     </div>
 
-                    <div class="pointer-events-none absolute -bottom-3 end-12 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-[#6f9cf0]/70 to-transparent blur-sm"></div>
+                    <div class="pointer-events-none absolute -bottom-3 end-12 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-(--ui-blue-400)/70 to-transparent blur-sm"></div>
                 </section>
 
                 <section aria-label="{{ __('Today at a glance') }}" class="grid auto-rows-fr gap-4 md:grid-cols-3">
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-indigo-900/60 dark:bg-zinc-900 sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-wp-primary-soft blur-2xl transition group-hover:bg-[#dbe7ff] dark:bg-indigo-500/10"></div>
+                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
+                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-primary-soft) blur-2xl"></div>
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <p class="text-sm font-semibold text-slate-500 dark:text-zinc-400">{{ __('Total sales today') }}</p>
-                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-slate-900 dark:text-white">₪0.00</p>
+                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Total sales today') }}</p>
+                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-(--ui-text)">₪0.00</p>
                             </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-wp-primary text-white shadow-lg shadow-wp-primary/25 transition group-hover:rotate-6 group-hover:scale-110">
+                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-primary-soft) text-(--ui-primary-text) transition group-hover:rotate-6 group-hover:scale-110">
                                 <flux:icon.banknotes class="size-6" />
                             </span>
                         </div>
-                        <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-wp-primary-soft dark:bg-indigo-950">
-                            <div class="h-full w-2/3 rounded-full bg-wp-primary"></div>
+                        <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-(--ui-primary-soft)">
+                            <div class="h-full w-2/3 rounded-full bg-(--ui-primary)"></div>
                         </div>
                     </article>
 
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-emerald-900/60 dark:bg-zinc-900 sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-emerald-100/80 blur-2xl transition group-hover:bg-emerald-200 dark:bg-emerald-500/10"></div>
+                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
+                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-success-soft) blur-2xl"></div>
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <p class="text-sm font-semibold text-slate-500 dark:text-zinc-400">{{ __('Invoices today') }}</p>
-                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-slate-900 dark:text-white">0</p>
+                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Invoices today') }}</p>
+                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-(--ui-text)">0</p>
                             </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-wp-success-strong text-white shadow-lg shadow-wp-success/25 transition group-hover:-rotate-6 group-hover:scale-110">
+                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-success-soft) text-(--ui-success-text) transition group-hover:-rotate-6 group-hover:scale-110">
                                 <flux:icon.receipt-percent class="size-6" />
                             </span>
                         </div>
                         <div class="mt-5 flex items-center gap-1.5">
-                            <span class="h-2 w-8 rounded-full bg-emerald-500"></span>
-                            <span class="h-2 w-5 rounded-full bg-emerald-300"></span>
-                            <span class="h-2 w-3 rounded-full bg-emerald-200 dark:bg-emerald-900"></span>
-                            <span class="ms-auto text-xs font-medium text-emerald-700 dark:text-emerald-400">{{ __('Live today') }}</span>
+                            <span class="h-2 w-8 rounded-full bg-(--ui-success)"></span>
+                            <span class="h-2 w-5 rounded-full bg-(--ui-success)/60"></span>
+                            <span class="h-2 w-3 rounded-full bg-(--ui-success-soft)"></span>
+                            <span class="ms-auto text-xs font-medium text-(--ui-success-text)">{{ __('Live today') }}</span>
                         </div>
                     </article>
 
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-amber-900/60 dark:bg-zinc-900 sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-amber-100/80 blur-2xl transition group-hover:bg-amber-200 dark:bg-amber-500/10"></div>
+                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
+                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-warning-soft) blur-2xl"></div>
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <p class="text-sm font-semibold text-slate-500 dark:text-zinc-400">{{ __('Register status') }}</p>
+                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Register status') }}</p>
                                 <div class="mt-3 flex items-center gap-2.5">
                                     <span class="relative flex size-3">
-                                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-40 motion-reduce:animate-none"></span>
-                                        <span class="relative inline-flex size-3 rounded-full bg-emerald-500"></span>
+                                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-(--ui-success) opacity-40 motion-reduce:animate-none"></span>
+                                        <span class="relative inline-flex size-3 rounded-full bg-(--ui-success)"></span>
                                     </span>
-                                    <span class="text-xl font-black tracking-tight text-slate-900 dark:text-white">{{ __('Ready for sales') }}</span>
+                                    <span class="text-xl font-black tracking-tight text-(--ui-text)">{{ __('Ready for sales') }}</span>
                                 </div>
                             </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-amber-400 text-amber-950 shadow-lg shadow-amber-400/25 transition group-hover:rotate-6 group-hover:scale-110">
+                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-warning-soft) text-(--ui-warning-text) transition group-hover:rotate-6 group-hover:scale-110">
                                 <flux:icon.sparkles class="size-6" />
                             </span>
                         </div>
-                        <div class="mt-5 flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-zinc-400">
-                            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">{{ __('System active') }}</span>
+                        <div class="mt-5 flex items-center gap-2 text-xs font-medium text-(--ui-text-secondary)">
+                            <span class="rounded-full bg-(--ui-success-soft) px-2.5 py-1 text-(--ui-success-text)">{{ __('System active') }}</span>
                             <span>{{ __('Everything is ready') }}</span>
                         </div>
                     </article>
                 </section>
 
-                <section class="relative overflow-hidden rounded-lg border border-wp-border bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-                    <div class="absolute -bottom-20 -end-12 size-52 rounded-full border-[24px] border-wp-primary-soft dark:border-violet-950/40"></div>
+                <section class="relative overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-(--ui-shadow-xs) sm:p-8">
+                    <div class="absolute -bottom-20 -end-12 size-52 rounded-full border-[24px] border-(--ui-primary-soft)"></div>
                     <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-[.2em] text-wp-primary dark:text-violet-400">{{ __('Your workspace') }}</p>
-                            <h2 class="mt-2 text-xl font-black text-slate-900 dark:text-white">{{ __('Everything in one place') }}</h2>
-                            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-zinc-400">{{ __('Use the navigation to manage your store, inventory, team, and reports.') }}</p>
+                            <p class="text-xs font-bold uppercase tracking-[.2em] text-(--ui-primary-text)">{{ __('Your workspace') }}</p>
+                            <h2 class="mt-2 text-xl font-black text-(--ui-text)">{{ __('Everything in one place') }}</h2>
+                            <p class="mt-2 max-w-2xl text-sm leading-6 text-(--ui-text-secondary)">{{ __('Use the navigation to manage your store, inventory, team, and reports.') }}</p>
                         </div>
                         <div class="flex shrink-0 items-center gap-2" aria-hidden="true">
-                            <span class="size-3 rounded-full bg-wp-primary"></span>
-                            <span class="size-5 rounded-full bg-cyan-400"></span>
-                            <span class="size-8 rounded-full bg-emerald-400"></span>
-                            <span class="size-5 rounded-full bg-amber-300"></span>
-                            <span class="size-3 rounded-full bg-wp-navy"></span>
+                            <span class="size-3 rounded-full bg-(--ui-primary)"></span>
+                            <span class="size-5 rounded-full bg-(--ui-accent)"></span>
+                            <span class="size-8 rounded-full bg-(--ui-success)"></span>
+                            <span class="size-5 rounded-full bg-(--ui-warning)"></span>
+                            <span class="size-3 rounded-full bg-(--ui-text)"></span>
                         </div>
                     </div>
                 </section>
