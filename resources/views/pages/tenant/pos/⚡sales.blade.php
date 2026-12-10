@@ -236,6 +236,10 @@ new class extends Component {
     public bool $allowNegativeStock = false;
     public bool $unifiedStock = false;
     public bool $mergeSimilarProducts = false;
+
+    /** The cart line the cashier added or increased last; on a phone it is shown at the top of the items. */
+    #[Locked]
+    public ?string $lastAddedLineKey = null;
     /** The store drops the fraction of a sale total down to the nearest half, recorded as discount. */
     public bool $roundTotalToHalf = false;
     #[Locked]
@@ -2181,6 +2185,7 @@ new class extends Component {
 
         if ($existingLineKey !== null) {
             $this->cart[$existingLineKey]['quantity'] += $changeQty;
+            $this->lastAddedLineKey = $existingLineKey;
 
             if (abs((float) $this->cart[$existingLineKey]['quantity']) < 0.000001) {
                 unset($this->cart[$existingLineKey]);
@@ -2191,6 +2196,7 @@ new class extends Component {
                 ? ($this->lastCustomerPrices([$productId])[$productId] ?? null)
                 : null;
 
+            $this->lastAddedLineKey = $lineKey;
             $this->cart[$lineKey] = [
                 'id' => $productId,
                 'product_number' => $product->product_number,
@@ -2454,6 +2460,7 @@ new class extends Component {
     {
         $this->selectingGift = false;
         $this->cart = [];
+        $this->lastAddedLineKey = null;
         $this->receipt = [];
         $this->paid_amount = 0;
         $this->paidFollowsTotal = false;

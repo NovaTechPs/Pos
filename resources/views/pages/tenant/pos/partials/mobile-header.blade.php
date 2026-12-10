@@ -26,8 +26,9 @@
         },
     }">
     <div class="pos-mobile-appbar" dir="ltr">
-        <button type="button" x-on:click="toggleSections()" aria-label="فتح قائمة الأقسام" class="pos-mobile-icon-button">
+        <button type="button" data-pos-mobile-sections x-on:click="toggleSections()" aria-label="فتح قائمة الأقسام" class="pos-mobile-icon-button pos-mobile-sections-button">
             <flux:icon.bars-3 class="size-6" />
+            <span class="pos-mobile-sections-label" aria-hidden="true">الأقسام</span>
         </button>
 
         <a href="{{ route('tenant.dashboard') }}" class="pos-mobile-brand" aria-label="WaslaPOS">

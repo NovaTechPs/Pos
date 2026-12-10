@@ -228,6 +228,7 @@
 
                     <tr data-pos-cart-line data-row-index="{{ $loop->index }}" tabindex="0" wire:key="pos-cart-{{ $lineKey }}"
                         @if ($item['quantity'] < 0) data-pos-return-line @endif
+                        @if ((string) $lineKey === $lastAddedLineKey) data-pos-last-added @endif
                         @if (! $mergeSimilarProducts) data-pos-product-color="{{ $productIdentity }}" style="--pos-cart-hue: {{ $productHue }}" @endif
                         class="{{ $belowCost ? 'pos-cart-below-cost bg-rose-100 text-rose-900 ring-2 ring-inset ring-rose-500 hover:bg-rose-200 dark:bg-rose-950/60 dark:text-rose-100' : 'hover:bg-indigo-50 '.(! $mergeSimilarProducts ? 'pos-cart-product-row' : (empty($item['is_gift']) && ($item['offer_quantity'] ?? 0) > 0 && isset($item['offer_price']) && $item['offer_price'] < $item['offer_quantity'] * $item['price'] ? 'bg-amber-50' : ($loop->odd ? 'bg-white' : 'bg-slate-50'))) }}"@if ($belowCost) data-pos-below-cost-line @endif>
                         {{-- Row Number --}}
@@ -254,6 +255,9 @@
                         {{-- Product --}}
                         <td class="px-3 py-2">
                             <div class="font-black text-slate-900 {{ ! $mergeSimilarProducts ? 'dark:text-slate-100' : '' }}">
+                                @if ((string) $lineKey === $lastAddedLineKey)
+                                    <span data-pos-last-added-badge class="pos-last-added-badge">آخر صنف</span>
+                                @endif
                                 {{ $item['name'] }}
                                 <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-2 py-1 text-xs text-indigo-700">حركة الصنف</button>
                                 <button type="button" data-pos-price-history wire:click="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" title="آخر سعر للزبون وأسعار كل الزبائن والتكلفة" class="rounded px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">الأسعار</button>
@@ -346,7 +350,7 @@
                             @if ($unifiedStock)
                                 <span class="inline-block text-xs text-blue-700" data-pos-shared-remaining="{{ $item['id'] }}" data-shared-quantity="{{ $sharedRemainingQuantity }}">
                                     / {{ $sharedRemainingQuantity === null ? 'غير متاح' : rtrim(rtrim(number_format($sharedRemainingQuantity, 3, '.', ','), '0'), '.') }}
-                                    <span class="block">كل الفروع</span>
+                                    <span class="pos-all-branches-label block">كل الفروع</span>
                                 </span>
                             @endif
                         </td>

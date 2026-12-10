@@ -279,6 +279,11 @@
     window.addEventListener('pos-scroll-cart-bottom', function() {
         requestAnimationFrame(function() {
             requestAnimationFrame(function() {
+                // On a phone the newest line sits at the top of the items, under the search box: bring it into view.
+                if (window.matchMedia('(max-width: 1023px)').matches) {
+                    document.querySelector('[data-pos-last-added]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    return;
+                }
                 const cart = document.querySelector('[data-pos-cart-scroll]');
                 if (cart) cart.scrollTop = cart.scrollHeight;
             });
