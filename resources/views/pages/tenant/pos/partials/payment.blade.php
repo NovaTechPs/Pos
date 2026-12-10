@@ -549,7 +549,21 @@
              الزبون
         ========================================================== --}}
 
-        <div data-pos-customer-notes class="md:order-2 lg:order-1 rounded-xl border border-slate-200 bg-slate-50 p-2 lg:col-span-4">
+        @php
+            $customerSummary = $selectedCustomerId
+                ? (\App\Models\Party::query()->where('tenant_id', $this->tenantId())->whereKey($selectedCustomerId)->value('name') ?? 'الزبون المحدد')
+                : 'زبون عام';
+        @endphp
+        <div data-pos-customer-notes x-data="{ customerOpen: false }" x-bind:data-open="customerOpen ? 'true' : 'false'"
+            class="md:order-2 lg:order-1 rounded-xl border border-slate-200 bg-slate-50 p-2 lg:col-span-4">
+            {{-- Phone only: the customer folds into one row that shows who the invoice is for. --}}
+            <button type="button" data-pos-customer-toggle x-on:click="customerOpen = !customerOpen" x-bind:aria-expanded="customerOpen"
+                class="pos-customer-toggle">
+                <flux:icon.user class="size-5 shrink-0 text-slate-700" aria-hidden="true" />
+                <span class="pos-customer-toggle-title">الزبون</span>
+                <span data-pos-customer-summary class="pos-customer-toggle-summary {{ $selectedCustomerId ? 'text-indigo-700' : 'text-slate-500' }}">{{ $customerSummary }}</span>
+                <flux:icon.chevron-down class="size-4 shrink-0 text-slate-500 transition" x-bind:class="customerOpen && 'rotate-180'" aria-hidden="true" />
+            </button>
             @if ($selectedCustomerId && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'))
                 <a class="text-xs font-bold text-indigo-700" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedCustomerId, 'party_type' => 'customer']) }}" target="_blank" rel="noopener">كشف حساب الزبون</a>
             @endif
@@ -679,6 +693,20 @@
         </div>
 
 
+
+        {{-- Phone only: a row under the customer that opens the payment details sheet. --}}
+        @php
+            $paymentMethodLabels = ['cash' => 'نقدي', 'card' => 'بطاقة', 'bank_transfer' => 'تحويل', 'cheque' => 'شيك'];
+        @endphp
+        <button type="button" data-pos-payment-details-row x-on:click="paymentSheetOpen = true" x-bind:aria-expanded="paymentSheetOpen" aria-controls="pos-payment-sheet-{{ $this->getId() }}"
+            class="pos-payment-details-row">
+            <flux:icon.credit-card class="size-5 shrink-0 text-slate-700" aria-hidden="true" />
+            <span class="pos-payment-details-title">تفاصيل الدفع</span>
+            <span data-pos-payment-summary class="pos-payment-details-summary">
+                {{ $paymentMethodLabels[$payment_method] ?? $payment_method }} · المدفوع <span dir="ltr">{{ number_format((float) $paid_amount, 2) }}</span>
+            </span>
+            <flux:icon.chevron-down class="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+        </button>
 
         {{-- =========================================================
              لوحة الأرقام

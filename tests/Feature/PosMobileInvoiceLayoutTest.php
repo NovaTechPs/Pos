@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\BranchProduct;
+use App\Models\Party;
 use App\Models\Product;
 use App\Models\Shift;
 use App\Models\Tenant;
@@ -84,4 +85,35 @@ test('the phone layout puts the newest item first and keeps the invoice header s
 
     expect(file_get_contents(resource_path('js/pos-cart-keyboard.js')))
         ->toContain("document.querySelector('[data-pos-last-added]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });");
+});
+
+test('on a phone the customer and payment details fold into rows that summarise them', function (): void {
+    $customer = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'شركة توصيل هوك', 'type' => 'customer', 'is_active' => true]);
+
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->assertSeeHtml('data-pos-customer-toggle')
+        ->assertSeeHtml('data-pos-payment-details-row');
+
+    $summary = function (string $attribute) use ($component): string {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$component->html(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return trim(preg_replace('/\s+/u', ' ', (new DOMXPath($dom))->query("//*[@{$attribute}]")->item(0)->textContent));
+    };
+
+    expect($summary('data-pos-customer-summary'))->toBe('زبون عام')
+        ->and($summary('data-pos-payment-summary'))->toBe('نقدي · المدفوع 0.00');
+
+    $component->call('addToCart', $this->products->first()->id)
+        ->call('selectCustomer', $customer->id)
+        ->set('payment_method', 'card')
+        ->set('paid_amount', 2);
+
+    expect($summary('data-pos-customer-summary'))->toBe('شركة توصيل هوك')
+        ->and($summary('data-pos-payment-summary'))->toBe('بطاقة · المدفوع 2.00');
+
+    $styles = file_get_contents(resource_path('css/pos.css'));
+    expect($styles)
+        ->toContain('[data-pos-customer-notes]:not([data-open="true"]) > :not(.pos-customer-toggle),')
+        ->toContain('.pos-customer-toggle, .pos-payment-details-row { display: none; }');
 });

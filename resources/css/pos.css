@@ -555,3 +555,38 @@
     /* Shorter item rows: the branch-wide stock keeps its number but drops the extra caption line. */
     .pos-all-branches-label { display: none; }
 }
+
+/* ===== Phone customer and payment rows: folded rows like the design, opened on tap ===== */
+@media screen {
+    .pos-customer-toggle, .pos-payment-details-row { display: none; }
+}
+
+@media screen and (max-width: 1023px) {
+    .pos-customer-toggle, .pos-payment-details-row {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        width: 100%;
+        min-height: 3rem;
+        color: #0f172a;
+        text-align: start;
+    }
+    .pos-customer-toggle-title, .pos-payment-details-title { flex: none; font-size: .875rem; font-weight: 800; }
+    .pos-customer-toggle-summary, .pos-payment-details-summary { flex: 1; min-width: 0; overflow: hidden; font-size: .75rem; font-weight: 700; text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+    .pos-payment-details-summary { color: #475569; }
+
+    [data-pos-customer-notes] {
+        grid-template-areas: "toggle toggle toggle" "pick remove add" "recipient recipient recipient" "link link link" "notes notes notes";
+        padding-block: .25rem;
+    }
+    [data-pos-customer-notes] > .pos-customer-toggle { grid-area: toggle; }
+    [data-pos-customer-notes] .pos-customer-label { display: none; }
+    [data-pos-customer-notes] > a:not([data-pos-add-customer]) { justify-self: start; }
+    /* Folded: only the summary row shows; the pick, remove, add and recipient controls appear when it opens. */
+    [data-pos-customer-notes]:not([data-open="true"]) > :not(.pos-customer-toggle),
+    [data-pos-customer-notes]:not([data-open="true"]) .pos-customer-head > button { display: none; }
+    [data-pos-customer-notes]:not([data-open="true"]) { grid-template-areas: "toggle toggle toggle"; row-gap: 0; }
+    [data-pos-customer-notes][data-open="true"] { padding-bottom: .75rem; }
+
+    .pos-payment-details-row { margin-top: .5rem; padding: .25rem .75rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; }
+}
