@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\ThemeController;
 use App\Http\Controllers\Api\VoucherController;
+use App\Http\Controllers\Api\VoucherEditController;
 use App\Http\Controllers\Api\WholesaleWorkspaceController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Middleware\EnsureSaleIdempotency;
@@ -110,6 +111,9 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/expenses', [ExpenseController::class, 'store'])->middleware(['can:accounting.voucher.create', EnsureSaleIdempotency::class]);
     Route::post('/vouchers/receipts', [VoucherController::class, 'storeReceipt'])->middleware(['can:accounting.receipt.create', EnsureSaleIdempotency::class]);
     Route::get('/vouchers', [VoucherController::class, 'index']);
+    // A receipt or payment voucher opened from a report or statement, and changed there.
+    Route::get('/vouchers/{voucher}', [VoucherEditController::class, 'show'])->whereNumber('voucher');
+    Route::put('/vouchers/{voucher}', [VoucherEditController::class, 'update'])->whereNumber('voucher');
     Route::post('/vouchers/payments', [VoucherController::class, 'storePayment'])->middleware('can:accounting.payments.create');
 
     Route::get('/stock/transfers', [StockController::class, 'transfers'])->middleware('can:stock_transfers.view');
