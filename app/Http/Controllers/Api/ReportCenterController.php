@@ -76,6 +76,7 @@ class ReportCenterController extends Controller
         $request->validate([
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'delivery_details' => ['nullable', 'boolean'],
         ]);
         if ($report === 'statement') {
             $request->validate(['party_id' => ['required', 'integer', 'min:1']], ['party_id.required' => 'اختر زبوناً أو مورداً أولاً.']);
@@ -103,6 +104,23 @@ class ReportCenterController extends Controller
         $definition = $service->prepare($report, $filters);
         $rows = $definition['query']->paginate(self::PER_PAGE);
         $columns = $definition['columns'];
+        // «بيانات التوصيل» as on the web: its own column in the invoice reports, after the
+        // description of a sales invoice in the statement.
+        if ($request->boolean('delivery_details') && in_array($report, ReportingService::DELIVERY_DETAIL_REPORTS, true)) {
+            $delivery = $service->invoiceDeliveryDetails($rows->items());
+            foreach ($rows->items() as $row) {
+                if ($report === 'statement') {
+                    if ((int) ($row->source_order ?? 0) === 1 && isset($delivery[(int) ($row->source_id ?? 0)])) {
+                        $row->description = trim(($row->description ?? '').' 🚚 '.$delivery[(int) $row->source_id]);
+                    }
+                } else {
+                    $row->delivery_details = ($row->invoice_type ?? '') !== 'purchase' ? ($delivery[(int) ($row->invoice_id ?? 0)] ?? null) : null;
+                }
+            }
+            if ($report !== 'statement') {
+                $columns['delivery_details'] = 'بيانات التوصيل';
+            }
+        }
 
         return response()->json([
             'key' => $report,
@@ -122,15 +140,35 @@ class ReportCenterController extends Controller
                 'value' => number_format((float) $value, 2, '.', ','),
             ])->values(),
             'notes' => $definition['notes'],
-            // The statement's rows open their invoice or voucher in the app: [source_order, source_id] per row.
-            'documents' => $report === 'statement'
-                ? collect($rows->items())->map(fn (object $row): ?array => isset($row->source_order, $row->source_id)
-                    ? ['source_order' => (int) $row->source_order, 'source_id' => (int) $row->source_id] : null)->all()
-                : null,
+            // Rows open their invoice or voucher in the app: [source_order, source_id] per row (the statement's
+            // documents, and the invoice of reports listed invoice by invoice).
+            'documents' => self::documents($report, $rows->items()),
             'page' => $rows->currentPage(),
             'last_page' => $rows->lastPage(),
             'total' => $rows->total(),
         ]);
+    }
+
+    /**
+     * What each row of a page opens, or null for a report whose rows open nothing.
+     *
+     * @param  array<int, object>  $rows
+     * @return list<array{source_order: int, source_id: int}|null>|null
+     */
+    private static function documents(string $report, array $rows): ?array
+    {
+        if ($report === 'statement') {
+            return collect($rows)->map(fn (object $row): ?array => isset($row->source_order, $row->source_id)
+                ? ['source_order' => (int) $row->source_order, 'source_id' => (int) $row->source_id] : null)->values()->all();
+        }
+        if (! collect($rows)->contains(fn (object $row): bool => isset($row->invoice_id))) {
+            return null;
+        }
+
+        // A sales invoice or return opens as source 1, a purchase invoice as source 3.
+        return collect($rows)->map(fn (object $row): ?array => isset($row->invoice_id)
+            ? ['source_order' => ($row->invoice_type ?? null) === 'purchase' ? 3 : 1, 'source_id' => (int) $row->invoice_id] : null)
+            ->values()->all();
     }
 
     /**
@@ -140,7 +178,7 @@ class ReportCenterController extends Controller
     public function statementDocument(Request $request): JsonResponse
     {
         $user = $this->staff($request);
-        abort_unless(isset((new ReportingService($user, null, false))->availableReports()['statement']), 403);
+        $reports = (new ReportingService($user, null, false))->availableReports();
         $data = $request->validate([
             'source_order' => ['required', 'integer', 'between:1,8'],
             'source_id' => ['required', 'integer', 'min:1'],
@@ -234,10 +272,18 @@ class ReportCenterController extends Controller
                 ]];
             })(),
         };
-        // Only documents of parties whose statement this user may open.
-        abort_unless($document['party'] !== null && in_array($document['party']->type, ReportingService::statementPartyTypes($user), true), 403);
+        // Documents of parties whose statement this user may open, and the invoices of the reports listed
+        // invoice by invoice that this user may open (walk-in sales have no party).
+        $onStatement = isset($reports['statement']) && $document['party'] !== null
+            && in_array($document['party']->type, ReportingService::statementPartyTypes($user), true);
+        $listing = match ($data['source_order']) {
+            1, 2 => ['pos-invoices', 'customer-invoice-profit', 'product-history'],
+            3 => ['purchases', 'product-history'],
+            default => [],
+        };
+        abort_unless($onStatement || array_intersect($listing, array_keys($reports)) !== [], 403);
 
-        return response()->json([...$document['document'], 'party' => $document['party']->name]);
+        return response()->json([...$document['document'], 'party' => $document['party']?->name ?? 'زبون نقدي']);
     }
 
     /** Customers and suppliers for the report filters, by name, code or phone. */

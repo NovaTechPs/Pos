@@ -122,3 +122,43 @@ test('a statement row opens its invoice or voucher in the app', function (): voi
     $cashier = User::factory()->create(['tenant_id' => $this->tenant->id, 'type' => 'tenant_user', 'is_owner' => false, 'is_active' => true, 'branch_id' => $this->branch->id]);
     $this->actingAs($cashier)->getJson('/api/reports/statement/document?source_order=1&source_id='.$order->id)->assertForbidden();
 });
+
+test('a row of the invoice-by-invoice report opens its invoice, walk-in sales included', function (): void {
+    $product = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'شيبس']);
+    $walkIn = ($this->order)(['invoice_number' => 'W-9']);
+    $walkIn->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $product->id, 'quantity' => 3, 'unit_price' => 40, 'total_price' => 120]);
+    $customers = ($this->order)(['customer_id' => $this->customer->id, 'invoice_number' => 'C-9']);
+
+    $report = $this->actingAs($this->owner)->getJson('/api/reports/pos-invoices?from=2026-10-01&to=2026-10-30')->assertOk();
+    expect($report->json('documents'))->toBe([
+        ['source_order' => 1, 'source_id' => $walkIn->id], ['source_order' => 1, 'source_id' => $customers->id],
+    ]);
+    $this->getJson('/api/reports/statement/document?source_order=1&source_id='.$walkIn->id)->assertOk()
+        ->assertJsonPath('title', 'فاتورة مبيعات W-9')->assertJsonPath('party', 'زبون نقدي')->assertJsonPath('lines.0.name', 'شيبس');
+
+    // Reports whose rows are not documents open nothing.
+    $this->getJson('/api/reports/sales?from=2026-10-01&to=2026-10-30')->assertOk()->assertJsonPath('documents', null);
+});
+
+test('delivery details show as on the web: a column in the invoice report, after the description in the statement', function (): void {
+    $company = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'شركة التوصيل', 'code' => 'D-1', 'type' => 'supplier', 'opening_balance' => 0]);
+    ($this->order)(['invoice_number' => 'N-1']);
+    $delivered = ($this->order)([
+        'invoice_number' => 'D-9', 'customer_id' => $this->customer->id, 'delivery_fee' => 15, 'total' => 135, 'paid_amount' => 0,
+        'customer_name' => 'سامي', 'customer_phone' => '0599000000', 'customer_address' => 'رام الله', 'delivery_party_id' => $company->id,
+    ]);
+    $details = 'سامي · 0599000000 · رام الله · شركة التوصيل · رسوم 15.00';
+
+    $plain = $this->actingAs($this->owner)->getJson('/api/reports/pos-invoices?from=2026-10-01&to=2026-10-30')->assertOk();
+    expect(collect($plain->json('columns'))->pluck('key'))->not->toContain('delivery_details');
+
+    $report = $this->getJson('/api/reports/pos-invoices?from=2026-10-01&to=2026-10-30&delivery_details=1')->assertOk();
+    $column = collect($report->json('columns'))->search(fn (array $column): bool => $column['key'] === 'delivery_details');
+    expect($report->json('columns.'.$column.'.label'))->toBe('بيانات التوصيل')
+        ->and(collect($report->json('rows'))->pluck($column)->sort()->values()->all())->toBe(['—', $details]);
+
+    $statement = $this->getJson('/api/reports/statement?from=2026-10-01&to=2026-10-30&delivery_details=1&party_id='.$this->customer->id)->assertOk();
+    $description = collect($statement->json('columns'))->search(fn (array $column): bool => $column['key'] === 'description');
+    expect(collect($statement->json('rows'))->pluck($description)->contains(fn (string $text): bool => str_contains($text, '🚚 '.$details)))->toBeTrue()
+        ->and($delivered->delivery_party_id)->toBe($company->id);
+});
