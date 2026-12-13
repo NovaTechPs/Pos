@@ -130,40 +130,16 @@ new class extends Component
 
                 $search = trim($this->search);
 
+                // A number matches a log or record id; any text is also looked for in what was saved
+                // (an invoice number such as «A1-616» is inside the record's values).
                 $query->where(function ($q) use ($search) {
-
-                    $q->where('id', $search)
-
-                        ->orWhere('action', 'like', "%{$search}%")
-
-                        ->orWhere(
-                            'subject_type',
-                            'like',
-                            "%{$search}%"
-                        )
-
-                        ->orWhere(
-                            'subject_id',
-                            'ilike',
-                            "%{$search}%"
-                        )
-
-                        ->orWhereHas('user', function ($userQuery) use ($search) {
-
-                            $userQuery
-                                ->where(
-                                    'name',
-                                    'like',
-                                    "%{$search}%"
-                                )
-                                ->orWhere(
-                                    'email',
-                                    'like',
-                                    "%{$search}%"
-                                );
-
-                        });
-
+                    $like = "%{$search}%";
+                    $q->when(ctype_digit($search), fn ($numeric) => $numeric->where('id', (int) $search)->orWhere('subject_id', (int) $search))
+                        ->orWhere('action', 'like', $like)
+                        ->orWhere('subject_type', 'like', $like)
+                        ->orWhereRaw('CAST(new_values AS TEXT) LIKE ?', [$like])
+                        ->orWhereRaw('CAST(old_values AS TEXT) LIKE ?', [$like])
+                        ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', $like)->orWhere('email', 'like', $like));
                 });
 
             })
