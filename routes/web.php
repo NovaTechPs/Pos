@@ -152,6 +152,11 @@ Route::middleware(['auth', 'verified'])
             ->whereNumber('order')
             ->middleware('can:sales_invoices.create')
             ->name('sales-orders.edit');
+        // «عرض سعر»: an order's PDF, as the POS saves, downloads and sends it.
+        Route::get('/sales-orders/{orderId}/pdf', [TenantInvoicePdfController::class, 'quote'])
+            ->whereNumber('orderId')
+            ->middleware('can:sales_invoices.view')
+            ->name('sales-orders.pdf');
 
         Route::livewire('/customer-orders', 'pages::tenant.customer-orders.index')
             ->middleware('can:store.orders.view')

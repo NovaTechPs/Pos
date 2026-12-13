@@ -129,3 +129,25 @@ test('«عرض سعر» in the POS saves the invoice as an order for its custome
         ->and((float) $this->party->fresh()->current_balance)->toBe(0.0);
     expect($pos->get('successMessage'))->toContain($order->reference);
 });
+
+test('a quotation saved from the POS is offered as a PDF and on WhatsApp', function (): void {
+    Shift::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'opened_by' => $this->owner->id,
+        'opened_at' => now(), 'status' => 'open', 'opening_cash' => 0]);
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->kettle->id)
+        ->set('selectedCustomerId', $this->party->id)->call('saveAsQuote')->assertSet('errorMessage', null);
+    $order = CustomerOrder::query()->sole();
+    $pdfUrl = route('tenant.sales-orders.pdf', ['orderId' => $order->id]);
+    $pos->assertSet('lastQuote.id', $order->id)->assertSee('عرض سعر '.$order->reference)->assertSee($pdfUrl, false)
+        ->call('sendQuoteWhatsApp')->assertDispatched('whatsapp-invoice', fn (string $name, array $event): bool => $event['phone'] === '972598000000'
+            && $event['pdfUrl'] === $pdfUrl && str_contains($event['message'], 'عرض سعر '.$order->reference)
+            && str_contains($event['message'], 'الإجمالي: 25.00') && str_ends_with($event['filename'], '.pdf'));
+
+    $response = $this->get($pdfUrl.'?paper=a4');
+    $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($response->streamedContent())->toStartWith('%PDF');
+
+    // Another store's order is not found.
+    $other = Tenant::create(['name' => 'Other', 'is_active' => true]);
+    $order->forceFill(['tenant_id' => $other->id])->save();
+    $this->get($pdfUrl)->assertNotFound();
+});

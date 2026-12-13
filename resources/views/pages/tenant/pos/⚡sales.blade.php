@@ -163,6 +163,9 @@ new class extends Component {
     public array $quickProducts = [];
     public ?string $errorMessage = null;
     public ?string $successMessage = null;
+
+    /** The order «حفظ كعرض سعر» saved last, offered as a PDF or on WhatsApp until closed. */
+    public ?array $lastQuote = null;
     public ?int $currentInvoiceId = null;
     public ?int $editingInvoiceId = null;
     /** The deleted POS invoice being restored from the bin: completing the sale brings it back under its old number. */
@@ -2908,7 +2911,35 @@ new class extends Component {
         }
         $this->startNewInvoice();
         $this->successMessage = 'حُفظ عرض السعر طلبيةً '.$order->reference.' للزبون '.$order->customer_name.'. تجدها في «الطلبيات».';
+        $this->lastQuote = ['id' => $order->id, 'reference' => $order->reference, 'customer' => $order->customer_name];
         $this->dispatch('pos-focus-barcode');
+    }
+
+    /** The saved quotation's PDF sent on WhatsApp, to the customer's number when it has one. */
+    public function sendQuoteWhatsApp(): void
+    {
+        $order = $this->lastQuote ? \App\Models\CustomerOrder::query()->where('tenant_id', $this->tenantId())
+            ->whereKey((int) $this->lastQuote['id'])->first() : null;
+        if (! $order) {
+            $this->errorMessage = 'لم يتم العثور على عرض السعر.';
+
+            return;
+        }
+        $phone = preg_replace('/\D+/', '', (string) $order->customer_phone);
+        if (str_starts_with($phone, '00')) {
+            $phone = substr($phone, 2);
+        }
+        if (str_starts_with($phone, '0')) {
+            $phone = '972'.substr($phone, 1);
+        }
+        $this->dispatch(
+            'whatsapp-invoice',
+            phone: $phone !== '' ? $phone : null,
+            message: implode("\n", ['عرض سعر '.$order->reference, 'الزبون: '.$order->customer_name,
+                'الإجمالي: '.number_format((float) $order->total, 2), 'شكراً لتعاملكم معنا']),
+            pdfUrl: route('tenant.sales-orders.pdf', ['orderId' => $order->id]),
+            filename: \App\Services\PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون عام', 'عرض سعر'),
+        );
     }
 
     public function startNewInvoice(): void
@@ -5556,7 +5587,7 @@ new class extends Component {
             @include('pages.tenant.pos.partials.mobile-header')
             @include('pages.tenant.pos.partials.toolbar')
 
-            @if ($errorMessage || $successMessage || $this->has_below_cost_item)
+            @if ($errorMessage || $successMessage || $lastQuote || $this->has_below_cost_item)
                 <div data-pos-notice-strip class="pos-notice-strip flex shrink-0 flex-wrap items-start gap-1.5" dir="rtl">
                     @if ($errorMessage)
                         <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-rose-50 text-rose-800">
@@ -5574,6 +5605,16 @@ new class extends Component {
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $successMessage }}</p>
                             </details>
                             <button type="button" wire:click="$set('successMessage', null)" aria-label="إغلاق رسالة النجاح"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
+                        </div>
+                    @endif
+                    @if ($lastQuote)
+                        <div data-pos-notice data-pos-quote-notice wire:key="pos-quote-{{ $lastQuote['id'] }}" role="status" class="pos-notice flex flex-wrap items-center gap-2 bg-sky-50 text-sky-800">
+                            <span class="font-black"><flux:icon.document-text class="inline size-4 align-text-bottom" aria-hidden="true" /> عرض سعر {{ $lastQuote['reference'] }}</span>
+                            <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" data-pos-quote-pdf class="rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-black text-red-700 hover:bg-red-100">PDF</a>
+                            <button type="button" data-pos-quote-whatsapp
+                                x-on:click="window.__posWhatsAppWindow = window.posSharesInvoiceFile?.() ? null : window.open('about:blank', '_blank')"
+                                wire:click="sendQuoteWhatsApp" class="rounded-lg border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-black text-green-700 hover:bg-green-100">واتساب</button>
+                            <button type="button" wire:click="$set('lastQuote', null)" aria-label="إغلاق عرض السعر"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                         </div>
                     @endif
                     @if ($this->has_below_cost_item)

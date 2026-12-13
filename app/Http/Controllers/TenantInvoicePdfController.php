@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AccountNote;
 use App\Models\Branch;
+use App\Models\CustomerOrder;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
@@ -47,6 +48,22 @@ class TenantInvoicePdfController extends Controller
             'telegramStartUrl' => $order->type === 'return' ? null : TelegramLink::printableStartUrl((int) $order->tenant_id, $order->customer_id),
         ], PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون عام', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
             fn (): array => $this->thermalSale($order, $storeName));
+    }
+
+    /** «عرض سعر»: a customer order's A4 PDF; it is not paid and is not on the customer's account. */
+    public function quote(Request $request, int $orderId): mixed
+    {
+        $user = $request->user();
+        $order = CustomerOrder::query()->where('tenant_id', $user->tenant_id)->whereKey($orderId)
+            ->when(! $user->hasPermission('store.orders.view'), fn ($query) => $query->where('source', 'staff'))
+            ->with(['items.product.category', 'branch'])->firstOrFail();
+        abort_unless(app(DataScope::class)->canView($user, 'sales', $order->branch_id ? (int) $order->branch_id : null,
+            $order->created_by ? (int) $order->created_by : null), 404);
+
+        return $this->pdfResponse($request, 'pages.tenant.sales-orders.quote-pdf', [
+            'order' => $order,
+            'storeName' => $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر',
+        ], PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون عام', 'عرض سعر'));
     }
 
     /**
