@@ -15,7 +15,7 @@ beforeEach(function (): void {
 test('can create receipt voucher', function () {
     $user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => true, 'is_active' => true]);
     $branch = Branch::create(['name' => 'Main', 'tenant_id' => 1]);
-    $customer = Party::create(['name' => 'زبون تجريبي', 'tenant_id' => 1, 'type' => 'customer']);
+    $customer = Party::create(['name' => 'زبون تجريبي', 'tenant_id' => 1, 'type' => 'customer', 'current_balance' => 100]);
 
     $response = $this->actingAs($user)->postJson('/api/vouchers/receipts', [
         'branch_id' => $branch->id,
@@ -26,7 +26,11 @@ test('can create receipt voucher', function () {
 
     $response->assertStatus(201)
         ->assertJsonPath('voucher.amount', '300.00')
-        ->assertJsonPath('voucher.type', 'receipt');
+        ->assertJsonPath('voucher.type', 'receipt')
+        // Above what the customer owed: the rest is the customer's credit, printed as such.
+        ->assertJsonPath('voucher.previous_balance', 100)
+        ->assertJsonPath('voucher.party.name', 'زبون تجريبي');
+    expect((float) $response->json('voucher.current_balance'))->toBe(-200.0);
 });
 
 test('can issue a supplier payment voucher and see it in the tenant voucher list', function () {

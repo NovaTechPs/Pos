@@ -50,6 +50,7 @@ class VoucherController extends Controller
                 ? Party::query()->where('tenant_id', $user->tenant_id)->whereIn('type', ['customer', 'supplier', 'both'])
                     ->where('is_active', true)->lockForUpdate()->findOrFail((int) $validated['customer_id'])
                 : null;
+            $previous = $customer ? (float) $customer->current_balance : null;
             $payment = Payment::create([
                 'tenant_id' => $user->tenant_id, 'branch_id' => $branchId, 'created_by' => $user->id,
                 'party_id' => $customer?->id, 'shift_id' => $activeShift?->id, 'type' => 'receipt',
@@ -59,6 +60,10 @@ class VoucherController extends Controller
             ]);
             if ($customer) {
                 app(PartyBalance::class)->applySale($customer, -((float) $validated['amount']));
+                // The customer's balance before and after, for the printed voucher.
+                $payment->load('party:id,name,type,current_balance')
+                    ->setAttribute('previous_balance', $previous)
+                    ->setAttribute('current_balance', $customer->fresh()->current_balance);
             }
 
             return $payment;
