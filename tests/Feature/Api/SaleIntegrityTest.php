@@ -78,7 +78,10 @@ test('retail checkout keeps a customer overpayment as credit and reverses it on 
     $payload = array_replace($this->payload, ['customer_id' => $customer->id, 'paid_amount' => 130]);
     $sale = $this->postJson('/api/pos/orders', $payload)->assertCreated()
         ->assertJsonPath('order.paid_amount', 20)
-        ->assertJsonPath('order.collected_amount', 130);
+        ->assertJsonPath('order.collected_amount', 130)
+        // The receipt prints «دفعة / رصيد سابق / رصيد جديد» from the reply.
+        ->assertJsonPath('order.previous_balance', 100)
+        ->assertJsonPath('order.current_balance', '-10.00');
     $id = $sale->json('order.id');
     expect((float) $customer->fresh()->current_balance)->toBe(-10.0)
         ->and(Payment::count())->toBe(1)
