@@ -104,3 +104,28 @@ test('«فوترة المتوفر» invoices what is in stock and leaves the res
     Livewire::test('pages::tenant.sales-orders.index')->call('show', $order->id)->assertSee('فُوتر 1 — الباقي 2')
         ->assertSee(Order::query()->sole()->invoice_number);
 });
+
+test('«عرض سعر» in the POS saves the invoice as an order for its customer, not as a sale', function (): void {
+    Shift::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'opened_by' => $this->owner->id,
+        'opened_at' => now(), 'status' => 'open', 'opening_cash' => 0]);
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->kettle->id)
+        ->call('selectInlineProduct', $this->kettle->id)->assertSee('عرض سعر');
+
+    // Without a customer it says to pick one: the order is saved in their name.
+    $pos->call('saveAsQuote')->assertSet('errorMessage', 'اختر الزبون أولاً: عرض السعر يُحفظ طلبيةً باسمه.');
+    expect(CustomerOrder::query()->count())->toBe(0);
+
+    $pos->set('selectedCustomerId', $this->party->id)->call('saveAsQuote')->assertSet('errorMessage', null)
+        ->assertSet('cart', [])->assertSet('selectedCustomerId', null);
+
+    $order = CustomerOrder::query()->sole();
+    $line = $order->items()->sole();
+    expect($order->source)->toBe('staff')->and((int) $order->party_id)->toBe($this->party->id)
+        ->and((int) $order->branch_id)->toBe($this->branch->id)
+        ->and((float) $line->quantity)->toBe(2.0)->and((float) $line->unit_price)->toBe(25.0)
+        ->and((float) $order->total)->toBe(50.0)
+        ->and(Order::query()->count())->toBe(0)
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(1.0)
+        ->and((float) $this->party->fresh()->current_balance)->toBe(0.0);
+    expect($pos->get('successMessage'))->toContain($order->reference);
+});

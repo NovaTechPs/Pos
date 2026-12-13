@@ -21,6 +21,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use App\Models\TenantSetting;
+use App\Services\CustomerOrderBook;
 use App\Services\DataScope;
 use App\Services\DesktopPosConnection;
 use App\Services\PosProductSearch;
@@ -2834,6 +2835,80 @@ new class extends Component {
         app(\App\Services\DeletedInvoiceBin::class)->forgetRestored('pos', $tenantId, (int) $deleted->id);
 
         return (string) $deleted->invoice_number;
+    }
+
+    /**
+     * «حفظ كعرض سعر»: the invoice's lines saved as an order for its customer («الطلبيات») instead of a sale,
+     * so neither the stock nor the customer's balance moves until it is prepared and sent as an invoice.
+     * Each line keeps the price it shows (a gift is 0); the invoice discount and delivery are not kept.
+     */
+    public function saveAsQuote(CustomerOrderBook $book): void
+    {
+        $this->errorMessage = null;
+        $this->successMessage = null;
+        $user = Auth::user();
+        if (! $user?->hasPermission('sales_invoices.create')) {
+            $this->errorMessage = 'ليست لديك صلاحية حفظ الطلبيات.';
+
+            return;
+        }
+        if ($this->invoiceIsLocked() || $this->currentInvoiceId || $this->editingInvoiceId) {
+            $this->errorMessage = 'عرض السعر يُحفظ من فاتورة جديدة، لا من فاتورة محفوظة.';
+
+            return;
+        }
+        if ($this->isReturnMode) {
+            $this->errorMessage = 'ألغِ وضع المرتجع لحفظ عرض سعر.';
+
+            return;
+        }
+        if (empty($this->cart)) {
+            $this->errorMessage = 'أضف صنفاً واحداً على الأقل لحفظ عرض السعر.';
+
+            return;
+        }
+        if (! $this->selectedCustomerId) {
+            $this->errorMessage = 'اختر الزبون أولاً: عرض السعر يُحفظ طلبيةً باسمه.';
+
+            return;
+        }
+        $branchId = (int) $this->getActiveBranchId();
+        if (! DataScope::unrestricted($user)
+            && ! in_array($branchId, app(DataScope::class)->creatableBranchIds($user, 'sales'), true)) {
+            $this->errorMessage = DataScope::refusal('sales');
+
+            return;
+        }
+        $items = [];
+        foreach ($this->cart as $line) {
+            $quantity = (float) ($line['quantity'] ?? 0);
+            if ($quantity <= 0) {
+                $this->errorMessage = 'كمية كل صنف يجب أن تكون أكبر من صفر.';
+
+                return;
+            }
+            $items[] = [
+                'product_id' => (int) $line['id'],
+                'quantity' => $quantity,
+                'price' => ! empty($line['is_gift']) ? 0.0
+                    : round(max(0, (float) ($line['subtotal'] ?? 0)) / $quantity, 2),
+            ];
+        }
+        try {
+            $order = $book->save($user, [
+                'branch_id' => $branchId,
+                'customer_id' => (int) $this->selectedCustomerId,
+                'notes' => $this->notes,
+                'items' => $items,
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            $this->errorMessage = collect($error->errors())->flatten()->first() ?: 'تعذر حفظ عرض السعر.';
+
+            return;
+        }
+        $this->startNewInvoice();
+        $this->successMessage = 'حُفظ عرض السعر طلبيةً '.$order->reference.' للزبون '.$order->customer_name.'. تجدها في «الطلبيات».';
+        $this->dispatch('pos-focus-barcode');
     }
 
     public function startNewInvoice(): void

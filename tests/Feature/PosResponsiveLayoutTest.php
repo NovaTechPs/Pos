@@ -45,7 +45,7 @@ test('responsive POS keeps one cart with mobile search and save below totals', f
         ->and($xpath->query('//*[@id="pos-products-panel"]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-pos-cart-line]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-pos-field="quantity"]')->length)->toBe(1)
-        ->and($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " pos-payment-actions ")]/button')->length)->toBe(6)
+        ->and($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " pos-payment-actions ")]/button')->length)->toBe(7)
         ->and($xpath->query('//*[@data-pos-invoice-info]//div[contains(concat(" ", normalize-space(@class), " "), " pos-invoice-actions ")]')->length)->toBe(1)
         ->and($xpath->query('//*[@role="tab"]')->length)->toBe(0)
         ->and(strpos($html, 'id="pos-products-panel"'))->toBeLessThan(strpos($html, 'id="pos-cart-panel"'));
