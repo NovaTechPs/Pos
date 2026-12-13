@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\ThemeController;
 use App\Http\Controllers\Api\VoucherController;
+use App\Http\Controllers\Api\AccountNoteEditController;
 use App\Http\Controllers\Api\VoucherEditController;
 use App\Http\Controllers\Api\WholesaleWorkspaceController;
 use App\Http\Controllers\TelegramWebhookController;
@@ -114,6 +115,9 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     // A receipt or payment voucher opened from a report or statement, and changed there.
     Route::get('/vouchers/{voucher}', [VoucherEditController::class, 'show'])->whereNumber('voucher');
     Route::put('/vouchers/{voucher}', [VoucherEditController::class, 'update'])->whereNumber('voucher');
+    // A debit or credit note opened from a report or statement, and changed there.
+    Route::get('/account-notes/{note}', [AccountNoteEditController::class, 'show'])->whereNumber('note');
+    Route::put('/account-notes/{note}', [AccountNoteEditController::class, 'update'])->whereNumber('note');
     Route::post('/vouchers/payments', [VoucherController::class, 'storePayment'])->middleware('can:accounting.payments.create');
 
     Route::get('/stock/transfers', [StockController::class, 'transfers'])->middleware('can:stock_transfers.view');
