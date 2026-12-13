@@ -23,8 +23,9 @@
                             @endforeach
                         </ul>
                         @if ($balanceCheck['count'] > 10)
-                            <p class="mt-2 text-xs font-bold">و{{ $balanceCheck['count'] - 10 }} أطراف أخرى؛ شغّل <span dir="ltr" class="font-mono">php artisan parties:reconcile-balances</span> لعرضهم جميعاً.</p>
+                            <p class="mt-2 text-xs font-bold">و{{ $balanceCheck['count'] - 10 }} أطراف أخرى.</p>
                         @endif
+                        <a href="{{ route('tenant.balance-check') }}" wire:navigate data-party-balance-check-link class="mt-3 inline-flex rounded-lg bg-(--ui-surface) px-3 py-1.5 text-xs font-black text-(--ui-primary-text) hover:underline">افتح «مطابقة الأرصدة» لمعرفة السبب والتصحيح ←</a>
                     </section>
                 @endif
                 {{-- Managers get the live dashboard; everyone else keeps the welcome page. --}}

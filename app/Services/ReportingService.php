@@ -203,6 +203,31 @@ class ReportingService
             return [(int) $party->id => round($sign * ($sign * (float) $party->opening_balance + (float) ($movements[$party->id] ?? 0)), 2)];
         })->all();
     }
+    /**
+     * A party's statement lines across every branch, oldest first, in the statement's order. Each line
+     * carries `balance`: the balance after it, in the same sign as parties.current_balance.
+     *
+     * @return array{opening: float, lines: list<object>}
+     */
+    public function partyLedgerLines(int $partyId): array
+    {
+        abort_unless($this->branchId === null, 422, 'Reconciliation covers every branch.');
+        $party = $this->table('parties')->where('id', $partyId)->first(['id', 'type', 'opening_balance']);
+        abort_unless($party !== null, 404);
+        $this->filters = ['party_type' => 'all', 'party_id' => $partyId, 'search' => ''];
+        $sign = $party->type === 'supplier' ? -1 : 1;
+        $running = $sign * (float) $party->opening_balance;
+        $lines = $this->partyEvents()->orderBy('event_date')->orderBy('source_order')->orderBy('source_id')
+            ->get(['event_date', 'reference', 'description', 'amount', 'source_order', 'source_id'])
+            ->map(function (object $line) use (&$running, $sign): object {
+                $running += (float) $line->amount;
+                $line->balance = round($sign * $running, 2);
+
+                return $line;
+            })->all();
+
+        return ['opening' => round((float) $party->opening_balance, 2), 'lines' => $lines];
+    }
 
     /** @return array<string, array{string, string}> */
     public function availableReports(): array

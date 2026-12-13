@@ -79,6 +79,7 @@ class TenantNavigation
             'icon' => 'chart-bar-square',
             'items' => [
                 ['permission' => 'reports.analytics', 'route' => 'tenant.reports', 'label' => 'التقارير / Reports', 'icon' => 'chart-bar-square', 'description' => 'المبيعات والأرباح والكشوف', 'tone' => 'blue'],
+                ['permission' => 'reports.analytics', 'route' => 'tenant.balance-check', 'label' => 'مطابقة الأرصدة', 'icon' => 'scale', 'description' => 'أرصدة لا تطابق كشف الحساب', 'tone' => 'amber'],
                 ['permission' => 'reports.daily_settlement', 'route' => 'tenant.daily-settlement', 'label' => 'Daily Settlement', 'icon' => 'scale', 'description' => 'إغلاق الصندوق', 'tone' => 'violet'],
                 ['permission' => 'currency_rates.manage', 'route' => 'tenant.currency-rates', 'label' => 'أسعار الصرف / Exchange Rates', 'icon' => 'currency-dollar', 'description' => 'الدولار والدينار', 'tone' => 'emerald'],
                 ['permission' => 'payroll.view', 'route' => 'tenant.payroll-manager', 'label' => 'Payroll', 'icon' => 'banknotes', 'description' => 'رواتب الموظفين', 'tone' => 'orange'],

@@ -169,6 +169,8 @@ Route::middleware(['auth', 'verified'])
         // Reports
         Route::livewire('/reports', 'pages::tenant.reports.center')
             ->middleware('can:reports.analytics')->name('reports');
+        Route::livewire('/balance-check', 'pages::tenant.reports.balance-check')
+            ->middleware('can:reports.analytics')->name('balance-check');
         Route::get('/reports/print', ReportPrintController::class)
             ->middleware('can:reports.analytics')->name('reports.print');
         Route::livewire('/analytics', 'pages::tenant.reports.analytics')
