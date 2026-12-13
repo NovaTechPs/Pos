@@ -1,6 +1,6 @@
 @php $invoiceLocked = $this->invoiceIsLocked(); @endphp
 
-        <div class="pos-payment-actions pos-invoice-actions grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+        <div class="pos-payment-actions pos-invoice-actions grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
 
 
             {{-- حفظ --}}
@@ -126,7 +126,7 @@
                 wire:loading.attr="disabled"
                 @disabled(empty($cart) || $invoiceLocked || $isReturnMode)
                 title="حفظ الفاتورة كعرض سعر: طلبية للزبون لا فاتورة"
-                class="rounded-xl border border-sky-200 bg-sky-50 px-1.5 py-2.5 text-xs font-black text-sky-700 transition hover:bg-white disabled:opacity-40"
+                class="rounded-xl border border-sky-200 bg-sky-50 px-1.5 py-2.5 text-xs font-black text-sky-700 transition hover:bg-sky-100 disabled:opacity-40"
             >
                 <span class="block"><flux:icon.document-text class="inline size-4 align-text-bottom" aria-hidden="true" /> عرض سعر</span>
                 <span class="mt-1 block text-xs font-bold text-sky-600">حفظ كطلبية</span>
