@@ -797,6 +797,51 @@ test('stock movement reports preserve before after and period totals and invento
     expect($service->prepare('inventory', array_replace($filters, ['stock_filter' => 'low']))['query']->count())->toBe(0);
 });
 
+test('item movement report carries the opening balance and shows in out running balance price and party of each document', function (): void {
+    $main = BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'product_id' => $this->product->id, 'stock_quantity' => 10, 'alert_quantity' => 0, 'retail_price' => 40]);
+    $other = BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->otherBranch->id, 'product_id' => $this->product->id, 'stock_quantity' => 4, 'alert_quantity' => 0, 'retail_price' => 40]);
+    $sale = ($this->makeOrder)(['invoice_number' => 'CARD-SALE']);
+    $sale->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => 3, 'unit_price' => 40, 'total_price' => 120, 'cost_price' => 20, 'total_cost' => 60]);
+    StockMovementContext::forDocument($sale, fn () => $main->decrement('stock_quantity', 3));
+    $purchase = Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'CARD-PURCHASE', 'total' => 100, 'paid_amount' => 0]);
+    $purchase->items()->create(['product_id' => $this->product->id, 'quantity' => 5, 'unit_cost' => 20, 'subtotal' => 100]);
+    StockMovementContext::forDocument($purchase, fn () => $main->increment('stock_quantity', 5));
+    $otherProduct = Product::create(['tenant_id' => $this->tenant->id, 'name' => 'صنف بلا حركة']);
+    BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'product_id' => $otherProduct->id, 'stock_quantity' => 0, 'alert_quantity' => 0, 'retail_price' => 1]);
+    // Stock ledger triggers use the database clock rather than Carbon's test clock.
+    $databaseDate = (string) DB::scalar('SELECT CURRENT_DATE');
+    $filters = array_replace($this->filters, ['from' => $databaseDate, 'to' => $databaseDate, 'product_id' => $this->product->id]);
+
+    $definition = (new ReportingService($this->user))->prepare('movements', $filters);
+    $rows = $definition['query']->get();
+
+    expect($rows->pluck('source_type')->all())->toBe(['carried_forward', 'opening', 'opening', 'order', 'purchase'])
+        ->and($rows->map(fn (object $row): float => (float) $row->stock_balance)->all())->toBe([0.0, 10.0, 14.0, 11.0, 16.0])
+        ->and((float) $rows[3]->outgoing)->toBe(3.0)->and((float) $rows[3]->incoming)->toBe(0.0)
+        ->and((float) $rows[3]->unit_price)->toBe(40.0)->and((float) $rows[3]->amount)->toBe(120.0)
+        ->and($rows[3]->party_name)->toBe($this->customer->name)->and((int) $rows[3]->invoice_id)->toBe($sale->id)
+        ->and((float) $rows[4]->incoming)->toBe(5.0)->and((float) $rows[4]->unit_price)->toBe(20.0)
+        ->and($rows[4]->party_name)->toBe($this->supplier->name)->and($rows[4]->invoice_type)->toBe('purchase')
+        ->and((float) $definition['summary']['رصيد أول المدة'])->toBe(0.0)
+        ->and((float) $definition['summary']['رصيد آخر المدة'])->toBe(16.0);
+
+    $mainOnly = (new ReportingService($this->user, $this->branch->id))->prepare('movements', $filters)['query']->get();
+    expect($mainOnly->map(fn (object $row): float => (float) $row->stock_balance)->all())->toBe([0.0, 10.0, 7.0, 12.0]);
+
+    $allItems = (new ReportingService($this->user))->prepare('movements', array_replace($filters, ['product_id' => null]))['query']->get();
+    expect($allItems->pluck('name')->unique()->values()->all())->toBe([$this->product->name]);
+
+    $nextDay = Carbon\Carbon::parse($databaseDate)->addDay()->toDateString();
+    $later = (new ReportingService($this->user))->prepare('movements', array_replace($filters, ['from' => $nextDay, 'to' => $nextDay]));
+    expect($later['query']->get()->map(fn (object $row): float => (float) $row->stock_balance)->all())->toBe([16.0])
+        ->and((float) $later['summary']['رصيد أول المدة'])->toBe(16.0);
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'movements')
+        ->set('from', $databaseDate)->set('to', $databaseDate)->set('productId', $this->product->id)->call('applyFilters')
+        ->assertSee('الرصيد المدوّر')->assertSee('CARD-PURCHASE')->assertSee($this->supplier->name)
+        ->assertSee(route('tenant.purchase-invoices', ['invoice' => $purchase->id]));
+});
+
 test('product report separates gifted units from paid sales', function (): void {
     $sale = ($this->makeOrder)();
     OrderItem::create(['tenant_id' => $this->tenant->id, 'order_id' => $sale->id, 'product_id' => $this->product->id, 'quantity' => 2, 'unit_price' => 40, 'total_price' => 80]);

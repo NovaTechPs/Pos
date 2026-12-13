@@ -315,7 +315,7 @@ class ReportingService
                     $match->orWhereRaw("CAST({$wrapped} AS DECIMAL(24, 6)) = CAST(? AS DECIMAL(24, 6))", [$term]);
                 }
                 if (in_array($column, ['status', 'payment_method', 'source_type'], true)) {
-                    foreach (['approved', 'paid', 'draft', 'processing', 'cash', 'card', 'bank_transfer', 'cheque', 'check', 'opening', 'manual', 'order', 'purchase', 'sales_return', 'purchase_return', 'stock_in', 'stock_out', 'stock_transfer', 'stock_count', 'transfer_reversal', 'sale_reversal', 'sync', 'open', 'closed'] as $code) {
+                    foreach (['approved', 'paid', 'draft', 'processing', 'cash', 'card', 'bank_transfer', 'cheque', 'check', 'opening', 'manual', 'order', 'purchase', 'sales_return', 'purchase_return', 'stock_in', 'stock_out', 'stock_transfer', 'stock_count', 'transfer_reversal', 'sale_reversal', 'sync', 'stock_voucher_reversal', 'carried_forward', 'open', 'closed'] as $code) {
                         if (str_contains(self::formatCell($column, $code), $term)) {
                             $match->orWhere($column, $code);
                         }
@@ -328,7 +328,7 @@ class ReportingService
     }
 
     /** Columns printed as quantities with three decimals. */
-    private const QUANTITY_COLUMNS = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity'];
+    private const QUANTITY_COLUMNS = ['quantity', 'quantity_before', 'quantity_after', 'sold', 'returned', 'net_quantity', 'stock_quantity', 'alert_quantity', 'incoming', 'outgoing', 'gift_quantity', 'stock_balance'];
 
     /** Columns printed as money with two decimals. */
     private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'invoice_discount', 'pos_cash', 'receipts', 'expenses', 'net_profit', 'average_invoice',
@@ -361,7 +361,7 @@ class ReportingService
             'cash' => 'نقدي', 'card' => 'بطاقة', 'bank_transfer' => 'تحويل', 'cheque', 'check' => 'شيك',
             'opening' => 'افتتاحي', 'manual' => 'تصحيح', 'order' => 'بيع', 'purchase' => 'شراء',
             'sales_return' => 'مردود بيع', 'purchase_return' => 'مردود شراء', 'stock_in' => 'سند إدخال', 'stock_out' => 'سند إخراج', 'stock_transfer' => 'تحويل مخزون', 'stock_count' => 'جرد',
-            'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'مردود مبيعات', 'sync' => 'مزامنة',
+            'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'مردود مبيعات', 'sync' => 'مزامنة', 'stock_voucher_reversal' => 'تعديل سند مخزون', 'carried_forward' => 'الرصيد المدوّر',
             'open' => 'مفتوح', 'closed' => 'مغلق',
             default => (string) $value,
         };
@@ -998,15 +998,72 @@ class ReportingService
         return $query;
     }
 
-    /** @return ReportDefinition */
+    /**
+     * Item movement card: a carried-forward balance row per item, then every stock movement of the period
+     * with its incoming and outgoing quantity, the running balance, the document's price, total and party.
+     *
+     * @return ReportDefinition
+     */
     private function movements(): array
     {
-        $query = $this->movementBase();
-        $sums = (clone $query)->selectRaw('COALESCE(SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END),0) as incoming, COALESCE(SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END),0) as outgoing')->first();
+        $from = $this->filters['from'].' 00:00:00';
+        $base = $this->movementBase();
+        $sums = (clone $base)->selectRaw('COALESCE(SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END),0) as incoming, COALESCE(SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END),0) as outgoing')->first();
 
-        return $this->definition($query->select('stock_movements.id', 'stock_movements.created_at as event_date', 'products.product_number', 'products.name', 'branches.name as branch_name', 'source_type', 'source_reference', 'quantity_before', 'quantity', 'quantity_after')->orderBy('stock_movements.created_at')->orderBy('stock_movements.id'),
-            ['event_date' => 'التاريخ', 'product_number' => 'رقم الصنف', 'name' => 'الصنف', 'branch_name' => 'الفرع', 'source_type' => 'مصدر الحركة', 'source_reference' => 'المستند', 'quantity_before' => 'قبل', 'quantity' => 'الحركة', 'quantity_after' => 'بعد'],
-            ['إجمالي الوارد' => $sums->incoming, 'إجمالي الصادر' => $sums->outgoing], ['الحركة الموجبة وارد والسالبة صادر، بما يشمل التحويلات والتصحيحات؛ الصادر لا يعني المبيعات فقط. الأرصدة قبل وبعد مأخوذة من السجل التاريخي الثابت.']);
+        $movementRows = $base
+            ->leftJoin('orders as movement_order', fn (JoinClause $join) => $join->on('movement_order.id', '=', 'stock_movements.source_id')
+                ->whereIn('stock_movements.source_type', ['order', 'sales_return'])->where('movement_order.tenant_id', $this->tenantId))
+            ->leftJoin('purchases as movement_purchase', fn (JoinClause $join) => $join->on('movement_purchase.id', '=', 'stock_movements.source_id')
+                ->where('stock_movements.source_type', 'purchase')->where('movement_purchase.tenant_id', $this->tenantId))
+            ->leftJoin('purchase_returns as movement_purchase_return', fn (JoinClause $join) => $join->on('movement_purchase_return.id', '=', 'stock_movements.source_id')
+                ->where('stock_movements.source_type', 'purchase_return')->where('movement_purchase_return.tenant_id', $this->tenantId))
+            ->leftJoin('parties as movement_party', fn (JoinClause $join) => $join->whereRaw('movement_party.id = COALESCE(movement_order.customer_id, movement_purchase.supplier_id, movement_purchase_return.supplier_id)')
+                ->where('movement_party.tenant_id', $this->tenantId))
+            ->select('stock_movements.id as movement_id', 'stock_movements.product_id', 'stock_movements.created_at as event_date', 'stock_movements.source_type', 'stock_movements.source_reference',
+                'products.product_number', 'products.name', 'branches.name as branch_name', 'stock_movements.quantity', 'stock_movements.quantity_before', 'stock_movements.quantity_after')
+            ->selectRaw('1 as row_order')
+            ->selectRaw("COALESCE(movement_party.name, NULLIF(movement_order.customer_name, ''), CASE WHEN movement_order.id IS NOT NULL THEN 'زبون عام' END) as party_name")
+            ->selectRaw("CASE WHEN movement_order.id IS NOT NULL THEN movement_order.id WHEN movement_purchase.id IS NOT NULL THEN movement_purchase.id END as invoice_id, CASE WHEN movement_order.id IS NOT NULL THEN movement_order.type WHEN movement_purchase.id IS NOT NULL THEN 'purchase' END as invoice_type")
+            ->selectRaw('CASE stock_movements.source_type
+                WHEN \'order\' THEN (SELECT SUM(ABS(order_items.total_price)) / NULLIF(SUM(ABS(order_items.quantity)), 0) FROM order_items WHERE order_items.order_id = stock_movements.source_id AND order_items.product_id = stock_movements.product_id)
+                WHEN \'sales_return\' THEN (SELECT SUM(ABS(order_items.total_price)) / NULLIF(SUM(ABS(order_items.quantity)), 0) FROM order_items WHERE order_items.order_id = stock_movements.source_id AND order_items.product_id = stock_movements.product_id)
+                WHEN \'purchase\' THEN (SELECT SUM(purchase_items.subtotal) / NULLIF(SUM(purchase_items.quantity), 0) FROM purchase_items WHERE purchase_items.purchase_id = stock_movements.source_id AND purchase_items.product_id = stock_movements.product_id)
+                WHEN \'purchase_return\' THEN (SELECT SUM(purchase_return_items.subtotal) / NULLIF(SUM(purchase_return_items.quantity), 0) FROM purchase_return_items WHERE purchase_return_items.purchase_return_id = stock_movements.source_id AND purchase_return_items.product_id = stock_movements.product_id)
+                WHEN \'stock_in\' THEN (SELECT SUM(stock_voucher_items.quantity * stock_voucher_items.unit_cost) / NULLIF(SUM(stock_voucher_items.quantity), 0) FROM stock_voucher_items WHERE stock_voucher_items.stock_voucher_id = stock_movements.source_id AND stock_voucher_items.product_id = stock_movements.product_id)
+                WHEN \'stock_out\' THEN (SELECT SUM(stock_voucher_items.quantity * stock_voucher_items.unit_cost) / NULLIF(SUM(stock_voucher_items.quantity), 0) FROM stock_voucher_items WHERE stock_voucher_items.stock_voucher_id = stock_movements.source_id AND stock_voucher_items.product_id = stock_movements.product_id)
+            END as unit_price');
+
+        // Stock of each branch item when the period starts: what its first movement since then found, or its stock now when it has not moved since.
+        $branchOpenings = $this->branch($this->table('branch_products'), 'branch_products.branch_id')
+            ->select('branch_products.product_id')
+            ->selectRaw('COALESCE((SELECT first_movement.quantity_before FROM stock_movements as first_movement WHERE first_movement.branch_product_id = branch_products.id AND first_movement.created_at >= ? ORDER BY first_movement.created_at, first_movement.id LIMIT 1), branch_products.stock_quantity) as opening_quantity', [$from]);
+        $openingRows = DB::query()->fromSub($branchOpenings, 'branch_openings')
+            ->join('products', 'products.id', '=', 'branch_openings.product_id')->where('products.tenant_id', $this->tenantId)->whereNull('products.deleted_at')
+            ->when(empty($this->filters['product_id']), fn (Builder $query): Builder => $query->whereIn('products.id', (clone $this->movementBase())->select('stock_movements.product_id')))
+            ->groupBy('branch_openings.product_id', 'products.product_number', 'products.name')
+            ->selectRaw('NULL as movement_id')->addSelect('branch_openings.product_id')->selectRaw('? as event_date', [$from])
+            ->selectRaw("'carried_forward' as source_type, NULL as source_reference")->addSelect('products.product_number', 'products.name')
+            ->selectRaw('NULL as branch_name, SUM(branch_openings.opening_quantity) as quantity, NULL as quantity_before, NULL as quantity_after, 0 as row_order, NULL as party_name, NULL as invoice_id, NULL as invoice_type, NULL as unit_price');
+        $this->productFilters($openingRows, 'products.id');
+        $opening = ! empty($this->filters['product_id']) ? (float) (clone $openingRows)->get()->sum('quantity') : null;
+
+        $card = DB::query()->fromSub((clone $openingRows)->unionAll($movementRows), 'item_card')
+            ->select('item_card.*')
+            ->selectRaw('CASE WHEN row_order = 1 AND quantity > 0 THEN quantity WHEN row_order = 1 THEN 0 END as incoming, CASE WHEN row_order = 1 AND quantity < 0 THEN -quantity WHEN row_order = 1 THEN 0 END as outgoing')
+            ->selectRaw('CASE WHEN unit_price IS NULL THEN NULL ELSE ROUND(unit_price * ABS(quantity), 2) END as amount')
+            ->selectRaw('SUM(quantity) OVER (PARTITION BY product_id ORDER BY event_date, row_order, movement_id ROWS UNBOUNDED PRECEDING) as stock_balance');
+        $query = DB::query()->fromSub($card, 'item_movements')
+            ->orderBy('name')->orderBy('product_id')->orderBy('event_date')->orderBy('row_order')->orderBy('movement_id');
+
+        $summary = ['إجمالي الوارد' => $sums->incoming, 'إجمالي الصادر' => $sums->outgoing];
+        if ($opening !== null) {
+            $summary = ['رصيد أول المدة' => $opening] + $summary + ['رصيد آخر المدة' => $opening + (float) $sums->incoming - (float) $sums->outgoing];
+        }
+
+        return $this->definition($query,
+            ['event_date' => 'التاريخ', 'source_type' => 'نوع المستند', 'source_reference' => 'رقم المستند', 'product_number' => 'رقم الصنف', 'name' => 'الصنف', 'branch_name' => 'الفرع', 'incoming' => 'داخل', 'outgoing' => 'خارج', 'stock_balance' => 'الرصيد', 'unit_price' => 'السعر', 'amount' => 'المجموع', 'party_name' => 'الزبون / المورد'],
+            $summary,
+            ['أول سطر لكل صنف هو الرصيد المدوّر في بداية الفترة، ثم كل حركة بالداخل والخارج والرصيد بعدها عبر الفروع المختارة. الخارج يشمل التحويلات والتصحيحات وليس المبيعات فقط.', 'السعر هو سعر الصنف في المستند (البيع أو التكلفة) قبل خصم الفاتورة العام والضريبة.']);
     }
 
     /** @return ReportDefinition */
