@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\BranchProduct;
+use App\Models\Order;
 use App\Models\Party;
 use App\Models\Product;
 use App\Models\Shift;
@@ -118,4 +119,20 @@ test('on a phone the customer and payment details fold into rows that summarise 
     expect($styles)
         ->toContain('[data-pos-customer-notes]:not([data-open="true"]) > :not(.pos-customer-toggle),')
         ->toContain('.pos-customer-toggle, .pos-payment-details-row { display: none; }');
+});
+
+test('on a phone the previous and next buttons move between invoices under the shift badge', function (): void {
+    $pos = Livewire::test('pages::tenant.pos.sales')
+        ->assertSeeHtml('data-pos-mobile-invoice-nav')
+        ->call('selectInlineProduct', $this->products[0]->id)->set('paid_amount', 2)->call('checkoutAndPrint')
+        ->call('selectInlineProduct', $this->products[1]->id)->set('paid_amount', 2)->call('checkoutAndPrint');
+    [$first, $second] = Order::query()->orderBy('id')->pluck('id')->all();
+
+    $pos->call('previousInvoice')->assertSet('currentInvoiceId', $second)
+        ->call('previousInvoice')->assertSet('currentInvoiceId', $first)
+        ->call('nextInvoice')->assertSet('currentInvoiceId', $second);
+
+    $html = $pos->html();
+    expect(mb_strpos($html, 'data-pos-mobile-invoice-nav'))->toBeGreaterThan(mb_strpos($html, 'مفتوح'))
+        ->and($html)->toMatch('/data-pos-mobile-invoice-nav class="[^"]*lg:hidden/');
 });

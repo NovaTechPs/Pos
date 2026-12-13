@@ -402,6 +402,20 @@
 
         @endif
 
+        {{-- السابقة / التالية على الموبايل، حيث تختفي أدوات الشريط --}}
+        <div data-pos-mobile-invoice-nav class="flex w-full items-center gap-2 lg:hidden">
+            <button type="button" wire:click="previousInvoice" wire:loading.attr="disabled" wire:target="previousInvoice"
+                class="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-700 shadow-sm transition active:scale-[0.98] active:bg-indigo-50">
+                <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                <span>السابقة</span>
+            </button>
+            <button type="button" wire:click="nextInvoice" wire:loading.attr="disabled" wire:target="nextInvoice" @disabled(! $currentInvoiceId)
+                class="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-700 shadow-sm transition active:scale-[0.98] active:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">
+                <span>التالية</span>
+                <flux:icon.arrow-left class="size-4" aria-hidden="true" />
+            </button>
+        </div>
+
 
         {{-- وضع المرتجع --}}
         @if ($isReturnMode)
