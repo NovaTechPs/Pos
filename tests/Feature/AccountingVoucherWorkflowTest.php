@@ -122,7 +122,7 @@ test('voucher pages use the WaslaPOS theme: green save, themed fields and a navy
         ->assertSeeHtml('<kbd class="wp-kbd">F7</kbd>')
         ->assertSeeHtml('class="wp-input wp-input-number h-11 text-xl font-black')
         ->assertSeeHtml('class="wp-textarea min-h-0 resize-none"')
-        ->assertSeeHtml('class="relative flex w-full flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm"');
+        ->assertSeeHtml('class="relative flex w-full flex-col overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm"');
 
     expect($component->html())->not->toContain('rounded-[28px]')
         ->not->toContain('text-[10px]')

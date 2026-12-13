@@ -1131,11 +1131,11 @@ return new class extends Component {
 
   <div dir="rtl" class="min-h-screen space-y-6 p-4 md:p-6">
     {{-- Header --}}
-    <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm">
+    <div class="rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-sm">
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-                <h1 class="text-2xl font-black text-zinc-900">تحويل المخزون</h1>
-                <p class="mt-1 text-sm text-zinc-500">تحويل الكميات بين فروع المتجر مع الاعتماد والإلغاء الآمن.</p>
+                <h1 class="text-2xl font-black text-(--ui-text)">تحويل المخزون</h1>
+                <p class="mt-1 text-sm text-(--ui-text-muted)">تحويل الكميات بين فروع المتجر مع الاعتماد والإلغاء الآمن.</p>
             </div>
 
             <button
@@ -1151,51 +1151,51 @@ return new class extends Component {
 
     {{-- Messages --}}
     @if ($successMessage)
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
+        <div class="rounded-xl border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">
             {{ $successMessage }}
         </div>
     @endif
 
     @if ($errorMessage)
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+        <div class="rounded-xl border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">
             {{ $errorMessage }}
         </div>
     @endif
 
     {{-- Summary --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="rounded-lg border border-wp-border bg-white p-5 shadow-sm">
-            <div class="text-sm font-bold text-zinc-500">إجمالي التحويلات</div>
-            <div class="mt-2 text-3xl font-black text-zinc-900">{{ $transfers->total() }}</div>
+        <div class="rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-sm">
+            <div class="text-sm font-bold text-(--ui-text-muted)">إجمالي التحويلات</div>
+            <div class="mt-2 text-3xl font-black text-(--ui-text)">{{ $transfers->total() }}</div>
         </div>
-        <div class="rounded-lg border border-amber-200 bg-amber-50 p-5 shadow-sm">
-            <div class="text-sm font-bold text-amber-700">المعروضة في الصفحة</div>
-            <div class="mt-2 text-3xl font-black text-amber-800">{{ $transfers->count() }}</div>
+        <div class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-5 shadow-sm">
+            <div class="text-sm font-bold text-(--ui-warning-text)">المعروضة في الصفحة</div>
+            <div class="mt-2 text-3xl font-black text-(--ui-warning-text)">{{ $transfers->count() }}</div>
         </div>
-        <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-5 shadow-sm">
-            <div class="text-sm font-bold text-indigo-700">حالات التحويل</div>
-            <div class="mt-2 text-sm font-black text-indigo-900">معلق ← اعتماد ← مكتمل / ملغى</div>
+        <div class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-5 shadow-sm">
+            <div class="text-sm font-bold text-(--ui-primary-text)">حالات التحويل</div>
+            <div class="mt-2 text-sm font-black text-(--ui-primary-text)">معلق ← اعتماد ← مكتمل / ملغى</div>
         </div>
     </div>
 
     {{-- Transfers list --}}
-    <div class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
+    <div class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
         <div class="border-b border-wp-border p-4">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div class="md:col-span-2">
-                    <label class="mb-1 block text-xs font-black text-zinc-600">بحث</label>
+                    <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">بحث</label>
                     <input
                         type="text"
                         data-search-input wire:model.live.debounce.300ms="listSearch"
                         placeholder="بحث برقم التحويل أو الفرع..."
-                        class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20"
+                        class="w-full rounded-xl border border-(--ui-border-strong) bg-(--ui-surface) px-4 py-3 text-sm font-bold outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20"
                     >
                 </div>
                 <div>
-                    <label class="mb-1 block text-xs font-black text-zinc-600">الحالة</label>
+                    <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">الحالة</label>
                     <select
                         wire:model.live="statusFilter"
-                        class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20"
+                        class="w-full rounded-xl border border-(--ui-border-strong) bg-(--ui-surface) px-4 py-3 text-sm font-bold outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20"
                     >
                         <option value="">كل الحالات</option>
                         <option value="pending">معلق</option>
@@ -1209,8 +1209,8 @@ return new class extends Component {
         <div class="grid grid-cols-1 gap-3 border-b border-wp-border p-4 sm:grid-cols-2 lg:grid-cols-5">
             <label class="text-xs font-bold">من تاريخ<input type="date" wire:model.live="dateFrom" class="mt-1 w-full rounded-xl border border-wp-border p-2"></label>
             <label class="text-xs font-bold">إلى تاريخ<input type="date" wire:model.live="dateTo" class="mt-1 w-full rounded-xl border border-wp-border p-2"></label>
-            <label class="text-xs font-bold">الفرع المرسل<select wire:model.live="sourceBranchFilter" class="mt-1 w-full rounded-xl border border-wp-border bg-white p-2"><option value="">الكل</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
-            <label class="text-xs font-bold">الفرع المستقبل<select wire:model.live="destinationBranchFilter" class="mt-1 w-full rounded-xl border border-wp-border bg-white p-2"><option value="">الكل</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
+            <label class="text-xs font-bold">الفرع المرسل<select wire:model.live="sourceBranchFilter" class="mt-1 w-full rounded-xl border border-wp-border bg-(--ui-surface) p-2"><option value="">الكل</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
+            <label class="text-xs font-bold">الفرع المستقبل<select wire:model.live="destinationBranchFilter" class="mt-1 w-full rounded-xl border border-wp-border bg-(--ui-surface) p-2"><option value="">الكل</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
             <button type="button" wire:click="clearListFilters" class="self-end rounded-xl border border-wp-border p-2 text-sm">مسح الفلاتر</button>
         </div>
 
@@ -1228,32 +1228,32 @@ return new class extends Component {
                         <th class="px-4 py-3">الإجراء</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-100">
+                <tbody class="divide-y divide-(--ui-border)">
                     @forelse ($transfers as $transfer)
-                        <tr data-search-option wire:key="transfer-{{ $transfer->id }}" class="transition hover:bg-zinc-50">
-                            <td class="px-4 py-4 font-black text-zinc-900">{{ $transfer->transfer_number }}</td>
-                            <td class="px-4 py-4 font-bold text-zinc-700">{{ $transfer->fromBranch?->name ?? '—' }}</td>
-                            <td class="px-4 py-4 font-bold text-zinc-700">{{ $transfer->toBranch?->name ?? '—' }}</td>
-                            <td class="px-4 py-4 text-zinc-600">{{ optional($transfer->transfer_date)->format('Y-m-d H:i') }}</td>
-                            <td class="px-4 py-4 text-zinc-600">{{ $transfer->creator?->name ?? '—' }}</td>
+                        <tr data-search-option wire:key="transfer-{{ $transfer->id }}" class="transition hover:bg-(--ui-surface-alt)">
+                            <td class="px-4 py-4 font-black text-(--ui-text)">{{ $transfer->transfer_number }}</td>
+                            <td class="px-4 py-4 font-bold text-(--ui-text-secondary)">{{ $transfer->fromBranch?->name ?? '—' }}</td>
+                            <td class="px-4 py-4 font-bold text-(--ui-text-secondary)">{{ $transfer->toBranch?->name ?? '—' }}</td>
+                            <td class="px-4 py-4 text-(--ui-text-secondary)">{{ optional($transfer->transfer_date)->format('Y-m-d H:i') }}</td>
+                            <td class="px-4 py-4 text-(--ui-text-secondary)">{{ $transfer->creator?->name ?? '—' }}</td>
                             <td class="px-4 py-4">
                                 @if ($transfer->status === 'pending')
-                                    <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-800">معلق</span>
+                                    <span class="inline-flex rounded-full bg-(--ui-warning-soft) px-3 py-1 text-xs font-black text-(--ui-warning-text)">معلق</span>
                                 @elseif ($transfer->status === 'completed')
-                                    <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">مكتمل</span>
+                                    <span class="inline-flex rounded-full bg-(--ui-success-soft) px-3 py-1 text-xs font-black text-(--ui-success-text)">مكتمل</span>
                                 @else
-                                    <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-black text-red-800">ملغى</span>
+                                    <span class="inline-flex rounded-full bg-(--ui-danger-soft) px-3 py-1 text-xs font-black text-(--ui-danger-text)">ملغى</span>
                                 @endif
                             </td>
                             <td class="px-4 py-4">
                                 <div class="flex flex-wrap gap-2">
-                                    <button type="button" data-search-open wire:click="showTransfer({{ $transfer->id }})" class="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-black text-zinc-700 hover:bg-zinc-100">عرض</button>
+                                    <button type="button" data-search-open wire:click="showTransfer({{ $transfer->id }})" class="rounded-lg border border-(--ui-border-strong) px-3 py-2 text-xs font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)">عرض</button>
 
                                     @if ($transfer->status === 'pending')
                                         <button type="button" wire:click="approve({{ $transfer->id }})" wire:confirm="هل تريد اعتماد التحويل ونقل المخزون؟" class="rounded-lg bg-wp-success-strong px-3 py-2 text-xs font-black text-white hover:bg-wp-success-hover">اعتماد</button>
-                                        <button type="button" wire:click="askCancel({{ $transfer->id }})" class="rounded-lg bg-red-600 px-3 py-2 text-xs font-black text-white hover:bg-red-700">إلغاء</button>
+                                        <button type="button" wire:click="askCancel({{ $transfer->id }})" class="rounded-lg bg-(--ui-danger) px-3 py-2 text-xs font-black text-white hover:bg-(--ui-danger-hover)">إلغاء</button>
                                     @elseif ($transfer->status === 'completed')
-                                        <button type="button" wire:click="askCancel({{ $transfer->id }})" class="rounded-lg border border-red-300 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-50">عكس التحويل</button>
+                                        <button type="button" wire:click="askCancel({{ $transfer->id }})" class="rounded-lg border border-(--ui-danger)/30 px-3 py-2 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">عكس التحويل</button>
                                     @endif
                                 </div>
                             </td>
@@ -1261,8 +1261,8 @@ return new class extends Component {
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-12 text-center">
-                                <div class="text-lg font-black text-zinc-700">لا توجد تحويلات</div>
-                                <div class="mt-2 text-sm text-zinc-500">اضغط «تحويل جديد» لإضافة أول تحويل.</div>
+                                <div class="text-lg font-black text-(--ui-text-secondary)">لا توجد تحويلات</div>
+                                <div class="mt-2 text-sm text-(--ui-text-muted)">اضغط «تحويل جديد» لإضافة أول تحويل.</div>
                             </td>
                         </tr>
                     @endforelse
@@ -1281,21 +1281,21 @@ return new class extends Component {
     {{-- Create modal --}}
     @if ($showForm)
         <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" wire:keydown.escape="closeForm">
-            <div class="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl" @click.stop>
+            <div class="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-(--ui-surface) shadow-2xl" @click.stop>
                 <div class="flex items-center justify-between border-b border-wp-border px-5 py-4">
                     <div>
-                        <h2 class="text-xl font-black text-zinc-900">إنشاء تحويل مخزون</h2>
-                        <p class="mt-1 text-xs text-zinc-500">اختر الفرع المستلم ثم أضف الأصناف والكميات.</p>
+                        <h2 class="text-xl font-black text-(--ui-text)">إنشاء تحويل مخزون</h2>
+                        <p class="mt-1 text-xs text-(--ui-text-muted)">اختر الفرع المستلم ثم أضف الأصناف والكميات.</p>
                     </div>
-                    <button type="button" wire:click="closeForm" class="rounded-lg px-3 py-2 text-xl font-black text-zinc-500 hover:bg-zinc-100">×</button>
+                    <button type="button" wire:click="closeForm" class="rounded-lg px-3 py-2 text-xl font-black text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">×</button>
                 </div>
 
                 <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-5">
                     <div data-search-nav class="space-y-5 border-b border-wp-border p-5 lg:col-span-3 lg:border-b-0 lg:border-l">
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div>
-                                <label class="mb-1 block text-xs font-black text-zinc-600">الفرع المصدر</label>
-                                <select wire:model.live="fromBranchId" @disabled($userBranchId) class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm font-bold disabled:bg-zinc-100">
+                                <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">الفرع المصدر</label>
+                                <select wire:model.live="fromBranchId" @disabled($userBranchId) class="w-full rounded-xl border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-3 text-sm font-bold disabled:bg-(--ui-surface-sunken)">
                                     <option value="">اختر الفرع</option>
                                     @foreach ($branches as $branch)
                                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -1303,8 +1303,8 @@ return new class extends Component {
                                 </select>
                             </div>
                             <div>
-                                <label class="mb-1 block text-xs font-black text-zinc-600">الفرع المستلم</label>
-                                <select wire:model.live="toBranchId" class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm font-bold">
+                                <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">الفرع المستلم</label>
+                                <select wire:model.live="toBranchId" class="w-full rounded-xl border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-3 text-sm font-bold">
                                     <option value="">اختر الفرع المستلم</option>
                                     @foreach ($destinationBranches as $branch)
                                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -1314,67 +1314,67 @@ return new class extends Component {
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-black text-zinc-600">البحث عن صنف</label>
-                            <input type="text" wire:model.live.debounce.250ms="productSearch" placeholder="اسم المنتج أو الباركود..." class="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm font-bold outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20">
+                            <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">البحث عن صنف</label>
+                            <input type="text" wire:model.live.debounce.250ms="productSearch" placeholder="اسم المنتج أو الباركود..." class="w-full rounded-xl border border-(--ui-border-strong) px-4 py-3 text-sm font-bold outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20">
                         </div>
 
                         <div class="overflow-hidden rounded-xl border border-wp-border">
-                            <div class="border-b border-wp-border bg-zinc-50 px-4 py-3 text-sm font-black text-zinc-700">الأصناف المتاحة في الفرع المصدر</div>
-                            <div class="max-h-72 overflow-y-auto divide-y divide-zinc-100">
+                            <div class="border-b border-wp-border bg-(--ui-surface-alt) px-4 py-3 text-sm font-black text-(--ui-text-secondary)">الأصناف المتاحة في الفرع المصدر</div>
+                            <div class="max-h-72 overflow-y-auto divide-y divide-(--ui-border)">
                                 @forelse ($products as $product)
                                     @php($branchProduct = $product->branchProducts->first())
-                                    <button type="button" data-search-option wire:click="addProduct({{ $product->id }})" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-right hover:bg-indigo-50">
+                                    <button type="button" data-search-option wire:click="addProduct({{ $product->id }})" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-right hover:bg-(--ui-primary-soft)">
                                         <div class="min-w-0">
-                                            <div class="truncate text-sm font-black text-zinc-900">{{ $product->name }}</div>
-                                            <div class="mt-1 text-xs text-zinc-500">الباركود: {{ $product->barcodes->first()?->barcode ?? '—' }}</div>
+                                            <div class="truncate text-sm font-black text-(--ui-text)">{{ $product->name }}</div>
+                                            <div class="mt-1 text-xs text-(--ui-text-muted)">الباركود: {{ $product->barcodes->first()?->barcode ?? '—' }}</div>
                                         </div>
                                         <div class="shrink-0 text-left">
-                                            <div class="text-xs font-bold text-zinc-500">المتوفر</div>
-                                            <div class="font-black text-indigo-700">{{ number_format((float) ($branchProduct?->stock_quantity ?? 0), 3) }}</div>
+                                            <div class="text-xs font-bold text-(--ui-text-muted)">المتوفر</div>
+                                            <div class="font-black text-(--ui-primary-text)">{{ number_format((float) ($branchProduct?->stock_quantity ?? 0), 3) }}</div>
                                         </div>
                                     </button>
                                 @empty
-                                    <div class="px-4 py-10 text-center text-sm font-bold text-zinc-500">لا توجد أصناف مطابقة.</div>
+                                    <div class="px-4 py-10 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد أصناف مطابقة.</div>
                                 @endforelse
                             </div>
                         </div>
                     </div>
 
-                    <div class="space-y-5 bg-zinc-50 p-5 lg:col-span-2">
+                    <div class="space-y-5 bg-(--ui-surface-alt) p-5 lg:col-span-2">
                         <div class="flex items-center justify-between">
-                            <h3 class="font-black text-zinc-900">الأصناف في التحويل</h3>
-                            <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-black text-indigo-700">{{ count($cart) }} صنف</span>
+                            <h3 class="font-black text-(--ui-text)">الأصناف في التحويل</h3>
+                            <span class="rounded-full bg-(--ui-primary-soft) px-3 py-1 text-xs font-black text-(--ui-primary-text)">{{ count($cart) }} صنف</span>
                         </div>
 
                         <div class="space-y-3">
                             @forelse ($cart as $item)
-                                <div wire:key="cart-{{ $item['id'] }}" class="rounded-xl border border-wp-border bg-white p-3 shadow-sm">
+                                <div wire:key="cart-{{ $item['id'] }}" class="rounded-xl border border-wp-border bg-(--ui-surface) p-3 shadow-sm">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
-                                            <div class="truncate text-sm font-black text-zinc-900">{{ $item['name'] }}</div>
-                                            <div class="mt-1 text-xs text-zinc-500">المتاح: {{ number_format((float) $item['source_stock'], 3) }}</div>
+                                            <div class="truncate text-sm font-black text-(--ui-text)">{{ $item['name'] }}</div>
+                                            <div class="mt-1 text-xs text-(--ui-text-muted)">المتاح: {{ number_format((float) $item['source_stock'], 3) }}</div>
                                         </div>
-                                        <button type="button" wire:click="removeProduct({{ $item['id'] }})" class="rounded-lg px-2 py-1 text-lg font-black text-red-600 hover:bg-red-50">×</button>
+                                        <button type="button" wire:click="removeProduct({{ $item['id'] }})" class="rounded-lg px-2 py-1 text-lg font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">×</button>
                                     </div>
                                     <div class="mt-3 flex items-center gap-2">
-                                        <label class="text-xs font-black text-zinc-600">الكمية</label>
-                                        <input type="number" min="0.001" step="0.001" value="{{ $item['quantity'] }}" wire:change="setQuantity({{ $item['id'] }}, $event.target.value)" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-center font-black outline-none focus:border-wp-primary">
+                                        <label class="text-xs font-black text-(--ui-text-secondary)">الكمية</label>
+                                        <input type="number" min="0.001" step="0.001" value="{{ $item['quantity'] }}" wire:change="setQuantity({{ $item['id'] }}, $event.target.value)" class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-center font-black outline-none focus:border-wp-primary">
                                     </div>
                                 </div>
                             @empty
-                                <div class="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-10 text-center text-sm font-bold text-zinc-500">لم تتم إضافة أصناف بعد.</div>
+                                <div class="rounded-xl border border-dashed border-(--ui-border-strong) bg-(--ui-surface) px-4 py-10 text-center text-sm font-bold text-(--ui-text-muted)">لم تتم إضافة أصناف بعد.</div>
                             @endforelse
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-black text-zinc-600">ملاحظات</label>
-                            <textarea wire:model="notes" rows="4" class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-sm font-bold outline-none focus:border-wp-primary" placeholder="ملاحظات التحويل..."></textarea>
+                            <label class="mb-1 block text-xs font-black text-(--ui-text-secondary)">ملاحظات</label>
+                            <textarea wire:model="notes" rows="4" class="w-full rounded-xl border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-3 text-sm font-bold outline-none focus:border-wp-primary" placeholder="ملاحظات التحويل..."></textarea>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-col-reverse gap-2 border-t border-wp-border bg-white p-4 sm:flex-row sm:justify-start">
-                    <button type="button" wire:click="closeForm" class="rounded-xl border border-zinc-300 px-5 py-3 text-sm font-black text-zinc-700 hover:bg-zinc-50">إلغاء</button>
+                <div class="flex flex-col-reverse gap-2 border-t border-wp-border bg-(--ui-surface) p-4 sm:flex-row sm:justify-start">
+                    <button type="button" wire:click="closeForm" class="rounded-xl border border-(--ui-border-strong) px-5 py-3 text-sm font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">إلغاء</button>
                     <button type="button" wire:click="saveTransfer" wire:loading.attr="disabled" class="rounded-xl bg-wp-success-strong px-6 py-3 text-sm font-black text-white hover:bg-wp-success-hover disabled:opacity-50">حفظ التحويل</button>
                 </div>
             </div>
@@ -1384,25 +1384,25 @@ return new class extends Component {
     {{-- View modal --}}
     @if ($viewTransfer)
         <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white shadow-2xl">
+            <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-(--ui-surface) shadow-2xl">
                 <div class="flex items-center justify-between border-b border-wp-border p-5">
                     <div>
-                        <h2 class="text-xl font-black text-zinc-900">تفاصيل التحويل</h2>
-                        <div class="mt-1 text-sm font-bold text-zinc-500">{{ $viewTransfer->transfer_number }}</div>
+                        <h2 class="text-xl font-black text-(--ui-text)">تفاصيل التحويل</h2>
+                        <div class="mt-1 text-sm font-bold text-(--ui-text-muted)">{{ $viewTransfer->transfer_number }}</div>
                     </div>
-                    <button type="button" wire:click="closeView" class="rounded-lg px-3 py-2 text-xl font-black text-zinc-500 hover:bg-zinc-100">×</button>
+                    <button type="button" wire:click="closeView" class="rounded-lg px-3 py-2 text-xl font-black text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">×</button>
                 </div>
                 <div class="grid grid-cols-1 gap-3 p-5 md:grid-cols-3">
-                    <div class="rounded-xl bg-zinc-50 p-4"><div class="text-xs font-bold text-zinc-500">من</div><div class="mt-1 font-black">{{ $viewTransfer->fromBranch?->name }}</div></div>
-                    <div class="rounded-xl bg-zinc-50 p-4"><div class="text-xs font-bold text-zinc-500">إلى</div><div class="mt-1 font-black">{{ $viewTransfer->toBranch?->name }}</div></div>
-                    <div class="rounded-xl bg-zinc-50 p-4"><div class="text-xs font-bold text-zinc-500">التاريخ</div><div class="mt-1 font-black">{{ optional($viewTransfer->transfer_date)->format('Y-m-d H:i') }}</div></div>
+                    <div class="rounded-xl bg-(--ui-surface-alt) p-4"><div class="text-xs font-bold text-(--ui-text-muted)">من</div><div class="mt-1 font-black">{{ $viewTransfer->fromBranch?->name }}</div></div>
+                    <div class="rounded-xl bg-(--ui-surface-alt) p-4"><div class="text-xs font-bold text-(--ui-text-muted)">إلى</div><div class="mt-1 font-black">{{ $viewTransfer->toBranch?->name }}</div></div>
+                    <div class="rounded-xl bg-(--ui-surface-alt) p-4"><div class="text-xs font-bold text-(--ui-text-muted)">التاريخ</div><div class="mt-1 font-black">{{ optional($viewTransfer->transfer_date)->format('Y-m-d H:i') }}</div></div>
                 </div>
                 <div class="px-5 pb-5">
                     <div class="overflow-hidden rounded-xl border border-wp-border">
                         <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                         <table class="min-w-full text-sm">
                             <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-4 py-3 text-right font-black">الصنف</th><th class="px-4 py-3 text-right font-black">الكمية</th></tr></thead>
-                            <tbody class="divide-y divide-zinc-100">
+                            <tbody class="divide-y divide-(--ui-border)">
                                 @foreach ($viewTransfer->items as $item)
                                     <tr><td class="px-4 py-3 font-bold">{{ $item->product?->name ?? '—' }}</td><td class="px-4 py-3 font-black">{{ number_format((float) $item->quantity, 3) }}</td></tr>
                                 @endforeach
@@ -1411,7 +1411,7 @@ return new class extends Component {
                         </div>
                     </div>
                     @if ($viewTransfer->notes)
-                        <div class="mt-4 rounded-xl bg-zinc-50 p-4 text-sm font-bold text-zinc-700"><span class="font-black">ملاحظات:</span> {{ $viewTransfer->notes }}</div>
+                        <div class="mt-4 rounded-xl bg-(--ui-surface-alt) p-4 text-sm font-bold text-(--ui-text-secondary)"><span class="font-black">ملاحظات:</span> {{ $viewTransfer->notes }}</div>
                     @endif
                 </div>
             </div>
@@ -1421,12 +1421,12 @@ return new class extends Component {
     {{-- Cancel confirmation --}}
     @if ($cancelTransferId)
         <div class="app-modal-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-            <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
-                <h2 class="text-lg font-black text-zinc-900">تأكيد الإلغاء</h2>
-                <p class="mt-2 text-sm leading-6 text-zinc-600">سيتم إلغاء التحويل. إذا كان مكتملًا فسيتم عكس الكمية من الفرع المستلم إلى الفرع المصدر.</p>
+            <div class="w-full max-w-md rounded-lg bg-(--ui-surface) p-6 shadow-2xl">
+                <h2 class="text-lg font-black text-(--ui-text)">تأكيد الإلغاء</h2>
+                <p class="mt-2 text-sm leading-6 text-(--ui-text-secondary)">سيتم إلغاء التحويل. إذا كان مكتملًا فسيتم عكس الكمية من الفرع المستلم إلى الفرع المصدر.</p>
                 <div class="mt-5 flex gap-2">
-                    <button type="button" wire:click="$set('cancelTransferId', null)" class="flex-1 rounded-xl border border-zinc-300 px-4 py-3 text-sm font-black">تراجع</button>
-                    <button type="button" wire:click="cancel({{ $cancelTransferId }})" class="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-black text-white hover:bg-red-700">تأكيد الإلغاء</button>
+                    <button type="button" wire:click="$set('cancelTransferId', null)" class="flex-1 rounded-xl border border-(--ui-border-strong) px-4 py-3 text-sm font-black">تراجع</button>
+                    <button type="button" wire:click="cancel({{ $cancelTransferId }})" class="flex-1 rounded-xl bg-(--ui-danger) px-4 py-3 text-sm font-black text-white hover:bg-(--ui-danger-hover)">تأكيد الإلغاء</button>
                 </div>
             </div>
         </div>

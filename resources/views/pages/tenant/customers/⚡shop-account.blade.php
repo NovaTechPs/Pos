@@ -101,7 +101,7 @@ new class extends Component
 
             <flux:checkbox wire:model="isActive" label="يستطيع تسجيل الدخول" />
 
-            <p class="text-xs text-zinc-500">يرى الزبون بعد الدخول طلباته وفواتيره وكشف حسابه فقط. أرسل له رقم الهاتف وكلمة المرور ورابط متجر الفرع.</p>
+            <p class="text-xs text-(--ui-text-muted)">يرى الزبون بعد الدخول طلباته وفواتيره وكشف حسابه فقط. أرسل له رقم الهاتف وكلمة المرور ورابط متجر الفرع.</p>
 
             <div class="flex justify-end gap-2">
                 <flux:button type="button" variant="ghost" x-on:click="$wire.open = false">إلغاء</flux:button>

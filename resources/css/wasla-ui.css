@@ -253,6 +253,28 @@ html.dark,
     color-scheme: dark;
 }
 
+/* The older wp-* theme colours (wasla-theme.css) follow dark mode through the same tokens.
+   Navy and the save green stay as they are: they are backgrounds under white text in both modes. */
+html.dark {
+    --color-wp-bg: var(--ui-bg);
+    --color-wp-surface: var(--ui-surface);
+    --color-wp-surface-alt: var(--ui-surface-alt);
+    --color-wp-border: var(--ui-border);
+    --color-wp-border-strong: var(--ui-border-strong);
+    --color-wp-text: var(--ui-text);
+    --color-wp-text-secondary: var(--ui-text-secondary);
+    --color-wp-text-muted: var(--ui-text-muted);
+    --color-wp-primary: var(--ui-primary);
+    --color-wp-primary-hover: var(--ui-primary-hover);
+    --color-wp-primary-soft: var(--ui-primary-soft);
+    --color-wp-success: var(--ui-success);
+    --color-wp-success-soft: var(--ui-success-soft);
+    --color-wp-danger: var(--ui-danger);
+    --color-wp-danger-soft: var(--ui-danger-soft);
+    --color-wp-warning: var(--ui-warning-text);
+    --color-wp-warning-soft: var(--ui-warning-soft);
+}
+
 /* Components sit in the components layer (like wasla-theme.css), so Tailwind utilities on the same element still win. */
 @layer components {
 

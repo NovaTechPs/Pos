@@ -74,11 +74,11 @@ new class extends Component
     <div class="overflow-x-auto rounded-xl border border-wp-border">
         <table class="w-full text-right text-sm">
             <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">الفرع</th><th class="p-3">رقم الصنف</th><th class="p-3">الصنف</th><th class="p-3">المستند</th><th class="p-3">قبل</th><th class="p-3">الحركة</th><th class="p-3">بعد</th></tr></thead>
-            <tbody>@forelse ($movements as $movement)<tr class="border-t border-slate-100">
+            <tbody>@forelse ($movements as $movement)<tr class="border-t border-(--ui-border)">
                 <td class="p-3">{{ $movement->created_at->format('Y-m-d H:i') }}</td><td class="p-3">{{ $movement->branch?->name }}</td>
                 <td class="p-3">{{ $movement->product?->product_number }}</td><td class="p-3">{{ $movement->product?->name }}</td>
                 <td class="p-3">{{ ['opening' => 'رصيد افتتاحي', 'manual' => 'تعديل', 'stock_in' => 'سند إدخال', 'stock_out' => 'سند إخراج', 'order' => 'بيع', 'purchase' => 'شراء', 'sales_return' => 'مردود بيع', 'purchase_return' => 'مردود شراء', 'stock_transfer' => 'تحويل', 'stock_count' => 'جرد', 'transfer_reversal' => 'عكس تحويل', 'sale_reversal' => 'مردود مبيعات', 'sync' => 'مزامنة'][$movement->source_type] ?? 'حركة' }} {{ $movement->source_reference ?: ($movement->source_id ? '#'.$movement->source_id : '') }}</td>
-                <td class="p-3">{{ number_format($movement->quantity_before, 3) }}</td><td class="p-3 {{ $movement->quantity > 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($movement->quantity, 3) }}</td><td class="p-3">{{ number_format($movement->quantity_after, 3) }}</td>
+                <td class="p-3">{{ number_format($movement->quantity_before, 3) }}</td><td class="p-3 {{ $movement->quantity > 0 ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }}">{{ number_format($movement->quantity, 3) }}</td><td class="p-3">{{ number_format($movement->quantity_after, 3) }}</td>
             </tr>@empty<tr><td colspan="8" class="p-5 text-center">لا توجد حركات ضمن البحث الحالي.</td></tr>@endforelse</tbody>
         </table>
     </div>

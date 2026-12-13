@@ -85,22 +85,22 @@ new class extends Component
             </div>
 
             @if ($linkedName)
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                <div class="rounded-xl border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm text-(--ui-success-text)">
                     ✅ مربوط بحساب «{{ $linkedName }}» منذ {{ $linkedAt }}. تصله فواتيره وسندات القبض تلقائياً.
                 </div>
             @else
-                <p class="text-sm text-zinc-600 dark:text-zinc-300">بعد الربط تصل الزبونَ كل فاتورة بصيغة PDF وكل سند قبض ورصيده، ويستطيع طلب رصيده وآخر فواتيره من البوت.</p>
+                <p class="text-sm text-(--ui-text-secondary)">بعد الربط تصل الزبونَ كل فاتورة بصيغة PDF وكل سند قبض ورصيده، ويستطيع طلب رصيده وآخر فواتيره من البوت.</p>
             @endif
 
             @if ($startUrl)
-                <div class="space-y-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700" data-telegram-start-url>
-                    <p class="text-xs text-zinc-500">أرسل هذا الرابط للزبون (صالح لمدة 7 أيام ولمرة واحدة):</p>
+                <div class="space-y-2 rounded-xl border border-(--ui-border) p-3" data-telegram-start-url>
+                    <p class="text-xs text-(--ui-text-muted)">أرسل هذا الرابط للزبون (صالح لمدة 7 أيام ولمرة واحدة):</p>
                     <flux:input readonly :value="$startUrl" dir="ltr" copyable />
                     <a href="https://wa.me/{{ $partyPhone }}?text={{ rawurlencode('اضغط الرابط لاستلام فواتيرك وكشف حسابك على تيليجرام: '.$startUrl) }}" target="_blank" rel="noopener"
-                       class="inline-flex items-center gap-1 text-sm font-bold text-emerald-700">إرسال الرابط عبر واتساب ↗</a>
+                       class="inline-flex items-center gap-1 text-sm font-bold text-(--ui-success-text)">إرسال الرابط عبر واتساب ↗</a>
                 </div>
             @endif
-            @error('startUrl') <p class="text-sm text-rose-600">{{ $message }}</p> @enderror
+            @error('startUrl') <p class="text-sm text-(--ui-danger-text)">{{ $message }}</p> @enderror
 
             <div class="flex flex-wrap justify-end gap-2">
                 @if ($linkedName)

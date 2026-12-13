@@ -1086,14 +1086,14 @@ new class extends Component {
     private function balanceClass(float $balance): string
     {
         if ($balance > 0) {
-            return 'text-red-600 dark:text-red-400';
+            return 'text-(--ui-danger-text)';
         }
 
         if ($balance < 0) {
-            return 'text-emerald-600 dark:text-emerald-400';
+            return 'text-(--ui-success-text)';
         }
 
-        return 'text-gray-600 dark:text-gray-300';
+        return 'text-(--ui-text-secondary)';
     }
 
 
@@ -1184,7 +1184,7 @@ new class extends Component {
 <flux:main class="space-y-6">
 
     <div
-        class="p-3 sm:p-4 bg-wp-bg dark:bg-gray-900 min-h-screen space-y-3 sm:space-y-4"
+        class="p-3 sm:p-4 bg-wp-bg min-h-screen space-y-3 sm:space-y-4"
         dir="rtl"
     >
 
@@ -1215,7 +1215,7 @@ new class extends Component {
                 </div>
 
                 <p
-                    class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1"
+                    class="text-xs sm:text-sm text-(--ui-text-muted) mt-1"
                 >
                     قائمة الزباين والموردين
                 </p>
@@ -1249,7 +1249,7 @@ new class extends Component {
         @if (session()->has('message'))
 
             <div
-                class="p-4 text-sm text-green-800 bg-green-100 rounded-lg border border-green-200 dark:bg-gray-800 dark:text-green-400 dark:border-green-800"
+                class="p-4 text-sm text-(--ui-success-text) bg-(--ui-success-soft) rounded-lg border border-(--ui-success)/30"
             >
                 {{ session('message') }}
             </div>
@@ -1260,7 +1260,7 @@ new class extends Component {
         @if (session()->has('error'))
 
             <div
-                class="p-4 text-sm text-red-800 bg-red-100 rounded-lg border border-red-200 dark:bg-gray-800 dark:text-red-400 dark:border-red-800"
+                class="p-4 text-sm text-(--ui-danger-text) bg-(--ui-danger-soft) rounded-lg border border-(--ui-danger)/30"
             >
                 {{ session('error') }}
             </div>
@@ -1277,7 +1277,7 @@ new class extends Component {
         ========================================================== --}}
 
         <div
-            class="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border border-wp-border dark:border-gray-700"
+            class="bg-(--ui-surface) p-3 rounded-lg shadow-sm border border-wp-border"
         >
 
             <div
@@ -1293,7 +1293,7 @@ new class extends Component {
                         wire:model.live.debounce.300ms="search"
                         x-on:keydown.arrow-down.prevent="document.querySelector('[data-party-row]')?.focus()"
                         placeholder="ابحث بالرمز، الاسم، الهاتف، العنوان أو الرقم الضريبي..."
-                        class="wp-input pl-4 pr-10 dark:bg-gray-700 dark:text-white"
+                        class="wp-input pl-4 pr-10 dark:text-white"
                     >
 
                     <span
@@ -1304,7 +1304,7 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="$set('search', '')"
-                            class="absolute left-3 top-2.5 text-gray-400 hover:text-gray-700 dark:hover:text-white"
+                            class="absolute left-3 top-2.5 text-(--ui-text-muted) hover:text-(--ui-text-secondary) dark:hover:text-white"
                             title="مسح البحث"
                         >
                             ×
@@ -1320,14 +1320,14 @@ new class extends Component {
                 >
 
                     <label
-                        class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                        class="text-xs text-(--ui-text-muted) whitespace-nowrap"
                     >
                         عرض
                     </label>
 
                     <select
                         wire:model.live="perPage"
-                        class="wp-select w-full sm:w-auto dark:bg-gray-700 dark:text-white"
+                        class="wp-select w-full sm:w-auto dark:text-white"
                     >
 
                         <option value="10">
@@ -1359,10 +1359,10 @@ new class extends Component {
         </div>
 
 
-        <div class="grid grid-cols-1 gap-3 rounded-lg border border-wp-border bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-700 dark:bg-gray-800">
-            <label class="wp-label">نوع الطرف<select wire:model.live="typeFilter" class="wp-select mt-1 dark:bg-gray-700"><option value="">الكل</option><option value="customer">زبون</option><option value="supplier">مورد</option><option value="both">زبون ومورد</option></select></label>
-            <label class="wp-label">الحالة<select wire:model.live="statusFilter" class="wp-select mt-1 dark:bg-gray-700"><option value="">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
-            <label class="wp-label">الترتيب<select wire:model.live="sort" class="wp-select mt-1 dark:bg-gray-700"><option value="latest">الأحدث</option><option value="name">الاسم</option></select></label>
+        <div class="grid grid-cols-1 gap-3 rounded-lg border border-wp-border bg-(--ui-surface) p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="wp-label">نوع الطرف<select wire:model.live="typeFilter" class="wp-select mt-1"><option value="">الكل</option><option value="customer">زبون</option><option value="supplier">مورد</option><option value="both">زبون ومورد</option></select></label>
+            <label class="wp-label">الحالة<select wire:model.live="statusFilter" class="wp-select mt-1"><option value="">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
+            <label class="wp-label">الترتيب<select wire:model.live="sort" class="wp-select mt-1"><option value="latest">الأحدث</option><option value="name">الاسم</option></select></label>
             <button type="button" wire:click="clearFilters" class="wp-btn wp-btn-secondary self-end">مسح الفلاتر</button>
         </div>
 
@@ -1371,13 +1371,13 @@ new class extends Component {
         ========================================================== --}}
 
         <div
-            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-wp-border dark:border-gray-700 overflow-x-auto"
+            class="bg-(--ui-surface) rounded-lg shadow-sm border border-wp-border overflow-x-auto"
         >
 
             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
             <table
-                class="w-full text-right border-collapse min-w-[900px] dark:text-gray-300"
+                class="w-full text-right border-collapse min-w-[900px]"
             >
 
                 <thead data-wp-table-head>
@@ -1421,7 +1421,7 @@ new class extends Component {
 
                 <tbody
                     x-data data-party-rows data-bold-rows x-on:statement-closed.window="$nextTick(() => $el.querySelector(`[data-party-row='${$event.detail.id}']`)?.focus())" x-on:keydown.arrow-down.prevent="(rows => rows[Math.min(rows.length - 1, rows.indexOf(document.activeElement) + 1)]?.focus())([...$el.querySelectorAll('[data-nav-row]')])" x-on:keydown.arrow-up.prevent="(rows => rows[Math.max(0, rows.indexOf(document.activeElement) - 1)]?.focus())([...$el.querySelectorAll('[data-nav-row]')])"
-                    class="divide-y divide-gray-100 dark:divide-gray-700 text-xs sm:text-sm [&_td]:font-extrabold! [&_td_div]:font-extrabold! [&_td]:text-[#172554] [&_td_div]:text-[#172554] dark:[&_td]:text-blue-200 dark:[&_td_div]:text-blue-200"
+                    class="divide-y divide-(--ui-border) text-xs sm:text-sm [&_td]:font-extrabold! [&_td_div]:font-extrabold! [&_td]:text-(--ui-text) [&_td_div]:text-(--ui-text)"
                 >
 
                     @forelse ($parties as $party)
@@ -1429,11 +1429,11 @@ new class extends Component {
                         <tr
                             wire:key="party-{{ $party->id }}"
                             tabindex="0" data-nav-row data-party-row="{{ $party->id }}" @if ($this->canOpenStatement($party->type)) x-on:keydown.enter.self.prevent="$wire.openStatementModal({{ $party->id }})" x-on:click="if (! $event.target.closest('button, a, input, select')) $wire.openStatementModal({{ $party->id }})" @endif @if ($showStatementModal && $selectedPartyForStatement?->id === $party->id) data-statement-party-active @endif
-                            class="group hover:bg-gray-50/50 transition focus:bg-[#123b86]! focus:shadow-[inset_0_0_0_2px_#0c2f70] focus:outline-none focus:[&>td]:text-white! focus:[&>td_*:not([data-party-type-badge])]:text-white! dark:hover:bg-gray-700/50"
+                            class="group hover:bg-(--ui-surface-alt)/50 transition focus:bg-[#123b86]! focus:shadow-[inset_0_0_0_2px_#0c2f70] focus:outline-none focus:[&>td]:text-white! focus:[&>td_*:not([data-party-type-badge])]:text-white!"
                         >
 
                             <td data-party-extra
-                                class="p-3 sm:p-4 text-gray-400"
+                                class="p-3 sm:p-4 text-(--ui-text-muted)"
                             >
                                 {{ $parties->firstItem() + $loop->index }}
                             </td>
@@ -1447,14 +1447,14 @@ new class extends Component {
                                 class="p-3 sm:p-4"
                             >
 
-                                <div class="font-semibold text-gray-800 dark:text-white">
+                                <div class="font-semibold text-(--ui-text) dark:text-white">
                                     {{ $party->name }}
                                 </div>
 
                                 @if ($party->email)
 
                                     <div
-                                        class="text-xs text-gray-400 mt-0.5"
+                                        class="text-xs text-(--ui-text-muted) mt-0.5"
                                     >
                                         {{ $party->email }}
                                     </div>
@@ -1470,7 +1470,7 @@ new class extends Component {
 
                                     <span
                                         data-party-type-badge
-                                        class="bg-wp-primary-soft px-2 py-1 text-xs font-medium text-wp-primary group-focus:bg-white! group-focus:text-[#123b86]! rounded-md dark:bg-blue-900/40 dark:text-blue-300"
+                                        class="bg-wp-primary-soft px-2 py-1 text-xs font-medium text-wp-primary group-focus:bg-white! group-focus:text-[#123b86]! rounded-md"
                                     >
                                         زبون
                                     </span>
@@ -1479,7 +1479,7 @@ new class extends Component {
 
                                     <span
                                         data-party-type-badge
-                                        class="bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 group-focus:bg-white! group-focus:text-[#123b86]! rounded-md dark:bg-amber-900/40 dark:text-amber-300"
+                                        class="bg-(--ui-warning-soft) px-2 py-1 text-xs font-medium text-(--ui-warning-text) group-focus:bg-white! group-focus:text-[#123b86]! rounded-md"
                                     >
                                         مورد
                                     </span>
@@ -1488,7 +1488,7 @@ new class extends Component {
 
                                     <span
                                         data-party-type-badge
-                                        class="bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 group-focus:bg-white! group-focus:text-[#123b86]! rounded-md dark:bg-purple-900/40 dark:text-purple-300"
+                                        class="bg-(--ui-primary-soft) px-2 py-1 text-xs font-medium text-(--ui-primary-text) group-focus:bg-white! group-focus:text-[#123b86]! rounded-md"
                                     >
                                         زبون ومورد
                                     </span>
@@ -1499,7 +1499,7 @@ new class extends Component {
 
 
                             <td data-party-extra
-                                class="p-3 sm:p-4 text-gray-600 dark:text-gray-300 whitespace-nowrap"
+                                class="p-3 sm:p-4 text-(--ui-text-secondary) whitespace-nowrap"
                                 dir="ltr"
                             >
                                 {{ $party->phone ?? '-' }}
@@ -1507,7 +1507,7 @@ new class extends Component {
 
 
                             <td data-party-extra
-                                class="p-3 sm:p-4 text-gray-700 dark:text-gray-300 font-medium hidden sm:table-cell"
+                                class="p-3 sm:p-4 text-(--ui-text-secondary) font-medium hidden sm:table-cell"
                             >
                                 {{ $party->address ?? '-' }}
                             </td>
@@ -1529,7 +1529,7 @@ new class extends Component {
                                         type="button"
                                         data-party-action="edit"
                                         wire:click="editParty({{ $party->id }})"
-                                        class="p-1.5 rounded-md text-gray-400 hover:text-wp-primary hover:bg-wp-primary-soft dark:hover:bg-blue-900/20 transition"
+                                        class="p-1.5 rounded-md text-(--ui-text-muted) hover:text-wp-primary hover:bg-wp-primary-soft transition"
                                         title="تعديل"
                                     >
                                         ✏️
@@ -1543,7 +1543,7 @@ new class extends Component {
                                         data-party-action="deactivate"
                                         wire:click="deactivateParty({{ $party->id }})"
                                         wire:confirm="هل أنت متأكد من تعطيل هذا الطرف؟ لن يظهر ضمن الأطراف النشطة."
-                                        class="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition"
+                                        class="p-1.5 rounded-md text-(--ui-text-muted) hover:text-(--ui-warning-text) hover:bg-(--ui-warning-soft) transition"
                                         title="تعطيل"
                                     >
                                         ⏸️
@@ -1571,13 +1571,13 @@ new class extends Component {
                                 </div>
 
                                 <div
-                                    class="font-semibold text-gray-600 dark:text-gray-300"
+                                    class="font-semibold text-(--ui-text-secondary)"
                                 >
                                     لا توجد أطراف
                                 </div>
 
                                 <div
-                                    class="text-xs text-gray-400 mt-1"
+                                    class="text-xs text-(--ui-text-muted) mt-1"
                                 >
                                     @if (filled($search))
                                         لا توجد نتائج مطابقة للبحث الحالي.
@@ -1642,13 +1642,13 @@ new class extends Component {
 
                 <div
                     role="dialog" aria-modal="true" aria-labelledby="customer-statement-title"
-                    class="customer-statement-dialog bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
+                    class="customer-statement-dialog bg-(--ui-surface) rounded-lg shadow-xl w-full max-w-6xl my-auto overflow-hidden border border-(--ui-border) max-h-[90vh] flex flex-col"
                 >
 
                     {{-- Header --}}
 
                     <div
-                        class="customer-statement-header flex justify-between items-center p-4 sm:p-5 border-b border-gray-100 dark:border-gray-700"
+                        class="customer-statement-header flex justify-between items-center p-4 sm:p-5 border-b border-(--ui-border)"
                     >
 
                         <div>
@@ -1656,7 +1656,7 @@ new class extends Component {
                             <div class="flex items-center gap-2">
 
                                 <h3
-                                    id="customer-statement-title" class="text-base sm:text-lg font-bold text-gray-800 dark:text-white"
+                                    id="customer-statement-title" class="text-base sm:text-lg font-bold text-(--ui-text) dark:text-white"
                                 >
                                     كشف حساب
                                 </h3>
@@ -1665,10 +1665,10 @@ new class extends Component {
                                 <span
                                     class="px-2 py-0.5 rounded-md text-xs font-semibold
                                     {{ $selectedPartyForStatement->type === 'supplier'
-                                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                        ? 'bg-(--ui-warning-soft) text-(--ui-warning-text)'
                                         : ($selectedPartyForStatement->type === 'both'
-                                            ? 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                                            : 'bg-wp-primary-soft text-wp-primary dark:bg-blue-900/30 dark:text-blue-300') }}"
+                                            ? 'bg-(--ui-primary-soft) text-(--ui-primary-text)'
+                                            : 'bg-wp-primary-soft text-wp-primary') }}"
                                 >
                                     {{ $this->partyTypeLabel($selectedPartyForStatement->type) }}
                                 </span>
@@ -1677,7 +1677,7 @@ new class extends Component {
 
 
                             <p
-                                class="text-xs text-gray-500 dark:text-gray-400 mt-1"
+                                class="text-xs text-(--ui-text-muted) mt-1"
                             >
 
                                 {{ $selectedPartyForStatement->name }}
@@ -1702,7 +1702,7 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="closeStatementModal"
-                            class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl font-bold leading-none"
+                            class="text-(--ui-text-muted) hover:text-(--ui-text-secondary) text-2xl font-bold leading-none"
                         >
                             &times;
                         </button>
@@ -1723,17 +1723,17 @@ new class extends Component {
                         >
 
                             <div
-                                class="bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg"
+                                class="bg-(--ui-surface-alt) p-3 rounded-lg"
                             >
 
                                 <div
-                                    class="text-xs text-gray-500 dark:text-gray-400"
+                                    class="text-xs text-(--ui-text-muted)"
                                 >
                                     الرصيد الافتتاحي
                                 </div>
 
                                 <div
-                                    dir="ltr" class="font-bold mt-1 text-gray-800 dark:text-white"
+                                    dir="ltr" class="font-bold mt-1 text-(--ui-text) dark:text-white"
                                 >
                                     {{ number_format(
                                         $statementData['opening_balance'],
@@ -1745,17 +1745,17 @@ new class extends Component {
 
 
                             <div
-                                class="bg-wp-primary-soft dark:bg-blue-900/20 p-3 rounded-lg"
+                                class="bg-wp-primary-soft p-3 rounded-lg"
                             >
 
                                 <div
-                                    class="text-xs text-wp-primary dark:text-blue-400"
+                                    class="text-xs text-wp-primary"
                                 >
                                     الرصيد الحالي
                                 </div>
 
                                 <div
-                                    dir="ltr" class="font-bold mt-1 text-wp-primary dark:text-blue-300"
+                                    dir="ltr" class="font-bold mt-1 text-wp-primary"
                                 >
                                     {{ number_format(
                                         $statementData['current_balance'],
@@ -1767,17 +1767,17 @@ new class extends Component {
 
 
                             <div
-                                class="bg-emerald-50 dark:bg-emerald-900/20 p-3 rounded-lg"
+                                class="bg-(--ui-success-soft) p-3 rounded-lg"
                             >
 
                                 <div
-                                    class="text-xs text-emerald-600 dark:text-emerald-400"
+                                    class="text-xs text-(--ui-success-text)"
                                 >
                                     الرصيد المحسوب
                                 </div>
 
                                 <div
-                                    dir="ltr" class="font-bold mt-1 text-emerald-700 dark:text-emerald-300"
+                                    dir="ltr" class="font-bold mt-1 text-(--ui-success-text)"
                                 >
                                     {{ number_format(
                                         $statementData['final_balance'],
@@ -1795,7 +1795,7 @@ new class extends Component {
                         @if (abs($statementDifference) > 0.009)
 
                             <div
-                                class="p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 text-xs"
+                                class="p-3 rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) text-(--ui-warning-text) text-xs"
                             >
 
                                 <div class="font-semibold mb-1">
@@ -1815,7 +1815,7 @@ new class extends Component {
                                         type="button"
                                         wire:click="reconcilePartyBalance({{ $selectedPartyForStatement->id }})"
                                         wire:confirm="سيتم تحديث الرصيد الحالي ليطابق رصيد كشف الحركات. هل تريد المتابعة؟"
-                                        class="mt-3 rounded-lg bg-amber-700 px-3 py-2 font-bold text-white hover:bg-amber-800"
+                                        class="mt-3 rounded-lg bg-(--ui-orange-700) px-3 py-2 font-bold text-white hover:bg-(--ui-orange-700)/90"
                                     >
                                         تسوية الرصيد حسب الكشف
                                     </button>
@@ -1829,13 +1829,13 @@ new class extends Component {
                         <div class="customer-statement-table-heading"><h4>حركات الحساب</h4><span>{{ $statementTransactions->count() }} حركة · اضغط على الحركة لفتح المستند</span></div>
 
                         <div
-                            class="overflow-x-auto rounded-lg border border-gray-100 dark:border-gray-700"
+                            class="overflow-x-auto rounded-lg border border-(--ui-border)"
                         >
 
                             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
                             <table
-                            class="customer-statement-table w-full text-right text-xs dark:text-gray-300"
+                            class="customer-statement-table w-full text-right text-xs"
                             >
 
                                 <thead data-wp-table-head>
@@ -1875,13 +1875,13 @@ new class extends Component {
 
                                 <tbody
                                     x-data x-init="$nextTick(() => $el.querySelector('[data-nav-row]')?.focus())" x-on:keydown.arrow-down.prevent="(rows => rows[Math.min(rows.length - 1, rows.indexOf(document.activeElement) + 1)]?.focus())([...$el.querySelectorAll('[data-nav-row]')])" x-on:keydown.arrow-up.prevent="(rows => rows[Math.max(0, rows.indexOf(document.activeElement) - 1)]?.focus())([...$el.querySelectorAll('[data-nav-row]')])"
-                                    class="divide-y divide-gray-100 dark:divide-gray-700"
+                                    class="divide-y divide-(--ui-border)"
                                 >
 
                                     {{-- Opening --}}
 
                                     <tr
-                                        class="bg-gray-50/70 dark:bg-gray-700/30"
+                                        class="bg-(--ui-surface-alt)/70"
                                     >
 
                                         <td data-label="التاريخ"
@@ -1896,7 +1896,7 @@ new class extends Component {
                                             رصيد افتتاحي
                                         </td>
 
-                                        <td data-label="ملاحظات" class="p-3 text-gray-500">—</td>
+                                        <td data-label="ملاحظات" class="p-3 text-(--ui-text-muted)">—</td>
 
                                         <td data-label="مدين" dir="ltr"
                                             class="p-3 whitespace-nowrap"
@@ -1950,7 +1950,7 @@ new class extends Component {
                                         <tr
                                             wire:key="customer-statement-{{ $item['source_type'] }}-{{ $item['source_id'] }}-{{ $loop->index }}" tabindex="0" data-nav-row data-statement-row x-on:keydown.enter.prevent="$el.click()"
                                             wire:click="openStatementDocument('{{ $item['source_type'] }}', {{ $item['source_id'] }})"
-                                            class="cursor-pointer hover:bg-wp-primary-soft dark:hover:bg-indigo-950/30 focus:outline-none focus:bg-wp-primary-soft dark:focus:bg-indigo-950/30"
+                                            class="cursor-pointer hover:bg-wp-primary-soft focus:outline-none focus:bg-wp-primary-soft"
                                         >
 
                                             <td data-label="التاريخ"
@@ -1966,13 +1966,13 @@ new class extends Component {
                                                 {{ $item['description'] }}
                                             </td>
 
-                                            <td data-label="ملاحظات" class="p-3 min-w-48 whitespace-pre-line text-gray-600 dark:text-gray-300">
+                                            <td data-label="ملاحظات" class="p-3 min-w-48 whitespace-pre-line text-(--ui-text-secondary)">
                                                 {{ $item['notes'] ?: '—' }}
                                             </td>
 
 
                                             <td data-label="مدين" dir="ltr"
-                                                class="p-3 whitespace-nowrap text-red-600 dark:text-red-400"
+                                                class="p-3 whitespace-nowrap text-(--ui-danger-text)"
                                             >
 
                                                 @if ($item['debit'] > 0)
@@ -1992,7 +1992,7 @@ new class extends Component {
 
 
                                             <td data-label="دائن" dir="ltr"
-                                                class="p-3 whitespace-nowrap text-emerald-600 dark:text-emerald-400"
+                                                class="p-3 whitespace-nowrap text-(--ui-success-text)"
                                             >
 
                                                 @if ($item['credit'] > 0)
@@ -2031,7 +2031,7 @@ new class extends Component {
 
                                             <td
                                                 colspan="6"
-                                                class="p-8 text-center text-gray-400"
+                                                class="p-8 text-center text-(--ui-text-muted)"
                                             >
                                                 لا توجد حركات مالية بعد الرصيد الافتتاحي.
                                             </td>
@@ -2054,7 +2054,7 @@ new class extends Component {
                     {{-- Footer --}}
 
                     <div
-                        class="customer-statement-footer flex flex-col sm:flex-row justify-end gap-2 p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
+                        class="customer-statement-footer flex flex-col sm:flex-row justify-end gap-2 p-4 border-t border-(--ui-border) bg-(--ui-surface-alt)"
                     >
 
                         {{-- WhatsApp --}}
@@ -2088,7 +2088,7 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="closeStatementModal"
-                            class="px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 text-center transition"
+                            class="px-4 py-2 border border-(--ui-border) rounded-lg text-xs font-medium text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken) text-center transition"
                         >
                             إغلاق
                         </button>
@@ -2116,25 +2116,25 @@ new class extends Component {
             >
 
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-xl my-auto overflow-hidden border border-gray-100 dark:border-gray-700 max-h-[90vh] flex flex-col"
+                    class="bg-(--ui-surface) rounded-lg shadow-xl w-full max-w-xl my-auto overflow-hidden border border-(--ui-border) max-h-[90vh] flex flex-col"
                 >
 
                     {{-- Header --}}
 
                     <div
-                        class="flex justify-between items-center p-4 sm:p-5 border-b border-gray-100 dark:border-gray-700"
+                        class="flex justify-between items-center p-4 sm:p-5 border-b border-(--ui-border)"
                     >
 
                         <div>
 
                             <h3
-                                class="text-base sm:text-lg font-bold text-gray-800 dark:text-white"
+                                class="text-base sm:text-lg font-bold text-(--ui-text) dark:text-white"
                             >
                                 {{ $partyId ? 'تعديل بيانات الطرف' : 'إضافة طرف جديد' }}
                             </h3>
 
                             <p
-                                class="text-xs text-gray-400 mt-1"
+                                class="text-xs text-(--ui-text-muted) mt-1"
                             >
                                 {{ $partyId
                                     ? 'تعديل البيانات الأساسية فقط.'
@@ -2147,7 +2147,7 @@ new class extends Component {
                         <button
                             type="button"
                             wire:click="closeModal"
-                            class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl font-bold leading-none"
+                            class="text-(--ui-text-muted) hover:text-(--ui-text-secondary) text-2xl font-bold leading-none"
                         >
                             &times;
                         </button>
@@ -2167,22 +2167,22 @@ new class extends Component {
                         <div>
 
                             <label
-                                class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                             >
                                 الاسم الكامل
-                                <span class="text-red-500">*</span>
+                                <span class="text-(--ui-danger-text)">*</span>
                             </label>
 
                             <input
                                 type="text"
                                 wire:model="name"
                                 autofocus
-                                class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                             >
 
                             @error('name')
 
-                                <span class="text-red-500 text-xs mt-1 block">
+                                <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                     {{ $message }}
                                 </span>
 
@@ -2200,15 +2200,15 @@ new class extends Component {
                             <div>
 
                                 <label
-                                    class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                    class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                                 >
                                     نوع الطرف
-                                    <span class="text-red-500">*</span>
+                                    <span class="text-(--ui-danger-text)">*</span>
                                 </label>
 
                                 <select
                                     wire:model="type"
-                                    class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none bg-white"
+                                    class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none bg-(--ui-surface)"
                                 >
 
                                     <option value="customer">
@@ -2227,7 +2227,7 @@ new class extends Component {
 
                                 @error('type')
 
-                                    <span class="text-red-500 text-xs mt-1 block">
+                                    <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                         {{ $message }}
                                     </span>
 
@@ -2239,7 +2239,7 @@ new class extends Component {
                             <div>
 
                                 <label
-                                    class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                    class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                                 >
                                     رقم الهاتف
                                 </label>
@@ -2248,12 +2248,12 @@ new class extends Component {
                                     type="text"
                                     wire:model="phone"
                                     dir="ltr"
-                                    class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                    class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                                 >
 
                                 @error('phone')
 
-                                    <span class="text-red-500 text-xs mt-1 block">
+                                    <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                         {{ $message }}
                                     </span>
 
@@ -2273,7 +2273,7 @@ new class extends Component {
                             <div>
 
                                 <label
-                                    class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                    class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                                 >
                                     البريد الإلكتروني
                                 </label>
@@ -2282,12 +2282,12 @@ new class extends Component {
                                     type="email"
                                     wire:model="email"
                                     dir="ltr"
-                                    class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                    class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                                 >
 
                                 @error('email')
 
-                                    <span class="text-red-500 text-xs mt-1 block">
+                                    <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                         {{ $message }}
                                     </span>
 
@@ -2299,7 +2299,7 @@ new class extends Component {
                             <div>
 
                                 <label
-                                    class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                    class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                                 >
                                     الرقم الضريبي
                                 </label>
@@ -2307,12 +2307,12 @@ new class extends Component {
                                 <input
                                     type="text"
                                     wire:model="tax_number"
-                                    class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                    class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                                 >
 
                                 @error('tax_number')
 
-                                    <span class="text-red-500 text-xs mt-1 block">
+                                    <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                         {{ $message }}
                                     </span>
 
@@ -2328,7 +2328,7 @@ new class extends Component {
                         <div>
 
                             <label
-                                class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                             >
                                 الموقع / العنوان
                             </label>
@@ -2337,12 +2337,12 @@ new class extends Component {
                                 type="text"
                                 wire:model="address"
                                 placeholder="مثال: نابلس - شارع سفيان"
-                                class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                             >
 
                             @error('address')
 
-                                <span class="text-red-500 text-xs mt-1 block">
+                                <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                     {{ $message }}
                                 </span>
 
@@ -2356,7 +2356,7 @@ new class extends Component {
                         <div>
 
                             <label
-                                class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1"
+                                class="block text-xs font-semibold text-(--ui-text-secondary) mb-1"
                             >
                                 الرصيد الافتتاحي
                             </label>
@@ -2370,11 +2370,11 @@ new class extends Component {
                                         wire:model="opening_balance"
                                         placeholder="0.00"
                                         dir="ltr"
-                                        class="w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg p-2.5 pl-16 text-sm focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-600 focus:outline-none"
+                                        class="w-full border border-(--ui-border) dark:text-white rounded-lg p-2.5 pl-16 text-sm focus:ring-2 focus:ring-(--ui-border) focus:outline-none"
                                     >
 
                                     <span
-                                        class="absolute left-3 top-2.5 text-xs text-gray-400"
+                                        class="absolute left-3 top-2.5 text-xs text-(--ui-text-muted)"
                                     >
                                         شيكل
                                     </span>
@@ -2382,7 +2382,7 @@ new class extends Component {
                                 </div>
 
                                 <p
-                                    class="text-xs text-gray-500 dark:text-gray-400 mt-1"
+                                    class="text-xs text-(--ui-text-muted) mt-1"
                                 >
                                     @if ($partyId)
                                         عند تغيير الرصيد الافتتاحي يتحرك الرصيد الحالي بنفس الفرق.
@@ -2393,7 +2393,7 @@ new class extends Component {
 
                                 @error('opening_balance')
 
-                                    <span class="text-red-500 text-xs mt-1 block">
+                                    <span class="text-(--ui-danger-text) text-xs mt-1 block">
                                         {{ $message }}
                                     </span>
 
@@ -2405,7 +2405,7 @@ new class extends Component {
                         {{-- Footer --}}
 
                         <div
-                            class="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700"
+                            class="flex justify-end gap-3 pt-4 border-t border-(--ui-border)"
                         >
 
                             @if ($partyId && in_array($type, ['customer', 'both'], true))
@@ -2413,7 +2413,7 @@ new class extends Component {
                                     <button
                                         type="button"
                                         x-on:click="$dispatch('open-telegram-link', { partyId: {{ $partyId }} }); $wire.closeModal()"
-                                        class="me-auto px-4 py-2 border border-sky-200 dark:border-sky-800 rounded-lg text-sm font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-900/20 transition"
+                                        class="me-auto px-4 py-2 border border-(--ui-primary)/30 rounded-lg text-sm font-medium text-(--ui-primary-text) hover:bg-(--ui-primary-soft) transition"
                                         data-customer-telegram-link
                                     >
                                         ✈️ ربط تيليجرام

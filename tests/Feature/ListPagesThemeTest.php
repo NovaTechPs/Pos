@@ -38,7 +38,7 @@ test('the customers and suppliers page uses the WaslaPOS theme with a navy table
     $html = Livewire::test('pages::tenant.customers.index')
         ->assertSeeHtml('data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"')
         ->assertSeeHtml('class="wp-btn wp-btn-primary w-full sm:w-auto"')
-        ->assertSeeHtml('class="wp-input pl-4 pr-10 dark:bg-gray-700 dark:text-white"')
+        ->assertSeeHtml('class="wp-input pl-4 pr-10 dark:text-white"')
         ->assertSeeHtml('wire:click="clearFilters" class="wp-btn wp-btn-secondary self-end"')
         ->call('openCreateModal')
         ->assertSeeHtml('data-wp-save class="wp-btn wp-btn-save"')
@@ -196,4 +196,33 @@ test('the home dashboard and welcome page use the Wasla UI identity: KPI cards, 
         ->not->toContain('w-2/3 rounded-full')
         ->not->toMatch('/\b(?:dark:)?(?:bg|text|border)-(?:zinc|indigo|violet|emerald|amber|cyan)-\d/')
         ->not->toContain('from-indigo-950 via-indigo-800 to-violet-700');
+});
+
+test('the list pages take their colours from the Wasla UI tokens, so dark mode comes from the tokens and not dark: copies', function (string $page): void {
+    $view = file_get_contents(resource_path('views/pages/tenant/'.$page));
+
+    expect($view)->not->toMatch('/(?<![\w\-\/:\[(])(?:[a-z0-9\-]+:)*(?:bg|text|border|divide|ring)-(?:slate|zinc|gray|indigo|violet|emerald|amber|rose|sky|blue|green|red|orange)-(?:50|100|200|600|700|800|900)\b/')
+        ->not->toMatch('/\bdark:(?:bg|border|divide)-/');
+})->with([
+    'products/⚡index.blade.php',
+    'customers/⚡index.blade.php',
+    'categories/⚡index.blade.php',
+    'stock-counts/⚡index.blade.php',
+    'stock-transfers/⚡index.blade.php',
+    'stock-vouchers/⚡index.blade.php',
+    'accounting/⚡notes.blade.php',
+    'accounting/⚡exchange-rates.blade.php',
+    'accounting/⚡daily-settlement.blade.php',
+    'accounting/partials/voucher-form.blade.php',
+    'accounting/partials/voucher-table.blade.php',
+]);
+
+test('the older wp-* colours follow dark mode through the Wasla UI tokens', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/wasla-ui.css')));
+
+    expect(Str::between($css, "html.dark {\n    --color-wp-bg", '}'))
+        ->toContain('--color-wp-surface: var(--ui-surface);')
+        ->toContain('--color-wp-text: var(--ui-text);')
+        ->toContain('--color-wp-border: var(--ui-border);')
+        ->not->toContain('--color-wp-navy');
 });

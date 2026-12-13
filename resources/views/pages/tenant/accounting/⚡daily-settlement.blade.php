@@ -751,7 +751,7 @@ new class extends Component
 <flux:main class="space-y-6">
 
     <div
-        class="min-h-screen bg-slate-100 p-3 font-sans select-none sm:p-4 md:p-6"
+        class="min-h-screen bg-(--ui-surface-sunken) p-3 font-sans select-none sm:p-4 md:p-6"
     >
 
         <div class="mx-auto max-w-6xl space-y-4">
@@ -762,7 +762,7 @@ new class extends Component
             {{-- ========================================================= --}}
 
             <div
-                class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm"
             >
 
                 <div
@@ -774,7 +774,7 @@ new class extends Component
                         <div class="flex items-center gap-2">
 
                             <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xl"
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--ui-primary-soft) text-xl"
                             >
                                 📑
                             </div>
@@ -782,12 +782,12 @@ new class extends Component
                             <div class="min-w-0">
 
                                 <h1
-                                    class="truncate text-base font-black text-slate-800 sm:text-lg"
+                                    class="truncate text-base font-black text-(--ui-text) sm:text-lg"
                                 >
                                     التسوية وإغلاق اليومية المالية
                                 </h1>
 
-                                <p class="mt-0.5 text-[11px] leading-5 text-slate-500 sm:text-xs">
+                                <p class="mt-0.5 text-[11px] leading-5 text-(--ui-text-muted) sm:text-xs">
                                     مراجعة الشيفتات ومطابقة النقد واعتماد اليومية المالية.
                                 </p>
 
@@ -801,11 +801,11 @@ new class extends Component
                     {{-- Date --}}
 
                     <div
-                        class="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 sm:w-auto"
+                        class="flex w-full items-center gap-2 rounded-xl border border-(--ui-border) bg-(--ui-surface-alt) p-2 sm:w-auto"
                     >
 
                         <div
-                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm shadow-sm"
+                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--ui-surface) text-sm shadow-sm"
                         >
                             📅
                         </div>
@@ -813,7 +813,7 @@ new class extends Component
                         <div class="min-w-0 flex-1 sm:flex-none">
 
                             <label
-                                class="mb-0.5 block text-[10px] font-bold text-slate-500"
+                                class="mb-0.5 block text-[10px] font-bold text-(--ui-text-muted)"
                             >
                                 تاريخ اليومية
                             </label>
@@ -822,7 +822,7 @@ new class extends Component
                                 type="date"
                                 wire:model.live="date"
                                 @disabled($is_settled)
-                                class="w-full border-0 bg-transparent p-0 text-xs font-black font-mono text-slate-800 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:w-32"
+                                class="w-full border-0 bg-transparent p-0 text-xs font-black font-mono text-(--ui-text) outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:w-32"
                             >
 
                         </div>
@@ -841,12 +841,12 @@ new class extends Component
             @if ($errorMessage)
 
                 <div
-                    class="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 shadow-sm"
+                    class="flex items-start gap-3 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) p-3.5 text-xs text-(--ui-danger-text) shadow-sm"
                     role="alert"
                 >
 
                     <div
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-100"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--ui-danger-soft)"
                     >
                         ⚠️
                     </div>
@@ -866,7 +866,7 @@ new class extends Component
                     <button
                         type="button"
                         wire:click="$set('errorMessage', null)"
-                        class="shrink-0 rounded-lg p-1 text-rose-500 transition hover:bg-rose-100"
+                        class="shrink-0 rounded-lg p-1 text-(--ui-danger-text) transition hover:bg-(--ui-danger-soft)"
                         aria-label="إغلاق"
                     >
                         ✕
@@ -880,12 +880,12 @@ new class extends Component
             @if ($successMessage)
 
                 <div
-                    class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 shadow-sm"
+                    class="flex items-start gap-3 rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3.5 text-xs text-(--ui-success-text) shadow-sm"
                     role="alert"
                 >
 
                     <div
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--ui-success-soft)"
                     >
                         ✓
                     </div>
@@ -905,7 +905,7 @@ new class extends Component
                     <button
                         type="button"
                         wire:click="$set('successMessage', null)"
-                        class="shrink-0 rounded-lg p-1 text-emerald-600 transition hover:bg-emerald-100"
+                        class="shrink-0 rounded-lg p-1 text-(--ui-success-text) transition hover:bg-(--ui-success-soft)"
                         aria-label="إغلاق"
                     >
                         ✕
@@ -923,7 +923,7 @@ new class extends Component
             @if ($is_settled)
 
                 <div
-                    class="overflow-hidden rounded-2xl bg-emerald-600 text-white shadow-sm"
+                    class="overflow-hidden rounded-lg bg-(--ui-success) text-white shadow-sm"
                 >
 
                     <div
@@ -944,7 +944,7 @@ new class extends Component
                                     اليومية معتمدة ومغلقة
                                 </div>
 
-                                <div class="mt-0.5 text-[10px] text-emerald-100 sm:text-xs">
+                                <div class="mt-0.5 text-[10px] text-white/85 sm:text-xs">
                                     تم اعتماد اليومية بتاريخ {{ $date }} ولا يمكن تعديلها.
                                 </div>
 
@@ -953,7 +953,7 @@ new class extends Component
                         </div>
 
                         <span
-                            class="w-fit rounded-lg bg-emerald-700 px-3 py-1.5 text-[10px] font-black"
+                            class="w-fit rounded-lg bg-(--ui-success-hover) px-3 py-1.5 text-[10px] font-black"
                         >
                             مقفلة
                         </span>
@@ -974,33 +974,33 @@ new class extends Component
                 {{-- Sales --}}
 
                 <div
-                    class="group rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm transition hover:shadow-md"
+                    class="group rounded-lg border border-(--ui-success)/30 bg-(--ui-surface) p-4 shadow-sm transition hover:shadow-md"
                 >
 
                     <div class="flex items-start justify-between">
 
                         <div>
 
-                            <div class="text-[10px] font-bold text-slate-500">
+                            <div class="text-[10px] font-bold text-(--ui-text-muted)">
                                 إجمالي المبيعات
                             </div>
 
-                            <div class="mt-2 text-xl font-black font-mono text-emerald-600">
+                            <div class="mt-2 text-xl font-black font-mono text-(--ui-success-text)">
                                 {{ number_format($total_sales, 2) }}
                             </div>
 
                         </div>
 
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-sm"
+                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-success-soft) text-sm"
                         >
                             ↗
                         </div>
 
                     </div>
 
-                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-emerald-50">
-                        <div class="h-full w-full rounded-full bg-emerald-500"></div>
+                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-(--ui-success-soft)">
+                        <div class="h-full w-full rounded-full bg-(--ui-success)"></div>
                     </div>
 
                 </div>
@@ -1009,33 +1009,33 @@ new class extends Component
                 {{-- Returns --}}
 
                 <div
-                    class="group rounded-2xl border border-rose-100 bg-white p-4 shadow-sm transition hover:shadow-md"
+                    class="group rounded-lg border border-(--ui-danger)/30 bg-(--ui-surface) p-4 shadow-sm transition hover:shadow-md"
                 >
 
                     <div class="flex items-start justify-between">
 
                         <div>
 
-                            <div class="text-[10px] font-bold text-slate-500">
+                            <div class="text-[10px] font-bold text-(--ui-text-muted)">
                                 إجمالي المرتجعات
                             </div>
 
-                            <div class="mt-2 text-xl font-black font-mono text-rose-600">
+                            <div class="mt-2 text-xl font-black font-mono text-(--ui-danger-text)">
                                 {{ number_format($total_returns, 2) }}
                             </div>
 
                         </div>
 
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-sm"
+                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-danger-soft) text-sm"
                         >
                             ↙
                         </div>
 
                     </div>
 
-                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-rose-50">
-                        <div class="h-full w-full rounded-full bg-rose-400"></div>
+                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-(--ui-danger-soft)">
+                        <div class="h-full w-full rounded-full bg-(--ui-danger)"></div>
                     </div>
 
                 </div>
@@ -1044,33 +1044,33 @@ new class extends Component
                 {{-- Expected Cash --}}
 
                 <div
-                    class="group rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 shadow-sm transition hover:shadow-md"
+                    class="group rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft)/50 p-4 shadow-sm transition hover:shadow-md"
                 >
 
                     <div class="flex items-start justify-between">
 
                         <div>
 
-                            <div class="text-[10px] font-bold text-indigo-700">
+                            <div class="text-[10px] font-bold text-(--ui-primary-text)">
                                 النقد المتوقع بالخزينة
                             </div>
 
-                            <div class="mt-2 text-xl font-black font-mono text-indigo-700">
+                            <div class="mt-2 text-xl font-black font-mono text-(--ui-primary-text)">
                                 {{ number_format($expected_cash, 2) }}
                             </div>
 
                         </div>
 
                         <div
-                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm shadow-sm"
+                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-surface) text-sm shadow-sm"
                         >
                             💰
                         </div>
 
                     </div>
 
-                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-indigo-100">
-                        <div class="h-full w-full rounded-full bg-indigo-500"></div>
+                    <div class="mt-3 h-1 overflow-hidden rounded-full bg-(--ui-primary-soft)">
+                        <div class="h-full w-full rounded-full bg-(--ui-primary)"></div>
                     </div>
 
                 </div>
@@ -1083,24 +1083,24 @@ new class extends Component
             {{-- ========================================================= --}}
 
             <div
-                class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm"
             >
 
                 {{-- Card Header --}}
 
                 <div
-                    class="border-b border-slate-100 bg-slate-50/70 px-4 py-3 md:px-5"
+                    class="border-b border-(--ui-border) bg-(--ui-surface-alt)/70 px-4 py-3 md:px-5"
                 >
 
                     <div class="flex items-center justify-between gap-3">
 
                         <div>
 
-                            <h2 class="text-sm font-black text-slate-800">
+                            <h2 class="text-sm font-black text-(--ui-text)">
                                 مطابقة الخزينة
                             </h2>
 
-                            <p class="mt-0.5 text-[10px] text-slate-500">
+                            <p class="mt-0.5 text-[10px] text-(--ui-text-muted)">
                                 أدخل النقد الفعلي ليتم احتساب العجز أو الزيادة.
                             </p>
 
@@ -1109,7 +1109,7 @@ new class extends Component
                         @if ($closed_shifts_count > 0)
 
                             <span
-                                class="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 shadow-sm ring-1 ring-slate-200"
+                                class="shrink-0 rounded-lg bg-(--ui-surface) px-2.5 py-1.5 text-[10px] font-bold text-(--ui-text-secondary) shadow-sm ring-1 ring-(--ui-border)"
                             >
                                 {{ $closed_shifts_count }} شيفت مغلق
                             </span>
@@ -1130,22 +1130,22 @@ new class extends Component
                     @if ($open_shifts_count > 0)
 
                         <div
-                            class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"
+                            class="flex items-start gap-3 rounded-xl border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-3"
                         >
 
                             <div
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100"
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--ui-warning-soft)"
                             >
                                 ⚠️
                             </div>
 
                             <div>
 
-                                <div class="text-xs font-black text-amber-900">
+                                <div class="text-xs font-black text-(--ui-warning-text)">
                                     لا يمكن اعتماد اليومية الآن
                                 </div>
 
-                                <div class="mt-0.5 text-[10px] leading-5 text-amber-800">
+                                <div class="mt-0.5 text-[10px] leading-5 text-(--ui-warning-text)">
                                     يوجد {{ $open_shifts_count }} شيفت مفتوح.
                                     يجب إغلاق جميع الشيفتات أولًا.
                                 </div>
@@ -1166,13 +1166,13 @@ new class extends Component
                             <div class="mb-2 flex items-center justify-between">
 
                                 <label
-                                    class="text-xs font-black text-slate-700"
+                                    class="text-xs font-black text-(--ui-text-secondary)"
                                 >
                                     النقد الفعلي المستلم
                                 </label>
 
                                 <span
-                                    class="text-[10px] font-medium text-slate-400"
+                                    class="text-[10px] font-medium text-(--ui-text-muted)"
                                 >
                                     المبلغ الموجود فعليًا بالخزينة
                                 </span>
@@ -1187,12 +1187,12 @@ new class extends Component
                                     step="0.01"
                                     wire:model.live.debounce.300ms="actual_cash"
                                     @disabled($is_settled)
-                                    class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-4 pl-16 text-center text-2xl font-black font-mono text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70"
+                                    class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface-alt) px-4 py-4 pl-16 text-center text-2xl font-black font-mono text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:bg-(--ui-surface) focus:ring-4 focus:ring-(--ui-primary)/30 disabled:cursor-not-allowed disabled:bg-(--ui-surface-sunken) disabled:opacity-70"
                                     inputmode="decimal"
                                 >
 
                                 <span
-                                    class="absolute left-4 top-1/2 -translate-y-1/2 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-400 shadow-sm"
+                                    class="absolute left-4 top-1/2 -translate-y-1/2 rounded-lg bg-(--ui-surface) px-2 py-1 text-[10px] font-bold text-(--ui-text-muted) shadow-sm"
                                 >
                                     CASH
                                 </span>
@@ -1201,11 +1201,11 @@ new class extends Component
 
                             <div class="mt-2 flex items-center justify-between text-[10px]">
 
-                                <span class="text-slate-400">
+                                <span class="text-(--ui-text-muted)">
                                     المتوقع:
                                 </span>
 
-                                <span class="font-bold font-mono text-indigo-600">
+                                <span class="font-bold font-mono text-(--ui-primary-text)">
                                     {{ number_format($expected_cash, 2) }}
                                 </span>
 
@@ -1221,12 +1221,12 @@ new class extends Component
                             <div class="mb-2 flex items-center justify-between">
 
                                 <label
-                                    class="text-xs font-black text-slate-700"
+                                    class="text-xs font-black text-(--ui-text-secondary)"
                                 >
                                     نتيجة المطابقة
                                 </label>
 
-                                <span class="text-[10px] text-slate-400">
+                                <span class="text-[10px] text-(--ui-text-muted)">
                                     فعلي − متوقع
                                 </span>
 
@@ -1236,24 +1236,24 @@ new class extends Component
                             @if ($difference == 0)
 
                                 <div
-                                    class="flex h-[74px] items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4"
+                                    class="flex h-[74px] items-center justify-between rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4"
                                 >
 
                                     <div class="flex items-center gap-3">
 
                                         <div
-                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"
+                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-success-soft) text-(--ui-success-text)"
                                         >
                                             ✓
                                         </div>
 
                                         <div>
 
-                                            <div class="text-xs font-black text-emerald-900">
+                                            <div class="text-xs font-black text-(--ui-success-text)">
                                                 النقد مطابق
                                             </div>
 
-                                            <div class="text-[10px] text-emerald-700">
+                                            <div class="text-[10px] text-(--ui-success-text)">
                                                 لا يوجد عجز أو زيادة.
                                             </div>
 
@@ -1261,7 +1261,7 @@ new class extends Component
 
                                     </div>
 
-                                    <span class="font-black font-mono text-emerald-700">
+                                    <span class="font-black font-mono text-(--ui-success-text)">
                                         0.00
                                     </span>
 
@@ -1270,24 +1270,24 @@ new class extends Component
                             @elseif ($difference < 0)
 
                                 <div
-                                    class="flex h-[74px] items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4"
+                                    class="flex h-[74px] items-center justify-between rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4"
                                 >
 
                                     <div class="flex items-center gap-3">
 
                                         <div
-                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100"
+                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-danger-soft)"
                                         >
                                             ⚠️
                                         </div>
 
                                         <div>
 
-                                            <div class="text-xs font-black text-rose-900">
+                                            <div class="text-xs font-black text-(--ui-danger-text)">
                                                 عجز بالخزينة
                                             </div>
 
-                                            <div class="text-[10px] text-rose-700">
+                                            <div class="text-[10px] text-(--ui-danger-text)">
                                                 النقد الفعلي أقل من المتوقع.
                                             </div>
 
@@ -1297,11 +1297,11 @@ new class extends Component
 
                                     <div class="text-left">
 
-                                        <div class="text-[9px] text-rose-500">
+                                        <div class="text-[9px] text-(--ui-danger-text)">
                                             قيمة العجز
                                         </div>
 
-                                        <div class="font-black font-mono text-rose-700">
+                                        <div class="font-black font-mono text-(--ui-danger-text)">
                                             {{ number_format(abs($difference), 2) }}
                                         </div>
 
@@ -1312,24 +1312,24 @@ new class extends Component
                             @else
 
                                 <div
-                                    class="flex h-[74px] items-center justify-between rounded-2xl border border-amber-200 bg-amber-50 px-4"
+                                    class="flex h-[74px] items-center justify-between rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-4"
                                 >
 
                                     <div class="flex items-center gap-3">
 
                                         <div
-                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100"
+                                            class="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ui-warning-soft)"
                                         >
                                             ↑
                                         </div>
 
                                         <div>
 
-                                            <div class="text-xs font-black text-amber-900">
+                                            <div class="text-xs font-black text-(--ui-warning-text)">
                                                 زيادة بالخزينة
                                             </div>
 
-                                            <div class="text-[10px] text-amber-700">
+                                            <div class="text-[10px] text-(--ui-warning-text)">
                                                 النقد الفعلي أكبر من المتوقع.
                                             </div>
 
@@ -1339,11 +1339,11 @@ new class extends Component
 
                                     <div class="text-left">
 
-                                        <div class="text-[9px] text-amber-600">
+                                        <div class="text-[9px] text-(--ui-warning-text)">
                                             قيمة الزيادة
                                         </div>
 
-                                        <div class="font-black font-mono text-amber-700">
+                                        <div class="font-black font-mono text-(--ui-warning-text)">
                                             {{ number_format($difference, 2) }}
                                         </div>
 
@@ -1365,12 +1365,12 @@ new class extends Component
                         <div class="mb-2 flex items-center justify-between">
 
                             <label
-                                class="text-xs font-black text-slate-700"
+                                class="text-xs font-black text-(--ui-text-secondary)"
                             >
                                 ملاحظات اليومية
                             </label>
 
-                            <span class="text-[10px] text-slate-400">
+                            <span class="text-[10px] text-(--ui-text-muted)">
                                 اختياري
                             </span>
 
@@ -1382,7 +1382,7 @@ new class extends Component
                             @disabled($is_settled)
                             maxlength="2000"
                             placeholder="مثال: تم العثور على فرق بسيط وتمت مراجعته مع الكاشير..."
-                            class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-6 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            class="w-full resize-none rounded-xl border border-(--ui-border) bg-(--ui-surface-alt) p-3 text-xs leading-6 text-(--ui-text-secondary) outline-none transition placeholder:text-(--ui-text-muted) focus:border-(--ui-primary) focus:bg-(--ui-surface) focus:ring-4 focus:ring-(--ui-primary)/30 disabled:cursor-not-allowed disabled:opacity-60"
                         ></textarea>
 
                     </div>
@@ -1393,20 +1393,20 @@ new class extends Component
                 {{-- Footer --}}
 
                 <div
-                    class="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    class="flex flex-col gap-3 border-t border-(--ui-border) bg-(--ui-surface-alt) p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
 
-                    <div class="text-[10px] leading-5 text-slate-500">
+                    <div class="text-[10px] leading-5 text-(--ui-text-muted)">
 
                         @if ($is_settled)
 
-                            <span class="font-bold text-emerald-700">
+                            <span class="font-bold text-(--ui-success-text)">
                                 ✓ تم اعتماد هذه اليومية ولا يمكن تعديلها.
                             </span>
 
                         @elseif ($open_shifts_count > 0)
 
-                            <span class="font-bold text-amber-700">
+                            <span class="font-bold text-(--ui-warning-text)">
                                 أغلق الشيفتات المفتوحة أولًا.
                             </span>
 
@@ -1427,7 +1427,7 @@ new class extends Component
                         wire:loading.attr="disabled"
                         wire:target="saveSettlement"
                         @disabled($is_settled || $open_shifts_count > 0)
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-xs font-black text-white shadow-sm transition hover:bg-indigo-700 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 sm:w-auto"
+                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-(--ui-primary) px-6 py-3 text-xs font-black text-white shadow-sm transition hover:bg-(--ui-primary-hover) active:scale-[.98] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-(--ui-text-muted) sm:w-auto"
                     >
 
                         <span
@@ -1483,13 +1483,13 @@ new class extends Component
             {{-- ========================================================= --}}
 
             <div
-                class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm"
             >
 
                 {{-- Header --}}
 
                 <div
-                    class="flex flex-col gap-2 border-b border-slate-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                    class="flex flex-col gap-2 border-b border-(--ui-border) bg-(--ui-surface) p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
 
                     <div>
@@ -1497,24 +1497,24 @@ new class extends Component
                         <div class="flex items-center gap-2">
 
                             <div
-                                class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg bg-(--ui-surface-sunken)"
                             >
                                 🔄
                             </div>
 
-                            <h2 class="text-sm font-black text-slate-800">
+                            <h2 class="text-sm font-black text-(--ui-text)">
                                 تفاصيل شيفتات اليوم
                             </h2>
 
                             <span
-                                class="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600"
+                                class="rounded-md bg-(--ui-surface-sunken) px-2 py-1 text-[10px] font-black text-(--ui-text-secondary)"
                             >
                                 {{ count($dayShifts) }}
                             </span>
 
                         </div>
 
-                        <p class="mt-1 text-[10px] text-slate-400">
+                        <p class="mt-1 text-[10px] text-(--ui-text-muted)">
                             مراجعة حالة كل شيفت قبل اعتماد اليومية.
                         </p>
 
@@ -1528,7 +1528,7 @@ new class extends Component
                         @if ($open_shifts_count > 0)
 
                             <span
-                                class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] font-black text-amber-700 ring-1 ring-amber-100"
+                                class="rounded-lg bg-(--ui-warning-soft) px-2.5 py-1.5 text-[10px] font-black text-(--ui-warning-text) ring-1 ring-(--ui-warning)/30"
                             >
                                 {{ $open_shifts_count }} مفتوح
                             </span>
@@ -1536,7 +1536,7 @@ new class extends Component
                         @endif
 
                         <span
-                            class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-black text-emerald-700 ring-1 ring-emerald-100"
+                            class="rounded-lg bg-(--ui-success-soft) px-2.5 py-1.5 text-[10px] font-black text-(--ui-success-text) ring-1 ring-(--ui-success)/30"
                         >
                             {{ $closed_shifts_count }} مغلق
                         </span>
@@ -1557,7 +1557,7 @@ new class extends Component
                         <thead>
 
                             <tr
-                                class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 font-black text-slate-500"
+                                class="sticky top-0 z-10 border-b border-(--ui-border) bg-(--ui-surface-alt) font-black text-(--ui-text-muted)"
                             >
 
                                 <th class="rounded-r-lg p-3">
@@ -1605,7 +1605,7 @@ new class extends Component
                         </thead>
 
 
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-(--ui-border)">
 
                             @forelse ($dayShifts as $shift)
 
@@ -1618,7 +1618,7 @@ new class extends Component
 
                                 <tr
                                     wire:key="daily-settlement-shift-{{ $shift->id }}"
-                                    class="group transition-colors hover:bg-slate-50"
+                                    class="group transition-colors hover:bg-(--ui-surface-alt)"
                                 >
 
                                     {{-- Shift --}}
@@ -1626,7 +1626,7 @@ new class extends Component
                                     <td class="p-3">
 
                                         <span
-                                            class="rounded-lg bg-slate-100 px-2 py-1 font-bold font-mono text-slate-700 group-hover:bg-white"
+                                            class="rounded-lg bg-(--ui-surface-sunken) px-2 py-1 font-bold font-mono text-(--ui-text-secondary) group-hover:bg-(--ui-surface)"
                                         >
                                             #{{ $shift->id }}
                                         </span>
@@ -1638,7 +1638,7 @@ new class extends Component
 
                                     <td class="p-3">
 
-                                        <div class="font-bold text-slate-800">
+                                        <div class="font-bold text-(--ui-text)">
                                             {{ $shift->user?->name ?? 'غير محدد' }}
                                         </div>
 
@@ -1647,7 +1647,7 @@ new class extends Component
 
                                     {{-- Open --}}
 
-                                    <td class="p-3 font-mono text-slate-500">
+                                    <td class="p-3 font-mono text-(--ui-text-muted)">
 
                                         @if ($shift->opened_at)
                                             {{ \Carbon\Carbon::parse($shift->opened_at)->format('H:i') }}
@@ -1660,7 +1660,7 @@ new class extends Component
 
                                     {{-- Close --}}
 
-                                    <td class="p-3 font-mono text-slate-500">
+                                    <td class="p-3 font-mono text-(--ui-text-muted)">
 
                                         @if ($shift->closed_at)
                                             {{ \Carbon\Carbon::parse($shift->closed_at)->format('H:i') }}
@@ -1678,25 +1678,25 @@ new class extends Component
                                         @if ($shift->status === 'open')
 
                                             <span
-                                                class="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-800"
+                                                class="inline-flex items-center gap-1 rounded-lg bg-(--ui-warning-soft) px-2.5 py-1 text-[10px] font-black text-(--ui-warning-text)"
                                             >
-                                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                                <span class="h-1.5 w-1.5 rounded-full bg-(--ui-warning)"></span>
                                                 مفتوح
                                             </span>
 
                                         @elseif ($shift->status === 'closed')
 
                                             <span
-                                                class="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-800"
+                                                class="inline-flex items-center gap-1 rounded-lg bg-(--ui-success-soft) px-2.5 py-1 text-[10px] font-black text-(--ui-success-text)"
                                             >
-                                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                                <span class="h-1.5 w-1.5 rounded-full bg-(--ui-success)"></span>
                                                 مغلق
                                             </span>
 
                                         @else
 
                                             <span
-                                                class="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600"
+                                                class="rounded-lg bg-(--ui-surface-sunken) px-2.5 py-1 text-[10px] font-bold text-(--ui-text-secondary)"
                                             >
                                                 {{ $shift->status ?? 'غير معروف' }}
                                             </span>
@@ -1708,21 +1708,21 @@ new class extends Component
 
                                     {{-- Opening Cash --}}
 
-                                    <td class="p-3 font-mono text-slate-600">
+                                    <td class="p-3 font-mono text-(--ui-text-secondary)">
                                         {{ number_format((float) ($shift->opening_cash ?? 0), 2) }}
                                     </td>
 
 
                                     {{-- Sales --}}
 
-                                    <td class="p-3 font-bold font-mono text-emerald-700">
+                                    <td class="p-3 font-bold font-mono text-(--ui-success-text)">
                                         {{ number_format((float) ($shift->total_sales ?? 0), 2) }}
                                     </td>
 
 
                                     {{-- Returns --}}
 
-                                    <td class="p-3 font-bold font-mono text-rose-600">
+                                    <td class="p-3 font-bold font-mono text-(--ui-danger-text)">
                                         {{ number_format((float) ($shift->total_returns ?? 0), 2) }}
                                     </td>
 
@@ -1734,7 +1734,7 @@ new class extends Component
                                         @if ($shiftDifference < 0)
 
                                             <span
-                                                class="font-bold font-mono text-rose-600"
+                                                class="font-bold font-mono text-(--ui-danger-text)"
                                             >
                                                 {{ number_format($shiftDifference, 2) }}
                                             </span>
@@ -1742,7 +1742,7 @@ new class extends Component
                                         @elseif ($shiftDifference > 0)
 
                                             <span
-                                                class="font-bold font-mono text-amber-600"
+                                                class="font-bold font-mono text-(--ui-warning-text)"
                                             >
                                                 +{{ number_format($shiftDifference, 2) }}
                                             </span>
@@ -1750,7 +1750,7 @@ new class extends Component
                                         @else
 
                                             <span
-                                                class="font-bold font-mono text-slate-400"
+                                                class="font-bold font-mono text-(--ui-text-muted)"
                                             >
                                                 0.00
                                             </span>
@@ -1765,7 +1765,7 @@ new class extends Component
                                     <td class="p-3">
 
                                         <span
-                                            class="font-black font-mono text-indigo-700"
+                                            class="font-black font-mono text-(--ui-primary-text)"
                                         >
                                             {{ number_format((float) ($shift->actual_cash ?? 0), 2) }}
                                         </span>
@@ -1788,19 +1788,19 @@ new class extends Component
                                         >
 
                                             <div
-                                                class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl"
+                                                class="flex h-14 w-14 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-2xl"
                                             >
                                                 📭
                                             </div>
 
                                             <div
-                                                class="mt-3 text-xs font-black text-slate-600"
+                                                class="mt-3 text-xs font-black text-(--ui-text-secondary)"
                                             >
                                                 لا توجد شيفتات لهذا التاريخ
                                             </div>
 
                                             <div
-                                                class="mt-1 text-[10px] leading-5 text-slate-400"
+                                                class="mt-1 text-[10px] leading-5 text-(--ui-text-muted)"
                                             >
                                                 لم يتم تسجيل أي شيفت بتاريخ
                                                 {{ $date }}.
@@ -1834,7 +1834,7 @@ new class extends Component
 
                     <div class="mb-3 px-1">
 
-                        <h3 class="text-xs font-black text-slate-700">
+                        <h3 class="text-xs font-black text-(--ui-text-secondary)">
                             ملخص التسوية المعتمدة
                         </h3>
 
@@ -1845,14 +1845,14 @@ new class extends Component
                         {{-- Expected --}}
 
                         <div
-                            class="rounded-2xl border border-indigo-100 bg-indigo-50 p-4"
+                            class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-4"
                         >
 
-                            <div class="text-[10px] font-bold text-indigo-600">
+                            <div class="text-[10px] font-bold text-(--ui-primary-text)">
                                 النقد المتوقع
                             </div>
 
-                            <div class="mt-1 text-lg font-black font-mono text-indigo-900">
+                            <div class="mt-1 text-lg font-black font-mono text-(--ui-primary-text)">
                                 {{ number_format($expected_cash, 2) }}
                             </div>
 
@@ -1862,14 +1862,14 @@ new class extends Component
                         {{-- Actual --}}
 
                         <div
-                            class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4"
+                            class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-4"
                         >
 
-                            <div class="text-[10px] font-bold text-emerald-600">
+                            <div class="text-[10px] font-bold text-(--ui-success-text)">
                                 النقد الفعلي
                             </div>
 
-                            <div class="mt-1 text-lg font-black font-mono text-emerald-900">
+                            <div class="mt-1 text-lg font-black font-mono text-(--ui-success-text)">
                                 {{ number_format($actual_cash, 2) }}
                             </div>
 
@@ -1880,13 +1880,13 @@ new class extends Component
 
                         <div
                             class="
-                                rounded-2xl border p-4
+                                rounded-lg border p-4
                                 @if ($difference < 0)
-                                    border-rose-100 bg-rose-50
+                                    border-(--ui-danger)/30 bg-(--ui-danger-soft)
                                 @elseif ($difference > 0)
-                                    border-amber-100 bg-amber-50
+                                    border-(--ui-warning)/30 bg-(--ui-warning-soft)
                                 @else
-                                    border-slate-200 bg-slate-50
+                                    border-(--ui-border) bg-(--ui-surface-alt)
                                 @endif
                             "
                         >
@@ -1895,11 +1895,11 @@ new class extends Component
                                 class="
                                     text-[10px] font-bold
                                     @if ($difference < 0)
-                                        text-rose-600
+                                        text-(--ui-danger-text)
                                     @elseif ($difference > 0)
-                                        text-amber-600
+                                        text-(--ui-warning-text)
                                     @else
-                                        text-slate-600
+                                        text-(--ui-text-secondary)
                                     @endif
                                 "
                             >
@@ -1910,11 +1910,11 @@ new class extends Component
                                 class="
                                     mt-1 text-lg font-black font-mono
                                     @if ($difference < 0)
-                                        text-rose-900
+                                        text-(--ui-danger-text)
                                     @elseif ($difference > 0)
-                                        text-amber-900
+                                        text-(--ui-warning-text)
                                     @else
-                                        text-slate-900
+                                        text-(--ui-text)
                                     @endif
                                 "
                             >

@@ -227,20 +227,20 @@ new class extends Component {
 };
 ?>
 
-<flux:main data-search-nav dir="rtl" class="min-h-[calc(100vh-4rem)] bg-slate-100 p-3 sm:p-4 lg:p-6">
+<flux:main data-search-nav dir="rtl" class="min-h-[calc(100vh-4rem)] bg-(--ui-surface-sunken) p-3 sm:p-4 lg:p-6">
     <div class="mx-auto max-w-[1500px] space-y-5">
 
         {{-- Header --}}
-        <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm">
             <div class="bg-slate-950 px-4 py-5 text-white sm:px-6">
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div class="flex items-start gap-3">
-                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-2xl">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white/10 text-2xl">
                             🗂️
                         </div>
                         <div class="min-w-0">
                             <h1 class="text-xl font-black sm:text-2xl">التصنيفات والأقسام</h1>
-                            <p class="mt-1 max-w-2xl text-sm text-slate-300">
+                            <p class="mt-1 max-w-2xl text-sm text-(--ui-text-muted)">
                                 إدارة تصنيفات المنتجات وترتيب ظهورها في الكاشير والواجهات المرتبطة بالمتجر الحالي.
                             </p>
                         </div>
@@ -249,7 +249,7 @@ new class extends Component {
                     <button
                         type="button"
                         wire:click="openCreateModal"
-                        class="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-400"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-(--ui-success) px-5 py-3 text-sm font-black text-white transition hover:bg-(--ui-success)"
                     >
                         <span class="text-lg leading-none">+</span>
                         إضافة تصنيف
@@ -257,42 +257,42 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="grid grid-cols-3 divide-x divide-x-reverse divide-slate-100 bg-white">
+            <div class="grid grid-cols-3 divide-x divide-x-reverse divide-(--ui-border) bg-(--ui-surface)">
                 <div class="px-4 py-4 text-center sm:text-right">
-                    <div class="text-xs font-bold text-slate-400">إجمالي التصنيفات</div>
-                    <div class="mt-1 text-xl font-black text-slate-900">{{ number_format($totalCount) }}</div>
+                    <div class="text-xs font-bold text-(--ui-text-muted)">إجمالي التصنيفات</div>
+                    <div class="mt-1 text-xl font-black text-(--ui-text)">{{ number_format($totalCount) }}</div>
                 </div>
                 <div class="px-4 py-4 text-center sm:text-right">
-                    <div class="text-xs font-bold text-slate-400">المفعلة</div>
-                    <div class="mt-1 text-xl font-black text-emerald-600">{{ number_format($activeCount) }}</div>
+                    <div class="text-xs font-bold text-(--ui-text-muted)">المفعلة</div>
+                    <div class="mt-1 text-xl font-black text-(--ui-success-text)">{{ number_format($activeCount) }}</div>
                 </div>
                 <div class="px-4 py-4 text-center sm:text-right">
-                    <div class="text-xs font-bold text-slate-400">المعطلة</div>
-                    <div class="mt-1 text-xl font-black text-slate-500">{{ number_format($inactiveCount) }}</div>
+                    <div class="text-xs font-bold text-(--ui-text-muted)">المعطلة</div>
+                    <div class="mt-1 text-xl font-black text-(--ui-text-muted)">{{ number_format($inactiveCount) }}</div>
                 </div>
             </div>
         </div>
 
         {{-- Message --}}
         @if (session()->has('message'))
-            <div class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100">✓</span>
+            <div class="flex items-center gap-3 rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-(--ui-success-soft)">✓</span>
                 <span>{{ session('message') }}</span>
             </div>
         @endif
 
         {{-- Filters --}}
-        <div class="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="rounded-lg border border-(--ui-border) bg-(--ui-surface) p-4 shadow-sm">
             <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div class="w-full lg:max-w-xl">
-                    <label class="mb-2 block text-xs font-black text-slate-600">بحث التصنيفات</label>
+                    <label class="mb-2 block text-xs font-black text-(--ui-text-secondary)">بحث التصنيفات</label>
                     <div class="relative">
-                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--ui-text-muted)">⌕</span>
                         <input
                             type="text"
                             data-search-input wire:model.live.debounce.250ms="search"
                             placeholder="ابحث باسم التصنيف أو الكود أو الوصف..."
-                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-4 pr-10 text-sm font-semibold outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
+                            class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) py-3 pl-4 pr-10 text-sm font-semibold outline-none transition placeholder:text-(--ui-text-muted) focus:border-(--ui-border-strong) focus:bg-(--ui-surface)"
                         >
                     </div>
                 </div>
@@ -301,21 +301,21 @@ new class extends Component {
                     <button
                         type="button"
                         wire:click="$set('statusFilter', '')"
-                        class="rounded-2xl border px-3 py-3 text-xs font-black transition {{ $statusFilter === '' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}"
+                        class="rounded-lg border px-3 py-3 text-xs font-black transition {{ $statusFilter === '' ? 'border-(--ui-primary) bg-(--ui-primary) text-white' : 'border-(--ui-border) bg-(--ui-surface) text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)' }}"
                     >
                         الكل
                     </button>
                     <button
                         type="button"
                         wire:click="$set('statusFilter', 'active')"
-                        class="rounded-2xl border px-3 py-3 text-xs font-black transition {{ $statusFilter === 'active' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}"
+                        class="rounded-lg border px-3 py-3 text-xs font-black transition {{ $statusFilter === 'active' ? 'border-(--ui-success) bg-(--ui-success) text-white' : 'border-(--ui-border) bg-(--ui-surface) text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)' }}"
                     >
                         مفعل
                     </button>
                     <button
                         type="button"
                         wire:click="$set('statusFilter', 'inactive')"
-                        class="rounded-2xl border px-3 py-3 text-xs font-black transition {{ $statusFilter === 'inactive' ? 'border-slate-700 bg-slate-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}"
+                        class="rounded-lg border px-3 py-3 text-xs font-black transition {{ $statusFilter === 'inactive' ? 'border-(--ui-text-secondary) bg-(--ui-text-secondary) text-white' : 'border-(--ui-border) bg-(--ui-surface) text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)' }}"
                     >
                         معطل
                     </button>
@@ -324,13 +324,13 @@ new class extends Component {
         </div>
 
         {{-- Categories --}}
-        <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-6">
+        <div class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm">
+            <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-4 sm:px-6">
                 <div>
-                    <h2 class="text-base font-black text-slate-900">قائمة التصنيفات</h2>
-                    <p class="mt-1 text-xs font-semibold text-slate-400">مرتبة حسب أولوية العرض.</p>
+                    <h2 class="text-base font-black text-(--ui-text)">قائمة التصنيفات</h2>
+                    <p class="mt-1 text-xs font-semibold text-(--ui-text-muted)">مرتبة حسب أولوية العرض.</p>
                 </div>
-                <div class="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-600">
+                <div class="rounded-full bg-(--ui-surface-sunken) px-3 py-1.5 text-xs font-black text-(--ui-text-secondary)">
                     {{ $categories->total() }} نتيجة
                 </div>
             </div>
@@ -339,8 +339,8 @@ new class extends Component {
             <div class="hidden overflow-x-auto lg:block">
                 <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                 <table class="w-full min-w-[900px] text-right">
-                    <thead class="border-b border-slate-100 bg-slate-50">
-                        <tr class="text-[11px] font-black text-slate-500">
+                    <thead class="border-b border-(--ui-border) bg-(--ui-surface-alt)">
+                        <tr class="text-[11px] font-black text-(--ui-text-muted)">
                             <th class="px-5 py-4">الترتيب</th>
                             <th class="px-5 py-4">التصنيف</th>
                             <th class="px-5 py-4">الكود</th>
@@ -349,48 +349,48 @@ new class extends Component {
                             <th class="px-5 py-4 text-left">الإجراءات</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-(--ui-border)">
                         @forelse ($categories as $category)
-                            <tr data-search-option wire:key="category-row-{{ $category->id }}" class="transition hover:bg-slate-50">
+                            <tr data-search-option wire:key="category-row-{{ $category->id }}" class="transition hover:bg-(--ui-surface-alt)">
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-slate-100 px-2 font-mono text-sm font-black text-slate-700">
+                                    <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-(--ui-surface-sunken) px-2 font-mono text-sm font-black text-(--ui-text-secondary)">
                                         {{ $category->sort_order }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex items-center gap-3">
-                                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 font-black text-indigo-700">
+                                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--ui-primary-soft) font-black text-(--ui-primary-text)">
                                             {{ mb_substr($category->name, 0, 1) }}
                                         </div>
                                         <div>
-                                            <div class="text-sm font-black text-slate-900">{{ $category->name }}</div>
-                                            <div class="mt-1 text-[11px] text-slate-400">#{{ $category->id }}</div>
+                                            <div class="text-sm font-black text-(--ui-text)">{{ $category->name }}</div>
+                                            <div class="mt-1 text-[11px] text-(--ui-text-muted)">#{{ $category->id }}</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-5 py-4">
                                     @if ($category->code)
-                                        <span class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-black text-slate-700">{{ $category->code }}</span>
+                                        <span class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-2.5 py-1.5 font-mono text-xs font-black text-(--ui-text-secondary)">{{ $category->code }}</span>
                                     @else
-                                        <span class="text-xs font-semibold text-slate-400">بدون كود</span>
+                                        <span class="text-xs font-semibold text-(--ui-text-muted)">بدون كود</span>
                                     @endif
                                 </td>
                                 <td class="max-w-[320px] px-5 py-4">
-                                    <div class="truncate text-sm font-semibold text-slate-600">
+                                    <div class="truncate text-sm font-semibold text-(--ui-text-secondary)">
                                         {{ $category->description ?: 'لا يوجد وصف' }}
                                     </div>
                                 </td>
                                 <td class="px-5 py-4">
                                     @if ($category->is_active)
-                                        <button type="button" wire:click="toggleStatus({{ $category->id }})" class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-black text-emerald-700 transition hover:bg-emerald-100">مفعل</button>
+                                        <button type="button" wire:click="toggleStatus({{ $category->id }})" class="rounded-full border border-(--ui-success)/30 bg-(--ui-success-soft) px-3 py-1.5 text-[11px] font-black text-(--ui-success-text) transition hover:bg-(--ui-success-soft)">مفعل</button>
                                     @else
-                                        <button type="button" wire:click="toggleStatus({{ $category->id }})" class="rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-600 transition hover:bg-slate-200">معطل</button>
+                                        <button type="button" wire:click="toggleStatus({{ $category->id }})" class="rounded-full border border-(--ui-border) bg-(--ui-surface-sunken) px-3 py-1.5 text-[11px] font-black text-(--ui-text-secondary) transition hover:bg-(--ui-border)">معطل</button>
                                     @endif
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" data-search-open wire:click="edit({{ $category->id }})" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-50">تعديل</button>
-                                        <button type="button" wire:click="delete({{ $category->id }})" wire:confirm="هل أنت متأكد من نقل هذا التصنيف إلى سلة المهملات؟" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-100">حذف</button>
+                                        <button type="button" data-search-open wire:click="edit({{ $category->id }})" class="rounded-xl border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-xs font-black text-(--ui-text-secondary) transition hover:bg-(--ui-surface-alt)">تعديل</button>
+                                        <button type="button" wire:click="delete({{ $category->id }})" wire:confirm="هل أنت متأكد من نقل هذا التصنيف إلى سلة المهملات؟" class="rounded-xl border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2 text-xs font-black text-(--ui-danger-text) transition hover:bg-(--ui-danger-soft)">حذف</button>
                                     </div>
                                 </td>
                             </tr>
@@ -398,9 +398,9 @@ new class extends Component {
                             <tr>
                                 <td colspan="6" class="px-6 py-16 text-center">
                                     <div class="mx-auto max-w-sm">
-                                        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-2xl">🗂️</div>
-                                        <h3 class="mt-4 text-base font-black text-slate-800">لا توجد تصنيفات</h3>
-                                        <p class="mt-1 text-sm font-semibold text-slate-500">أضف أول تصنيف للمتجر أو غيّر البحث الحالي.</p>
+                                        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-2xl">🗂️</div>
+                                        <h3 class="mt-4 text-base font-black text-(--ui-text)">لا توجد تصنيفات</h3>
+                                        <p class="mt-1 text-sm font-semibold text-(--ui-text-muted)">أضف أول تصنيف للمتجر أو غيّر البحث الحالي.</p>
                                     </div>
                                 </td>
                             </tr>
@@ -411,51 +411,51 @@ new class extends Component {
             </div>
 
             {{-- Mobile --}}
-            <div class="divide-y divide-slate-100 lg:hidden">
+            <div class="divide-y divide-(--ui-border) lg:hidden">
                 @forelse ($categories as $category)
                     <div data-search-option wire:key="mobile-category-{{ $category->id }}" class="p-4">
                         <div class="flex items-start gap-3">
-                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 font-black text-indigo-700">
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-(--ui-primary-soft) font-black text-(--ui-primary-text)">
                                 {{ mb_substr($category->name, 0, 1) }}
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-3">
                                     <div>
-                                        <div class="text-sm font-black text-slate-900">{{ $category->name }}</div>
-                                        <div class="mt-1 text-xs font-semibold text-slate-400">الترتيب: {{ $category->sort_order }}</div>
+                                        <div class="text-sm font-black text-(--ui-text)">{{ $category->name }}</div>
+                                        <div class="mt-1 text-xs font-semibold text-(--ui-text-muted)">الترتيب: {{ $category->sort_order }}</div>
                                     </div>
                                     @if ($category->is_active)
-                                        <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-700">مفعل</span>
+                                        <span class="rounded-full border border-(--ui-success)/30 bg-(--ui-success-soft) px-2.5 py-1 text-[10px] font-black text-(--ui-success-text)">مفعل</span>
                                     @else
-                                        <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-600">معطل</span>
+                                        <span class="rounded-full border border-(--ui-border) bg-(--ui-surface-sunken) px-2.5 py-1 text-[10px] font-black text-(--ui-text-secondary)">معطل</span>
                                     @endif
                                 </div>
 
                                 <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                    <div class="rounded-xl bg-slate-50 p-2.5">
-                                        <div class="text-slate-400">الكود</div>
-                                        <div class="mt-1 font-mono font-black text-slate-700">{{ $category->code ?: '—' }}</div>
+                                    <div class="rounded-xl bg-(--ui-surface-alt) p-2.5">
+                                        <div class="text-(--ui-text-muted)">الكود</div>
+                                        <div class="mt-1 font-mono font-black text-(--ui-text-secondary)">{{ $category->code ?: '—' }}</div>
                                     </div>
-                                    <div class="rounded-xl bg-slate-50 p-2.5">
-                                        <div class="text-slate-400">الوصف</div>
-                                        <div class="mt-1 truncate font-semibold text-slate-700">{{ $category->description ?: '—' }}</div>
+                                    <div class="rounded-xl bg-(--ui-surface-alt) p-2.5">
+                                        <div class="text-(--ui-text-muted)">الوصف</div>
+                                        <div class="mt-1 truncate font-semibold text-(--ui-text-secondary)">{{ $category->description ?: '—' }}</div>
                                     </div>
                                 </div>
 
                                 <div class="mt-3 grid grid-cols-2 gap-2">
-                                    <button type="button" data-search-open wire:click="edit({{ $category->id }})" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700">تعديل</button>
-                                    <button type="button" wire:click="delete({{ $category->id }})" wire:confirm="هل أنت متأكد من نقل هذا التصنيف إلى سلة المهملات؟" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-black text-rose-700">حذف</button>
+                                    <button type="button" data-search-open wire:click="edit({{ $category->id }})" class="rounded-xl border border-(--ui-border) bg-(--ui-surface) px-3 py-2.5 text-xs font-black text-(--ui-text-secondary)">تعديل</button>
+                                    <button type="button" wire:click="delete({{ $category->id }})" wire:confirm="هل أنت متأكد من نقل هذا التصنيف إلى سلة المهملات؟" class="rounded-xl border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2.5 text-xs font-black text-(--ui-danger-text)">حذف</button>
                                 </div>
                             </div>
                         </div>
                     </div>
                 @empty
-                    <div class="px-6 py-16 text-center text-sm font-semibold text-slate-400">لا توجد نتائج.</div>
+                    <div class="px-6 py-16 text-center text-sm font-semibold text-(--ui-text-muted)">لا توجد نتائج.</div>
                 @endforelse
             </div>
 
             @if ($categories->hasPages())
-                <div class="border-t border-slate-100 px-4 py-4 sm:px-6">
+                <div class="border-t border-(--ui-border) px-4 py-4 sm:px-6">
                     {{ $categories->links() }}
                 </div>
             @endif
@@ -470,54 +470,54 @@ new class extends Component {
             x-on:keydown.escape.window="$wire.closeModal()"
             class="app-modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         >
-            <div wire:click.stop class="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-3xl">
-                <div class="sticky top-0 z-10 border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
+            <div wire:click.stop class="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-(--ui-surface) shadow-2xl sm:max-w-2xl sm:rounded-lg">
+                <div class="sticky top-0 z-10 border-b border-(--ui-border) bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
                     <div class="flex items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-lg font-black text-slate-900">{{ $isEditing ? 'تعديل التصنيف' : 'إضافة تصنيف جديد' }}</h2>
-                            <p class="mt-1 text-xs font-semibold text-slate-400">أدخل بيانات التصنيف ثم احفظ التغييرات.</p>
+                            <h2 class="text-lg font-black text-(--ui-text)">{{ $isEditing ? 'تعديل التصنيف' : 'إضافة تصنيف جديد' }}</h2>
+                            <p class="mt-1 text-xs font-semibold text-(--ui-text-muted)">أدخل بيانات التصنيف ثم احفظ التغييرات.</p>
                         </div>
-                        <button type="button" wire:click="closeModal" class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200">✕</button>
+                        <button type="button" wire:click="closeModal" class="flex h-10 w-10 items-center justify-center rounded-xl bg-(--ui-surface-sunken) text-(--ui-text-muted) transition hover:bg-(--ui-border)">✕</button>
                     </div>
                 </div>
 
                 <form wire:submit="save" class="space-y-5 p-5 sm:p-6">
                     <div>
-                        <label class="mb-2 block text-xs font-black text-slate-700">اسم التصنيف</label>
-                        <input type="text" wire:model="name" autofocus placeholder="مثال: مشروبات، حلويات، عناية..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none transition focus:border-slate-400 focus:bg-white">
-                        @error('name') <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div> @enderror
+                        <label class="mb-2 block text-xs font-black text-(--ui-text-secondary)">اسم التصنيف</label>
+                        <input type="text" wire:model="name" autofocus placeholder="مثال: مشروبات، حلويات، عناية..." class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-semibold outline-none transition focus:border-(--ui-border-strong) focus:bg-(--ui-surface)">
+                        @error('name') <div class="mt-1 text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="mb-2 block text-xs font-black text-slate-700">كود التصنيف <span class="font-semibold text-slate-400">(اختياري)</span></label>
-                            <input type="text" wire:model="code" placeholder="CAT-01" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm font-semibold outline-none transition focus:border-slate-400 focus:bg-white">
-                            @error('code') <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div> @enderror
+                            <label class="mb-2 block text-xs font-black text-(--ui-text-secondary)">كود التصنيف <span class="font-semibold text-(--ui-text-muted)">(اختياري)</span></label>
+                            <input type="text" wire:model="code" placeholder="CAT-01" class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 font-mono text-sm font-semibold outline-none transition focus:border-(--ui-border-strong) focus:bg-(--ui-surface)">
+                            @error('code') <div class="mt-1 text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div> @enderror
                         </div>
                         <div>
-                            <label class="mb-2 block text-xs font-black text-slate-700">أولوية الترتيب</label>
-                            <input type="number" min="0" wire:model="sort_order" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm font-semibold outline-none transition focus:border-slate-400 focus:bg-white">
-                            @error('sort_order') <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div> @enderror
+                            <label class="mb-2 block text-xs font-black text-(--ui-text-secondary)">أولوية الترتيب</label>
+                            <input type="number" min="0" wire:model="sort_order" class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 font-mono text-sm font-semibold outline-none transition focus:border-(--ui-border-strong) focus:bg-(--ui-surface)">
+                            @error('sort_order') <div class="mt-1 text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div> @enderror
                         </div>
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-xs font-black text-slate-700">الوصف <span class="font-semibold text-slate-400">(اختياري)</span></label>
-                        <textarea wire:model="description" rows="4" placeholder="وصف مختصر يساعد في تنظيم التصنيفات..." class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none transition focus:border-slate-400 focus:bg-white"></textarea>
-                        @error('description') <div class="mt-1 text-xs font-bold text-rose-600">{{ $message }}</div> @enderror
+                        <label class="mb-2 block text-xs font-black text-(--ui-text-secondary)">الوصف <span class="font-semibold text-(--ui-text-muted)">(اختياري)</span></label>
+                        <textarea wire:model="description" rows="4" placeholder="وصف مختصر يساعد في تنظيم التصنيفات..." class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-semibold outline-none transition focus:border-(--ui-border-strong) focus:bg-(--ui-surface)"></textarea>
+                        @error('description') <div class="mt-1 text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div> @enderror
                     </div>
 
-                    <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <label class="flex cursor-pointer items-center justify-between rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-4">
                         <div>
-                            <div class="text-sm font-black text-slate-800">إظهار التصنيف</div>
-                            <div class="mt-1 text-xs font-semibold text-slate-400">السماح باستخدامه في واجهة الكاشير.</div>
+                            <div class="text-sm font-black text-(--ui-text)">إظهار التصنيف</div>
+                            <div class="mt-1 text-xs font-semibold text-(--ui-text-muted)">السماح باستخدامه في واجهة الكاشير.</div>
                         </div>
-                        <input type="checkbox" wire:model="is_active" class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <input type="checkbox" wire:model="is_active" class="h-5 w-5 rounded border-(--ui-border-strong) text-(--ui-success-text) focus:ring-(--ui-success)">
                     </label>
 
-                    <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-                        <button type="button" wire:click="closeModal" class="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-50">إلغاء</button>
-                        <button type="submit" wire:loading.attr="disabled" wire:target="save" class="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-black text-white transition hover:bg-slate-800 disabled:opacity-50">
+                    <div class="flex flex-col-reverse gap-2 border-t border-(--ui-border) pt-5 sm:flex-row sm:justify-end">
+                        <button type="button" wire:click="closeModal" class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-5 py-3 text-sm font-black text-(--ui-text-secondary) transition hover:bg-(--ui-surface-alt)">إلغاء</button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="save" class="rounded-lg bg-(--ui-success) px-5 py-3 text-sm font-black text-white transition hover:bg-(--ui-success-hover) disabled:opacity-50">
                             <span wire:loading.remove wire:target="save">{{ $isEditing ? 'حفظ التعديل' : 'إنشاء التصنيف' }}</span>
                             <span wire:loading wire:target="save">جاري الحفظ...</span>
                         </button>

@@ -117,9 +117,9 @@ new #[Title('Exchange Rates')] class extends Component
 ?>
 
 <div class="mx-auto max-w-6xl space-y-6" dir="rtl">
-    <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+    <header class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm">
         <div class="flex items-start gap-4">
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-(--ui-success-soft) text-(--ui-success-text)">
                 <flux:icon name="currency-dollar" class="size-6" />
             </span>
             <div>
@@ -128,78 +128,78 @@ new #[Title('Exchange Rates')] class extends Component
             </div>
         </div>
         @if (auth()->user()?->hasPermission('store.settings.manage'))
-            <a href="{{ route('store.settings') }}" wire:navigate class="text-sm font-bold text-indigo-700 underline dark:text-indigo-300">إعدادات المتجر / Store settings</a>
+            <a href="{{ route('store.settings') }}" wire:navigate class="text-sm font-bold text-(--ui-primary-text) underline">إعدادات المتجر / Store settings</a>
         @endif
     </header>
 
     @if (session('message'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+        <div role="status" class="rounded-xl border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">
             {{ session('message') }}
         </div>
     @endif
 
     @if (session('error'))
-        <div role="alert" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <div role="alert" class="rounded-xl border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-4 py-3 text-sm font-bold text-(--ui-warning-text)">
             {{ session('error') }}
         </div>
     @endif
 
     <div class="grid items-start gap-6 lg:grid-cols-5">
-        <form wire:submit="saveRates" class="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 lg:col-span-3">
+        <form wire:submit="saveRates" class="space-y-5 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm lg:col-span-3">
             <div>
-                <h2 class="text-lg font-black text-zinc-900 dark:text-white">أسعار التحويل إلى الشيكل / Rates to ILS</h2>
-                <p class="mt-1 text-sm text-zinc-500">حدّث السعر من المصدر أو أدخل السعر المعتمد في المحل يدويًا. آخر سعر محفوظ يعمل دون اتصال.</p>
+                <h2 class="text-lg font-black text-(--ui-text) dark:text-white">أسعار التحويل إلى الشيكل / Rates to ILS</h2>
+                <p class="mt-1 text-sm text-(--ui-text-muted)">حدّث السعر من المصدر أو أدخل السعر المعتمد في المحل يدويًا. آخر سعر محفوظ يعمل دون اتصال.</p>
             </div>
 
-            <label class="block space-y-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">
-                <span class="flex items-center justify-between gap-3"><span>1 دينار أردني (JOD) يساوي</span><span class="text-xs text-zinc-500">شيكل (ILS)</span></span>
+            <label class="block space-y-2 text-sm font-bold text-(--ui-text-secondary)">
+                <span class="flex items-center justify-between gap-3"><span>1 دينار أردني (JOD) يساوي</span><span class="text-xs text-(--ui-text-muted)">شيكل (ILS)</span></span>
                 <div class="relative">
-                    <input type="number" min="0.0001" max="100000" step="0.0001" inputmode="decimal" dir="ltr" wire:model.live.debounce.200ms="jodToIlsRate" class="w-full rounded-xl border-zinc-300 py-3 pe-16 text-left font-mono text-lg font-black dark:border-zinc-700 dark:bg-zinc-800" placeholder="مثال: 5.10">
-                    <span class="pointer-events-none absolute inset-y-0 end-4 flex items-center text-sm font-black text-zinc-400">₪ / JD</span>
+                    <input type="number" min="0.0001" max="100000" step="0.0001" inputmode="decimal" dir="ltr" wire:model.live.debounce.200ms="jodToIlsRate" class="w-full rounded-xl border-(--ui-border-strong) py-3 pe-16 text-left font-mono text-lg font-black" placeholder="مثال: 5.10">
+                    <span class="pointer-events-none absolute inset-y-0 end-4 flex items-center text-sm font-black text-(--ui-text-muted)">₪ / JD</span>
                 </div>
-                @error('jodToIlsRate') <span class="block text-xs font-semibold text-rose-600">أدخل سعرًا أكبر من صفر / Enter a rate greater than zero.</span> @enderror
+                @error('jodToIlsRate') <span class="block text-xs font-semibold text-(--ui-danger-text)">أدخل سعرًا أكبر من صفر / Enter a rate greater than zero.</span> @enderror
             </label>
 
-            <label class="block space-y-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">
-                <span class="flex items-center justify-between gap-3"><span>1 دولار أمريكي (USD) يساوي</span><span class="text-xs text-zinc-500">شيكل (ILS)</span></span>
+            <label class="block space-y-2 text-sm font-bold text-(--ui-text-secondary)">
+                <span class="flex items-center justify-between gap-3"><span>1 دولار أمريكي (USD) يساوي</span><span class="text-xs text-(--ui-text-muted)">شيكل (ILS)</span></span>
                 <div class="relative">
-                    <input type="number" min="0.0001" max="100000" step="0.0001" inputmode="decimal" dir="ltr" wire:model.live.debounce.200ms="usdToIlsRate" class="w-full rounded-xl border-zinc-300 py-3 pe-16 text-left font-mono text-lg font-black dark:border-zinc-700 dark:bg-zinc-800" placeholder="مثال: 3.70">
-                    <span class="pointer-events-none absolute inset-y-0 end-4 flex items-center text-sm font-black text-zinc-400">₪ / USD</span>
+                    <input type="number" min="0.0001" max="100000" step="0.0001" inputmode="decimal" dir="ltr" wire:model.live.debounce.200ms="usdToIlsRate" class="w-full rounded-xl border-(--ui-border-strong) py-3 pe-16 text-left font-mono text-lg font-black" placeholder="مثال: 3.70">
+                    <span class="pointer-events-none absolute inset-y-0 end-4 flex items-center text-sm font-black text-(--ui-text-muted)">₪ / USD</span>
                 </div>
-                @error('usdToIlsRate') <span class="block text-xs font-semibold text-rose-600">أدخل سعرًا أكبر من صفر / Enter a rate greater than zero.</span> @enderror
+                @error('usdToIlsRate') <span class="block text-xs font-semibold text-(--ui-danger-text)">أدخل سعرًا أكبر من صفر / Enter a rate greater than zero.</span> @enderror
             </label>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-                <p class="max-w-md text-xs leading-5 text-zinc-500">هذه الأسعار مرجعية للمحوّل. حفظها لا يغيّر أسعار المنتجات أو أرصدة الفواتير السابقة.</p>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--ui-border) pt-4">
+                <p class="max-w-md text-xs leading-5 text-(--ui-text-muted)">هذه الأسعار مرجعية للمحوّل. حفظها لا يغيّر أسعار المنتجات أو أرصدة الفواتير السابقة.</p>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" wire:click="updateRatesFromApi" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-xl border border-indigo-300 px-4 py-3 text-sm font-black text-indigo-800 hover:bg-indigo-50 disabled:opacity-60 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-950">
+                    <button type="button" wire:click="updateRatesFromApi" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-xl border border-(--ui-primary)/30 px-4 py-3 text-sm font-black text-(--ui-primary-text) hover:bg-(--ui-primary-soft) disabled:opacity-60">
                         <flux:icon name="arrow-path" class="size-4" />
                         <span wire:loading.remove wire:target="updateRatesFromApi">تحديث من الإنترنت / Update online</span>
                         <span wire:loading wire:target="updateRatesFromApi">جارٍ التحديث… / Updating…</span>
                     </button>
-                    <button type="submit" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-black text-white hover:bg-indigo-700 disabled:opacity-60">
+                    <button type="submit" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-xl bg-(--ui-primary) px-5 py-3 text-sm font-black text-white hover:bg-(--ui-primary-hover) disabled:opacity-60">
                     <flux:icon name="check" class="size-4" />
                     <span wire:loading.remove>حفظ الأسعار / Save rates</span>
                     <span wire:loading>جارٍ الحفظ… / Saving…</span>
                     </button>
                 </div>
             </div>
-            <p class="text-xs text-zinc-500">@if ($ratesUpdatedAt) آخر تحديث من المصدر: {{ \Illuminate\Support\Carbon::parse($ratesUpdatedAt)->format('Y-m-d H:i') }} @else الأسعار لم تُحدّث من المصدر بعد @endif / Last provider update: {{ $ratesUpdatedAt ?: 'Never' }}</p>
+            <p class="text-xs text-(--ui-text-muted)">@if ($ratesUpdatedAt) آخر تحديث من المصدر: {{ \Illuminate\Support\Carbon::parse($ratesUpdatedAt)->format('Y-m-d H:i') }} @else الأسعار لم تُحدّث من المصدر بعد @endif / Last provider update: {{ $ratesUpdatedAt ?: 'Never' }}</p>
         </form>
 
-        <section class="overflow-hidden rounded-2xl border border-indigo-200 bg-indigo-50 shadow-sm dark:border-indigo-900 dark:bg-indigo-950/40 lg:col-span-2">
-            <div class="border-b border-indigo-100 p-6 dark:border-indigo-900">
-                <span class="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-300">محول سريع / Quick converter</span>
-                <h2 class="mt-2 text-lg font-black text-zinc-900 dark:text-white">كم يساوي المبلغ بالشيكل؟</h2>
+        <section class="overflow-hidden rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) shadow-sm lg:col-span-2">
+            <div class="border-b border-(--ui-primary)/30 p-6">
+                <span class="text-xs font-black uppercase tracking-wider text-(--ui-primary-text)">محول سريع / Quick converter</span>
+                <h2 class="mt-2 text-lg font-black text-(--ui-text) dark:text-white">كم يساوي المبلغ بالشيكل؟</h2>
             </div>
             <div class="space-y-4 p-6">
-                <label class="block space-y-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">
+                <label class="block space-y-2 text-sm font-bold text-(--ui-text-secondary)">
                     المبلغ / Amount
-                    <input type="number" min="0" step="0.01" inputmode="decimal" dir="ltr" wire:model.live.debounce.150ms="amountToConvert" class="w-full rounded-xl border-indigo-200 bg-white py-3 text-left font-mono text-xl font-black dark:border-indigo-900 dark:bg-zinc-900">
+                    <input type="number" min="0" step="0.01" inputmode="decimal" dir="ltr" wire:model.live.debounce.150ms="amountToConvert" class="w-full rounded-xl border-(--ui-primary)/30 bg-(--ui-surface) py-3 text-left font-mono text-xl font-black">
                 </label>
-                <label class="block space-y-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">
+                <label class="block space-y-2 text-sm font-bold text-(--ui-text-secondary)">
                     العملة / Currency
-                    <select wire:model.live="sourceCurrency" class="w-full rounded-xl border-indigo-200 bg-white py-3 text-sm font-bold dark:border-indigo-900 dark:bg-zinc-900">
+                    <select wire:model.live="sourceCurrency" class="w-full rounded-xl border-(--ui-primary)/30 bg-(--ui-surface) py-3 text-sm font-bold">
                         <option value="JOD">دينار أردني (JOD)</option>
                         <option value="USD">دولار أمريكي (USD)</option>
                     </select>
@@ -210,13 +210,13 @@ new #[Title('Exchange Rates')] class extends Component
                         ? (float) $amountToConvert * $conversionRate
                         : null;
                 @endphp
-                <div class="rounded-2xl bg-white p-5 dark:bg-zinc-900">
-                    <p class="text-xs font-bold text-zinc-500">المبلغ بالشيكل / Amount in ILS</p>
+                <div class="rounded-lg bg-(--ui-surface) p-5">
+                    <p class="text-xs font-bold text-(--ui-text-muted)">المبلغ بالشيكل / Amount in ILS</p>
                     @if ($convertedAmount !== null)
-                        <p class="mt-2 font-mono text-3xl font-black text-indigo-700 dark:text-indigo-300" dir="ltr">₪ {{ number_format($convertedAmount, 2) }}</p>
-                        <p class="mt-2 text-xs text-zinc-500">على سعر {{ number_format($conversionRate, 4) }} شيكل لكل {{ $sourceCurrency }}.</p>
+                        <p class="mt-2 font-mono text-3xl font-black text-(--ui-primary-text)" dir="ltr">₪ {{ number_format($convertedAmount, 2) }}</p>
+                        <p class="mt-2 text-xs text-(--ui-text-muted)">على سعر {{ number_format($conversionRate, 4) }} شيكل لكل {{ $sourceCurrency }}.</p>
                     @else
-                        <p class="mt-2 text-sm font-bold text-amber-700 dark:text-amber-300">احفظ سعر هذه العملة أولًا لعرض التحويل.</p>
+                        <p class="mt-2 text-sm font-bold text-(--ui-warning-text)">احفظ سعر هذه العملة أولًا لعرض التحويل.</p>
                     @endif
                 </div>
             </div>

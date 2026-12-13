@@ -538,7 +538,7 @@ new class extends Component
             <div class="flex size-10 items-center justify-center rounded-lg bg-white/10 text-xl">📦</div>
             <div>
                 <h1 class="text-lg font-black leading-tight">سند إدخال وإخراج بضاعة</h1>
-                <p class="mt-0.5 text-xs text-slate-300">اختر الصنف، أدخل الكمية والتكلفة، ثم احفظ السند.</p>
+                <p class="mt-0.5 text-xs text-(--ui-text-muted)">اختر الصنف، أدخل الكمية والتكلفة، ثم احفظ السند.</p>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -547,14 +547,14 @@ new class extends Component
         </div>
     </div>
 
-    @if ($successMessage)<div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ $successMessage }}</div>@endif
-    @if ($errorMessage)<div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">{{ $errorMessage }}</div>@endif
+    @if ($successMessage)<div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">{{ $successMessage }}</div>@endif
+    @if ($errorMessage)<div role="alert" class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">{{ $errorMessage }}</div>@endif
 
-    <div id="stock-voucher-form" x-data x-on:stock-voucher-editing.window="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="space-y-4 rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <div id="stock-voucher-form" x-data x-on:stock-voucher-editing.window="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="space-y-4 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm">
         @if ($editingVoucherId)
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-2 dark:border-indigo-900 dark:bg-indigo-950/40">
-                <p class="text-sm font-black text-wp-navy dark:text-white">تعديل سند سابق: <span dir="ltr" class="font-mono">{{ $editingVoucherNumber }}</span> <span class="text-xs font-semibold text-wp-primary dark:text-indigo-200">— سيُعكس الأثر القديم ثم يُحفظ التعديل.</span></p>
-                <button type="button" wire:click="cancelEditing" class="rounded-lg border border-wp-primary/40 bg-white px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200">إلغاء التعديل</button>
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-2">
+                <p class="text-sm font-black text-wp-navy dark:text-white">تعديل سند سابق: <span dir="ltr" class="font-mono">{{ $editingVoucherNumber }}</span> <span class="text-xs font-semibold text-wp-primary">— سيُعكس الأثر القديم ثم يُحفظ التعديل.</span></p>
+                <button type="button" wire:click="cancelEditing" class="rounded-lg border border-wp-primary/40 bg-(--ui-surface) px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft">إلغاء التعديل</button>
             </div>
         @endif
 
@@ -564,20 +564,20 @@ new class extends Component
                 <div class="w-full sm:w-56"><flux:select label="الفرع / المخزن" wire:model="branchId" :disabled="$editingVoucherId !== null"><option value="">اختر الفرع</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</flux:select></div>
             @endif
             <div class="ms-auto flex flex-wrap gap-2 text-sm">
-                <div class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"><span class="text-xs font-bold text-slate-500">الأصناف</span> <span class="ms-1 font-black tabular-nums text-slate-900 dark:text-white">{{ $selectedLineCount }}</span></div>
-                <div class="rounded-lg border border-wp-border bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"><span class="text-xs font-bold text-slate-500">الكميات</span> <span class="ms-1 font-mono font-black tabular-nums text-slate-900 dark:text-white">{{ number_format($totalLineQuantity, 3) }}</span></div>
-                <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900 dark:bg-emerald-950/40"><span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">إجمالي التكلفة</span> <span class="ms-1 font-mono font-black tabular-nums text-emerald-900 dark:text-white">{{ number_format($estimatedTotalCost, 2) }}</span></div>
+                <div class="rounded-lg border border-wp-border bg-(--ui-surface-alt) px-3 py-2"><span class="text-xs font-bold text-(--ui-text-muted)">الأصناف</span> <span class="ms-1 font-black tabular-nums text-(--ui-text) dark:text-white">{{ $selectedLineCount }}</span></div>
+                <div class="rounded-lg border border-wp-border bg-(--ui-surface-alt) px-3 py-2"><span class="text-xs font-bold text-(--ui-text-muted)">الكميات</span> <span class="ms-1 font-mono font-black tabular-nums text-(--ui-text) dark:text-white">{{ number_format($totalLineQuantity, 3) }}</span></div>
+                <div class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-3 py-2"><span class="text-xs font-bold text-(--ui-success-text)">إجمالي التكلفة</span> <span class="ms-1 font-mono font-black tabular-nums text-(--ui-success-text) dark:text-white">{{ number_format($estimatedTotalCost, 2) }}</span></div>
             </div>
         </section>
 
-        <section class="rounded-lg border border-wp-primary/30 bg-wp-primary-soft/40 p-3 dark:border-indigo-900 dark:bg-indigo-950/20" x-data="{ productSearchOpen: false }" x-on:stock-voucher-product-selected.window="productSearchOpen = false" x-on:stock-voucher-focus-product-search.window="$nextTick(() => $refs.productSearch?.focus())" x-on:stock-voucher-focus-quantity.window="$nextTick(() => $refs.quantity?.focus())" x-on:focusout="if (!$el.contains($event.relatedTarget)) productSearchOpen = false" x-on:click.outside="productSearchOpen = false" x-on:keydown.escape.stop="productSearchOpen = false">
-            <h2 class="mb-2 flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">1</span> إضافة صنف</h2>
+        <section class="rounded-lg border border-wp-primary/30 bg-wp-primary-soft/40 p-3" x-data="{ productSearchOpen: false }" x-on:stock-voucher-product-selected.window="productSearchOpen = false" x-on:stock-voucher-focus-product-search.window="$nextTick(() => $refs.productSearch?.focus())" x-on:stock-voucher-focus-quantity.window="$nextTick(() => $refs.quantity?.focus())" x-on:focusout="if (!$el.contains($event.relatedTarget)) productSearchOpen = false" x-on:click.outside="productSearchOpen = false" x-on:keydown.escape.stop="productSearchOpen = false">
+            <h2 class="mb-2 flex items-center gap-2 text-sm font-black text-(--ui-text) dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">1</span> إضافة صنف</h2>
             <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_8rem_9rem_8rem_auto]">
                 <div class="relative sm:col-span-2 lg:col-span-1">
-                    <label for="stock-voucher-product-search" class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">الصنف / الباركود <kbd class="wp-kbd">F9</kbd></label>
-                    <input id="stock-voucher-product-search" x-ref="productSearch" data-stock-voucher-product-search aria-keyshortcuts="F9" type="text" wire:model.live.debounce.120ms="productSearch" maxlength="120" autocomplete="off" x-on:input="productSearchOpen = true" x-on:focus="productSearchOpen = true" x-on:keydown.arrow-down.prevent="$nextTick(() => $el.parentElement.querySelector('[data-stock-voucher-product-result]')?.focus())" x-on:keydown.enter.prevent="$wire.selectProductByBarcode($el.value).then((selected) => { if (!selected) $nextTick(() => $el.closest('section')?.querySelector('[data-stock-voucher-product-result]')?.click()) })" placeholder="اسم الصنف أو رقمه أو امسح الباركود..." class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-bold text-slate-900 outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                    <label for="stock-voucher-product-search" class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">الصنف / الباركود <kbd class="wp-kbd">F9</kbd></label>
+                    <input id="stock-voucher-product-search" x-ref="productSearch" data-stock-voucher-product-search aria-keyshortcuts="F9" type="text" wire:model.live.debounce.120ms="productSearch" maxlength="120" autocomplete="off" x-on:input="productSearchOpen = true" x-on:focus="productSearchOpen = true" x-on:keydown.arrow-down.prevent="$nextTick(() => $el.parentElement.querySelector('[data-stock-voucher-product-result]')?.focus())" x-on:keydown.enter.prevent="$wire.selectProductByBarcode($el.value).then((selected) => { if (!selected) $nextTick(() => $el.closest('section')?.querySelector('[data-stock-voucher-product-result]')?.click()) })" placeholder="اسم الصنف أو رقمه أو امسح الباركود..." class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 text-sm font-bold text-(--ui-text) outline-none transition focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 dark:text-white" />
                     @if (trim($productSearch) !== '' && ! $selectedProductId)
-                        <div x-cloak x-show="productSearchOpen" class="absolute right-0 top-full z-50 mt-1 w-full min-w-[28rem] overflow-hidden rounded-lg border border-wp-primary/40 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                        <div x-cloak x-show="productSearchOpen" class="absolute right-0 top-full z-50 mt-1 w-full min-w-[28rem] overflow-hidden rounded-lg border border-wp-primary/40 bg-(--ui-surface) shadow-2xl">
                             @if ($products->isNotEmpty())
                                 <div class="max-h-80 overflow-auto">
                                     <table class="w-full text-right text-sm">
@@ -585,8 +585,8 @@ new class extends Component
                                         <tbody>
                                             @foreach ($products as $product)
                                                 @php $stock = (float) ($product->branchProducts->first()?->stock_quantity ?? 0); @endphp
-                                                <tr wire:key="stock-voucher-search-{{ $product->id }}" class="border-t border-slate-100 dark:border-slate-800">
-                                                    <td colspan="4" class="p-0"><button type="button" data-stock-voucher-product-result wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" wire:target="selectProduct({{ $product->id }})" class="grid w-full grid-cols-[1fr_2fr_1fr_1fr] items-center gap-2 px-3 py-2 text-right transition hover:bg-wp-primary-soft focus:bg-wp-primary-soft focus:outline-none dark:hover:bg-indigo-950 dark:focus:bg-indigo-950">
+                                                <tr wire:key="stock-voucher-search-{{ $product->id }}" class="border-t border-(--ui-border)">
+                                                    <td colspan="4" class="p-0"><button type="button" data-stock-voucher-product-result wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" wire:target="selectProduct({{ $product->id }})" class="grid w-full grid-cols-[1fr_2fr_1fr_1fr] items-center gap-2 px-3 py-2 text-right transition hover:bg-wp-primary-soft focus:bg-wp-primary-soft focus:outline-none">
                                                         <span class="font-mono text-xs">{{ $product->product_number ?: '#'.$product->id }}</span><span class="font-bold">{{ $product->name }}</span><span class="text-center font-mono">{{ number_format((float) $product->cost_price, 2) }}</span><span class="text-center font-mono tabular-nums">{{ number_format($stock, 3) }}</span>
                                                     </button></td>
                                                 </tr>
@@ -595,57 +595,57 @@ new class extends Component
                                     </table>
                                 </div>
                             @else
-                                <p role="status" class="p-4 text-center text-sm font-semibold text-slate-500">لا توجد أصناف مطابقة للبحث.</p>
+                                <p role="status" class="p-4 text-center text-sm font-semibold text-(--ui-text-muted)">لا توجد أصناف مطابقة للبحث.</p>
                             @endif
                         </div>
                     @endif
                 </div>
-                <div><label for="voucher-selected-quantity" class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">الكمية</label><input id="voucher-selected-quantity" x-ref="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" wire:model.live.debounce.200ms="selectedQuantity" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.unitCost?.focus(); $refs.unitCost?.select()" class="h-10 w-full rounded-lg border border-wp-border bg-white px-2 text-center font-mono text-sm font-black tabular-nums outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" />@error('selectedQuantity')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</div>
-                <div><label for="voucher-selected-cost" class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">تكلفة الوحدة</label><input id="voucher-selected-cost" x-ref="unitCost" type="number" min="0" step="0.01" inputmode="decimal" wire:model.live.debounce.200ms="selectedUnitCost" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$wire.addSelectedProduct()" class="h-10 w-full rounded-lg border border-amber-200 bg-amber-50 px-2 text-center font-mono text-sm font-black tabular-nums text-amber-900 outline-none focus:border-amber-500 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100" />@error('selectedUnitCost')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</div>
-                <div><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">الإجمالي</span><div class="flex h-10 items-center justify-center rounded-lg border border-wp-border bg-slate-50 font-mono text-sm font-black tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white">{{ number_format(max(0, $selectedQuantity * $selectedUnitCost), 2) }}</div></div>
+                <div><label for="voucher-selected-quantity" class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">الكمية</label><input id="voucher-selected-quantity" x-ref="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" wire:model.live.debounce.200ms="selectedQuantity" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.unitCost?.focus(); $refs.unitCost?.select()" class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-2 text-center font-mono text-sm font-black tabular-nums outline-none focus:border-wp-primary dark:text-white" />@error('selectedQuantity')<p class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror</div>
+                <div><label for="voucher-selected-cost" class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">تكلفة الوحدة</label><input id="voucher-selected-cost" x-ref="unitCost" type="number" min="0" step="0.01" inputmode="decimal" wire:model.live.debounce.200ms="selectedUnitCost" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$wire.addSelectedProduct()" class="h-10 w-full rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-2 text-center font-mono text-sm font-black tabular-nums text-(--ui-warning-text) outline-none focus:border-(--ui-warning)" />@error('selectedUnitCost')<p class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror</div>
+                <div><span class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">الإجمالي</span><div class="flex h-10 items-center justify-center rounded-lg border border-wp-border bg-(--ui-surface-alt) font-mono text-sm font-black tabular-nums text-(--ui-text) dark:text-white">{{ number_format(max(0, $selectedQuantity * $selectedUnitCost), 2) }}</div></div>
                 <button type="button" wire:click="addSelectedProduct" wire:loading.attr="disabled" wire:target="addSelectedProduct" @disabled(!$selectedProductId) class="h-10 rounded-lg bg-wp-primary px-5 text-sm font-black text-white shadow-sm transition hover:bg-wp-primary-hover disabled:cursor-not-allowed disabled:opacity-40">+ إضافة</button>
             </div>
             @if ($selectedProductId)
-                <p role="status" class="mt-2 text-xs font-bold text-wp-primary dark:text-indigo-300">الصنف المختار: «{{ $selectedProductName }}» — المتوفر بالفرع: <span class="font-mono tabular-nums">{{ number_format($selectedStock, 3) }}</span></p>
+                <p role="status" class="mt-2 text-xs font-bold text-wp-primary">الصنف المختار: «{{ $selectedProductName }}» — المتوفر بالفرع: <span class="font-mono tabular-nums">{{ number_format($selectedStock, 3) }}</span></p>
             @else
-                <p class="mt-2 text-xs text-slate-500">ابحث عن الصنف واضغط Enter لاختياره، ثم أدخل الكمية والتكلفة.</p>
+                <p class="mt-2 text-xs text-(--ui-text-muted)">ابحث عن الصنف واضغط Enter لاختياره، ثم أدخل الكمية والتكلفة.</p>
             @endif
         </section>
 
         <section class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">2</span> أصناف السند <span class="text-xs font-semibold text-slate-500">— يمكنك تعديل الكمية والتكلفة مباشرة</span></h2><button type="button" wire:click="addLine" class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">+ إضافة سطر</button></div>
-            <div class="overflow-x-auto rounded-lg border border-wp-border dark:border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-sm font-black text-(--ui-text) dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">2</span> أصناف السند <span class="text-xs font-semibold text-(--ui-text-muted)">— يمكنك تعديل الكمية والتكلفة مباشرة</span></h2><button type="button" wire:click="addLine" class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-wp-primary-soft">+ إضافة سطر</button></div>
+            <div class="overflow-x-auto rounded-lg border border-wp-border">
                 <table class="w-full min-w-[760px] text-right text-sm">
                     <thead data-wp-table-head class="text-white bg-wp-navy text-xs font-bold"><tr><th class="w-12 px-2 py-1.5 text-center">#</th><th class="min-w-64 px-2 py-1.5">الصنف</th><th class="w-36 px-2 py-1.5 text-center">الكمية</th><th class="w-40 px-2 py-1.5 text-center">تكلفة الوحدة</th><th class="w-40 px-2 py-1.5 text-center">إجمالي التكلفة</th><th class="w-20 px-2 py-1.5 text-center">حذف</th></tr></thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody class="divide-y divide-(--ui-border)">
                         @foreach ($lines as $index => $line)
                             @php
                                 $lineProduct = $lineOptions->firstWhere('id', (int) ($line['product_id'] ?? 0));
                                 $lineTotal = (float) ($line['quantity'] ?? 0) * (float) ($line['unit_cost'] ?? 0);
                             @endphp
-                            <tr wire:key="voucher-line-{{ $index }}" data-voucher-line="{{ $index }}" class="bg-white transition hover:bg-wp-primary-soft/50 dark:bg-slate-900 dark:hover:bg-slate-800/70">
-                                <td class="px-2 py-1.5 text-center font-mono text-xs font-black text-slate-400">{{ $index + 1 }}</td>
+                            <tr wire:key="voucher-line-{{ $index }}" data-voucher-line="{{ $index }}" class="bg-(--ui-surface) transition hover:bg-wp-primary-soft/50">
+                                <td class="px-2 py-1.5 text-center font-mono text-xs font-black text-(--ui-text-muted)">{{ $index + 1 }}</td>
                                 <td class="min-w-64 px-2 py-1.5">
-                                    <select data-voucher-line-field data-col="0" aria-label="صنف السطر {{ $index + 1 }}" wire:change="selectLineProduct({{ $index }}, $event.target.value)" class="w-full rounded-lg border border-wp-border bg-white px-3 py-1.5 text-sm font-bold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">اختر الصنف</option>@foreach ($lineOptions as $product)<option value="{{ $product->id }}" @selected((int) ($line['product_id'] ?? 0) === $product->id)>{{ $product->product_number ? $product->product_number.' — ' : '' }}{{ $product->name }}</option>@endforeach</select>
-                                    @if ($lineProduct)<div class="mt-1.5 flex flex-wrap gap-x-3 text-xs font-semibold text-slate-500"><span>رقم: {{ $lineProduct->product_number ?: '#'.$lineProduct->id }}</span><span>المتوفر: {{ number_format((float) ($lineProduct->branchProducts->first()?->stock_quantity ?? 0), 3) }}</span></div>@endif
-                                    @error('lines.'.$index.'.product_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                    <select data-voucher-line-field data-col="0" aria-label="صنف السطر {{ $index + 1 }}" wire:change="selectLineProduct({{ $index }}, $event.target.value)" class="w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 py-1.5 text-sm font-bold text-(--ui-text) outline-none focus:border-wp-primary dark:text-white"><option value="">اختر الصنف</option>@foreach ($lineOptions as $product)<option value="{{ $product->id }}" @selected((int) ($line['product_id'] ?? 0) === $product->id)>{{ $product->product_number ? $product->product_number.' — ' : '' }}{{ $product->name }}</option>@endforeach</select>
+                                    @if ($lineProduct)<div class="mt-1.5 flex flex-wrap gap-x-3 text-xs font-semibold text-(--ui-text-muted)"><span>رقم: {{ $lineProduct->product_number ?: '#'.$lineProduct->id }}</span><span>المتوفر: {{ number_format((float) ($lineProduct->branchProducts->first()?->stock_quantity ?? 0), 3) }}</span></div>@endif
+                                    @error('lines.'.$index.'.product_id')<p class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror
                                 </td>
-                                <td class="px-2 py-1.5 text-center"><input data-voucher-line-field data-col="1" aria-label="كمية السطر {{ $index + 1 }}" wire:model.live.debounce.250ms="lines.{{ $index }}.quantity" type="number" min="0.001" step="0.001" inputmode="decimal" class="w-full rounded-lg border border-wp-border bg-white px-2 py-1.5 text-center font-mono font-black tabular-nums outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white">@error('lines.'.$index.'.quantity')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</td>
-                                <td class="px-2 py-1.5 text-center"><input data-voucher-line-field data-col="2" wire:model.live.debounce.250ms="lines.{{ $index }}.unit_cost" type="number" min="0" step="0.01" inputmode="decimal" aria-label="تكلفة الوحدة للصنف {{ $index + 1 }}" class="w-full rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-center font-mono font-black tabular-nums text-amber-900 outline-none focus:border-amber-500 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">@error('lines.'.$index.'.unit_cost')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</td>
-                                <td class="px-2 py-1.5 text-center font-mono font-black tabular-nums text-slate-900 dark:text-white">{{ number_format($lineTotal, 2) }}</td>
-                                <td class="px-2 py-1.5 text-center"><button type="button" data-voucher-line-remove wire:click="removeLine({{ $index }})" aria-keyshortcuts="Control+Delete" aria-label="حذف السطر {{ $index + 1 }}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-sm font-black text-rose-700 transition hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300">×</button></td>
+                                <td class="px-2 py-1.5 text-center"><input data-voucher-line-field data-col="1" aria-label="كمية السطر {{ $index + 1 }}" wire:model.live.debounce.250ms="lines.{{ $index }}.quantity" type="number" min="0.001" step="0.001" inputmode="decimal" class="w-full rounded-lg border border-wp-border bg-(--ui-surface) px-2 py-1.5 text-center font-mono font-black tabular-nums outline-none focus:border-wp-primary dark:text-white">@error('lines.'.$index.'.quantity')<p class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror</td>
+                                <td class="px-2 py-1.5 text-center"><input data-voucher-line-field data-col="2" wire:model.live.debounce.250ms="lines.{{ $index }}.unit_cost" type="number" min="0" step="0.01" inputmode="decimal" aria-label="تكلفة الوحدة للصنف {{ $index + 1 }}" class="w-full rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-2 py-1.5 text-center font-mono font-black tabular-nums text-(--ui-warning-text) outline-none focus:border-(--ui-warning)">@error('lines.'.$index.'.unit_cost')<p class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror</td>
+                                <td class="px-2 py-1.5 text-center font-mono font-black tabular-nums text-(--ui-text) dark:text-white">{{ number_format($lineTotal, 2) }}</td>
+                                <td class="px-2 py-1.5 text-center"><button type="button" data-voucher-line-remove wire:click="removeLine({{ $index }})" aria-keyshortcuts="Control+Delete" aria-label="حذف السطر {{ $index + 1 }}" class="rounded-lg bg-(--ui-danger-soft) px-2.5 py-1 text-sm font-black text-(--ui-danger-text) transition hover:bg-(--ui-danger-soft)">×</button></td>
                             </tr>
                         @endforeach
-                        @if ($selectedLineCount === 0)<tr><td colspan="6" class="p-6 text-center text-sm font-semibold text-slate-400">لم تتم إضافة أصناف بعد. اختر صنفاً من نتائج البحث أعلاه.</td></tr>@endif
+                        @if ($selectedLineCount === 0)<tr><td colspan="6" class="p-6 text-center text-sm font-semibold text-(--ui-text-muted)">لم تتم إضافة أصناف بعد. اختر صنفاً من نتائج البحث أعلاه.</td></tr>@endif
                     </tbody>
-                    <tfoot data-wp-table-foot class="border-t-2 border-wp-primary/40 bg-wp-primary-soft font-black text-wp-navy dark:border-slate-700 dark:bg-slate-800 dark:text-white"><tr><td colspan="2" class="p-3">الإجمالي</td><td class="px-2 py-1.5 text-center font-mono tabular-nums">{{ number_format($totalLineQuantity, 3) }}</td><td></td><td class="px-2 py-1.5 text-center font-mono tabular-nums">{{ number_format($estimatedTotalCost, 2) }}</td><td></td></tr></tfoot>
+                    <tfoot data-wp-table-foot class="border-t-2 border-wp-primary/40 bg-wp-primary-soft font-black text-wp-navy dark:text-white"><tr><td colspan="2" class="p-3">الإجمالي</td><td class="px-2 py-1.5 text-center font-mono tabular-nums">{{ number_format($totalLineQuantity, 3) }}</td><td></td><td class="px-2 py-1.5 text-center font-mono tabular-nums">{{ number_format($estimatedTotalCost, 2) }}</td><td></td></tr></tfoot>
                 </table>
             </div>
-            @error('lines')<p class="text-sm font-bold text-rose-600">{{ $message }}</p>@enderror
+            @error('lines')<p class="text-sm font-bold text-(--ui-danger-text)">{{ $message }}</p>@enderror
         </section>
 
-        <section class="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <h2 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">3</span> الحفظ</h2>
+        <section class="space-y-2 border-t border-(--ui-border) pt-3">
+            <h2 class="flex items-center gap-2 text-sm font-black text-(--ui-text) dark:text-white"><span class="flex size-6 items-center justify-center rounded-full bg-wp-primary text-xs text-white">3</span> الحفظ</h2>
             <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
             <flux:textarea id="stock-voucher-notes" rows="2" label="سبب السند أو ملاحظات (F4)" wire:model="notes" placeholder="مثال: بضاعة وصلت دون فاتورة / تلف / استعمال داخلي" />
             <div class="flex gap-2">
@@ -660,48 +660,48 @@ new class extends Component
 
     <flux:modal wire:model="showHistoryModal" class="w-full !p-0 md:max-w-6xl">
     <section id="stock-voucher-history" data-search-nav class="overflow-hidden">
-        <div class="border-b border-slate-100 p-4 dark:border-slate-800">
+        <div class="border-b border-(--ui-border) p-4">
             <div class="flex flex-wrap items-start justify-between gap-3 pe-8">
-                <div><h2 class="font-black text-slate-900 dark:text-white">سجل سندات الإدخال والإخراج</h2><p class="mt-1 text-xs text-slate-500">ابحث عن أي سند قديم، افتحه للتعديل ثم احفظه، أو احذفه لعكس أثره من المخزون.</p></div>
-                <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-200">{{ number_format($voucherHistory->total()) }} سند</span>
+                <div><h2 class="font-black text-(--ui-text) dark:text-white">سجل سندات الإدخال والإخراج</h2><p class="mt-1 text-xs text-(--ui-text-muted)">ابحث عن أي سند قديم، افتحه للتعديل ثم احفظه، أو احذفه لعكس أثره من المخزون.</p></div>
+                <span class="rounded-lg bg-(--ui-surface-sunken) px-3 py-1.5 text-xs font-black text-(--ui-text-secondary)">{{ number_format($voucherHistory->total()) }} سند</span>
             </div>
             <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(15rem,1.5fr)_minmax(9rem,0.7fr)_minmax(10rem,0.8fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)_auto]">
-                <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-600 dark:text-slate-300">بحث</span><input type="search" data-search-input data-stock-voucher-history-search wire:model.live.debounce.300ms="historySearch" placeholder="رقم السند أو اسم/رقم الصنف..." class="w-full rounded-xl border border-wp-border bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none transition focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-                <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-600 dark:text-slate-300">النوع</span><select wire:model.live="historyType" class="w-full rounded-xl border border-wp-border bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">الكل</option><option value="in">إدخال</option><option value="out">إخراج</option></select></label>
-                <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-600 dark:text-slate-300">الفرع</span><select wire:model.live="historyBranchId" class="w-full rounded-xl border border-wp-border bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">كل الفروع المتاحة</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
-                <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-600 dark:text-slate-300">من تاريخ</span><input type="date" wire:model.live="historyDateFrom" class="w-full rounded-xl border border-wp-border bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-                <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-600 dark:text-slate-300">إلى تاريخ</span><input type="date" wire:model.live="historyDateTo" class="w-full rounded-xl border border-wp-border bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-                <button type="button" wire:click="clearHistoryFilters" class="self-end rounded-xl border border-wp-border bg-white px-4 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">إعادة التعيين</button>
+                <label class="block"><span class="mb-1.5 block text-xs font-black text-(--ui-text-secondary)">بحث</span><input type="search" data-search-input data-stock-voucher-history-search wire:model.live.debounce.300ms="historySearch" placeholder="رقم السند أو اسم/رقم الصنف..." class="w-full rounded-xl border border-wp-border bg-(--ui-surface) px-3 py-2.5 text-sm font-semibold text-(--ui-text) outline-none transition focus:border-wp-primary dark:text-white" /></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-black text-(--ui-text-secondary)">النوع</span><select wire:model.live="historyType" class="w-full rounded-xl border border-wp-border bg-(--ui-surface) px-3 py-2.5 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary dark:text-white"><option value="">الكل</option><option value="in">إدخال</option><option value="out">إخراج</option></select></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-black text-(--ui-text-secondary)">الفرع</span><select wire:model.live="historyBranchId" class="w-full rounded-xl border border-wp-border bg-(--ui-surface) px-3 py-2.5 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary dark:text-white"><option value="">كل الفروع المتاحة</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-black text-(--ui-text-secondary)">من تاريخ</span><input type="date" wire:model.live="historyDateFrom" class="w-full rounded-xl border border-wp-border bg-(--ui-surface) px-3 py-2.5 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary dark:text-white" /></label>
+                <label class="block"><span class="mb-1.5 block text-xs font-black text-(--ui-text-secondary)">إلى تاريخ</span><input type="date" wire:model.live="historyDateTo" class="w-full rounded-xl border border-wp-border bg-(--ui-surface) px-3 py-2.5 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary dark:text-white" /></label>
+                <button type="button" wire:click="clearHistoryFilters" class="self-end rounded-xl border border-wp-border bg-(--ui-surface) px-4 py-2.5 text-sm font-black text-(--ui-text-secondary) transition hover:bg-(--ui-surface-alt)">إعادة التعيين</button>
             </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[900px] text-right text-sm">
                 <thead data-wp-table-head class="text-xs bg-wp-navy font-bold text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">رقم السند</th><th class="p-3">النوع</th><th class="p-3">الفرع</th><th class="p-3">الأصناف</th><th class="p-3 text-center">الكمية</th><th class="p-3 text-center">الإجراءات</th></tr></thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody class="divide-y divide-(--ui-border)">
                     @forelse ($voucherHistory as $voucher)
-                        <tr data-search-option wire:key="stock-voucher-history-{{ $voucher->id }}" class="transition hover:bg-wp-primary-soft/60 dark:hover:bg-slate-800/60">
+                        <tr data-search-option wire:key="stock-voucher-history-{{ $voucher->id }}" class="transition hover:bg-wp-primary-soft/60">
                             <td class="p-3 whitespace-nowrap font-mono text-xs tabular-nums">{{ $voucher->created_at->format('Y-m-d H:i') }}</td>
                             <td class="p-3 font-mono text-xs font-black" dir="ltr">{{ $voucher->voucher_number }}</td>
-                            <td class="p-3"><span @class(['rounded-lg px-2.5 py-1 text-xs font-black', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' => $voucher->type === 'in', 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' => $voucher->type === 'out'])>{{ $voucher->type === 'in' ? 'إدخال' : 'إخراج' }}</span></td>
+                            <td class="p-3"><span @class(['rounded-lg px-2.5 py-1 text-xs font-black', 'bg-(--ui-success-soft) text-(--ui-success-text)' => $voucher->type === 'in', 'bg-(--ui-warning-soft) text-(--ui-warning-text)' => $voucher->type === 'out'])>{{ $voucher->type === 'in' ? 'إدخال' : 'إخراج' }}</span></td>
                             <td class="p-3 font-semibold">{{ $voucher->branch?->name }}</td>
-                            <td class="max-w-md p-3 font-semibold text-slate-700 dark:text-slate-200">{{ $voucher->items->map(fn ($item) => $item->product?->name)->filter()->implode('، ') }}</td>
+                            <td class="max-w-md p-3 font-semibold text-(--ui-text-secondary)">{{ $voucher->items->map(fn ($item) => $item->product?->name)->filter()->implode('، ') }}</td>
                             <td class="p-3 text-center font-mono font-black tabular-nums">{{ number_format((float) $voucher->items->sum('quantity'), 3) }}</td>
-                            <td class="p-3"><div class="flex justify-center gap-2"><button type="button" data-search-open wire:click="editVoucher({{ $voucher->id }})" wire:loading.attr="disabled" wire:target="editVoucher({{ $voucher->id }})" class="rounded-lg bg-wp-primary px-3 py-2 text-xs font-black text-white transition hover:bg-wp-primary-hover">فتح وتعديل</button><button type="button" data-search-delete aria-keyshortcuts="Delete" wire:click="deleteVoucher({{ $voucher->id }})" wire:loading.attr="disabled" wire:target="deleteVoucher({{ $voucher->id }})" wire:confirm="هل تريد حذف السند وعكس أثره من المخزون؟" class="rounded-lg bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300">حذف</button></div></td>
+                            <td class="p-3"><div class="flex justify-center gap-2"><button type="button" data-search-open wire:click="editVoucher({{ $voucher->id }})" wire:loading.attr="disabled" wire:target="editVoucher({{ $voucher->id }})" class="rounded-lg bg-wp-primary px-3 py-2 text-xs font-black text-white transition hover:bg-wp-primary-hover">فتح وتعديل</button><button type="button" data-search-delete aria-keyshortcuts="Delete" wire:click="deleteVoucher({{ $voucher->id }})" wire:loading.attr="disabled" wire:target="deleteVoucher({{ $voucher->id }})" wire:confirm="هل تريد حذف السند وعكس أثره من المخزون؟" class="rounded-lg bg-(--ui-danger-soft) px-3 py-2 text-xs font-black text-(--ui-danger-text) transition hover:bg-(--ui-danger-soft)">حذف</button></div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="p-10 text-center text-sm font-semibold text-slate-500">لا توجد سندات مطابقة للفلاتر الحالية.</td></tr>
+                        <tr><td colspan="7" class="p-10 text-center text-sm font-semibold text-(--ui-text-muted)">لا توجد سندات مطابقة للفلاتر الحالية.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if ($voucherHistory->hasPages())
-            <div class="border-t border-slate-100 px-4 py-3 dark:border-slate-800">{{ $voucherHistory->links(data: ['scrollTo' => '#stock-voucher-history']) }}</div>
+            <div class="border-t border-(--ui-border) px-4 py-3">{{ $voucherHistory->links(data: ['scrollTo' => '#stock-voucher-history']) }}</div>
         @endif
     </section>
     </flux:modal>
 
     {{-- اختصارات لوحة المفاتيح --}}
-    <div data-wp-shortcuts data-stock-voucher-shortcuts class="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-wp-border bg-white px-3 py-2 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+    <div data-wp-shortcuts data-stock-voucher-shortcuts class="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-wp-border bg-(--ui-surface) px-3 py-2 text-xs font-semibold text-(--ui-text-secondary)">
         <span class="inline-flex items-center gap-1.5 font-black text-wp-primary"><flux:icon.question-mark-circle class="size-4" /> اختصارات لوحة المفاتيح</span>
         <span><kbd class="wp-kbd">F9</kbd> الصنف</span>
         <span><kbd class="wp-kbd">Enter</kbd> اختيار / التالي / إضافة</span>
