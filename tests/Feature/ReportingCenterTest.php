@@ -596,7 +596,10 @@ test('the printable report opens a preview that chooses its sections columns and
         ->and(substr_count($html, '<aside class="rp-panel"'))->toBe(1)
         ->and($html)->toContain('    open();
 })();')
-        ->and($html)->toContain($this->customer->name);
+        ->and($html)->toContain($this->customer->name)
+        ->and($html)->toContain('التنسيق')->toContain('حجم خط الجدول')->toContain('ارتفاع السطر')->toContain('حجم العنوان')->toContain('كتابة الجدول بخط عريض')->toContain('اتجاه الورقة')
+        ->toContain('data-rp-format="font" min="7" max="16" step="0.5" value="9"')->toContain('data-rp-format="row" min="1" max="12" step="1" value="3"')
+        ->toContain('data-rp-format="orientation" value="landscape"')->toContain('format: readFormat()')->toContain('writeFormat(formatDefaults)');
     foreach (['header', 'summary', 'notes', 'table', 'footer'] as $section) {
         expect($html)->toContain('data-print-section="'.$section.'"')->toContain('data-rp-section="'.$section.'"');
     }
