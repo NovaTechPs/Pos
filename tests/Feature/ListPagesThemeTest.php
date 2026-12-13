@@ -185,8 +185,15 @@ test('the home dashboard and welcome page use the Wasla UI identity: KPI cards, 
         ->not->toMatch('/\bteal-\d/')
         ->not->toContain('text-[11px]')
         ->not->toContain('👋')
-        ->and($welcome)->toContain('bg-(--ui-bg) px-4 py-6')
-        ->toContain('rounded-lg bg-(--ui-nav-bg) px-6 py-8 text-white')
+        ->and($welcome)->toContain('bg-(--ui-bg) px-4 py-5')
+        ->toContain('<section data-welcome-hero class="relative isolate overflow-hidden rounded-lg bg-(--ui-nav-bg) px-6 py-6 text-white')
+        ->toContain('<section aria-label="{{ __(\'Today at a glance\') }}" class="grid gap-3 md:grid-cols-3" data-welcome-cards>')
+        ->toContain('<article class="ui-card ui-kpi">')
+        ->not->toContain('dashboard-float')
+        ->not->toContain('dashboard-orbit')
+        ->not->toContain('blur-2xl')
+        ->not->toContain('backdrop-blur')
+        ->not->toContain('w-2/3 rounded-full')
         ->not->toMatch('/\b(?:dark:)?(?:bg|text|border)-(?:zinc|indigo|violet|emerald|amber|cyan)-\d/')
         ->not->toContain('from-indigo-950 via-indigo-800 to-violet-700');
 });

@@ -1,35 +1,7 @@
 <x-layouts::tenant :title="__('Dashboard')">
-    <style>
-        @keyframes dashboard-float {
-            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-            50% { transform: translate3d(0, -14px, 0) rotate(4deg); }
-        }
-
-        @keyframes dashboard-orbit {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        @keyframes dashboard-glow {
-            0%, 100% { opacity: .45; }
-            50% { opacity: .85; }
-        }
-
-        .dashboard-float { animation: dashboard-float 7s ease-in-out infinite; }
-        .dashboard-orbit { animation: dashboard-orbit 24s linear infinite; }
-        .dashboard-glow { animation: dashboard-glow 5s ease-in-out infinite; }
-        .dashboard-stat-card { transform: perspective(1000px) translateZ(0); transition: transform .35s ease, box-shadow .35s ease; }
-        .dashboard-stat-card:hover { transform: perspective(1000px) translateY(-6px) rotateX(2deg) translateZ(12px); }
-
-        @media (prefers-reduced-motion: reduce) {
-            .dashboard-float, .dashboard-orbit, .dashboard-glow { animation: none; }
-            .dashboard-stat-card { transition: none; }
-        }
-    </style>
-
     <flux:main>
-        <div class="min-h-[calc(100vh-5rem)] overflow-hidden bg-(--ui-bg) px-4 py-6 sm:px-6 lg:px-8">
-            <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <div class="min-h-[calc(100vh-5rem)] overflow-hidden bg-(--ui-bg) px-4 py-5 sm:px-6 lg:px-8">
+            <div class="mx-auto flex w-full max-w-7xl flex-col gap-4">
                 @php
                     $balanceCheck = auth()->user()?->isTenantOwner()
                         ? app(\App\Services\PartyBalanceCheck::class)->lastResult((int) auth()->user()->tenant_id)
@@ -59,135 +31,68 @@
                 @if (auth()->user()?->tenant_id && auth()->user()->can('reports.analytics') && auth()->user()->can('reports.profit') && \App\Models\TenantSetting::getBool((int) auth()->user()->tenant_id, 'show_home_dashboard'))
                     <livewire:pages::tenant.home-dashboard />
                 @else
-                <section class="relative isolate overflow-hidden rounded-lg bg-(--ui-nav-bg) px-6 py-8 text-white shadow-(--ui-shadow-sm) sm:px-10 sm:py-10 lg:px-12">
-                    <div class="absolute -end-16 -top-28 size-80 rounded-full bg-wp-primary/30 blur-3xl dashboard-glow"></div>
-                    <div class="absolute -bottom-32 start-1/3 size-72 rounded-full bg-wp-primary/15 blur-3xl dashboard-glow"></div>
+                {{-- Wasla UI: a flat navy banner and three flat cards, the same KPI card as the managers' dashboard. --}}
+                <section data-welcome-hero class="relative isolate overflow-hidden rounded-lg bg-(--ui-nav-bg) px-6 py-6 text-white sm:px-8 dark:ring-1 dark:ring-(--ui-border)">
+                    <div aria-hidden="true" class="pointer-events-none absolute -end-24 -top-24 -z-10 size-72 rounded-full bg-(--ui-primary)/25 blur-3xl"></div>
 
-                    <div class="dashboard-orbit pointer-events-none absolute -end-16 top-1/2 hidden size-80 -translate-y-1/2 rounded-full border border-white/10 lg:block">
-                        <div class="absolute start-8 top-12 size-5 rounded-full bg-(--ui-blue-300) shadow-[0_0_32px_8px_rgba(31,79,214,.55)]"></div>
+                    <span class="inline-flex items-center gap-2 rounded-full border border-white/15 px-2.5 py-1 text-xs font-semibold text-(--ui-nav-text)">
+                        <span class="size-1.5 rounded-full bg-(--ui-teal-400)"></span>
+                        {{ __('Your store at a glance') }}
+                    </span>
+                    <h1 class="mt-3 text-2xl font-bold sm:text-3xl">{{ __('Welcome to your dashboard') }}</h1>
+                    <p class="mt-2 max-w-xl text-sm leading-6 text-(--ui-nav-text)">{{ __('A clear view of today’s activity, with your most important tools close at hand.') }}</p>
+
+                    <div class="mt-5 flex flex-wrap gap-2">
+                        @can('pos.view')
+                            <a href="{{ route('tenant.pos') }}" wire:navigate class="ui-btn ui-btn-lg border-white bg-white text-(--ui-blue-900) hover:bg-(--ui-blue-50)">
+                                <flux:icon.calculator />
+                                {{ __('Open point of sale') }}
+                            </a>
+                        @endcan
+
+                        @can('sales_invoices.view')
+                            <a href="{{ route('tenant.sale-invoices') }}" wire:navigate class="ui-btn ui-btn-lg border-white/25 bg-white/10 text-white hover:bg-white/15">
+                                <flux:icon.receipt-percent />
+                                {{ __('Browse invoices') }}
+                            </a>
+                        @endcan
                     </div>
-
-                    <div class="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
-                        <div class="max-w-2xl">
-                            <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-(--ui-nav-text) backdrop-blur">
-                                <span class="size-2 rounded-full bg-(--ui-teal-400) shadow-[0_0_12px_rgba(95,211,195,.9)]"></span>
-                                {{ __('Your store at a glance') }}
-                            </span>
-
-                            <h1 class="mt-5 text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                                {{ __('Welcome to your dashboard') }}
-                            </h1>
-                            <p class="mt-4 max-w-xl text-sm leading-7 text-(--ui-nav-text) sm:text-base">
-                                {{ __('A clear view of today’s activity, with your most important tools close at hand.') }}
-                            </p>
-
-                            <div class="mt-7 flex flex-wrap gap-3">
-                                @can('pos.view')
-                                    <a href="{{ route('tenant.pos') }}" wire:navigate class="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-bold text-(--ui-blue-900) shadow-lg transition hover:-translate-y-0.5 hover:bg-(--ui-blue-50)">
-                                        <flux:icon.calculator class="size-4" />
-                                        {{ __('Open point of sale') }}
-                                    </a>
-                                @endcan
-
-                                @can('sales_invoices.view')
-                                    <a href="{{ route('tenant.sale-invoices') }}" wire:navigate class="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/15">
-                                        <flux:icon.receipt-percent class="size-4" />
-                                        {{ __('Browse invoices') }}
-                                    </a>
-                                @endcan
-                            </div>
-                        </div>
-
-                        <div class="dashboard-float relative mx-auto hidden h-56 w-56 place-items-center sm:grid lg:me-8">
-                            <div class="absolute inset-4 rotate-12 rounded-[2.5rem] border border-white/20 bg-white/5 shadow-2xl shadow-black/20 backdrop-blur-sm"></div>
-                            <div class="absolute inset-9 -rotate-12 rounded-[2rem] border border-white/25 bg-gradient-to-br from-wp-primary/30 to-white/5 shadow-xl backdrop-blur-md"></div>
-                            <div class="relative grid size-28 rotate-6 place-items-center rounded-[1.8rem] border border-white/30 bg-gradient-to-br from-white/30 to-white/5 shadow-[0_25px_60px_rgba(8,10,50,.4)] backdrop-blur-xl">
-                                <flux:icon.chart-bar-square class="size-12 text-white drop-shadow-lg" />
-                            </div>
-                            <span class="absolute end-3 top-7 size-4 rounded-full bg-(--ui-orange-500) shadow-[0_0_28px_8px_rgba(240,138,28,.4)]"></span>
-                            <span class="absolute bottom-7 start-3 size-3 rounded-full bg-(--ui-blue-400) shadow-[0_0_24px_7px_rgba(95,141,245,.5)]"></span>
-                        </div>
-                    </div>
-
-                    <div class="pointer-events-none absolute -bottom-3 end-12 h-1 w-40 rounded-full bg-gradient-to-r from-transparent via-(--ui-blue-400)/70 to-transparent blur-sm"></div>
                 </section>
 
-                <section aria-label="{{ __('Today at a glance') }}" class="grid auto-rows-fr gap-4 md:grid-cols-3">
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-primary-soft) blur-2xl"></div>
-                        <div class="flex items-start justify-between gap-4">
-                            <div>
-                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Total sales today') }}</p>
-                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-(--ui-text)">₪0.00</p>
-                            </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-primary-soft) text-(--ui-primary-text) transition group-hover:rotate-6 group-hover:scale-110">
-                                <flux:icon.banknotes class="size-6" />
-                            </span>
+                <section aria-label="{{ __('Today at a glance') }}" class="grid gap-3 md:grid-cols-3" data-welcome-cards>
+                    <article class="ui-card ui-kpi">
+                        <div class="ui-kpi-top">
+                            <span class="ui-kpi-label">{{ __('Total sales today') }}</span>
+                            <span class="ui-icon-tile"><flux:icon.banknotes /></span>
                         </div>
-                        <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-(--ui-primary-soft)">
-                            <div class="h-full w-2/3 rounded-full bg-(--ui-primary)"></div>
-                        </div>
+                        <div class="ui-kpi-value ui-num" dir="ltr">₪0.00</div>
                     </article>
 
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-success-soft) blur-2xl"></div>
-                        <div class="flex items-start justify-between gap-4">
-                            <div>
-                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Invoices today') }}</p>
-                                <p class="mt-3 font-mono text-3xl font-black tracking-tight text-(--ui-text)">0</p>
-                            </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-success-soft) text-(--ui-success-text) transition group-hover:-rotate-6 group-hover:scale-110">
-                                <flux:icon.receipt-percent class="size-6" />
-                            </span>
+                    <article class="ui-card ui-kpi">
+                        <div class="ui-kpi-top">
+                            <span class="ui-kpi-label">{{ __('Invoices today') }}</span>
+                            <span class="ui-icon-tile ui-icon-tile-success"><flux:icon.receipt-percent /></span>
                         </div>
-                        <div class="mt-5 flex items-center gap-1.5">
-                            <span class="h-2 w-8 rounded-full bg-(--ui-success)"></span>
-                            <span class="h-2 w-5 rounded-full bg-(--ui-success)/60"></span>
-                            <span class="h-2 w-3 rounded-full bg-(--ui-success-soft)"></span>
-                            <span class="ms-auto text-xs font-medium text-(--ui-success-text)">{{ __('Live today') }}</span>
-                        </div>
+                        <div class="ui-kpi-value ui-num" dir="ltr">0</div>
                     </article>
 
-                    <article class="dashboard-stat-card group relative isolate overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-xs) sm:p-6">
-                        <div class="absolute -end-8 -top-10 -z-10 size-32 rounded-full bg-(--ui-warning-soft) blur-2xl"></div>
-                        <div class="flex items-start justify-between gap-4">
-                            <div>
-                                <p class="text-sm font-semibold text-(--ui-text-secondary)">{{ __('Register status') }}</p>
-                                <div class="mt-3 flex items-center gap-2.5">
-                                    <span class="relative flex size-3">
-                                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-(--ui-success) opacity-40 motion-reduce:animate-none"></span>
-                                        <span class="relative inline-flex size-3 rounded-full bg-(--ui-success)"></span>
-                                    </span>
-                                    <span class="text-xl font-black tracking-tight text-(--ui-text)">{{ __('Ready for sales') }}</span>
-                                </div>
-                            </div>
-                            <span class="grid size-12 place-items-center rounded-md bg-(--ui-warning-soft) text-(--ui-warning-text) transition group-hover:rotate-6 group-hover:scale-110">
-                                <flux:icon.sparkles class="size-6" />
-                            </span>
+                    <article class="ui-card ui-kpi">
+                        <div class="ui-kpi-top">
+                            <span class="ui-kpi-label">{{ __('Register status') }}</span>
+                            <span class="ui-icon-tile ui-icon-tile-accent"><flux:icon.check-circle /></span>
                         </div>
-                        <div class="mt-5 flex items-center gap-2 text-xs font-medium text-(--ui-text-secondary)">
-                            <span class="rounded-full bg-(--ui-success-soft) px-2.5 py-1 text-(--ui-success-text)">{{ __('System active') }}</span>
-                            <span>{{ __('Everything is ready') }}</span>
+                        <div class="ui-kpi-value flex items-center gap-2">
+                            <span class="size-2.5 rounded-full bg-(--ui-success)"></span>
+                            {{ __('Ready for sales') }}
                         </div>
+                        <span class="ui-badge ui-badge-success self-start">{{ __('System active') }}</span>
                     </article>
                 </section>
 
-                <section class="relative overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-(--ui-shadow-xs) sm:p-8">
-                    <div class="absolute -bottom-20 -end-12 size-52 rounded-full border-[24px] border-(--ui-primary-soft)"></div>
-                    <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-[.2em] text-(--ui-primary-text)">{{ __('Your workspace') }}</p>
-                            <h2 class="mt-2 text-xl font-black text-(--ui-text)">{{ __('Everything in one place') }}</h2>
-                            <p class="mt-2 max-w-2xl text-sm leading-6 text-(--ui-text-secondary)">{{ __('Use the navigation to manage your store, inventory, team, and reports.') }}</p>
-                        </div>
-                        <div class="flex shrink-0 items-center gap-2" aria-hidden="true">
-                            <span class="size-3 rounded-full bg-(--ui-primary)"></span>
-                            <span class="size-5 rounded-full bg-(--ui-accent)"></span>
-                            <span class="size-8 rounded-full bg-(--ui-success)"></span>
-                            <span class="size-5 rounded-full bg-(--ui-warning)"></span>
-                            <span class="size-3 rounded-full bg-(--ui-text)"></span>
-                        </div>
-                    </div>
+                <section class="ui-card px-5 py-4">
+                    <p class="ui-overline text-(--ui-primary-text)">{{ __('Your workspace') }}</p>
+                    <h2 class="ui-h2 mt-1">{{ __('Everything in one place') }}</h2>
+                    <p class="ui-small mt-1">{{ __('Use the navigation to manage your store, inventory, team, and reports.') }}</p>
                 </section>
                 @endif
             </div>
