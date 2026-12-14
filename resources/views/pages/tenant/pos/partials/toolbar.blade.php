@@ -89,20 +89,28 @@
         <div class="flex items-center gap-1.5">
 
             <button
+                type="button"
                 wire:click="previousInvoice"
+                wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice"
+                wire:loading.class="border-indigo-300! bg-indigo-50! text-indigo-700!"
                 class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98]"
             >
-                <span class="text-sm">←</span>
+                <span class="text-sm" wire:loading.remove wire:target="previousInvoice">←</span>
+                <span wire:loading wire:target="previousInvoice" data-pos-nav-spinner aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
                 <span>السابقة</span>
             </button>
 
             <button
+                type="button"
                 wire:click="nextInvoice"
                 @disabled(!$currentInvoiceId)
+                wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice"
+                wire:loading.class="border-indigo-300! bg-indigo-50! text-indigo-700!"
                 class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
             >
                 <span>التالية</span>
-                <span class="text-sm">→</span>
+                <span class="text-sm" wire:loading.remove wire:target="nextInvoice">→</span>
+                <span wire:loading wire:target="nextInvoice" data-pos-nav-spinner aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
             </button>
 
         </div>
@@ -404,15 +412,17 @@
 
         {{-- السابقة / التالية على الموبايل، حيث تختفي أدوات الشريط --}}
         <div data-pos-mobile-invoice-nav class="flex w-full items-center gap-2 lg:hidden">
-            <button type="button" wire:click="previousInvoice" wire:loading.attr="disabled" wire:target="previousInvoice"
+            <button type="button" wire:click="previousInvoice" wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice"
                 class="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-700 shadow-sm transition active:scale-[0.98] active:bg-indigo-50">
-                <flux:icon.arrow-right class="size-4" aria-hidden="true" />
+                <flux:icon.arrow-right class="size-4" aria-hidden="true" wire:loading.remove wire:target="previousInvoice" />
+                <span wire:loading wire:target="previousInvoice" data-pos-nav-spinner aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
                 <span>السابقة</span>
             </button>
-            <button type="button" wire:click="nextInvoice" wire:loading.attr="disabled" wire:target="nextInvoice" @disabled(! $currentInvoiceId)
+            <button type="button" wire:click="nextInvoice" wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice" @disabled(! $currentInvoiceId)
                 class="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-700 shadow-sm transition active:scale-[0.98] active:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">
                 <span>التالية</span>
-                <flux:icon.arrow-left class="size-4" aria-hidden="true" />
+                <flux:icon.arrow-left class="size-4" aria-hidden="true" wire:loading.remove wire:target="nextInvoice" />
+                <span wire:loading wire:target="nextInvoice" data-pos-nav-spinner aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
             </button>
         </div>
 

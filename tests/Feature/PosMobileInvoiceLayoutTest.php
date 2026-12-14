@@ -136,3 +136,12 @@ test('on a phone the previous and next buttons move between invoices under the s
     expect(mb_strpos($html, 'data-pos-mobile-invoice-nav'))->toBeGreaterThan(mb_strpos($html, 'مفتوح'))
         ->and($html)->toMatch('/data-pos-mobile-invoice-nav class="[^"]*lg:hidden/');
 });
+
+test('previous and next show a spinner and a loading message over the cart until the invoice opens', function (): void {
+    $html = Livewire::test('pages::tenant.pos.sales')->html();
+
+    expect(substr_count($html, 'data-pos-nav-spinner'))->toBe(4)
+        ->and($html)->toContain('wire:target="previousInvoice,nextInvoice"')
+        ->toContain('data-pos-invoice-loading')->toContain('جارٍ فتح الفاتورة…')
+        ->toContain('wire:loading.remove wire:target="previousInvoice"');
+});

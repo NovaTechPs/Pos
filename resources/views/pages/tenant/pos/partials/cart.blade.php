@@ -1,4 +1,12 @@
-<div id="pos-cart-panel" class="pos-cart flex min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+<div id="pos-cart-panel" class="pos-cart relative flex min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {{-- السابقة / التالية: الفاتورة تُفتح من السيرفر، فيظهر التحميل فوق السلة حتى تصل --}}
+    <div wire:loading.flex wire:target="previousInvoice,nextInvoice" data-pos-invoice-loading role="status" aria-live="polite"
+        class="absolute inset-0 z-20 items-center justify-center bg-white/70 backdrop-blur-[1px]">
+        <span class="flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 py-2.5 text-sm font-black text-indigo-700 shadow-md">
+            <span aria-hidden="true" class="size-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
+            جارٍ فتح الفاتورة…
+        </span>
+    </div>
     @php $invoiceLocked = $this->invoiceIsLocked(); @endphp
     @if ($isReturnMode && $errors->any())
         <div role="alert" class="shrink-0 bg-rose-50 p-3 text-sm font-bold text-rose-700">
