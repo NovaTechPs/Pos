@@ -78,3 +78,25 @@ test('an expense voucher needs a known expense type and touches no balance', fun
         ->assertJsonPath('message', 'تم تسجيل المصروف بنجاح');
     expect(Payment::query()->where('expense_category', 'كهرباء')->sole()->isExpense())->toBeTrue();
 });
+
+test('a payment voucher sent again with its operation ID is saved once', function () {
+    $user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => true, 'is_active' => true]);
+    $branch = Branch::create(['name' => 'Main', 'tenant_id' => 1]);
+    $supplier = Party::create(['name' => 'مورد', 'tenant_id' => 1, 'type' => 'supplier', 'current_balance' => 500]);
+    // The app keeps a voucher saved without internet and may send it again if no answer came back.
+    $payload = [
+        'branch_id' => $branch->id, 'supplier_id' => $supplier->id, 'amount' => 100, 'payment_method' => 'cash',
+        'operation_uuid' => '7d1f8c9e-2a4b-4c6d-8e0f-1a2b3c4d5e6f', 'offline_sold_at' => now()->toIso8601String(),
+    ];
+
+    $first = $this->actingAs($user)->postJson('/api/vouchers/payments', $payload)->assertCreated();
+    $this->actingAs($user)->postJson('/api/vouchers/payments', $payload)
+        ->assertCreated()->assertHeader('Idempotency-Replayed', 'true')
+        ->assertJsonPath('voucher.id', $first->json('voucher.id'));
+
+    expect(Payment::query()->where('type', 'payment')->count())->toBe(1);
+    $this->assertDatabaseHas('parties', ['id' => $supplier->id, 'current_balance' => 400]);
+    $this->actingAs($user)->getJson('/api/sale-operations/'.$payload['operation_uuid'])
+        ->assertOk()->assertJsonPath('status', 'confirmed')
+        ->assertJsonPath('result.voucher.id', $first->json('voucher.id'));
+});
