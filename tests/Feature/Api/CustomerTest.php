@@ -102,3 +102,22 @@ test('employee customer search includes every active party in the same tenant', 
         ->assertJsonMissing(['name' => 'Inactive party'])
         ->assertJsonMissing(['name' => 'Outside tenant']);
 });
+
+test('a customer added without internet and sent again is created once', function () {
+    $user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => true, 'is_active' => true]);
+    $branch = Branch::create(['name' => 'Main', 'tenant_id' => 1]);
+    // The app sends a customer saved on the device with an operation ID, maybe twice.
+    $payload = [
+        'branch_id' => $branch->id, 'name' => 'زبون جديد', 'phone' => '0590000000',
+        'operation_uuid' => '3c2b1a09-8f7e-4d6c-9b5a-0f1e2d3c4b5a', 'offline_sold_at' => now()->toIso8601String(),
+    ];
+
+    $first = $this->actingAs($user)->postJson('/api/customers', $payload)->assertCreated();
+    $this->actingAs($user)->postJson('/api/customers', $payload)
+        ->assertCreated()->assertHeader('Idempotency-Replayed', 'true')
+        ->assertJsonPath('customer.id', $first->json('customer.id'));
+
+    expect(Party::query()->where('name', 'زبون جديد')->count())->toBe(1);
+    $this->actingAs($user)->getJson('/api/sale-operations/'.$payload['operation_uuid'])
+        ->assertOk()->assertJsonPath('result.customer.id', $first->json('customer.id'));
+});

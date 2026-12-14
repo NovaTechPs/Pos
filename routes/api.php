@@ -100,7 +100,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::delete('/customer-visits/{visit}', [CustomerVisitController::class, 'destroy'])->middleware('can:wholesale_sales.view');
 
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('can:customers.view');
-    Route::post('/customers', [CustomerController::class, 'store'])->middleware('can:customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->middleware(['can:customers.create', EnsureSaleIdempotency::class]);
     Route::get('/suppliers', [CustomerController::class, 'suppliers'])->middleware('can:suppliers.view');
     Route::post('/suppliers', [CustomerController::class, 'storeSupplier'])->middleware('can:suppliers.create');
     Route::get('/parties/{party}/statement', [PartyStatementController::class, 'show']);
