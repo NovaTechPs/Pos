@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureShopCustomer;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\OpenDesktopPagesFromCentral;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SetLocale;
 use App\Services\MissingPermissionMessage;
 use App\Services\SystemErrorLog;
@@ -24,6 +25,8 @@ $application = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so the timing it reports to the store owner covers the session, sign-in and every query.
+        $middleware->prepend(ServerTiming::class);
         $middleware->append(SecurityHeaders::class);
         // Shop customers sign in on their store's own page, never the staff login.
         $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('shop/*') && $request->route('shop')
