@@ -91,8 +91,8 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::delete('/pos/held/{order}', [PosController::class, 'deleteHeld'])->middleware('can:pos.invoice.hold');
 
     Route::get('/shifts/active', [ShiftController::class, 'active'])->middleware('can:pos.view');
-    Route::post('/shifts/open', [ShiftController::class, 'open'])->middleware('can:pos.shift.open');
-    Route::post('/shifts/close', [ShiftController::class, 'close'])->middleware('can:pos.shift.close');
+    Route::post('/shifts/open', [ShiftController::class, 'open'])->middleware(['can:pos.shift.open', EnsureSaleIdempotency::class]);
+    Route::post('/shifts/close', [ShiftController::class, 'close'])->middleware(['can:pos.shift.close', EnsureSaleIdempotency::class]);
 
     Route::get('/customer-visits', [CustomerVisitController::class, 'index'])->middleware('can:wholesale_sales.view');
     Route::post('/customer-visits', [CustomerVisitController::class, 'store'])->middleware('can:wholesale_sales.view');

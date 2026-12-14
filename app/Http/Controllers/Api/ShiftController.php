@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Shift;
 use App\Services\ApiShiftLedger;
+use App\Services\OfflineSale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,8 @@ class ShiftController extends Controller
             'branch_id' => ['required', 'integer'],
             'opening_cash' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            // A shift the app opened without internet keeps the time it was opened.
+            'offline_sold_at' => ['nullable', 'date'],
         ]);
         $user = $request->user();
         $shift = DB::transaction(function () use ($validated, $user): Shift {
@@ -40,7 +43,8 @@ class ShiftController extends Controller
 
             return Shift::create([
                 'tenant_id' => $user->tenant_id, 'branch_id' => $validated['branch_id'], 'opened_by' => $user->id,
-                'opening_cash' => $validated['opening_cash'], 'status' => 'open', 'opened_at' => now(),
+                'opening_cash' => $validated['opening_cash'], 'status' => 'open',
+                'opened_at' => OfflineSale::soldAt($validated) ?? now(),
                 'notes' => $validated['notes'] ?? null,
             ]);
         });
@@ -55,6 +59,9 @@ class ShiftController extends Controller
             'actual_cash' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'expected_cash' => ['nullable', 'numeric'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            // A shift the app closed without internet: sent after its sales, with the time it was
+            // closed and no expected cash, which the server works out from what reached it.
+            'offline_sold_at' => ['nullable', 'date'],
         ]);
         $user = $request->user();
         $candidate = Shift::query()->where('tenant_id', $user->tenant_id)
@@ -65,13 +72,19 @@ class ShiftController extends Controller
             $shift = Shift::query()->whereKey($candidate->id)->lockForUpdate()->firstOrFail();
             abort_unless($shift->status === 'open', 409, 'هذه الوردية مغلقة بالفعل.');
             $summary = ApiShiftLedger::summary($shift);
+            // Never before it opened, whatever the device clock said.
+            $closedAt = OfflineSale::soldAt($validated) ?? now();
+            if ($shift->opened_at && $closedAt->lessThan($shift->opened_at)) {
+                $closedAt = $shift->opened_at;
+            }
             abort_if(isset($validated['expected_cash']) && abs((float) $validated['expected_cash'] - $summary['expected_cash']) > 0.005,
                 409, 'حدثت حركة جديدة أثناء التسوية. افتح نافذة الإغلاق مجدداً وأعد مراجعة الصندوق.');
             $shift->update([
                 'total_sales' => $summary['sales'], 'total_returns' => $summary['returns'],
                 'expected_cash' => $summary['expected_cash'], 'actual_cash' => $validated['actual_cash'],
                 'difference' => round((float) $validated['actual_cash'] - $summary['expected_cash'], 2),
-                'status' => 'closed', 'closed_at' => now(), 'closed_by' => $user->id,
+                'status' => 'closed', 'closed_by' => $user->id,
+                'closed_at' => $closedAt,
                 'notes' => $validated['notes'] ?? $shift->notes,
             ]);
 

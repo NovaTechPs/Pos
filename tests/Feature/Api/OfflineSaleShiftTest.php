@@ -5,6 +5,7 @@ use App\Models\BranchProduct;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Shift;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -108,4 +109,24 @@ test('an offline wholesale invoice keeps its sale time and is not refused for st
     $order = Order::query()->findOrFail($response->json('order.id'));
     expect($order->created_at->equalTo($soldAt))->toBeTrue()->and($order->shift_id)->toBe($this->shiftId)
         ->and((float) $this->stock->fresh()->stock_quantity)->toBe(-1.0);
+});
+
+test('a shift opened and closed without internet arrives with its sales, once and at its own times', function (): void {
+    $this->postJson('/api/shifts/close', ['shift_id' => $this->shiftId, 'actual_cash' => 0])->assertOk();
+    $openedAt = now()->subHours(3)->startOfMinute();
+    $open = ['branch_id' => $this->branch->id, 'opening_cash' => 50, 'operation_uuid' => (string) Str::uuid(), 'offline_sold_at' => $openedAt->toIso8601String()];
+
+    // Sent twice (no answer came back the first time): one shift.
+    $shiftId = $this->postJson('/api/shifts/open', $open)->assertCreated()->json('shift.id');
+    $this->postJson('/api/shifts/open', $open)->assertCreated()->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('shift.id', $shiftId);
+    expect(Shift::query()->whereKey($shiftId)->value('opened_at'))->toEqual($openedAt);
+
+    // Its sale, then its close: the expected cash is the server's own.
+    $this->postJson('/api/pos/orders', ['offline_shift_id' => $shiftId, 'operation_uuid' => (string) Str::uuid(), 'offline_sold_at' => $openedAt->copy()->addHour()->toIso8601String()] + $this->payload)
+        ->assertCreated()->assertJsonPath('order.shift_id', $shiftId);
+    $closedAt = $openedAt->copy()->addHours(2);
+    $close = ['branch_id' => $this->branch->id, 'shift_id' => $shiftId, 'actual_cash' => 65, 'operation_uuid' => (string) Str::uuid(), 'offline_sold_at' => $closedAt->toIso8601String()];
+    $this->postJson('/api/shifts/close', $close)->assertOk()->assertJsonPath('shift.expected_cash', '70.00')->assertJsonPath('shift.difference', '-5.00');
+    $this->postJson('/api/shifts/close', $close)->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+    expect(Shift::query()->whereKey($shiftId)->value('closed_at'))->toEqual($closedAt);
 });
