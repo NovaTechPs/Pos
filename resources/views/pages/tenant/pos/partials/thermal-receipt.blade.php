@@ -119,11 +119,11 @@
     <table class="items-table">
         <thead>
             <tr>
-                <th style="width:8%">#</th>
-                <th style="width:47%">الصنف</th>
+                <th style="width:7%">#</th>
+                <th style="width:51%">الصنف</th>
                 <th style="width:9%">ك</th>
-                <th style="width:17%">سعر</th>
-                <th style="width:19%">مبلغ</th>
+                <th style="width:15%">سعر</th>
+                <th style="width:18%">مبلغ</th>
             </tr>
         </thead>
         <tbody>
@@ -140,8 +140,8 @@
                         @endif
                     </td>
                     <td>{{ $item['qty'] }}</td>
-                    <td>{{ $item['price'] }}</td>
-                    <td>
+                    <td class="item-amount">{{ $item['price'] }}</td>
+                    <td class="item-amount">
                         <div class="receipt-final-total">
                             {{ $item['total'] }}
                         </div>
@@ -320,11 +320,15 @@
 
     .items-table .item-name {
         text-align: right;
-        font-size: 13px;
+        font-size: 11px;
         line-height: 1.3;
         word-break: break-word;
     }
 
+    .items-table .item-amount {
+        padding-inline: 1px;
+        font-size: 11px;
+    }
 
     .receipt-promotion-label {
         margin-top: 2px;
