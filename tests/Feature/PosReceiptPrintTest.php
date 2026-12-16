@@ -85,7 +85,8 @@ test('thermal receipt matches the shop layout for a walk-in sale', function () {
     $summary = substr($html, strpos($html, 'data-invoice-balance-summary'));
     $summary = substr($summary, 0, strpos($summary, 'barcode-section'));
 
-    expect($html)->toContain('data-receipt-meta', '<span dir="ltr">INV-1001</span>', '<span dir="ltr">2026/10/14</span>', '<th style="width:47%">الصنف</th>', '<th style="width:9%">ك</th>',
+    expect($html)->toContain('data-receipt-meta', '<span dir="ltr">INV-1001</span>', '<span dir="ltr">2026/10/14</span>', '<th style="width:51%">الصنف</th>', '<th style="width:9%">ك</th>',
+        '<th style="width:15%">سعر</th>', '<th style="width:18%">مبلغ</th>', '<td class="item-amount">70.00</td>',
         'مجموع الكميات : <b>3</b>', 'item-name-text', 'summary-box')
         ->and(strpos($html, '<td>1</td>'))->toBeLessThan(strpos($html, '<td>2</td>'))
         ->and($summary)->toContain('المجموع :', '80.00', 'الصافي للدفع', 'net-box')
