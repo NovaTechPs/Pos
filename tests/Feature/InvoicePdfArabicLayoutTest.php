@@ -23,10 +23,10 @@ beforeEach(function (): void {
 });
 
 test('pdf file names use the party name then the document number', function (): void {
-    expect(PdfFilename::forDocument('محمد للتجارة', 'SAL-1', 'زبون عام'))->toBe('محمد للتجارة - SAL-1.pdf')
-        ->and(PdfFilename::forDocument(null, 'SAL-2', 'زبون عام'))->toBe('زبون عام - SAL-2.pdf')
+    expect(PdfFilename::forDocument('محمد للتجارة', 'SAL-1', 'زبون نقدي'))->toBe('محمد للتجارة - SAL-1.pdf')
+        ->and(PdfFilename::forDocument(null, 'SAL-2', 'زبون نقدي'))->toBe('زبون نقدي - SAL-2.pdf')
         ->and(PdfFilename::forDocument('  شركة/النور: "فرع"  ', 'PUR?3', 'مورد عام'))->toBe('شركة-النور- -فرع - PUR-3.pdf')
-        ->and(PdfFilename::forDocument('عيسى', 'A1-7', 'زبون عام', 'فاتورة مبيعات'))->toBe('فاتورة مبيعات عيسى - A1-7.pdf')
+        ->and(PdfFilename::forDocument('عيسى', 'A1-7', 'زبون نقدي', 'فاتورة مبيعات'))->toBe('فاتورة مبيعات عيسى - A1-7.pdf')
         ->and(PdfFilename::forDocument(null, 'RV-1', 'سند قبض', 'سند قبض'))->toBe('سند قبض - RV-1.pdf')
         ->and(PdfFilename::forReport('كشف حساب', 'عيسى', '2026-11-01', '2026-11-17'))->toBe('كشف حساب عيسى 2026-11-01 - 2026-11-17.pdf');
 });

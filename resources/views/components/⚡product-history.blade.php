@@ -89,7 +89,7 @@ new class extends Component
                             <tr wire:key="history-{{ $row->kind }}-{{ $loop->index }}" class="border-t border-slate-200">
                                 <td class="p-2">{{ $row->event_date }}</td>
                                 <td class="p-2">{{ ['pos' => 'بيع', 'wholesale' => 'بيع', 'return' => $row->returned_to_stock ? 'مرتجع سليم' : 'مرتجع تالف', 'purchase' => 'شراء'][$row->kind] }}</td>
-                                <td class="p-2">{{ $row->party_name ?: ($row->kind === 'purchase' ? 'بدون مورد' : 'زبون عام') }}</td>
+                                <td class="p-2">{{ $row->party_name ?: ($row->kind === 'purchase' ? 'بدون مورد' : 'زبون نقدي') }}</td>
                                 <td class="p-2">{{ number_format($row->quantity, 2) }}</td><td class="p-2">{{ number_format($row->price, 2) }}</td>
                                 <td class="p-2"><a class="font-bold text-indigo-600" href="{{ route($row->kind === 'purchase' ? 'tenant.purchase-invoices' : ($row->kind === 'wholesale' ? 'tenant.sale-invoices' : 'tenant.pos'), ['invoice' => $row->invoice_id]) }}" target="_blank" rel="noopener">{{ $row->reference }} ↗</a></td>
                             </tr>

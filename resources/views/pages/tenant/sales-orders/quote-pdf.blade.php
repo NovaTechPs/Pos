@@ -11,7 +11,7 @@
         'date' => optional($order->created_at)->format('Y-m-d'),
         'currencyName' => ['USD' => 'دولار', 'JOD' => 'دينار'][$currencyCode] ?? 'شيكل',
         'partyLabel' => 'الزبون',
-        'partyName' => $order->customer_name ?: 'زبون عام',
+        'partyName' => $order->customer_name ?: 'زبون نقدي',
         'partyPhone' => $order->customer_phone,
         'priceLabel' => 'السعر',
         'show' => ['expiry' => false, 'bonus' => false, 'balance' => false] + $options,

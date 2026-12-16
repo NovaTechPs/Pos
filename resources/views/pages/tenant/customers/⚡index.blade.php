@@ -344,7 +344,10 @@ new class extends Component {
              * حتى يبقى كشف الحساب مطابقاً للرصيد المسجّل.
              * current_balance لا يُعدَّل مباشرة من هنا.
              */
-            app(\App\Services\PartyDetailsWriter::class)->update($tenantId, $this->partyId, $validated);
+            $device = app(\App\Services\DeviceRecords::class);
+            $device->enabled()
+                ? $device->updateParty($tenantId, $device->currentPartyId($this->partyId), $validated)
+                : app(\App\Services\PartyDetailsWriter::class)->update($tenantId, $this->partyId, $validated);
 
             session()->flash(
                 'message',
@@ -378,6 +381,12 @@ new class extends Component {
                  */
                 $validated['current_balance'] = $openingBalance;
 
+                $device = app(\App\Services\DeviceRecords::class);
+                if ($device->enabled()) {
+                    $device->createParty($tenantId, (int) (auth()->user()->activeBranchId() ?: auth()->user()->branch_id), $validated);
+
+                    return;
+                }
                 Party::create($validated);
             });
 
@@ -428,6 +437,12 @@ new class extends Component {
             ->find($id);
 
         if (!$party) {
+            return;
+        }
+
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            session()->flash('error', 'عطّل الطرف من النظام المركزي.');
+
             return;
         }
 
@@ -722,6 +737,11 @@ new class extends Component {
      */
     public function openStatementModal(int $id): void
     {
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            session()->flash('error', 'كشف الحساب يُفتح من النظام المركزي، لأن الجهاز يحفظ عملياته فقط.');
+
+            return;
+        }
         $this->selectedPartyForStatement =
             $this->getPartyForStatement($id);
 
@@ -730,6 +750,7 @@ new class extends Component {
 
     public function reconcilePartyBalance(int $id): void
     {
+        abort_if(app(\App\Services\DeviceRecords::class)->enabled(), 403);
         $user = auth()->user();
         abort_unless($user?->isTenantOwner() || $user?->isSaaSAdmin(), 403);
 
@@ -1073,7 +1094,9 @@ new class extends Component {
     /** Whether the user may open the account statement of a party of this type. */
     public function canOpenStatement(?string $type): bool
     {
-        return in_array($type, \App\Services\ReportingService::statementPartyTypes(auth()->user()), true);
+        // A desktop device holds only its own documents, so a statement from it would be wrong.
+        return ! app(\App\Services\DeviceRecords::class)->enabled()
+            && in_array($type, \App\Services\ReportingService::statementPartyTypes(auth()->user()), true);
     }
 
     /**

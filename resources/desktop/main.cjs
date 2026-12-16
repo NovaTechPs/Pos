@@ -3,7 +3,7 @@ const fs = require('node:fs/promises');
 const { createWriteStream } = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { initializeData, buildEnvironment, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations } = require('./runtime.cjs');
+const { initializeData, buildEnvironment, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday } = require('./runtime.cjs');
 const { pageKey, printerMenu, printSnapshot, savePdfForPrinting } = require('./printing.cjs');
 const { centralUrl, isCentralNavigation, centralReachable, isConnectionFailure } = require('./central.cjs');
 
@@ -101,7 +101,8 @@ async function showMenu() {
     };
     Menu.setApplicationMenu(Menu.buildFromTemplate([
         { label: 'WaslaPOS', submenu: [
-            { label: 'مزامنة الآن', click: async () => { await synchronizeNow(); if (!closing) window.webContents.reload(); } },
+            { label: 'ترحيل العمليات', click: () => { if (!closing) void window.loadURL(origin + '/dashboard/device-upload'); } },
+            { label: 'تحديث البيانات من السيرفر', click: async () => { await synchronizeNow(); if (!closing) window.webContents.reload(); } },
             { label: 'النظام الكامل (أونلاين)', click: async () => {
                 if (await centralReachable(net.fetch, centralServer)) await openCentralWindow(centralUrl(centralServer, '/dashboard'));
                 else dialog.showMessageBox(window, { type: 'info', message: 'لا يوجد اتصال بالسيرفر الآن. نقطة البيع تعمل دون اتصال.' });
@@ -267,9 +268,16 @@ async function start() {
     });
     // Uploads are checked every 10 seconds. The full catalog (every product, price and customer) is downloaded
     // every 15 minutes; while online, the point of sale already refreshes the products the cashier looks up.
+    // The day's local backup is refreshed at start-up and every hour.
+    const backup = () => backupToday(dataRoot, destination =>
+        runPhp(php, ini, [path.join(backend, 'resources/desktop/backup.php'), state.database, destination], phpOptions))
+        .catch(error => phpLog.write('Daily backup failed: ' + error.message + '\n'));
+    void backup();
     let ticks = 0;
     syncTimer = setInterval(async () => {
-        if (!closing) await synchronize(++ticks % 90 === 0);
+        ticks++;
+        if (!closing && ticks % 360 === 0) void backup();
+        if (!closing) await synchronize(ticks % 90 === 0);
     }, 10000);
     await setStartupStatus('جارٍ فتح نقطة البيع…');
     await window.loadURL(origin + '/dashboard/pos');

@@ -46,7 +46,7 @@ class TenantInvoicePdfController extends Controller
             'accountBalance' => $order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('current_balance') : null,
             'storeName' => $storeName,
             'telegramStartUrl' => $order->type === 'return' ? null : TelegramLink::printableStartUrl((int) $order->tenant_id, $order->customer_id),
-        ], PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون عام', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
+        ], PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون نقدي', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
             fn (): array => $this->thermalSale($order, $storeName));
     }
 
@@ -63,7 +63,7 @@ class TenantInvoicePdfController extends Controller
         return $this->pdfResponse($request, 'pages.tenant.sales-orders.quote-pdf', [
             'order' => $order,
             'storeName' => $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر',
-        ], PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون عام', 'عرض سعر'));
+        ], PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون نقدي', 'عرض سعر'));
     }
 
     /**
@@ -80,7 +80,7 @@ class TenantInvoicePdfController extends Controller
             'meta' => [
                 ['رقم الفاتورة', (string) $order->invoice_number],
                 ['التاريخ', $order->invoice_date?->format('Y-m-d') ?? (string) optional($order->created_at)->format('Y-m-d H:i')],
-                ['الزبون', $order->customer_name ?: 'زبون عام'],
+                ['الزبون', $order->customer_name ?: 'زبون نقدي'],
             ],
             'lineHeaders' => ['الكمية', 'السعر', 'المجموع'],
             'lines' => $order->items->map(fn ($item): array => [

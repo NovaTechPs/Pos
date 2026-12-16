@@ -300,6 +300,7 @@ new class extends Component
             ->findOrFail($partyId);
 
         $this->partyId = $party->id;
+        $this->refreshPartyFromCentral($party->id);
         $this->partySearch = '';
     }
 
@@ -390,7 +391,7 @@ new class extends Component
                 ]);
             // إنشاء سند صرف جديد
             } else {
-                Payment::create($account + [
+                $payment = Payment::create($account + [
                     'tenant_id' => $tenantId,
                     'purchase_id' => $this->purchaseId,
                     'branch_id' => $this->purchaseId
@@ -418,6 +419,7 @@ new class extends Component
                     $balances->applyPurchase($newParty, -($newAmount));
                 }
             }
+            app(\App\Services\DeviceRecords::class)->queueVoucher($payment->refresh(), $this->deviceBranchId());
         });
 
         $message = match (true) {
@@ -484,6 +486,7 @@ new class extends Component
                 app(\App\Services\PartyBalance::class)->applyPurchase($party, (float) $payment->amount);
             }
 
+            app(\App\Services\DeviceRecords::class)->forgetVoucher($payment);
             $payment->delete();
         });
 
@@ -576,6 +579,9 @@ new class extends Component
     protected function generateVoucherNumber(): string
     {
         $tenantId = $this->getTenantId();
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            return app(\App\Services\DeviceRecords::class)->nextVoucherNumber((int) $tenantId, 'payment');
+        }
 
         $lastId = Payment::query()
             ->where('tenant_id', $tenantId)

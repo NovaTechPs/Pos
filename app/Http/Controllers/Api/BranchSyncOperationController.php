@@ -23,7 +23,8 @@ class BranchSyncOperationController extends Controller
             'operations.*.operation_type' => [
                 'required',
                 'string',
-                Rule::in(['sale.upsert', 'shift.opened', 'shift.closed', 'expense.created', 'barcode.attached', 'customer.phone_updated']),
+                Rule::in(['sale.upsert', 'shift.opened', 'shift.closed', 'expense.created', 'barcode.attached', 'customer.phone_updated',
+                    'party.created', 'voucher.created', 'customer_order.created']),
             ],
             'operations.*.payload' => ['required', 'array'],
         ]);
@@ -36,6 +37,7 @@ class BranchSyncOperationController extends Controller
 
         $accepted = [];
         $messages = [];
+        $results = [];
 
         foreach ($validated['operations'] as $operation) {
             if (strlen(json_encode($operation['payload'], JSON_THROW_ON_ERROR)) > 1_000_000) {
@@ -86,6 +88,14 @@ class BranchSyncOperationController extends Controller
 
             $accepted[$operation['operation_uuid']] = $result;
 
+            if ($result === 'synced') {
+                $made = BranchSyncOperation::query()->where('branch_id', $device->branch_id)
+                    ->where('operation_uuid', $operation['operation_uuid'])->first()?->result;
+                if ($made) {
+                    $results[$operation['operation_uuid']] = $made;
+                }
+            }
+
             if ($result === 'conflict') {
                 $messages[$operation['operation_uuid']] = BranchSyncOperation::query()
                     ->where('branch_id', $device->branch_id)
@@ -97,6 +107,7 @@ class BranchSyncOperationController extends Controller
         return response()->json([
             'accepted' => $accepted,
             'messages' => $messages,
+            'results' => (object) $results,
         ]);
     }
 

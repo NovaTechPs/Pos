@@ -172,7 +172,7 @@ new class extends Component
         }
         session()->flash('status', ($this->orderId ? 'تم تعديل الطلبية ' : 'تم حفظ الطلبية ').$order->reference
             .($order->status === 'ready' ? '، وكل أصنافها متوفرة.' : ' بانتظار البضاعة.'));
-        $this->redirectRoute('tenant.sales-orders', ['selected' => $order->id], navigate: true);
+        $this->redirectRoute('tenant.sales-orders', ['selected' => $order->id] + app(\App\Services\DeviceRecords::class)->localQuery(), navigate: true);
     }
 
     /** @return \Illuminate\Support\Collection<int, BranchProduct> */
@@ -234,7 +234,7 @@ new class extends Component
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('tenant.sales-orders') }}" wire:navigate class="wp-btn wp-btn-secondary"><flux:icon.queue-list class="size-4" /> الطلبيات</a>
+                <a href="{{ route('tenant.sales-orders', app(\App\Services\DeviceRecords::class)->localQuery()) }}" wire:navigate class="wp-btn wp-btn-secondary"><flux:icon.queue-list class="size-4" /> الطلبيات</a>
                 <button type="button" wire:click="save" wire:loading.attr="disabled" data-save-order class="wp-btn wp-btn-save px-5">
                     <flux:icon.check class="size-4" /> حفظ الطلبية <kbd class="wp-kbd">F3</kbd>
                 </button>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BranchProduct;
 use App\Models\BranchSyncOperation;
+use App\Models\CustomerOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Party;
@@ -13,6 +14,7 @@ use App\Models\ProductBarcode;
 use App\Models\Shift;
 use App\Models\TenantSetting;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
@@ -56,7 +58,171 @@ class BranchSyncOperationProcessor
             return;
         }
 
+        if ($operation->operation_type === 'party.created') {
+            $this->processParty($operation);
+
+            return;
+        }
+
+        if ($operation->operation_type === 'voucher.created') {
+            $this->processVoucher($operation);
+
+            return;
+        }
+
+        if ($operation->operation_type === 'customer_order.created') {
+            $this->processCustomerOrder($operation);
+
+            return;
+        }
+
         throw new RuntimeException('نوع عملية المزامنة غير مدعوم.');
+    }
+
+    /**
+     * The central number of a customer named by a device. A customer made on the device has a temporary
+     * number there, and keeps it in operations saved before the device learned the central one.
+     */
+    private function centralPartyId(BranchSyncOperation $operation, ?int $partyId): ?int
+    {
+        if ($partyId === null || ! DeviceRecords::isLocalId($partyId)) {
+            return $partyId;
+        }
+        $made = BranchSyncOperation::query()->where('tenant_id', $operation->tenant_id)->where('branch_id', $operation->branch_id)
+            ->where('operation_type', 'party.created')->where('status', 'synced')->where('payload->party->id', $partyId)->first()?->result;
+        if (! isset($made['party_id'])) {
+            throw new RuntimeException('لم يُرحّل الزبون الجديد بعد. رحّله أولاً ثم أعد محاولة هذه العملية.');
+        }
+
+        return (int) $made['party_id'];
+    }
+
+    /** Creates a customer or supplier added on a device, under the next central code. */
+    private function processParty(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['party'] ?? [], [
+            'id' => ['required', 'integer', 'min:'.DeviceRecords::FIRST_LOCAL_ID],
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:customer,supplier,both'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'tax_number' => ['nullable', 'string', 'max:50'],
+            'opening_balance' => ['nullable', 'numeric'],
+            'show_balance_on_invoices' => ['sometimes', 'boolean'],
+            'created_by' => ['nullable', 'integer'],
+        ])->validate();
+        $this->assertTenantUser($operation->tenant_id, $data['created_by'] ?? null);
+        $openingBalance = round((float) ($data['opening_balance'] ?? 0), 2);
+
+        $party = Party::query()->create([
+            'tenant_id' => $operation->tenant_id,
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'phone' => $data['phone'] ?? null,
+            'email' => $data['email'] ?? null,
+            'address' => $data['address'] ?? null,
+            'tax_number' => $data['tax_number'] ?? null,
+            'opening_balance' => $openingBalance,
+            'current_balance' => $openingBalance,
+            'show_balance_on_invoices' => $data['show_balance_on_invoices'] ?? true,
+            'is_active' => true,
+            'created_by' => $data['created_by'] ?? null,
+        ]);
+        $operation->result = ['party_id' => (int) $party->id, 'code' => $party->code];
+    }
+
+    /** Records a receipt or payment voucher saved on a device, with the effect it has when saved on the website. */
+    private function processVoucher(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['voucher'] ?? [], [
+            'voucher_number' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:receipt,payment'],
+            'party_id' => ['required_if:type,receipt', 'required_without:expense_category', 'nullable', 'integer'],
+            'order_sync_uuid' => ['nullable', 'uuid'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'payment_date' => ['required', 'date'],
+            'expense_category' => ['nullable', 'string', 'in:'.implode(',', Payment::EXPENSE_CATEGORIES)],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'created_by' => ['nullable', 'integer'],
+        ])->validate();
+        $this->assertTenantUser($operation->tenant_id, $data['created_by'] ?? null);
+        if (Payment::withTrashed()->where('tenant_id', $operation->tenant_id)->where('voucher_number', $data['voucher_number'])->exists()) {
+            throw new RuntimeException('رقم السند مستخدم بالفعل في المركز.');
+        }
+
+        $partyId = $this->centralPartyId($operation, isset($data['party_id']) ? (int) $data['party_id'] : null);
+        $party = $partyId === null ? null
+            : Party::query()->where('tenant_id', $operation->tenant_id)->whereKey($partyId)->lockForUpdate()->first();
+        if ($partyId !== null && ! $party) {
+            throw new RuntimeException('الزبون أو المورد غير موجود في قاعدة البيانات المركزية.');
+        }
+
+        $order = null;
+        if (! empty($data['order_sync_uuid'])) {
+            $order = Order::query()->where('tenant_id', $operation->tenant_id)->where('sync_uuid', $data['order_sync_uuid'])->lockForUpdate()->first();
+            if (! $order || $order->type === 'return' || (int) $order->customer_id !== (int) $partyId) {
+                throw new RuntimeException('الفاتورة المرتبطة بالسند غير موجودة في المركز أو ليست لهذا الزبون.');
+            }
+        }
+
+        Payment::query()->create([
+            'tenant_id' => $operation->tenant_id,
+            'branch_id' => $operation->branch_id,
+            'created_by' => $data['created_by'] ?? null,
+            'party_id' => $party?->id,
+            'order_id' => $order?->id,
+            'type' => $data['type'],
+            'voucher_number' => $data['voucher_number'],
+            'amount' => $data['amount'],
+            'payment_method' => $data['payment_method'],
+            'payment_date' => $data['payment_date'],
+            'expense_category' => $party ? null : ($data['expense_category'] ?? null),
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        if ($party && $data['type'] === 'receipt') {
+            app(PartyBalance::class)->applySale($party, -(float) $data['amount']);
+        } elseif ($party) {
+            app(PartyBalance::class)->applyPurchase($party, -(float) $data['amount']);
+        }
+        if ($order && $data['type'] === 'receipt') {
+            $received = (float) Payment::query()->where('tenant_id', $operation->tenant_id)->where('order_id', $order->id)
+                ->where('type', 'receipt')->sum('amount');
+            $paid = min((float) $order->total, $received + (float) $order->delivery_fee);
+            $order->update(['paid_amount' => $paid, 'payment_status' => $paid >= (float) $order->total ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid')]);
+        }
+    }
+
+    /** Saves a customer's order («عرض سعر / طلبية») taken on a device, under the reference printed there. */
+    private function processCustomerOrder(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['order'] ?? [], [
+            'reference' => ['required', 'string', 'max:40'],
+            'party_id' => ['required', 'integer'],
+            'created_by' => ['required', 'integer'],
+            'created_at' => ['required', 'date'],
+            'visit_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'items' => ['required', 'array', 'min:1', 'max:300'],
+            'items.*.product_id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.price' => ['required', 'numeric', 'min:0'],
+        ])->validate();
+        $this->assertTenantUser($operation->tenant_id, (int) $data['created_by']);
+        if (CustomerOrder::query()->where('tenant_id', $operation->tenant_id)->where('reference', $data['reference'])->exists()) {
+            throw new RuntimeException('رقم الطلبية مستخدم بالفعل في المركز.');
+        }
+        $order = app(CustomerOrderBook::class)->save(User::query()->findOrFail((int) $data['created_by']), [
+            'branch_id' => (int) $operation->branch_id,
+            'customer_id' => (int) $this->centralPartyId($operation, (int) $data['party_id']),
+            'visit_date' => $data['visit_date'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'items' => $data['items'],
+        ]);
+        $order->forceFill(['reference' => $data['reference'],
+            'created_at' => Carbon::parse($data['created_at'])->setTimezone(config('app.timezone'))])->save();
     }
 
     /** Saves a customer phone number entered at a branch point of sale on the central customer. */
@@ -67,7 +233,7 @@ class BranchSyncOperationProcessor
             'phone' => ['required', 'string', 'max:40'],
         ])->validate();
         $customer = Party::query()->where('tenant_id', $operation->tenant_id)
-            ->whereIn('type', ['customer', 'supplier', 'both'])->whereKey($data['id'])->first();
+            ->whereIn('type', ['customer', 'supplier', 'both'])->whereKey($this->centralPartyId($operation, (int) $data['id']))->first();
         if (! $customer) {
             throw new RuntimeException('الزبون غير موجود في المركز.');
         }
@@ -231,6 +397,9 @@ class BranchSyncOperationProcessor
         $payload = $this->validateSale($operation->payload);
         $orderData = $payload['order'];
         $shiftData = $payload['shift'];
+        foreach (['customer_id', 'delivery_party_id'] as $column) {
+            $orderData[$column] = $this->centralPartyId($operation, isset($orderData[$column]) ? (int) $orderData[$column] : null);
+        }
         $this->assertTenantUser($operation->tenant_id, $orderData['created_by'] ?? null);
         $this->assertTenantUser($operation->tenant_id, $shiftData['opened_by'] ?? null);
         if (! empty($orderData['delivery_party_id']) && ! Party::query()

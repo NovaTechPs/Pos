@@ -501,6 +501,7 @@ new class extends Component {
             ->findOrFail($partyId);
 
         $this->partyId = $party->id;
+        $this->refreshPartyFromCentral($party->id);
 
         $this->partySearch = '';
 
@@ -691,7 +692,7 @@ new class extends Component {
 
             } else {
 
-                Payment::create([
+                $receipt = Payment::create([
 
                     'tenant_id' => $tenantId,
 
@@ -738,8 +739,9 @@ new class extends Component {
 
             }
 
-        });
+            app(\App\Services\DeviceRecords::class)->queueVoucher($receipt->refresh(), $this->deviceBranchId());
 
+        });
         $message = $this->paymentId
 
             ? 'تم تحديث سند القبض بنجاح.'
@@ -832,6 +834,7 @@ new class extends Component {
 
             app(\App\Services\PartyBalance::class)->applySale($party, (float) $receipt->amount);
 
+            app(\App\Services\DeviceRecords::class)->forgetVoucher($receipt);
             $receipt->delete();
 
             $this->syncLinkedOrderPaymentStatus($tenantId, $receipt->order_id);
@@ -984,6 +987,9 @@ new class extends Component {
     {
 
         $tenantId = $this->getTenantId();
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            return app(\App\Services\DeviceRecords::class)->nextVoucherNumber((int) $tenantId, 'receipt');
+        }
 
         $lastId = Payment::query()
 

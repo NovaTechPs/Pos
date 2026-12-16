@@ -71,7 +71,7 @@ new class extends Component
             <div class="flex size-10 items-center justify-center rounded-lg bg-white/10 text-xl">⚖️</div>
             <div>
                 <h1 class="text-lg font-black leading-tight">مطابقة الأرصدة</h1>
-                <p class="mt-0.5 text-xs text-slate-300">الزبائن والموردون الذين يختلف رصيدهم في قائمة الحسابات عن كشف حسابهم، والمستندات التي لم تدخل الرصيد على الأغلب.</p>
+                <p class="mt-0.5 text-xs text-(--ui-text-muted)">الزبائن والموردون الذين يختلف رصيدهم في قائمة الحسابات عن كشف حسابهم، والمستندات التي لم تدخل الرصيد على الأغلب.</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -79,28 +79,28 @@ new class extends Component
             @if ($mayCorrect && count($rows) > 0)
                 <button type="button" data-balance-check-correct-all wire:click="correctAll" wire:loading.attr="disabled"
                     wire:confirm="سيصبح رصيد كل الحسابات في القائمة مثل كشف حسابها، ويُحفظ الرصيد القديم في سجل التصحيحات. هل تريد المتابعة؟"
-                    class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-black text-white transition hover:bg-amber-600 disabled:opacity-60">تصحيح الكل حسب الكشف</button>
+                    class="rounded-lg bg-(--ui-orange-700) px-3 py-1.5 text-xs font-black text-white transition hover:bg-(--ui-orange-700)/90 disabled:opacity-60">تصحيح الكل حسب الكشف</button>
             @endif
         </div>
     </div>
 
     @if ($rows === [])
-        <section data-balance-check-clean class="rounded-lg border border-emerald-200 bg-emerald-50 p-8 text-center text-sm font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+        <section data-balance-check-clean class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-8 text-center text-sm font-bold text-(--ui-success-text)">
             ✓ كل الأرصدة مطابقة لكشوف الحساب.
         </section>
     @endif
 
     @foreach ($rows as $row)
-        <section data-balance-check-party wire:key="party-{{ $row['id'] }}" class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
+        <section data-balance-check-party wire:key="party-{{ $row['id'] }}" class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-(--ui-border) p-4">
                 <div>
                     <a href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $row['id'], 'party_type' => 'all']) }}" wire:navigate class="text-base font-black text-wp-primary hover:underline">{{ $row['name'] }}</a>
-                    <span class="ms-2 text-xs font-bold text-slate-500">{{ ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'][$row['type']] ?? $row['type'] }}</span>
+                    <span class="ms-2 text-xs font-bold text-(--ui-text-muted)">{{ ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'][$row['type']] ?? $row['type'] }}</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                    <span class="rounded-lg bg-slate-100 px-3 py-1.5 dark:bg-slate-800">في القائمة <b dir="ltr" class="font-mono">{{ number_format($row['stored'], 2) }}</b></span>
-                    <span class="rounded-lg bg-emerald-50 px-3 py-1.5 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">في الكشف <b dir="ltr" class="font-mono">{{ number_format($row['statement'], 2) }}</b></span>
-                    <span class="rounded-lg bg-amber-50 px-3 py-1.5 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">الفرق <b dir="ltr" class="font-mono">{{ number_format($row['difference'], 2) }}</b></span>
+                    <span class="rounded-lg bg-(--ui-surface-sunken) px-3 py-1.5">في القائمة <b dir="ltr" class="font-mono">{{ number_format($row['stored'], 2) }}</b></span>
+                    <span class="rounded-lg bg-(--ui-success-soft) px-3 py-1.5 text-(--ui-success-text)">في الكشف <b dir="ltr" class="font-mono">{{ number_format($row['statement'], 2) }}</b></span>
+                    <span class="rounded-lg bg-(--ui-warning-soft) px-3 py-1.5 text-(--ui-warning-text)">الفرق <b dir="ltr" class="font-mono">{{ number_format($row['difference'], 2) }}</b></span>
                     @if ($mayCorrect)
                         <button type="button" data-balance-check-correct wire:click="correct({{ $row['id'] }})" wire:loading.attr="disabled"
                             wire:confirm="سيصبح رصيد {{ $row['name'] }} {{ number_format($row['statement'], 2) }} مثل الكشف. هل تريد المتابعة؟"
@@ -108,7 +108,7 @@ new class extends Component
                     @endif
                 </div>
             </div>
-            <p class="px-4 pt-3 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <p class="px-4 pt-3 text-xs font-bold text-(--ui-text-secondary)">
                 @if ($row['matched'])
                     الرصيد في القائمة يساوي رصيد الكشف قبل هذه المستندات، فهي على الأغلب لم تدخل الرصيد:
                 @else
@@ -117,12 +117,12 @@ new class extends Component
             </p>
             <div class="overflow-x-auto p-4 pt-2">
                 <table class="w-full min-w-[900px] text-right text-sm">
-                    <thead class="bg-slate-50 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"><tr>
+                    <thead class="bg-(--ui-table-head) text-xs font-bold text-(--ui-text-secondary)"><tr>
                         <th class="px-3 py-2">التاريخ</th><th class="px-3 py-2">المستند</th><th class="px-3 py-2">البيان</th>
                         <th class="px-3 py-2 text-center">مدين</th><th class="px-3 py-2 text-center">دائن</th><th class="px-3 py-2 text-center">الرصيد بعده</th>
                         <th class="px-3 py-2">حُفظ في</th><th class="px-3 py-2">المستخدم</th><th class="px-3 py-2">الجهاز</th>
                     </tr></thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody class="divide-y divide-(--ui-border)">
                         @forelse ($row['suspects'] as $line)
                             <tr data-balance-check-suspect>
                                 <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ $line['date'] }}</td>
@@ -133,7 +133,7 @@ new class extends Component
                                         {{ $line['reference'] ?: '—' }}
                                     @endif
                                 </td>
-                                <td class="px-3 py-2">{{ $line['description'] }} @if ($line['edited'])<span class="ms-1 rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">عُدّل بعد الحفظ</span>@endif</td>
+                                <td class="px-3 py-2">{{ $line['description'] }} @if ($line['edited'])<span class="ms-1 rounded bg-(--ui-primary-soft) px-1.5 py-0.5 text-[11px] font-bold text-(--ui-primary-text)">عُدّل بعد الحفظ</span>@endif</td>
                                 <td class="px-3 py-2 text-center font-mono tabular-nums">{{ $line['debit'] > 0 ? number_format($line['debit'], 2) : '—' }}</td>
                                 <td class="px-3 py-2 text-center font-mono tabular-nums">{{ $line['credit'] > 0 ? number_format($line['credit'], 2) : '—' }}</td>
                                 <td class="px-3 py-2 text-center font-mono font-black tabular-nums">{{ number_format($line['balance'], 2) }}</td>
@@ -142,7 +142,7 @@ new class extends Component
                                 <td class="px-3 py-2 text-xs">{{ $line['device'] ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="p-4 text-center text-xs text-slate-500">لا توجد حركات بعد آخر تطابق؛ قد يكون الفرق من تعديل مباشر على الرصيد.</td></tr>
+                            <tr><td colspan="9" class="p-4 text-center text-xs text-(--ui-text-muted)">لا توجد حركات بعد آخر تطابق؛ قد يكون الفرق من تعديل مباشر على الرصيد.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

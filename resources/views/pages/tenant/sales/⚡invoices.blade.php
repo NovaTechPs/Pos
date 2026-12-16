@@ -1334,6 +1334,14 @@ new class extends Component {
 
     public function saveInvoice(bool $shouldPrint = false, bool $openSettlementModal = false): void
     {
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            // Nothing saved from this page on a device would reach the server, so it only shows the device's invoices.
+            $this->errorMessage = 'هذه القائمة للعرض على الجهاز. احفظ البيع من نقطة البيع، أو افتح فواتير المبيعات من النظام المركزي.';
+            $this->dispatch('toast', type: 'error', message: $this->errorMessage);
+
+            return;
+        }
+
         if ($this->currentOrderId && ! $this->invoiceEditMode) {
             $this->errorMessage = 'هذه فاتورة محفوظة للعرض فقط. اضغط «تعديل» أولاً لتغييرها.';
             $this->dispatch('toast', type: 'error', message: $this->errorMessage);
@@ -1501,7 +1509,7 @@ new class extends Component {
                     $order->update([
                         'branch_id' => $isPosOrder ? $order->branch_id : $this->selectedBranchId,
                         'customer_id' => $customer?->id,
-                        'customer_name' => $customer?->name ?? 'زبون عام',
+                        'customer_name' => $customer?->name ?? 'زبون نقدي',
                         'customer_phone' => $customer?->phone,
                         'customer_address' => $customer?->address,
                         'invoice_number' => $isPosOrder ? $order->invoice_number : $this->invoiceNumber,
@@ -1546,7 +1554,7 @@ new class extends Component {
                         'shift_id' => null,
                         'created_by' => auth()->id(),
                         'customer_id' => $customer?->id,
-                        'customer_name' => $customer?->name ?? 'زبون عام',
+                        'customer_name' => $customer?->name ?? 'زبون نقدي',
                         'customer_phone' => $customer?->phone,
                         'customer_address' => $customer?->address,
                         'invoice_number' => $this->invoiceNumber,
@@ -1871,6 +1879,14 @@ new class extends Component {
 
     public function saveSettlementVoucher(): void
     {
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            // Nothing saved from this page on a device would reach the server, so it only shows the device's invoices.
+            $this->errorMessage = 'هذه القائمة للعرض على الجهاز. احفظ البيع من نقطة البيع، أو افتح فواتير المبيعات من النظام المركزي.';
+            $this->dispatch('toast', type: 'error', message: $this->errorMessage);
+
+            return;
+        }
+
         $this->authorize($this->editingSettlementId ? 'accounting.receipt.edit' : 'accounting.receipt.create');
 
         $validated = $this->validate([
@@ -2279,8 +2295,8 @@ new class extends Component {
                 'store_name' => $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر',
                 'number' => $order->invoice_number,
                 'date' => $order->invoice_date?->format('Y-m-d') ?? $order->created_at?->format('Y-m-d H:i'),
-                'customer' => $order->customer_name ?: 'زبون عام',
-                'file_title' => \Illuminate\Support\Str::beforeLast(\App\Services\PdfFilename::forDocument($order->customer_name ?: $customer?->name, $order->invoice_number, 'زبون عام', 'فاتورة مبيعات'), '.pdf'),
+                'customer' => $order->customer_name ?: 'زبون نقدي',
+                'file_title' => \Illuminate\Support\Str::beforeLast(\App\Services\PdfFilename::forDocument($order->customer_name ?: $customer?->name, $order->invoice_number, 'زبون نقدي', 'فاتورة مبيعات'), '.pdf'),
                 'phone' => $order->customer_phone,
                 'notes' => $order->notes,
                 'items' => $items,
@@ -2538,7 +2554,7 @@ new class extends Component {
             ]);
 
             echo $pdf->output();
-        }, \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون عام', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'));
+        }, \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون نقدي', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'));
     }
 
     public function shareInvoicePdf(): void
@@ -2556,7 +2572,7 @@ new class extends Component {
         $this->dispatch(
             'share-invoice-pdf',
             url: route('tenant.sale-invoices.pdf', ['orderId' => $this->currentOrderId]),
-            filename: \App\Services\PdfFilename::forDocument($customerName, $this->invoiceNumber, 'زبون عام', 'فاتورة مبيعات'),
+            filename: \App\Services\PdfFilename::forDocument($customerName, $this->invoiceNumber, 'زبون نقدي', 'فاتورة مبيعات'),
             message: 'مرفق فاتورة مبيعات رقم '.$this->invoiceNumber
         );
     }
@@ -3039,7 +3055,7 @@ new class extends Component {
                             @forelse ($invoiceSearchResults as $invoice)
                                 <button type="button" wire:key="sales-invoice-result-{{ $invoice->id }}" wire:click="openInvoiceFromSearch({{ $invoice->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50 sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
                                     <span class="font-mono text-sm font-black text-indigo-700">{{ $invoice->invoice_number }}</span>
-                                    <span class="col-span-1 truncate text-sm font-bold text-slate-800 sm:col-span-1">{{ $invoice->customer_name ?: 'زبون عام' }}</span>
+                                    <span class="col-span-1 truncate text-sm font-bold text-slate-800 sm:col-span-1">{{ $invoice->customer_name ?: 'زبون نقدي' }}</span>
                                     <span class="text-xs font-semibold text-slate-500">{{ $invoice->invoice_date?->format('Y-m-d') ?? '—' }}</span>
                                     <span class="hidden truncate text-xs font-semibold text-slate-500 sm:block">{{ $invoice->branch?->name ?? '—' }}</span>
                                     <span class="text-xs font-bold text-slate-700">الإجمالي: {{ number_format((float) $invoice->total, 2) }}</span>
@@ -4397,7 +4413,7 @@ new class extends Component {
                         </div>
                         <div style="text-align:left">
                             <div class="label">الزبون</div>
-                            <div class="value">${escapeHtml(invoice.customer ?? 'زبون عام')}</div>
+                            <div class="value">${escapeHtml(invoice.customer ?? 'زبون نقدي')}</div>
                             ${invoice.phone ? `<div class="meta">${escapeHtml(invoice.phone)}</div>` : ''}
                         </div>
                     </div>

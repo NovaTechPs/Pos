@@ -63,6 +63,15 @@ new class extends Component
         abort_unless(in_array($status, ['processing', 'cancelled', 'open'], true), 422);
         $order = $this->orders()->whereNull('order_id')->whereIn('status', CustomerOrder::OPEN)->findOrFail($id);
         abort_unless(app(DataScope::class)->canChange(auth()->user(), 'sales', (int) $order->branch_id, $order->created_by ? (int) $order->created_by : null), 403);
+        $device = app(\App\Services\DeviceRecords::class);
+        if ($device->enabled()) {
+            // On a desktop device an order waiting for the upload can only be dropped; the rest is done on the server.
+            if ($status !== 'cancelled' || ! $device->withdrawCustomerOrder($order)) {
+                session()->now('status', 'جهّز هذه الطلبية أو ألغها من النظام المركزي بعد ترحيلها.');
+
+                return;
+            }
+        }
         $order->forceFill(['status' => $status === 'open' ? 'waiting' : $status])->save();
         $book->refresh($order);
     }
@@ -119,7 +128,7 @@ new class extends Component
             <div class="flex items-center gap-2">
                 <button type="button" wire:click="refreshStock" class="wp-btn wp-btn-secondary" title="فحص المخزون من جديد"><flux:icon.arrow-path class="size-4" /> فحص المخزون</button>
                 @if ($canCreate)
-                    <a href="{{ route('tenant.sales-orders.create') }}" wire:navigate class="wp-btn wp-btn-save px-5" data-new-order><flux:icon.plus class="size-4" /> طلبية جديدة</a>
+                    <a href="{{ route('tenant.sales-orders.create', app(\App\Services\DeviceRecords::class)->localQuery()) }}" wire:navigate class="wp-btn wp-btn-save px-5" data-new-order><flux:icon.plus class="size-4" /> طلبية جديدة</a>
                 @endif
             </div>
         </div>
@@ -207,9 +216,13 @@ new class extends Component
                     @endphp
                     @if (! $selectedOrder->order_id && in_array($selectedOrder->status, \App\Models\CustomerOrder::OPEN, true) && $canCreate && $remainingLines > 0)
                         <div class="mt-3 flex flex-col gap-2">
+                            @if (app(\App\Services\DeviceRecords::class)->enabled())
+                                <p class="text-xs font-bold text-wp-text-muted">حوّلها لفاتورة من النظام المركزي بعد الترحيل.</p>
+                            @else
                             <a href="{{ route('tenant.sale-invoices', ['customer_order' => $selectedOrder->id]) }}" wire:navigate data-convert-order class="wp-btn wp-btn-save">
                                 <flux:icon.document-text class="size-4" /> حوّل لفاتورة مبيعات</a>
-                            @if ($shortLines > 0 && $availableLines > 0)
+                            @endif
+                            @if (! app(\App\Services\DeviceRecords::class)->enabled() && $shortLines > 0 && $availableLines > 0)
                                 {{-- Sends what is in stock now; the rest stays on the order, waiting for its goods. --}}
                                 <a href="{{ route('tenant.sale-invoices', ['customer_order' => $selectedOrder->id, 'available_only' => 1]) }}" wire:navigate data-convert-available class="wp-btn wp-btn-success-soft">
                                     فوترة المتوفر فقط والباقي ينتظر</a>

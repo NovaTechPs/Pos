@@ -80,11 +80,11 @@ test('the report center takes the WaslaPOS theme on screen only, leaving print a
     $css = file_get_contents(resource_path('css/reports.css'));
     $theme = Str::after($css, '/* WaslaPOS theme on screen');
 
-    expect($theme)->toStartWith(' (resources/css/wasla-theme.css)')
+    expect($theme)->toStartWith(' (resources/css/wasla-ui.css)')
         ->toContain('@media screen {')
-        ->toContain('html:not(.dark) .reports-center { --report-blue: var(--color-wp-primary);')
+        ->toContain('html:root .reports-center { --report-blue: var(--ui-primary);')
         ->toContain('thead th { background: var(--ui-table-head); color: var(--ui-text-secondary); font-weight: 600;')
-        ->toContain('.reports-category-tab.is-active { background: var(--color-wp-navy);')
+        ->toContain('.reports-category-tab.is-active { background: var(--ui-primary);')
         ->not->toContain('@media print');
 });
 
@@ -215,6 +215,10 @@ test('the list pages take their colours from the Wasla UI tokens, so dark mode c
     'accounting/⚡daily-settlement.blade.php',
     'accounting/partials/voucher-form.blade.php',
     'accounting/partials/voucher-table.blade.php',
+    'reports/⚡center.blade.php',
+    'reports/⚡analytics.blade.php',
+    'reports/⚡balance-check.blade.php',
+    'reports/partials/statement-result.blade.php',
 ]);
 
 test('the older wp-* colours follow dark mode through the Wasla UI tokens', function (): void {
@@ -225,4 +229,24 @@ test('the older wp-* colours follow dark mode through the Wasla UI tokens', func
         ->toContain('--color-wp-text: var(--ui-text);')
         ->toContain('--color-wp-border: var(--ui-border);')
         ->not->toContain('--color-wp-navy');
+});
+
+test('the report and account statement styles take every colour from the tokens, with no separate dark copies', function (string $stylesheet): void {
+    $css = file_get_contents(resource_path('css/'.$stylesheet));
+
+    expect($css)->not->toMatch('/#[0-9a-fA-F]{3,8}\b/')
+        ->not->toMatch('/(?<![\w-])\.dark /')
+        ->not->toContain('html:not(.dark)');
+})->with(['reports.css', 'customer-statement.css']);
+
+test('the dark colours are for the screen only, so a page printed from dark mode comes out light', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/wasla-ui.css')));
+
+    expect($css)->toContain("@media not print {\nhtml.dark,\n.ui-root[data-mode='dark'] {")
+        ->toContain("@media not print {\nhtml.dark {\n    --color-wp-bg");
+});
+
+test('the statement filter buttons wrap on a phone instead of widening the page', function (): void {
+    expect(file_get_contents(resource_path('css/reports.css')))
+        ->toContain('@media(max-width:760px){.reports-statement-filter .reports-filter-fields>.reports-filter-actions,.reports-statement-filter .reports-ranges{flex-wrap:wrap}}');
 });

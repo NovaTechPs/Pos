@@ -18,7 +18,7 @@ test('desktop opens back-office pages from the central server', function (string
         ->assertSee('data-desktop-central-page', false)
         ->assertSee('data-central-path="'.$path.'"', false)
         ->assertDontSee('data-central-local', false);
-})->with(['/dashboard/purchase-invoices', '/dashboard/returns', '/dashboard/receipts', '/dashboard/reports', '/dashboard/product']);
+})->with(['/dashboard/purchase-invoices', '/dashboard/returns', '/dashboard/reports', '/dashboard/product']);
 
 test('desktop sales invoices open centrally with a local list for offline use', function (): void {
     config(['app.desktop' => true, 'branch-sync.mode' => 'edge']);
@@ -28,6 +28,15 @@ test('desktop sales invoices open centrally with a local list for offline use', 
         ->assertSee('data-central-local', false);
     $this->get('/dashboard/sale-invoices?local=1')->assertOk()->assertDontSee('data-desktop-central-page', false);
 });
+
+test('pages whose work can be uploaded later open on the device by themselves without the server', function (string $path): void {
+    config(['app.desktop' => true, 'branch-sync.mode' => 'edge']);
+
+    $this->get($path)->assertOk()->assertSee('data-desktop-central-page', false)
+        ->assertSee('data-local-url="'.e(url($path).'?local=1').'"', false);
+    $this->get($path.'?local=1')->assertOk()->assertDontSee('data-desktop-central-page', false)
+        ->assertSee('data-device-local-notice', false);
+})->with(['/dashboard/customer', '/dashboard/receipts', '/dashboard/payment', '/dashboard/sales-orders', '/dashboard/sales-orders/create']);
 
 test('the point of sale and barcode printing stay on the device', function (string $path): void {
     config(['app.desktop' => true, 'branch-sync.mode' => 'edge']);

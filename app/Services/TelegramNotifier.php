@@ -242,7 +242,7 @@ class TelegramNotifier
         $seller = $order->created_by ? User::query()->whereKey($order->created_by)->value('name') : null;
         $text = ($isReturn ? '↩️ مردود مبيعات' : '🧾 فاتورة مبيعات')." — {$branch}"
             ."\nالرقم: {$order->invoice_number}"
-            ."\nالزبون: ".($customer ?: 'زبون عام')
+            ."\nالزبون: ".($customer ?: 'زبون نقدي')
             ."\nالمبلغ: ".$this->money($order->total)
             .($isReturn ? '' : "\nالمدفوع: ".$this->money($order->paid_amount).((float) $order->total - (float) $order->paid_amount > 0.005 ? "\nالمتبقي آجل: ".$this->money((float) $order->total - (float) $order->paid_amount) : ''))
             .($seller ? "\nبواسطة: {$seller}" : '');

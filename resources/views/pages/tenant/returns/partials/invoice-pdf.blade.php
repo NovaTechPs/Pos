@@ -19,7 +19,7 @@
         'date' => \Illuminate\Support\Carbon::parse($return->created_at)->format('Y-m-d'),
         'currencyName' => ['USD' => 'دولار', 'JOD' => 'دينار'][$currencyCode] ?? 'شيكل',
         'partyLabel' => $isSale ? 'الزبون' : 'المورد',
-        'partyName' => $party?->name ?? ($return->customer_name ?? null) ?? ($isSale ? 'زبون عام' : 'مورد عام'),
+        'partyName' => $party?->name ?? ($return->customer_name ?? null) ?? ($isSale ? 'زبون نقدي' : 'مورد عام'),
         'partyPhone' => $party?->phone ?? ($return->customer_phone ?? null),
         'priceLabel' => $isSale ? 'السعر' : 'التكلفة',
         'show' => ['expiry' => false] + $options,

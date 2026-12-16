@@ -140,7 +140,7 @@ class WholesaleWorkspaceController extends Controller
             $order = $editing ?? new Order;
             $order->fill([
                 'tenant_id' => $tenantId, 'branch_id' => $branchId, 'created_by' => $user->id, 'shift_id' => $shift?->id,
-                'customer_id' => $customer?->id, 'customer_name' => $customer->name ?? 'زبون جملة عابر',
+                'customer_id' => $customer?->id, 'customer_name' => $customer->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
                 'invoice_number' => $editing->invoice_number ?? SalesInvoiceNumber::next((int) $tenantId, (int) $branchId),
                 'type' => 'wholesale', 'source' => 'api', 'sale_kind' => 'wholesale', 'status' => 'completed', 'subtotal' => round($subtotal, 2),

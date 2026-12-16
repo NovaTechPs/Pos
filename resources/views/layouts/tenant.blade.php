@@ -52,6 +52,15 @@
     @endif
 
     <x-workspace-tabs :title="$pageTitle ?? null" :shell-main="true">
+        @isset($deviceLocalPage)
+            <div dir="rtl" data-device-local-notice class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+                <span>تعمل هذه الصفحة على الجهاز. ما سُجل على الموقع أو على جهاز آخر قد لا يظهر هنا.</span>
+                <span class="flex gap-3">
+                    <a href="{{ route('tenant.device-upload') }}" wire:navigate class="underline">ترحيل العمليات</a>
+                    <a href="{{ $deviceLocalPage }}" class="underline">فتحها من السيرفر</a>
+                </span>
+            </div>
+        @endisset
         {{ $slot }}
     </x-workspace-tabs>
 

@@ -104,7 +104,7 @@ test('on a phone the customer and payment details fold into rows that summarise 
         return trim(preg_replace('/\s+/u', ' ', (new DOMXPath($dom))->query("//*[@{$attribute}]")->item(0)->textContent));
     };
 
-    expect($summary('data-pos-customer-summary'))->toBe('زبون عام')
+    expect($summary('data-pos-customer-summary'))->toBe('زبون نقدي')
         ->and($summary('data-pos-payment-summary'))->toBe('نقدي · المدفوع 0.00');
 
     $component->call('addToCart', $this->products->first()->id)

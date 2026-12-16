@@ -201,6 +201,8 @@
 }
 
 /* Dark mode: the same purpose tokens, other values (Flux's html.dark, or the design system's own toggle). */
+/* Screen only, so a page printed from dark mode comes out in the light colours. */
+@media not print {
 html.dark,
 .ui-root[data-mode='dark'] {
     --ui-bg: #0b1220;
@@ -252,9 +254,11 @@ html.dark,
     --ui-overlay: rgb(3 6 12 / 0.7);
     color-scheme: dark;
 }
+}
 
 /* The older wp-* theme colours (wasla-theme.css) follow dark mode through the same tokens.
    Navy and the save green stay as they are: they are backgrounds under white text in both modes. */
+@media not print {
 html.dark {
     --color-wp-bg: var(--ui-bg);
     --color-wp-surface: var(--ui-surface);
@@ -273,6 +277,7 @@ html.dark {
     --color-wp-danger-soft: var(--ui-danger-soft);
     --color-wp-warning: var(--ui-warning-text);
     --color-wp-warning-soft: var(--ui-warning-soft);
+}
 }
 
 /* Components sit in the components layer (like wasla-theme.css), so Tailwind utilities on the same element still win. */

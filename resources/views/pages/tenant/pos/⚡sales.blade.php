@@ -681,6 +681,14 @@ new class extends Component {
         session()->put($tabs, $kept);
     }
 
+    /** A customer made on this device may have got its central number since this invoice was started. */
+    public function hydrate(): void
+    {
+        $device = app(\App\Services\DeviceRecords::class);
+        $this->selectedCustomerId = $device->currentPartyId($this->selectedCustomerId);
+        $this->deliveryCompanyId = $device->currentPartyId($this->deliveryCompanyId);
+    }
+
     public function dehydrate(): void
     {
         $key = $this->currentDraftKey();
@@ -714,6 +722,7 @@ new class extends Component {
                 $this->{$field} = $draft[$field];
             }
         }
+        $this->hydrate();
         if (!$this->currentInvoiceId || $this->invoiceEditMode) {
             $customTotal = $this->custom_final_total;
             $this->recalculatePrices();
@@ -2654,6 +2663,7 @@ new class extends Component {
         $this->cashReturnNumber = $this->isReturnMode ? ($held['cash_return_number'] ?? 'RET-CASH-'.Str::uuid()) : '';
         $this->notes = $held['notes'] ?? '';
         $this->selectedCustomerId = isset($held['selected_customer_id']) ? (int) $held['selected_customer_id'] : null;
+        $this->hydrate();
         $this->customerSearch = '';
         $this->currentInvoiceId = null;
         unset($this->heldInvoices[$index]);
@@ -2938,7 +2948,7 @@ new class extends Component {
             message: implode("\n", ['عرض سعر '.$order->reference, 'الزبون: '.$order->customer_name,
                 'الإجمالي: '.number_format((float) $order->total, 2), 'شكراً لتعاملكم معنا']),
             pdfUrl: route('tenant.sales-orders.pdf', ['orderId' => $order->id]),
-            filename: \App\Services\PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون عام', 'عرض سعر'),
+            filename: \App\Services\PdfFilename::forDocument($order->customer_name, $order->reference, 'زبون نقدي', 'عرض سعر'),
         );
     }
 
@@ -4299,7 +4309,7 @@ new class extends Component {
                     throw new \DomainException('اختر شركة توصيل صحيحة من الموردين.');
                 }
                 $recipientName = mb_substr(trim($this->invoiceRecipientName), 0, 191);
-                $invoiceCustomerName = $isDelivery ? trim($this->deliveryCustomerName) : ($recipientName !== '' ? $recipientName : ($customer?->name ?? 'زبون عام'));
+                $invoiceCustomerName = $isDelivery ? trim($this->deliveryCustomerName) : ($recipientName !== '' ? $recipientName : ($customer?->name ?? 'زبون نقدي'));
                 $invoiceCustomerPhone = $isDelivery ? trim($this->deliveryCustomerPhone) : ($customer?->phone ?? null);
                 $invoiceCustomerAddress = $isDelivery ? trim($this->deliveryCustomerAddress) : ($customer?->address ?? null);
                 $invoiceNotes = trim($this->notes);
@@ -4665,7 +4675,7 @@ new class extends Component {
                     'created_at' => $order->created_at->toISOString(),
                     'created_by' => $order->created_by,
                     'customer_id' => $order->customer_id,
-                    'customer_name' => $order->customer_name ?: 'زبون عام',
+                    'customer_name' => $order->customer_name ?: 'زبون نقدي',
                     'customer_phone' => $order->customer_phone,
                     'customer_address' => $order->customer_address,
                     'type' => $order->type,
@@ -5376,7 +5386,7 @@ new class extends Component {
             phone: $phone,
             message: $message,
             pdfUrl: route('tenant.sale-invoices.pdf', ['orderId' => $order->id]),
-            filename: \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون عام', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
+            filename: \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون نقدي', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
         );
     }
 
@@ -5438,7 +5448,7 @@ new class extends Component {
             ]);
 
             echo $pdf->output();
-        }, \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون عام', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'));
+        }, \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون نقدي', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'));
     }
 
     /** @return array{local: array<int, float|null>, shared: array<int, float|null>} */

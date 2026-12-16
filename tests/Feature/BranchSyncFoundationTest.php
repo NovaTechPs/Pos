@@ -116,7 +116,7 @@ function branchSyncSalePayload(Tenant $tenant, Branch $branch, string $invoiceNu
             'created_at' => now()->toISOString(),
             'created_by' => $user->id,
             'customer_id' => null,
-            'customer_name' => 'زبون عام',
+            'customer_name' => 'زبون نقدي',
             'customer_phone' => null,
             'customer_address' => null,
             'type' => 'pos',

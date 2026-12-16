@@ -437,14 +437,14 @@ test('the daily sales summary can show walk-in, customer-linked or all invoices'
 
     Livewire::test('pages::tenant.reports.center')->set('report', 'sales')
         ->assertSeeHtml('data-report-invoice-scope')->assertSee('فواتير مربوطة بزبون')
-        ->assertSeeHtml('<option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون العام</option>')
+        ->assertSeeHtml('<option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون النقدي</option>')
         ->set('from', $this->filters['from'])->set('to', $this->filters['to'])
         ->call('applyFilters')
         ->assertSee('385.00')->assertSee('كل فواتير البيع المكتملة')
         ->set('invoiceScope', 'customer')->call('applyFilters')
         ->assertSee('305.00')->assertSee('المرتبطة بزبون مسجل')
         ->set('invoiceScope', 'walk_in')->call('applyFilters')
-        ->assertSee('80.00')->assertSee('للزبون العام فقط');
+        ->assertSee('80.00')->assertSee('للزبون النقدي فقط');
 
     $posInvoices = fn (string $scope): array => (new ReportingService($this->user))->prepare('pos-invoices', array_replace($this->filters, ['invoice_scope' => $scope]))['query']->pluck('reference')->sort()->values()->all();
     expect($posInvoices(''))->toBe(['SCOPE-NAMED-POS', 'SCOPE-NAMED-RETURN', 'SCOPE-WALKIN'])

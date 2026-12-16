@@ -576,7 +576,7 @@ class PosController extends Controller
             $previousBalance = (float) ($customer->current_balance ?? 0);
             $order = Order::create([
                 'tenant_id' => $tenantId, 'branch_id' => $branchId, 'created_by' => $user->id, 'shift_id' => $shift?->id,
-                'customer_id' => $customer?->id, 'customer_name' => $customer->name ?? 'زبون جملة عابر',
+                'customer_id' => $customer?->id, 'customer_name' => $customer->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
                 'invoice_number' => SalesInvoiceNumber::next((int) $tenantId, (int) $branchId),
                 'type' => 'wholesale', 'source' => 'api', 'sale_kind' => 'wholesale', 'status' => 'completed', 'subtotal' => round($subtotal, 2),

@@ -772,7 +772,7 @@ new class extends Component
             <flux:heading size="lg">مركز التقارير</flux:heading>
         </div>
         <div class="reports-actions items-center">
-            <span class="text-xs font-bold text-slate-500" data-report-refreshed-at title="يتحدّث التقرير تلقائياً عند حدوث بيع أو شراء أو سند جديد">آخر تحديث {{ $refreshedAt }}</span>
+            <span class="text-xs font-bold text-(--ui-text-muted)" data-report-refreshed-at title="يتحدّث التقرير تلقائياً عند حدوث بيع أو شراء أو سند جديد">آخر تحديث {{ $refreshedAt }}</span>
             <flux:button wire:click="$refresh" icon="arrow-path" data-report-refresh wire:loading.attr="disabled" title="تحديث التقرير الآن">تحديث</flux:button>
             <flux:button :href="route('tenant.analytics')" icon="clock" wire:navigate class="reports-legacy-link">التحليلات السابقة</flux:button>
         </div>
@@ -872,7 +872,7 @@ new class extends Component
             <flux:button type="button" size="sm" icon="arrow-path" wire:click="resetFilters">إعادة التعيين</flux:button>
         </div>
         </div></details>
-        @if ($errors->any())<div role="alert" class="text-sm text-red-700 dark:text-red-300">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+        @if ($errors->any())<div role="alert" class="text-sm text-(--ui-danger-text)">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
     </form>
     @else
     <form wire:submit="applyFilters" class="reports-filter space-y-4">
@@ -883,7 +883,7 @@ new class extends Component
             @if ($choosesBranch)
                 <flux:select label="الفرع" wire:model.live="branchId">@if ($allBranches)<option value="">كل الفروع</option>@endif @foreach ($branches as $branch)<option wire:key="report-branch-{{ $branch->id }}" value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</flux:select>
             @else
-                <div class="flex items-end"><div class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"><span class="text-xs text-slate-500">الفرع</span><div class="font-bold">{{ \App\Models\Branch::query()->whereKey($branchId)->value('name') ?? 'فرع المستخدم' }}</div></div></div>
+                <div class="flex items-end"><div class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-2 text-sm"><span class="text-xs text-(--ui-text-muted)">الفرع</span><div class="font-bold">{{ \App\Models\Branch::query()->whereKey($branchId)->value('name') ?? 'فرع المستخدم' }}</div></div></div>
             @endif
         </div>
         @php($customerOnlyReport = in_array($report, ['customer-invoice-profit', 'product-sales', 'product-profit'], true))
@@ -894,11 +894,11 @@ new class extends Component
                         <flux:input :label="$customerOnlyReport ? 'الزبون' : 'الزبون / المورد'" icon="magnifying-glass" data-report-customer-filter wire:model.live.debounce.300ms="partySearch" x-on:focus="open = true" x-on:input="open = true; active = 0" autocomplete="off" placeholder="{{ $customerOnlyReport ? 'كل الزبائن' : 'كل الأطراف' }} — ابحث بالاسم أو الهاتف أو الرمز" />
                         @if ($partyId || $partySearch !== '')<flux:button type="button" wire:click="clearReportParty">{{ $customerOnlyReport ? 'كل الزبائن' : 'كل الأطراف' }}</flux:button>@endif
                     </div>
-                    <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                    <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
                         <div class="max-h-72 overflow-auto" x-ref="rows">
                             @forelse ($parties as $party)
-                                <button type="button" data-report-party wire:key="report-party-{{ $party->id }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" wire:click="selectReportParty({{ $party->id }})" x-on:click="open = false" @class(['flex w-full items-center justify-between gap-3 border-t px-3 py-2 text-right text-sm hover:bg-indigo-50 dark:hover:bg-slate-800', 'font-bold' => (int) $partyId === (int) $party->id])><span>{{ $party->name }}</span><span class="text-xs text-slate-500">{{ ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'][$party->type] ?? '' }}</span></button>
-                            @empty<p class="p-4 text-center text-sm text-slate-500">لا توجد أطراف مطابقة.</p>@endforelse
+                                <button type="button" data-report-party wire:key="report-party-{{ $party->id }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" wire:click="selectReportParty({{ $party->id }})" x-on:click="open = false" @class(['flex w-full items-center justify-between gap-3 border-t px-3 py-2 text-right text-sm hover:bg-(--ui-primary-soft)', 'font-bold' => (int) $partyId === (int) $party->id])><span>{{ $party->name }}</span><span class="text-xs text-(--ui-text-muted)">{{ ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'][$party->type] ?? '' }}</span></button>
+                            @empty<p class="p-4 text-center text-sm text-(--ui-text-muted)">لا توجد أطراف مطابقة.</p>@endforelse
                         </div>
                     </div>
                 </div>
@@ -913,12 +913,12 @@ new class extends Component
                     <flux:button type="button" wire:click="clearReportProduct">كل الأصناف</flux:button>
                 </div>
                 @if ($productSearch !== '' || $soldToCustomerId)
-                    <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                    <div x-cloak x-show="open" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
                         <div class="max-h-72 overflow-auto" x-ref="rows">
-                            <table class="w-full text-right text-sm"><thead class="sticky top-0 bg-slate-100 text-xs dark:bg-slate-800"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">الباركود</th></tr></thead><tbody>
+                            <table class="w-full text-right text-sm"><thead class="sticky top-0 bg-(--ui-table-head) text-xs"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">الباركود</th></tr></thead><tbody>
                                 @forelse ($products as $product)
-                                    <tr data-report-product wire:key="report-product-{{ $product->id }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" wire:click="selectReportProduct({{ $product->id }})" x-on:click="open = false" class="cursor-pointer border-t hover:bg-indigo-50 dark:hover:bg-slate-800"><td class="p-2 font-mono">{{ $product->product_number ?? $product->id }}</td><td class="p-2">{{ $product->name }}</td><td class="p-2 font-mono">{{ $product->barcodes->first()?->barcode ?? '—' }}</td></tr>
-                                @empty<tr><td colspan="3" class="p-4 text-center text-slate-500">لا توجد أصناف مطابقة.</td></tr>@endforelse
+                                    <tr data-report-product wire:key="report-product-{{ $product->id }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" wire:click="selectReportProduct({{ $product->id }})" x-on:click="open = false" class="cursor-pointer border-t hover:bg-(--ui-primary-soft)"><td class="p-2 font-mono">{{ $product->product_number ?? $product->id }}</td><td class="p-2">{{ $product->name }}</td><td class="p-2 font-mono">{{ $product->barcodes->first()?->barcode ?? '—' }}</td></tr>
+                                @empty<tr><td colspan="3" class="p-4 text-center text-(--ui-text-muted)">لا توجد أصناف مطابقة.</td></tr>@endforelse
                             </tbody></table>
                         </div>
                     </div>
@@ -944,7 +944,7 @@ new class extends Component
         @if (in_array($report, ['sales', 'product-sales', 'product-profit', 'customer-invoice-profit', 'customer-profit', 'profit', 'shifts', 'tax', 'branches']))
             <div @class(['grid gap-4', 'sm:grid-cols-3' => $report === 'sales', 'sm:grid-cols-2' => $report !== 'sales'])>
                 @if ($report === 'sales')
-                    <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون العام</option><option value="customer">فواتير مربوطة بزبون</option></flux:select>
+                    <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون النقدي</option><option value="customer">فواتير مربوطة بزبون</option></flux:select>
                 @endif
                 <flux:select label="مصدر الفاتورة" wire:model="source"><option value="">الكل</option><option value="pos">نقطة البيع (زبون نقدي)</option><option value="web">فواتير المبيعات (تشمل فواتير نقطة البيع لزبون)</option><option value="api">التطبيق / API</option><option value="online">المتجر الإلكتروني</option></flux:select>
                 <flux:select label="نوع البيع" wire:model="saleKind"><option value="">الكل</option><option value="retail">مفرق</option><option value="wholesale">جملة</option></flux:select>
@@ -964,7 +964,7 @@ new class extends Component
             </flux:select>
         @endif
         @if ($report === 'pos-invoices')
-            <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون العام</option><option value="customer">فواتير مربوطة بزبون</option></flux:select>
+            <flux:select label="الفواتير" wire:model="invoiceScope" data-report-invoice-scope><option value="">كل الفواتير</option><option value="walk_in">فواتير الزبون النقدي</option><option value="customer">فواتير مربوطة بزبون</option></flux:select>
         @endif
         @if (in_array($report, ['pos-invoices', 'product-history'], true))<label class="reports-invoice-paid-toggle" data-report-delivery-toggle><input type="checkbox" wire:model.live="showDeliveryDetails" /><span>بيانات التوصيل</span></label>@endif
         @if ($report === 'inventory')<flux:select label="حالة المخزون" wire:model="stockFilter"><option value="all">الكل</option><option value="low">أقل من حد التنبيه</option><option value="zero">نافد</option><option value="negative">رصيد سالب</option></flux:select>@endif
@@ -976,10 +976,10 @@ new class extends Component
             </div>
         </div>
         </div></details>
-        @if ($errors->any())<div role="alert" class="text-sm text-red-700 dark:text-red-300">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+        @if ($errors->any())<div role="alert" class="text-sm text-(--ui-danger-text)">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
     </form>
     @endif
-    <div wire:loading role="status" class="text-sm text-blue-700 dark:text-blue-300">جارٍ تجهيز التقرير…</div>
+    <div wire:loading role="status" class="text-sm text-(--ui-primary-text)">جارٍ تجهيز التقرير…</div>
     <section class="reports-result">
     @if ($report !== 'statement')
     <header class="reports-result-heading">
@@ -1000,11 +1000,11 @@ new class extends Component
         @endif
     @else
     @if ($definition['notes'])<details class="reports-notes"><summary>ملاحظات التقرير</summary><div>@foreach ($definition['notes'] as $note)<p wire:key="note-{{ $loop->index }}">{{ $note }}</p>@endforeach</div></details>@endif
-    <div class="reports-data-scroll overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700" tabindex="0" role="region" aria-label="نتائج التقرير"
+    <div class="reports-data-scroll overflow-x-auto rounded-lg border border-(--ui-border)" tabindex="0" role="region" aria-label="نتائج التقرير"
         wire:key="report-marks-{{ $report }}" x-data="reportRowMarks(@js('report-marks:'.$report))">
         <table class="reports-marked-table w-full whitespace-nowrap text-right text-sm">
-            <thead class="bg-slate-100 dark:bg-slate-800">@include('pages.tenant.reports.partials.column-filters')</thead>
-            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-slate-100 dark:border-slate-800">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-indigo-600 dark:text-indigo-400" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($key === 'invoice_number' && $invoiceUrl)<a class="font-bold text-indigo-600 dark:text-indigo-400" data-report-invoice-link target="_blank" rel="noopener" href="{{ $invoiceUrl }}">{{ $row->invoice_number }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif (in_array($report, ['balances', 'aging'], true) && $key === 'name' && isset($row->id))<button type="button" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400" title="بيانات الحساب ورصيده الافتتاحي" data-report-party-details wire:click="openPartyDetails({{ (int) $row->id }})">{{ $row->name }}</button>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-indigo-600 dark:text-indigo-400" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-slate-500">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
+            <thead class="bg-(--ui-table-head)">@include('pages.tenant.reports.partials.column-filters')</thead>
+            <tbody>@forelse ($rows as $row)@php($invoiceUrl = isset($row->invoice_id, $row->invoice_type) && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')) ? route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) : null)@php($markId = isset($row->invoice_id) ? ($row->invoice_type ?? 'row').'-'.$row->invoice_id : (isset($row->id) ? 'id-'.$row->id : 'row-'.$rows->currentPage().'-'.$loop->index))<tr wire:key="row-{{ $report }}-{{ $rows->currentPage() }}-{{ $loop->index }}" x-bind:class="{ 'is-marked': isMarked(@js($markId)) }" class="border-t border-(--ui-border)">@include('pages.tenant.reports.partials.row-mark-cells', ['openAction' => null, 'openUrl' => $invoiceUrl])@foreach ($definition['columns'] as $key => $label)<td class="p-3 tabular-nums">@if (in_array($report, ['product-history', 'pos-invoices', 'customer-invoice-profit'], true) && $key === 'reference' && auth()->user()->can($row->invoice_type === 'purchase' ? 'purchases.view' : (in_array($row->invoice_type, ['pos', 'return']) ? 'pos.view' : 'sales_invoices.view')))<a class="font-bold text-(--ui-primary-text)" target="_blank" rel="noopener" href="{{ route($row->invoice_type === 'purchase' ? 'tenant.purchase-invoices' : (in_array($row->invoice_type, ['pos', 'return']) ? 'tenant.pos' : 'tenant.sale-invoices'), ['invoice' => $row->invoice_id]) }}">{{ $row->reference }} ↗</a>@elseif ($key === 'invoice_number' && $invoiceUrl)<a class="font-bold text-(--ui-primary-text)" data-report-invoice-link target="_blank" rel="noopener" href="{{ $invoiceUrl }}">{{ $row->invoice_number }} ↗</a>@elseif ($report === 'customer-profit' && $key === 'party_name')<a class="font-bold text-(--ui-primary-text)" title="فواتير هذا الزبون وربح كل فاتورة" data-customer-invoices-link href="{{ route('tenant.reports', ['report' => 'customer-invoice-profit', 'party_id' => $row->id, 'from' => $from, 'to' => $to] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->party_name }}</a>@elseif (in_array($report, ['balances', 'aging'], true) && $key === 'name' && isset($row->id))<button type="button" class="font-bold text-(--ui-primary-text) hover:underline" title="بيانات الحساب ورصيده الافتتاحي" data-report-party-details wire:click="openPartyDetails({{ (int) $row->id }})">{{ $row->name }}</button>@elseif ($report === 'sales' && $key === 'day')<a class="font-bold text-(--ui-primary-text)" title="فواتير هذا اليوم" href="{{ route('tenant.reports', ['report' => 'pos-invoices', 'from' => $row->day, 'to' => $row->day] + ($branchId ? ['branch_id' => $branchId] : [])) }}">{{ $row->day }}</a>@else {{ ReportingService::formatCell($key, $row->{$key} ?? null) }} @endif</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($definition['columns'])) + 2 }}" class="p-8 text-center text-(--ui-text-muted)">لا توجد بيانات مطابقة. اختر الفلاتر ثم اعرض التقرير.</td></tr>@endforelse</tbody>
         </table>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3"><flux:text>عدد النتائج: {{ $rows->total() }} — {{ $from }} إلى {{ $to }}</flux:text>{{ $rows->links() }}</div>
@@ -1026,8 +1026,8 @@ new class extends Component
         @php($canEditParty = auth()->user()->can('customers.edit'))
         @php($partyTypes = ['customer' => 'زبون', 'supplier' => 'مورد', 'both' => 'زبون ومورد'])
         <div data-report-party-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-2 sm:items-center sm:p-4" x-data x-on:keydown.escape.window.stop="$wire.closePartyDetails()" wire:click.self="closePartyDetails">
-            <div role="dialog" aria-modal="true" aria-labelledby="report-party-title" class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" dir="rtl">
-                <div class="flex items-center justify-between gap-3 bg-indigo-700 px-5 py-3 text-white">
+            <div role="dialog" aria-modal="true" aria-labelledby="report-party-title" class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) text-(--ui-text) shadow-2xl" dir="rtl">
+                <div class="flex items-center justify-between gap-3 bg-wp-navy px-5 py-3 text-white">
                     <h2 id="report-party-title" class="text-base font-black">{{ $editingPartyDetails ? 'تعديل بيانات الحساب' : 'بيانات الحساب' }}</h2>
                     <button type="button" wire:click="closePartyDetails" aria-label="إغلاق" class="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                 </div>
@@ -1042,10 +1042,10 @@ new class extends Component
                             <div class="sm:col-span-2"><flux:input label="العنوان" wire:model="partyDetails.address" /></div>
                             <div class="sm:col-span-2">
                                 <flux:input label="الرصيد الافتتاحي" type="number" step="0.01" wire:model="partyDetails.opening_balance" data-report-party-opening dir="ltr" />
-                                <p class="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">تغيير الرصيد الافتتاحي يحرّك الرصيد الحالي بنفس الفرق، فيبقى كشف الحساب مطابقاً له.</p>
+                                <p class="mt-1 text-xs font-semibold text-(--ui-text-secondary)">تغيير الرصيد الافتتاحي يحرّك الرصيد الحالي بنفس الفرق، فيبقى كشف الحساب مطابقاً له.</p>
                             </div>
                         </div>
-                        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-(--ui-border) px-5 py-3">
                             <flux:button type="button" wire:click="cancelPartyDetailsEdit">إلغاء</flux:button>
                             <flux:button type="submit" variant="primary" icon="check" data-report-party-save wire:loading.attr="disabled" wire:target="savePartyDetails">حفظ</flux:button>
                         </div>
@@ -1053,12 +1053,12 @@ new class extends Component
                 @else
                     <dl data-report-party-card class="grid min-h-0 flex-1 gap-x-4 gap-y-3 overflow-auto p-5 text-sm sm:grid-cols-2">
                         @foreach (['name' => 'الاسم', 'phone' => 'الهاتف', 'type' => 'النوع', 'email' => 'البريد الإلكتروني', 'tax_number' => 'الرقم الضريبي', 'address' => 'العنوان'] as $field => $label)
-                            <div class="{{ in_array($field, ['name', 'address'], true) ? 'sm:col-span-2' : '' }}"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ $label }}</dt><dd class="mt-0.5 font-bold">{{ $field === 'type' ? ($partyTypes[$partyDetails['type'] ?? ''] ?? '—') : (filled($partyDetails[$field] ?? null) ? $partyDetails[$field] : '—') }}</dd></div>
+                            <div class="{{ in_array($field, ['name', 'address'], true) ? 'sm:col-span-2' : '' }}"><dt class="text-xs font-bold text-(--ui-text-secondary)">{{ $label }}</dt><dd class="mt-0.5 font-bold">{{ $field === 'type' ? ($partyTypes[$partyDetails['type'] ?? ''] ?? '—') : (filled($partyDetails[$field] ?? null) ? $partyDetails[$field] : '—') }}</dd></div>
                         @endforeach
-                        <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">الرصيد الافتتاحي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr" data-report-party-opening-value>{{ number_format((float) ($partyDetails['opening_balance'] ?? 0), 2) }}</dd></div>
-                        <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-xs font-bold text-slate-600 dark:text-slate-300">الرصيد الحالي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr">{{ number_format((float) ($partyDetails['current_balance'] ?? 0), 2) }}</dd></div>
+                        <div class="rounded-lg bg-(--ui-surface-alt) p-3"><dt class="text-xs font-bold text-(--ui-text-secondary)">الرصيد الافتتاحي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr" data-report-party-opening-value>{{ number_format((float) ($partyDetails['opening_balance'] ?? 0), 2) }}</dd></div>
+                        <div class="rounded-lg bg-(--ui-surface-alt) p-3"><dt class="text-xs font-bold text-(--ui-text-secondary)">الرصيد الحالي</dt><dd class="mt-0.5 font-mono text-lg font-black" dir="ltr">{{ number_format((float) ($partyDetails['current_balance'] ?? 0), 2) }}</dd></div>
                     </dl>
-                    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-(--ui-border) px-5 py-3">
                         <flux:button type="button" wire:click="closePartyDetails">إغلاق</flux:button>
                         @if ($canEditParty)
                             <flux:button type="button" variant="primary" icon="pencil-square" data-report-party-edit wire:click="startPartyDetailsEdit">تعديل</flux:button>

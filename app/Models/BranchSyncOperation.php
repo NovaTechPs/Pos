@@ -5,7 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** @property array<string, mixed> $payload */
+/**
+ * @property array<string, mixed> $payload
+ * @property array<string, mixed>|null $result What the server made of it, such as a new customer's number.
+ */
 class BranchSyncOperation extends Model
 {
     protected $fillable = [
@@ -20,6 +23,7 @@ class BranchSyncOperation extends Model
         'received_at',
         'processed_at',
         'last_error',
+        'result',
     ];
 
     /**
@@ -52,6 +56,7 @@ class BranchSyncOperation extends Model
     {
         return [
             'payload' => 'array',
+            'result' => 'array',
             'attempts' => 'integer',
             'received_at' => 'datetime',
             'processed_at' => 'datetime',

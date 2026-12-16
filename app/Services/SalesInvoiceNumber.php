@@ -7,12 +7,15 @@ use App\Models\Order;
 /**
  * One running number per branch for every sales invoice, whichever screen or app creates it
  * (POS, sales invoices, wholesale or the mobile/desktop API): A{branch}-{n}. Returns use R{branch}-{n}.
+ * The Windows desktop app adds its device code: A{branch}{code}-{n}.
  */
 class SalesInvoiceNumber
 {
     public static function next(int $tenantId, int $branchId, bool $isReturn = false): string
     {
-        $prefix = ($isReturn ? 'R' : 'A').$branchId.'-';
+        // A desktop device sells without seeing the numbers given meanwhile elsewhere, so it has its own sequence.
+        $device = app(DeviceRecords::class);
+        $prefix = ($isReturn ? 'R' : 'A').$branchId.($device->enabled() ? $device->code($tenantId) : '').'-';
 
         // Older invoices carry nine random digits after the prefix, so only shorter numbers count towards the sequence.
         $latest = Order::withTrashed()

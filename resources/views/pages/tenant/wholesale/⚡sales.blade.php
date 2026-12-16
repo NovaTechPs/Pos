@@ -748,7 +748,7 @@ new class extends Component {
         $this->discountRate = (float) ($invoice->discount_rate ?? 0);
         $this->notes = $invoice->notes ?? '';
         $this->selectedCustomerId = $invoice->customer_id ? (int) $invoice->customer_id : null;
-        $this->customerSearch = $invoice->customer_name === 'زبون عابر' ? '' : ($invoice->customer_name ?? '');
+        $this->customerSearch = in_array($invoice->customer_name, ['زبون نقدي', 'زبون عابر'], true) ? '' : ($invoice->customer_name ?? '');
         $this->sendWhatsapp = false;
         $this->refreshInvoiceNavigation($invoice->id);
 
@@ -976,7 +976,7 @@ new class extends Component {
 
                 $order->update([
                     'customer_id' => $customer?->id,
-                    'customer_name' => $customer?->name ?? 'زبون عابر',
+                    'customer_name' => $customer?->name ?? 'زبون نقدي',
                     'customer_phone' => $customer?->phone,
                     'subtotal' => $subtotal,
                     'discount_type' => $this->discountType,
@@ -1538,7 +1538,7 @@ new class extends Component {
 
                     'customer_id' => $customer?->id,
 
-                    'customer_name' => $customer?->name ?? 'زبون عابر',
+                    'customer_name' => $customer?->name ?? 'زبون نقدي',
 
                     'customer_phone' => $customer?->phone,
 
@@ -1886,8 +1886,8 @@ new class extends Component {
 
         $text .= "\nالإجمالي: " . $formatAmount($order->total) . " ₪\n";
 
-        // الزبون العابر لا نعرض له بيانات الرصيد.
-        $isWalkInCustomer = trim((string) $order->customer_name) === 'زبون عابر' || !$order->customer_id;
+        // الزبون النقدي لا نعرض له بيانات الرصيد.
+        $isWalkInCustomer = in_array(trim((string) $order->customer_name), ['زبون نقدي', 'زبون عابر'], true) || !$order->customer_id;
 
         if (!$isWalkInCustomer) {
             $showBalance = $this->showsCustomerBalance($order);
@@ -2787,7 +2787,7 @@ new class extends Component {
                                             <button type="button" data-search-option wire:click="clearCustomer"
                                                 class="flex w-full items-center justify-between border-b border-zinc-100 px-3 py-3 text-right text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800">
                                                 <span>
-                                                    زبون عابر
+                                                    زبون نقدي
                                                 </span>
 
                                                 <span class="text-xs text-zinc-400">
@@ -3954,8 +3954,8 @@ new class extends Component {
                 text += line + '\n';
                 text += `إجمالي الفاتورة: ${money(inv.total)} ₪\n`;
 
-                // الزبون العابر لا نعرض له بيانات الرصيد.
-                const isWalkInCustomer = (inv.customer_name || '').trim() === 'زبون عابر' || !inv.has_customer;
+                // الزبون النقدي لا نعرض له بيانات الرصيد.
+                const isWalkInCustomer = ['زبون نقدي', 'زبون عابر'].includes((inv.customer_name || '').trim()) || !inv.has_customer;
 
                 if (!isWalkInCustomer) {
                     // يصل الرصيد فارغاً عندما يكون إظهاره في الفواتير موقوفاً لهذا الزبون.

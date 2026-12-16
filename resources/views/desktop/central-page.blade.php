@@ -18,7 +18,7 @@
     </style>
 </head>
 <body>
-    <main data-desktop-central-page data-central-path="{{ $centralPath }}">
+    <main data-desktop-central-page data-central-path="{{ $centralPath }}" @if ($openLocalWhenOffline ?? false) data-local-url="{{ $localFallbackUrl }}" @endif>
         <h1>تعمل هذه الصفحة من النظام المركزي</h1>
         <p data-central-status role="status" aria-live="polite">جارٍ فتحها من السيرفر لعرض البيانات المباشرة…</p>
         <p data-central-offline class="offline" hidden>لا يوجد اتصال بالسيرفر الآن. نقطة البيع تعمل دون اتصال، وتُزامَن الفواتير تلقائيًا عند عودة الإنترنت.</p>
@@ -47,6 +47,8 @@
                     await bridge.openCentral(page.dataset.centralPath);
                     status.textContent = 'فُتحت الصفحة في نافذة النظام المركزي.';
                 } catch (error) {
+                    // Without the server, work continues on this device and is uploaded later.
+                    if (page.dataset.localUrl) { location.replace(page.dataset.localUrl); return; }
                     status.textContent = 'تعذر فتح الصفحة من السيرفر.';
                     offline.hidden = false;
                 }

@@ -203,6 +203,7 @@ class ReportingService
             return [(int) $party->id => round($sign * ($sign * (float) $party->opening_balance + (float) ($movements[$party->id] ?? 0)), 2)];
         })->all();
     }
+
     /**
      * A party's statement lines across every branch, oldest first, in the statement's order. Each line
      * carries `balance`: the balance after it, in the same sign as parties.current_balance.
@@ -630,10 +631,10 @@ class ReportingService
         return $this->definition($query, ['day' => 'التاريخ', 'invoices' => 'عدد فواتير البيع', 'sales' => 'المبيعات', 'returns' => 'المردودات', 'net' => 'صافي المبيعات', 'pos_cash' => 'كاش نقطة البيع', 'receipts' => 'صافي سندات القبض'],
             ['إجمالي المبيعات' => $totals->sales, 'المردودات' => $totals->returns, 'صافي المبيعات' => $totals->net, 'كاش نقطة البيع' => $totals->pos_cash, 'صافي سندات القبض' => $totals->receipts], [match ($scope) {
                 'customer' => 'فواتير البيع المكتملة المرتبطة بزبون مسجل، من نقطة البيع أو فواتير المبيعات؛ مرتجعاتهم تُخصم من الصافي.',
-                'walk_in' => 'فواتير نقطة البيع للزبون العام فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
-                default => 'كل فواتير البيع المكتملة: الزبون العام والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
+                'walk_in' => 'فواتير نقطة البيع للزبون النقدي فقط (غير المرتبطة بزبون أو مورد مسجل)؛ المرتجعات غير المرتبطة بطرف تُخصم من الصافي.',
+                default => 'كل فواتير البيع المكتملة: الزبون النقدي والفواتير المرتبطة بزبون؛ المرتجعات تُخصم من الصافي.',
             }, 'صافي المبيعات يشمل الضريبة ورسوم التوصيل كما في الفاتورة.',
-                'كاش نقطة البيع = ما دفعه الزبون العام نقداً في فواتير نقطة البيع، دون رسوم التوصيل. صافي سندات القبض = مجموع سندات القبض في اليوم بكل طرق الدفع. العمودان لا يتأثران بفلتر الفواتير، ويطابقان تقرير الحركة النقدية اليومية؛ يوم بلا مبيعات لا يظهر هنا.']);
+                'كاش نقطة البيع = ما دفعه الزبون النقدي نقداً في فواتير نقطة البيع، دون رسوم التوصيل. صافي سندات القبض = مجموع سندات القبض في اليوم بكل طرق الدفع. العمودان لا يتأثران بفلتر الفواتير، ويطابقان تقرير الحركة النقدية اليومية؛ يوم بلا مبيعات لا يظهر هنا.']);
     }
 
     /**
@@ -669,7 +670,7 @@ class ReportingService
             ->leftJoin('parties', fn ($join) => $join->on('parties.id', '=', 'orders.customer_id')->where('parties.tenant_id', $this->tenantId));
         $this->productFilters($sales, 'products.id');
         $sales->select('orders.id as invoice_id', 'orders.type as invoice_type', 'orders.created_at as event_date', 'orders.invoice_number as reference', 'products.product_number', 'products.name', 'order_items.id as line_id', 'order_items.quantity', 'order_items.unit_price', 'order_items.total_price as amount')
-            ->selectRaw("'بيع' as kind, COALESCE(parties.name, NULLIF(orders.customer_name, ''), 'زبون عام') as party_name, CASE WHEN order_items.is_gift = true THEN 0 ELSE order_items.quantity END as sold, 0 as incoming, CASE WHEN order_items.is_gift = true THEN order_items.quantity ELSE 0 END as gift_quantity");
+            ->selectRaw("'بيع' as kind, COALESCE(parties.name, NULLIF(orders.customer_name, ''), 'زبون نقدي') as party_name, CASE WHEN order_items.is_gift = true THEN 0 ELSE order_items.quantity END as sold, 0 as incoming, CASE WHEN order_items.is_gift = true THEN order_items.quantity ELSE 0 END as gift_quantity");
         $purchases = $this->period($this->branch($this->table('purchases'), 'purchases.branch_id'), 'purchases.created_at')
             ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('products', 'products.id', '=', 'purchase_items.product_id')->where('products.tenant_id', $this->tenantId)
@@ -1047,7 +1048,7 @@ class ReportingService
             ->select('stock_movements.id as movement_id', 'stock_movements.product_id', 'stock_movements.created_at as event_date', 'stock_movements.source_type', 'stock_movements.source_reference',
                 'products.product_number', 'products.name', 'branches.name as branch_name', 'stock_movements.quantity', 'stock_movements.quantity_before', 'stock_movements.quantity_after')
             ->selectRaw('1 as row_order')
-            ->selectRaw("COALESCE(movement_party.name, NULLIF(movement_order.customer_name, ''), CASE WHEN movement_order.id IS NOT NULL THEN 'زبون عام' END) as party_name")
+            ->selectRaw("COALESCE(movement_party.name, NULLIF(movement_order.customer_name, ''), CASE WHEN movement_order.id IS NOT NULL THEN 'زبون نقدي' END) as party_name")
             ->selectRaw("CASE WHEN movement_order.id IS NOT NULL THEN movement_order.id WHEN movement_purchase.id IS NOT NULL THEN movement_purchase.id END as invoice_id, CASE WHEN movement_order.id IS NOT NULL THEN movement_order.type WHEN movement_purchase.id IS NOT NULL THEN 'purchase' END as invoice_type")
             ->selectRaw('CASE stock_movements.source_type
                 WHEN \'order\' THEN (SELECT SUM(ABS(order_items.total_price)) / NULLIF(SUM(ABS(order_items.quantity)), 0) FROM order_items WHERE order_items.order_id = stock_movements.source_id AND order_items.product_id = stock_movements.product_id)

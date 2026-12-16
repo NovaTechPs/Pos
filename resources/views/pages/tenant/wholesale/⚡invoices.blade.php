@@ -389,13 +389,13 @@ new class extends Component {
             'print-wholesale-invoice',
             data: [
                 'pdf_url' => route('tenant.sale-invoices.pdf', ['orderId' => $order->id]),
-                'file_title' => \Illuminate\Support\Str::beforeLast(\App\Services\PdfFilename::forDocument($order->customer_name ?: $order->party?->name, $order->invoice_number, 'زبون عام', 'فاتورة مبيعات'), '.pdf'),
+                'file_title' => \Illuminate\Support\Str::beforeLast(\App\Services\PdfFilename::forDocument($order->customer_name ?: $order->party?->name, $order->invoice_number, 'زبون نقدي', 'فاتورة مبيعات'), '.pdf'),
                 'store_name' => $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر',
                 'title' => 'فاتورة مبيعات جملة',
                 'invoice_number' => $order->invoice_number,
                 'customer_name' => $order->customer_name
                     ?: $order->party?->name
-                    ?: 'زبون جملة عابر',
+                    ?: 'زبون نقدي',
                 'customer_phone' => $order->customer_phone
                     ?: $order->party?->phone
                     ?: '',
@@ -1014,7 +1014,7 @@ new class extends Component {
                                 <td class="p-4">
 
                                     <div class="font-medium">
-                                        {{ $order->customer_name ?: $order->party?->name ?: 'زبون جملة عابر' }}
+                                        {{ $order->customer_name ?: $order->party?->name ?: 'زبون نقدي' }}
                                     </div>
 
                                     @if ($order->customer_phone || $order->party?->phone)
@@ -1228,7 +1228,7 @@ new class extends Component {
                         </div>
 
                         <div class="mt-1 font-semibold">
-                            {{ $order->customer_name ?: $order->party?->name ?: 'زبون جملة عابر' }}
+                            {{ $order->customer_name ?: $order->party?->name ?: 'زبون نقدي' }}
                         </div>
 
                         @if ($order->customer_phone || $order->party?->phone)
@@ -1412,7 +1412,7 @@ new class extends Component {
                         </div>
 
                         <div class="mt-1 text-lg font-bold">
-                            {{ $selectedOrder->customer_name ?: $selectedOrder->party?->name ?: 'زبون جملة عابر' }}
+                            {{ $selectedOrder->customer_name ?: $selectedOrder->party?->name ?: 'زبون نقدي' }}
                         </div>
 
                         @if ($selectedOrder->customer_phone || $selectedOrder->party?->phone)

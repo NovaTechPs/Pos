@@ -552,7 +552,7 @@
         @php
             $customerSummary = $selectedCustomerId
                 ? (\App\Models\Party::query()->where('tenant_id', $this->tenantId())->whereKey($selectedCustomerId)->value('name') ?? 'الزبون المحدد')
-                : 'زبون عام';
+                : 'زبون نقدي';
         @endphp
         <div data-pos-customer-notes x-data="{ customerOpen: false }" x-bind:data-open="customerOpen ? 'true' : 'false'"
             class="md:order-2 lg:order-1 rounded-xl border border-slate-200 bg-slate-50 p-2 lg:col-span-4">
@@ -675,7 +675,7 @@
                 <label class="mt-1.5 block text-xs font-black text-slate-600" data-pos-invoice-recipient>
                     اسم المستلم على الفاتورة
                     <input type="text" maxlength="191" autocomplete="off" wire:model.blur="invoiceRecipientName" @disabled($invoiceLocked)
-                        placeholder="{{ $selectedCustomerId ? 'المستلم: اسم الزبون المحدد' : 'المستلم: زبون عام' }}" title="اسم المستلم على الفاتورة"
+                        placeholder="{{ $selectedCustomerId ? 'المستلم: اسم الزبون المحدد' : 'المستلم: زبون نقدي' }}" title="اسم المستلم على الفاتورة"
                         class="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 disabled:bg-slate-100">
                 </label>
             @endif
