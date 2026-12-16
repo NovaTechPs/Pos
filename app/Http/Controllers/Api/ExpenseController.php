@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\ApiShiftLedger;
+use App\Services\OfflineSale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,7 @@ class ExpenseController extends Controller
             'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
+            'offline_sold_at' => ['nullable', 'date'],
         ]);
 
         $user = $request->user() ?? auth()->user();
@@ -54,7 +56,8 @@ class ExpenseController extends Controller
                 'voucher_number' => 'EXP-'.time().'-'.rand(100, 999),
                 'amount' => $validated['amount'],
                 'payment_method' => $validated['payment_method'] ?? 'cash',
-                'payment_date' => now(),
+                // Made without internet and sent later: it keeps the time it was paid.
+                'payment_date' => OfflineSale::soldAt($validated) ?? now(),
                 'notes' => $validated['notes'] ?? 'مصروفات نقدية من الصندوق',
             ]);
         });

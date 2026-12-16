@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Branch;
+use App\Models\Order;
+use App\Models\Party;
 use App\Models\User;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\Builder;
@@ -76,6 +78,9 @@ class ReportingService
         'الموظفون' => ['payroll', 'salary-payments', 'employees'],
         'المالية' => ['branches', 'tax'],
     ];
+
+    /** Reports whose rows are invoices and can show their delivery details. */
+    public const DELIVERY_DETAIL_REPORTS = ['statement', 'pos-invoices', 'product-history'];
 
     /** @var list<string> */
     public const FILTER_KEYS = ['from', 'to', 'party_id', 'product_id', 'search', 'party_type', 'balance_side', 'stock_filter', 'source', 'sale_kind', 'invoice_scope', 'cost_method', 'product_view', 'voucher_type', 'payment_method', 'column_filters'];
@@ -360,6 +365,34 @@ class ReportingService
     private const MONEY_COLUMNS = ['debit', 'credit', 'balance', 'sales', 'returns', 'net', 'revenue', 'basic_salary', 'total_allowances', 'total_deductions', 'advance_deduction', 'net_salary', 'paid_amount', 'remaining', 'amount', 'unit_price', 'cost_price', 'retail_price', 'valuation', 'opening_cash', 'expected_cash', 'actual_cash', 'difference', 'cost', 'gross_profit', 'invoice_discount', 'pos_cash', 'receipts', 'expenses', 'net_profit', 'average_invoice',
         'cash_in', 'cash_out', 'net_cash', 'card_in', 'transfer_in', 'cheque_in', 'total_in', 'total_out', 'net_total', 'taxable', 'output_tax', 'input_tax', 'total',
         'age_0_30', 'age_31_60', 'age_61_90', 'age_over_90', 'purchases_total', 'delivery_fees', 'tax_amount', 'total_sales', 'total_returns', 'total_cash', 'total_card', 'profit_margin'];
+
+    /**
+     * Delivery details of the sales invoices among the rows, keyed by order id.
+     *
+     * @param  array<int, object>  $rows
+     * @return array<int, string>
+     */
+    public function invoiceDeliveryDetails(array $rows): array
+    {
+        $orderIds = collect($rows)->map(fn (object $row): ?int => match (true) {
+            isset($row->source_order) => (int) $row->source_order === 1 ? (int) $row->source_id : null,
+            isset($row->invoice_id) => ($row->invoice_type ?? '') !== 'purchase' ? (int) $row->invoice_id : null,
+            default => null,
+        })->filter()->unique()->values()->all();
+        if ($orderIds === []) {
+            return [];
+        }
+
+        $orders = Order::query()->where('tenant_id', $this->tenantId)->whereKey($orderIds)->where('delivery_fee', '>', 0)
+            ->get(['id', 'customer_name', 'customer_phone', 'customer_address', 'delivery_party_id', 'delivery_fee']);
+        $companies = Party::query()->where('tenant_id', $this->tenantId)->whereKey($orders->pluck('delivery_party_id')->filter()->unique())->pluck('name', 'id');
+
+        return $orders->mapWithKeys(fn (Order $order): array => [$order->id => collect([
+            $order->customer_name, $order->customer_phone, $order->customer_address,
+            $order->delivery_party_id ? $companies[$order->delivery_party_id] ?? null : null,
+            'رسوم '.number_format((float) $order->delivery_fee, 2),
+        ])->filter(fn ($part): bool => filled($part))->implode(' · ')])->all();
+    }
 
     /** Whether a column holds an amount or quantity, so a row of zeros in it can be left out of a print. */
     public static function isNumericColumn(string $column): bool
