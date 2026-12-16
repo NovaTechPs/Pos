@@ -12,6 +12,7 @@ use App\Models\EmployeePayment;
 use App\Models\EmployeePayroll;
 use App\Services\EmployeeAttendanceService;
 use App\Services\EmployeePaymentVoucher;
+use App\Services\OfflineSale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -59,12 +60,14 @@ class EmployeeApiController extends Controller
         $validated = $request->validate([
             'employee_id' => ['nullable', 'integer'],
             'type' => ['required', 'in:check_in,check_out'],
+            'offline_sold_at' => ['nullable', 'date'],
         ]);
 
         $employee = $this->currentEmployee($request);
         abort_unless($employee && (! isset($validated['employee_id']) || (int) $validated['employee_id'] === $employee->id), 404);
 
-        $attendance = app(EmployeeAttendanceService::class)->clock($employee, $validated['type'], 'self');
+        $attendance = app(EmployeeAttendanceService::class)->clock($employee, $validated['type'], 'self',
+            isset($validated['offline_sold_at']) ? 'بدون إنترنت' : null, OfflineSale::soldAt($validated));
         $message = $validated['type'] === 'check_in' ? 'تم تسجيل الحضور بنجاح.' : 'تم تسجيل الانصراف بنجاح.';
 
         return response()->json([
@@ -130,7 +133,7 @@ class EmployeeApiController extends Controller
         if (! $employee) {
             return response()->json(['message' => 'Employee profile not found.'], 404);
         }
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1'], 'installment_amount' => ['required', 'numeric', 'min:1'], 'start_installment_date' => ['required', 'date', 'after_or_equal:today'], 'notes' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1'], 'installment_amount' => ['required', 'numeric', 'min:1'], 'start_installment_date' => ['required', 'date', 'after_or_equal:'.$this->requestDay($request)], 'notes' => ['nullable', 'string', 'max:1000']]);
         $advance = EmployeeAdvance::create($data + ['employee_id' => $employee->id, 'status' => 'pending', 'paid_amount' => 0]);
 
         return response()->json(['message' => 'تم إرسال طلب السلفة', 'advance' => $advance], 201);
@@ -142,7 +145,7 @@ class EmployeeApiController extends Controller
         if (! $employee) {
             return response()->json(['message' => 'Employee profile not found.'], 404);
         }
-        $data = $request->validate(['type' => ['required', 'in:annual,sick,unpaid,emergency'], 'start_date' => ['required', 'date', 'after_or_equal:today'], 'end_date' => ['required', 'date', 'after_or_equal:start_date'], 'reason' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['type' => ['required', 'in:annual,sick,unpaid,emergency'], 'start_date' => ['required', 'date', 'after_or_equal:'.$this->requestDay($request)], 'end_date' => ['required', 'date', 'after_or_equal:start_date'], 'reason' => ['nullable', 'string', 'max:1000']]);
         $days = (int) (Carbon::parse($data['start_date'])->diffInDays(Carbon::parse($data['end_date'])) + 1);
         $leave = EmployeeLeave::create($data + ['employee_id' => $employee->id, 'status' => 'pending', 'total_days' => $days]);
 
@@ -256,6 +259,14 @@ class EmployeeApiController extends Controller
         }, 3);
 
         return response()->json(['message' => 'تم صرف السلفة', 'payment' => $payment], 201);
+    }
+
+    /** The day a request was made: a request kept without internet may be sent days after its start date. */
+    private function requestDay(Request $request): string
+    {
+        $validated = $request->validate(['offline_sold_at' => ['nullable', 'date']]);
+
+        return (OfflineSale::soldAt($validated) ?? today())->toDateString();
     }
 
     private function assertEmployeeTenant(Request $request, Employee $employee): void

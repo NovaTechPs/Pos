@@ -113,3 +113,13 @@ test('a sales invoice needs a customer and the sales permission', function (): v
         ['operation_uuid' => (string) Str::uuid()]))->assertForbidden();
     expect(Order::count())->toBe(0);
 });
+
+test('a receipt on a saved invoice sent again from the device queue is saved once', function (): void {
+    $orderId = $this->postJson('/api/pos/sales-invoices', $this->payload)->json('invoice.id');
+    $receipt = ['branch_id' => $this->branch->id, 'amount' => 60, 'payment_method' => 'cash',
+        'operation_uuid' => (string) Str::uuid(), 'offline_sold_at' => now()->subHour()->toIso8601String()];
+    $this->postJson("/api/pos/sales-invoices/{$orderId}/receipts", $receipt)->assertOk();
+    $this->postJson("/api/pos/sales-invoices/{$orderId}/receipts", $receipt)->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+    expect(Payment::where('order_id', $orderId)->where('amount', 60)->count())->toBe(1)
+        ->and((float) $this->customer->fresh()->current_balance)->toBe(0.0);
+});

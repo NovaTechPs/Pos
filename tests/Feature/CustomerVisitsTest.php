@@ -91,3 +91,25 @@ test('a manager prepares a rep\'s list on the web and follows what was recorded'
 
     $this->actingAs($this->rep)->get(route('tenant.customer-visits'))->assertForbidden();
 });
+
+test('a visit made without internet is recorded by customer and day, at its own time', function (): void {
+    $this->actingAs($this->rep);
+    $this->travelTo(now()->startOfSecond());
+    $madeAt = now()->subDay();
+    $payload = ['branch_id' => $this->branch->id, 'date' => $madeAt->toDateString(), 'party_id' => $this->shop->id,
+        'operation_uuid' => '7d1f8c9e-2a4b-4c6d-8e0f-1a2b3c4d5e80', 'offline_sold_at' => $madeAt->toIso8601String()];
+
+    // Without a result it only joins the list; a result then updates the same line.
+    $id = $this->postJson('/api/customer-visits/record', $payload)->assertOk()->assertJsonPath('visit.outcome', null)->json('visit.id');
+    $result = array_replace($payload, ['outcome' => 'sale', 'notes' => 'تم', 'operation_uuid' => '7d1f8c9e-2a4b-4c6d-8e0f-1a2b3c4d5e81']);
+    $this->postJson('/api/customer-visits/record', $result)->assertOk()->assertJsonPath('visit.id', $id)->assertJsonPath('visit.outcome', 'sale');
+    $this->postJson('/api/customer-visits/record', $result)->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+    expect(CustomerVisit::query()->sole()->visited_at->equalTo($madeAt))->toBeTrue();
+
+    // Adding the customer again never clears the recorded result.
+    $this->postJson('/api/customer-visits/record', array_replace($payload, ['operation_uuid' => '7d1f8c9e-2a4b-4c6d-8e0f-1a2b3c4d5e82']))
+        ->assertOk()->assertJsonPath('visit.outcome', 'sale');
+    foreach ([$this->farAway, $this->supplier] as $party) {
+        $this->postJson('/api/customer-visits/record', ['date' => $madeAt->toDateString(), 'party_id' => $party->id])->assertNotFound();
+    }
+});

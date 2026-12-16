@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerVisit;
 use App\Models\Party;
 use App\Models\User;
+use App\Services\OfflineSale;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +49,30 @@ class CustomerVisitController extends Controller
         return response()->json(['date' => $date, 'visits' => $this->listFor($user, $date)], 201);
     }
 
+    /**
+     * Puts one customer on the day's list and, when `outcome` is sent, records what came of the visit.
+     * The app sends it for visits made without internet, with the time they were made.
+     */
+    public function record(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $date = $this->date($request);
+        $validated = $request->validate([
+            'party_id' => ['required', 'integer'],
+            'outcome' => ['nullable', Rule::in(array_keys(CustomerVisit::OUTCOMES))],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'offline_sold_at' => ['nullable', 'date'],
+        ]);
+        $party = $this->customers($user)->find((int) $validated['party_id']);
+        abort_if($party === null, 404, 'أحد الزبائن غير متاح.');
+        $visit = CustomerVisit::addToList($user, (int) $party->id, $date);
+        if ($request->exists('outcome')) {
+            $this->saveResult($visit, $validated, OfflineSale::soldAt($validated));
+        }
+
+        return response()->json(['visit' => $visit->load('party')->toApi()]);
+    }
+
     public function update(Request $request, CustomerVisit $visit): JsonResponse
     {
         $this->authorizeOwnVisit($request->user(), $visit);
@@ -54,14 +80,20 @@ class CustomerVisitController extends Controller
             'outcome' => ['nullable', Rule::in(array_keys(CustomerVisit::OUTCOMES))],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+        $this->saveResult($visit, $validated);
+
+        return response()->json(['visit' => $visit->load('party')->toApi()]);
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function saveResult(CustomerVisit $visit, array $validated, ?CarbonInterface $at = null): void
+    {
         $outcome = $validated['outcome'] ?? null;
         $visit->update([
             'outcome' => $outcome,
             'notes' => trim((string) ($validated['notes'] ?? '')) ?: null,
-            'visited_at' => $outcome ? ($visit->visited_at ?? now()) : null,
+            'visited_at' => $outcome ? ($visit->visited_at ?? $at ?? now()) : null,
         ]);
-
-        return response()->json(['visit' => $visit->load('party')->toApi()]);
     }
 
     public function destroy(Request $request, CustomerVisit $visit): JsonResponse

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\EmployeeAttendanceSession;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,15 +14,22 @@ class EmployeeAttendanceService
 {
     public function __construct(private EmployeeTermsService $terms) {}
 
-    public function clock(Employee $employee, string $type, string $source = 'self', ?string $device = null): EmployeeAttendance
+    /** How long attendance recorded without internet may wait to be sent; later, the manager records it. */
+    public const OFFLINE_DAYS = 7;
+
+    /** $at is when attendance recorded without internet happened, by the employee's device; null is now. */
+    public function clock(Employee $employee, string $type, string $source = 'self', ?string $device = null, ?CarbonInterface $at = null): EmployeeAttendance
     {
-        return DB::transaction(function () use ($employee, $type, $source, $device): EmployeeAttendance {
+        return DB::transaction(function () use ($employee, $type, $source, $device, $at): EmployeeAttendance {
             $employee = Employee::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
             abort_unless($employee->is_active && ! $employee->terminated_at, 422, 'خدمة الموظف غير نشطة.');
             $open = $employee->attendanceSessions()->whereNull('checked_out_at')->lockForUpdate()->first();
-            $now = now();
+            $now = $at ? Carbon::instance($at) : now();
+            abort_if($now->lt(now()->subDays(self::OFFLINE_DAYS)), 422, 'مضى على هذه الحركة أكثر من '.self::OFFLINE_DAYS.' أيام؛ اطلب من المدير تسجيلها.');
             if ($type === 'check_in') {
                 abort_if($open !== null, 409, 'لديك جلسة حضور مفتوحة بالفعل.');
+                abort_if($at && $employee->attendanceSessions()->where('checked_out_at', '>', $now)->exists(), 422,
+                    'يوجد دوام مسجل بعد هذا الوقت؛ اطلب من المدير مراجعته.');
                 $workDate = $now->toDateString();
                 $yesterday = $now->copy()->subDay()->toDateString();
                 $shift = $this->terms->scheduleOn($employee, $yesterday);
