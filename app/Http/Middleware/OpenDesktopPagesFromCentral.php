@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\DesktopPosConnection;
+use App\Services\DeviceRecords;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,12 +23,23 @@ class OpenDesktopPagesFromCentral
         'tenant.sale-invoices.pdf',
         'tenant.returns.pdf',
         'tenant.vouchers.pdf',
+        'tenant.sales-orders.edit',
+        'tenant.sales-orders.pdf',
+        'tenant.device-upload',
     ];
 
     /** Pages that open from the server when online and have a local, device-only version for offline use. */
     private const LOCAL_FALLBACK_PAGES = [
         'tenant.sale-invoices' => 'فواتير مبيعات هذا الجهاز',
+        'tenant.customer' => 'الزبائن على هذا الجهاز',
+        'tenant.receipts' => 'سندات القبض على هذا الجهاز',
+        'tenant.payment' => 'سندات الصرف على هذا الجهاز',
+        'tenant.sales-orders' => 'الطلبيات على هذا الجهاز',
+        'tenant.sales-orders.create' => 'طلبية جديدة على هذا الجهاز',
     ];
+
+    /** Fallback pages whose new records are saved on the device and uploaded later; offline they open by themselves. */
+    private const DEVICE_WORK_PAGES = ['tenant.customer', 'tenant.receipts', 'tenant.payment', 'tenant.sales-orders', 'tenant.sales-orders.create'];
 
     /**
      * @param  Closure(Request): (Response)  $next
@@ -41,17 +54,31 @@ class OpenDesktopPagesFromCentral
         }
 
         $localFallback = self::LOCAL_FALLBACK_PAGES[$routeName] ?? null;
-        if ($localFallback !== null && $request->boolean('local')) {
+        $worksOnDevice = in_array($routeName, self::DEVICE_WORK_PAGES, true);
+        if ($localFallback !== null && ! $request->boolean('central')
+            && ($request->boolean('local') || ($worksOnDevice && $this->choseToWorkOffline($request)))) {
+            view()->share('deviceLocalPage', $request->fullUrlWithQuery(['central' => 1, 'local' => null]));
+
             return $next($request);
         }
 
         $path = '/'.ltrim($request->path(), '/');
-        $query = collect($request->query())->except(['_workspace', 'local'])->all();
+        $query = collect($request->query())->except(['_workspace', 'local', 'central'])->all();
 
         return response()->view('desktop.central-page', [
             'centralPath' => $path.($query !== [] ? '?'.http_build_query($query) : ''),
             'localFallbackLabel' => $localFallback,
-            'localFallbackUrl' => $localFallback !== null ? $request->fullUrlWithQuery(['local' => 1]) : null,
+            'localFallbackUrl' => $localFallback !== null ? $request->fullUrlWithQuery(['local' => 1, 'central' => null]) : null,
+            'openLocalWhenOffline' => $worksOnDevice,
         ]);
+    }
+
+    /** The store uploads only on request, or the cashier switched this device to working offline. */
+    private function choseToWorkOffline(Request $request): bool
+    {
+        $tenantId = (int) (session('active_tenant_id') ?: $request->user()->tenant_id);
+
+        return app(DeviceRecords::class)->uploadsManually($tenantId)
+            || app(DesktopPosConnection::class)->isManuallyOffline($tenantId, (int) ($request->user()->activeBranchId() ?: $request->user()->branch_id));
     }
 }

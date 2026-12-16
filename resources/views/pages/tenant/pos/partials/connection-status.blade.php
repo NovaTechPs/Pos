@@ -34,14 +34,18 @@
                 default => 'لا يوجد اتصال بالإنترنت؛ العمل على آخر بيانات محفوظة محليًا، وتُعاد المحاولة تلقائيًا.',
             } }}</p>
             <p class="mt-2">{{ $pendingSyncOperations }} بانتظار المزامنة</p>
+            @if (app(\App\Services\DeviceRecords::class)->uploadsManually((int) $this->tenantId()))
+                <p class="mt-2 font-bold" data-pos-manual-upload>لا تُرفع العمليات إلا من شاشة «ترحيل العمليات».</p>
+            @endif
             @if ($conflictedSyncOperations > 0)
                 <p class="mt-2 font-bold text-rose-700">{{ $conflictedSyncOperations }} تعارض للمراجعة</p>
             @endif
             <div class="mt-3 flex flex-wrap gap-2">
+                <a href="{{ route('tenant.device-upload') }}" wire:navigate data-pos-upload-page class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-800">ترحيل العمليات</a>
                 @if ($connectionState === 'manual_offline')
                     <button type="button" data-pos-go-online wire:click="setManualOffline(false)" wire:loading.attr="disabled" wire:target="setManualOffline" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 font-bold text-emerald-900">العودة للاتصال والمزامنة</button>
                 @else
-                    <button type="button" wire:click="refreshLiveData" wire:loading.attr="disabled" wire:target="refreshLiveData" class="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 font-bold text-sky-900">مزامنة الآن</button>
+                    <button type="button" wire:click="refreshLiveData" wire:loading.attr="disabled" wire:target="refreshLiveData" class="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 font-bold text-sky-900">{{ app(\App\Services\DeviceRecords::class)->uploadsManually((int) $this->tenantId()) ? 'تحديث البيانات' : 'مزامنة الآن' }}</button>
                     @if (config('app.desktop'))
                         <button type="button" data-pos-go-offline wire:click="setManualOffline(true)" wire:loading.attr="disabled" wire:target="setManualOffline" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-bold text-slate-800">العمل دون اتصال</button>
                     @endif

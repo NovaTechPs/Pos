@@ -110,4 +110,21 @@ async function ensureMigrations(dataRoot, database, version, migrate) {
     return true;
 }
 
-module.exports = { initializeData, buildEnvironment, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations };
+/**
+ * Keeps one copy of the local database per day, refreshed through the day, so work that was not uploaded yet
+ * survives a damaged database. The copy is written aside first: a failed one never replaces a good one.
+ */
+async function backupToday(dataRoot, copy, now = new Date(), keepDays = 14) {
+    const folder = path.join(dataRoot, 'backups');
+    const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    const target = path.join(folder, `daily-${day}.sqlite`);
+    const partial = target + '.partial';
+    await fs.rm(partial, { force: true });
+    await copy(partial);
+    await fs.rename(partial, target);
+    const daily = (await fs.readdir(folder)).filter(name => /^daily-\d{4}-\d{2}-\d{2}\.sqlite$/.test(name)).sort();
+    for (const name of daily.slice(0, -keepDays)) await fs.rm(path.join(folder, name), { force: true });
+    return target;
+}
+
+module.exports = { initializeData, buildEnvironment, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday };

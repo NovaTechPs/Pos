@@ -3,6 +3,8 @@
 namespace App\Concerns;
 
 use App\Models\Payment;
+use App\Services\DesktopPosConnection;
+use App\Services\DeviceRecords;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -15,6 +17,27 @@ trait NavigatesVoucherArchive
 
     /** A saved voucher opens for viewing only; «تعديل» unlocks its fields, like a saved invoice. */
     public bool $voucherLocked = false;
+
+    /** A customer made on this device may have been uploaded, and got its central number, while the form was open. */
+    public function hydrateNavigatesVoucherArchive(): void
+    {
+        $this->partyId = app(DeviceRecords::class)->currentPartyId($this->partyId);
+    }
+
+    /** On a desktop device, reads the chosen account's balance from the server when it answers. */
+    protected function refreshPartyFromCentral(int $partyId): void
+    {
+        $connection = app(DesktopPosConnection::class);
+        $branchId = $this->deviceBranchId();
+        if ($connection->enabled() && $branchId && ! DeviceRecords::isLocalId($partyId)) {
+            $connection->read((int) $this->getTenantId(), $branchId, 'customers', ['ids' => [$partyId]]);
+        }
+    }
+
+    protected function deviceBranchId(): int
+    {
+        return (int) (auth()->user()?->activeBranchId() ?: auth()->user()?->branch_id);
+    }
 
     public function unlockVoucher(): void
     {
@@ -42,6 +65,11 @@ trait NavigatesVoucherArchive
             return false;
         }
         $voucher = Payment::query()->where('tenant_id', $this->getTenantId())->find($id);
+        if ($voucher && ! app(DeviceRecords::class)->mayChangeVoucher($voucher)) {
+            $this->dispatch('toast', type: 'error', message: 'رُحّل هذا السند إلى السيرفر؛ عدّله أو احذفه من النظام المركزي.');
+
+            return true;
+        }
         if (! $voucher || $voucher->mayBeChangedBy(auth()->user())) {
             return false;
         }

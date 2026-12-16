@@ -71,6 +71,7 @@ class CustomerOrderBook
                 if (! $order || $order->order_id || ! in_array($order->status, CustomerOrder::OPEN, true)) {
                     throw ValidationException::withMessages(['order_id' => 'لا يمكن تعديل هذه الطلبية؛ ربما تمت فوترتها أو إلغاؤها.']);
                 }
+                app(DeviceRecords::class)->assertCustomerOrderWaits($order);
                 $order->update($columns);
                 $order->items()->delete();
             } else {
@@ -99,7 +100,11 @@ class CustomerOrderBook
                 ]);
             }
 
-            return $this->refresh($order->fresh());
+            $order = $this->refresh($order->fresh());
+            // On a desktop device it waits in the local operations table until it is uploaded.
+            app(DeviceRecords::class)->queueCustomerOrder($order);
+
+            return $order;
         });
     }
 

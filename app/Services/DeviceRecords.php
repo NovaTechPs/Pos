@@ -1,0 +1,360 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BranchSyncOperation;
+use App\Models\CustomerOrder;
+use App\Models\Party;
+use App\Models\Payment;
+use App\Models\TenantSetting;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Records made on a desktop device (edge mode) and the local table of operations that carries them to the
+ * central server. A customer made here has a temporary number until the server gives it its own; everything
+ * saved for it meanwhile is uploaded with the temporary number, which the server translates.
+ */
+class DeviceRecords
+{
+    /** Temporary numbers start here, far above any number the server gives, and stay exact in JavaScript. */
+    public const FIRST_LOCAL_ID = 8_000_000_000_000_000;
+
+    private const LAST_LOCAL_ID = 8_999_999_999_999_999;
+
+    public const UPLOAD_MODE = 'desktop_upload_mode';
+
+    /** Only the Windows app: a local branch server keeps working as it did. */
+    public function enabled(): bool
+    {
+        return config('app.desktop') && config('branch-sync.mode') === 'edge';
+    }
+
+    /** Added to links between pages that run on the device, so they do not open the central copy. @return array<string, int> */
+    public function localQuery(): array
+    {
+        return $this->enabled() ? ['local' => 1] : [];
+    }
+
+    /**
+     * What an operation is, in the words of the upload page.
+     *
+     * @return array{type: string, title: string, amount: ?float}
+     */
+    public static function describe(BranchSyncOperation $operation): array
+    {
+        $payload = $operation->payload;
+        $order = $payload['order'] ?? [];
+        $voucher = $payload['voucher'] ?? [];
+
+        return match ($operation->operation_type) {
+            'sale.upsert' => [
+                'type' => ($order['type'] ?? '') === 'return' ? 'مرتجع' : 'فاتورة بيع',
+                'title' => trim(($order['invoice_number'] ?? '').' · '.($order['customer_name'] ?? ''), ' ·'),
+                'amount' => isset($order['total']) ? abs((float) $order['total']) : null,
+            ],
+            'voucher.created' => [
+                'type' => match (true) {
+                    ($voucher['type'] ?? '') === 'receipt' => 'سند قبض',
+                    empty($voucher['party_id']) => 'سند مصروف',
+                    default => 'سند صرف',
+                },
+                'title' => (string) ($voucher['voucher_number'] ?? ''),
+                'amount' => (float) ($voucher['amount'] ?? 0),
+            ],
+            'expense.created' => ['type' => 'مصروف من الصندوق', 'title' => (string) ($payload['payment']['notes'] ?? ''),
+                'amount' => (float) ($payload['payment']['amount'] ?? 0)],
+            'party.created' => ['type' => ($payload['party']['type'] ?? '') === 'supplier' ? 'مورد جديد' : 'زبون جديد',
+                'title' => (string) ($payload['party']['name'] ?? ''), 'amount' => null],
+            'customer_order.created' => ['type' => 'عرض سعر / طلبية', 'title' => (string) ($order['reference'] ?? ''),
+                'amount' => round(array_sum(array_map(fn (array $item): float => $item['quantity'] * $item['price'], $order['items'] ?? [])), 2)],
+            'customer.phone_updated' => ['type' => 'هاتف زبون', 'title' => (string) ($payload['customer']['phone'] ?? ''), 'amount' => null],
+            'barcode.attached' => ['type' => 'ربط باركود', 'title' => (string) ($payload['barcode']['barcode'] ?? ''), 'amount' => null],
+            'shift.opened' => ['type' => 'فتح وردية', 'title' => '', 'amount' => (float) ($payload['shift']['opening_cash'] ?? 0)],
+            'shift.closed' => ['type' => 'إغلاق وردية', 'title' => '', 'amount' => (float) ($payload['shift']['actual_cash'] ?? 0)],
+            default => ['type' => $operation->operation_type, 'title' => '', 'amount' => null],
+        };
+    }
+
+    public static function isLocalId(int|string|null $id): bool
+    {
+        return (int) $id >= self::FIRST_LOCAL_ID;
+    }
+
+    /** Whether the store chose to upload only when asked («الترحيل يدوياً»), e.g. at the end of the day. */
+    public function uploadsManually(int $tenantId): bool
+    {
+        return TenantSetting::get($tenantId, self::UPLOAD_MODE, 'auto') === 'manual';
+    }
+
+    /**
+     * A short code of this device, part of the numbers it gives to invoices and vouchers, so they never
+     * repeat a number given meanwhile by the website or another device. It starts with a letter.
+     */
+    public function code(int $tenantId): string
+    {
+        $code = (string) TenantSetting::get($tenantId, 'desktop_device_code', '');
+        if ($code === '') {
+            $letters = 'BCDEFGHJKLMNPQSTUVWXYZ';
+            $code = $letters[random_int(0, strlen($letters) - 1)];
+            for ($index = 0; $index < 3; $index++) {
+                $characters = $letters.'23456789';
+                $code .= $characters[random_int(0, strlen($characters) - 1)];
+            }
+            TenantSetting::set($tenantId, 'desktop_device_code', $code);
+        }
+
+        return $code;
+    }
+
+    /** The next number of this device under a prefix, such as «REC-K7QX-12». */
+    public function nextVoucherNumber(int $tenantId, string $type): string
+    {
+        $prefix = ($type === 'receipt' ? 'REC-' : 'PAY-').$this->code($tenantId).'-';
+        $numbers = Payment::withTrashed()->where('tenant_id', $tenantId)->where('voucher_number', 'like', $prefix.'%')->pluck('voucher_number');
+
+        return $prefix.(1 + (int) $numbers->max(fn (string $number): int => (int) substr($number, strlen($prefix))));
+    }
+
+    /**
+     * Creates a customer or supplier on the device and queues it.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function createParty(int $tenantId, int $branchId, array $details): Party
+    {
+        return DB::transaction(function () use ($tenantId, $branchId, $details): Party {
+            do {
+                $id = random_int(self::FIRST_LOCAL_ID, self::LAST_LOCAL_ID);
+            } while (Party::withTrashed()->whereKey($id)->exists());
+            $party = new Party($details);
+            $party->forceFill(['id' => $id, 'tenant_id' => $tenantId, 'code' => $this->code($tenantId).'-'.substr((string) $id, -5)])->save();
+            $this->queue($tenantId, $branchId, 'party.created', $this->partyPayload($party));
+
+            return $party;
+        });
+    }
+
+    /** Changes a customer made here that was not uploaded yet; others are changed on the central system. */
+    public function updateParty(int $tenantId, int $partyId, array $details): Party
+    {
+        return DB::transaction(function () use ($tenantId, $partyId, $details): Party {
+            $operation = $this->unsent($tenantId, 'party.created', 'payload->party->id', $partyId);
+            if (! $operation) {
+                throw ValidationException::withMessages(['name' => 'عدّل بيانات هذا الطرف من النظام المركزي؛ على الجهاز يُعدَّل فقط ما لم يُرحّل بعد.']);
+            }
+            $party = app(PartyDetailsWriter::class)->update($tenantId, $partyId, $details);
+            $this->rewrite($operation, $this->partyPayload($party));
+
+            return $party;
+        });
+    }
+
+    /** @return array{party: array<string, mixed>} */
+    private function partyPayload(Party $party): array
+    {
+        return ['party' => [
+            'id' => (int) $party->id,
+            'name' => $party->name,
+            'type' => $party->type,
+            'phone' => $party->phone,
+            'email' => $party->email,
+            'address' => $party->address,
+            'tax_number' => $party->tax_number,
+            'opening_balance' => (float) $party->opening_balance,
+            'created_by' => $party->created_by ? (int) $party->created_by : null,
+        ]];
+    }
+
+    /** Queues a new receipt or payment voucher, or replaces the waiting one after an edit. */
+    public function queueVoucher(Payment $voucher, int $branchId): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $payload = ['voucher' => [
+            'voucher_number' => $voucher->voucher_number,
+            'type' => $voucher->type,
+            'party_id' => $voucher->party_id ? (int) $voucher->party_id : null,
+            'order_sync_uuid' => $voucher->order_id ? $voucher->order()->withTrashed()->value('sync_uuid') : null,
+            'amount' => (float) $voucher->amount,
+            'payment_method' => $voucher->payment_method,
+            'payment_date' => $voucher->payment_date->toDateString(),
+            'expense_category' => $voucher->expense_category,
+            'notes' => $voucher->notes,
+            'created_by' => $voucher->created_by ? (int) $voucher->created_by : null,
+        ]];
+        $waiting = $this->unsent((int) $voucher->tenant_id, 'voucher.created', 'payload->voucher->voucher_number', $voucher->voucher_number);
+        if (! $waiting && ! $voucher->wasRecentlyCreated) {
+            throw ValidationException::withMessages(['voucherNumber' => 'رُحّل هذا السند؛ عدّله من النظام المركزي.']);
+        }
+        $waiting ? $this->rewrite($waiting, $payload)
+            : $this->queue((int) $voucher->tenant_id, $branchId, 'voucher.created', $payload);
+    }
+
+    /** Whether a saved voucher may still be changed on this device: it was made here and not sent yet. */
+    public function mayChangeVoucher(Payment $voucher): bool
+    {
+        return ! $this->enabled()
+            || $this->unsent((int) $voucher->tenant_id, 'voucher.created', 'payload->voucher->voucher_number', $voucher->voucher_number) !== null;
+    }
+
+    /** Takes a deleted voucher out of the waiting operations. Call it inside the deleting transaction. */
+    public function forgetVoucher(Payment $voucher): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $waiting = $this->unsent((int) $voucher->tenant_id, 'voucher.created', 'payload->voucher->voucher_number', $voucher->voucher_number);
+        if (! $waiting) {
+            throw ValidationException::withMessages(['voucherNumber' => 'رُحّل هذا السند؛ احذفه من النظام المركزي.']);
+        }
+        $waiting->delete();
+    }
+
+    /** Queues a customer's order («عرض سعر / طلبية»), or replaces the waiting one after an edit. */
+    public function queueCustomerOrder(CustomerOrder $order): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $payload = ['order' => [
+            'reference' => $order->reference,
+            'party_id' => (int) $order->party_id,
+            'created_by' => $order->created_by ? (int) $order->created_by : null,
+            'created_at' => $order->created_at->toISOString(),
+            'visit_date' => $order->visit_date?->toDateString(),
+            'notes' => $order->notes,
+            'items' => $order->items()->get()->map(fn ($item): array => [
+                'product_id' => (int) $item->product_id,
+                'quantity' => (float) $item->quantity,
+                'price' => (float) $item->unit_price,
+            ])->all(),
+        ]];
+        $waiting = $this->waitingCustomerOrder($order);
+        $waiting ? $this->rewrite($waiting, $payload)
+            : $this->queue((int) $order->tenant_id, (int) $order->branch_id, 'customer_order.created', $payload);
+    }
+
+    /** Refuses changing an order on the device once it may have reached the server. */
+    public function assertCustomerOrderWaits(CustomerOrder $order): void
+    {
+        if ($this->enabled() && ! $this->waitingCustomerOrder($order)) {
+            throw ValidationException::withMessages(['order_id' => 'رُحّلت هذه الطلبية؛ عدّلها من النظام المركزي.']);
+        }
+    }
+
+    /** Takes a cancelled order out of the waiting operations; false when it was already uploaded. */
+    public function withdrawCustomerOrder(CustomerOrder $order): bool
+    {
+        return (bool) $this->waitingCustomerOrder($order)?->delete();
+    }
+
+    private function waitingCustomerOrder(CustomerOrder $order): ?BranchSyncOperation
+    {
+        return $this->unsent((int) $order->tenant_id, 'customer_order.created', 'payload->order->reference', $order->reference);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function queue(int $tenantId, int $branchId, string $type, array $payload): void
+    {
+        BranchSyncOperation::query()->create([
+            'tenant_id' => $tenantId, 'branch_id' => $branchId, 'operation_uuid' => (string) Str::uuid(),
+            'operation_type' => $type, 'status' => 'pending', 'payload' => $payload,
+        ]);
+    }
+
+    /**
+     * The waiting operation of a record, only while it never reached the server: once sent, the server may
+     * hold it even when no answer came back (the upload marks it with received_at). A refused one may change too, because the server saved nothing of it.
+     */
+    private function unsent(int $tenantId, string $type, string $path, int|string $value): ?BranchSyncOperation
+    {
+        return BranchSyncOperation::query()->where('tenant_id', $tenantId)->where('operation_type', $type)
+            ->where($path, $value)
+            ->where(fn ($query) => $query->where('status', 'conflict')
+                ->orWhere(fn ($pending) => $pending->where('status', 'pending')->whereNull('received_at')))
+            ->lockForUpdate()->first();
+    }
+
+    /**
+     * Puts a changed record back in the queue at its place. The server remembers a refused operation with
+     * its old content, so the corrected one goes under a new identifier.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function rewrite(BranchSyncOperation $operation, array $payload): void
+    {
+        $operation->update(['payload' => $payload] + ($operation->status === 'conflict'
+            ? ['operation_uuid' => (string) Str::uuid(), 'status' => 'pending', 'last_error' => null, 'received_at' => null] : []));
+    }
+
+    /**
+     * The number a customer has on this device now: a form opened before the upload may still hold the
+     * temporary one.
+     */
+    public function currentPartyId(?int $partyId): ?int
+    {
+        if ($partyId === null || ! self::isLocalId($partyId) || ! $this->enabled()) {
+            return $partyId;
+        }
+        $result = BranchSyncOperation::query()->where('operation_type', 'party.created')->where('status', 'synced')
+            ->where('payload->party->id', $partyId)->first()?->result;
+
+        return isset($result['party_id']) ? (int) $result['party_id'] : $partyId;
+    }
+
+    /**
+     * Gives a customer made here the number and code the server gave it, in every record of the device.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public function applyPartyResult(BranchSyncOperation $operation, array $result): void
+    {
+        $localId = (int) ($operation->payload['party']['id'] ?? 0);
+        $centralId = (int) ($result['party_id'] ?? 0);
+        if (! self::isLocalId($localId) || $centralId < 1) {
+            return;
+        }
+        $local = DB::table('parties')->where('id', $localId)->where('tenant_id', $operation->tenant_id)->first();
+        if (! $local) {
+            return;
+        }
+        $existing = DB::table('parties')->where('id', $centralId)->first();
+        if ($existing && (int) $existing->tenant_id !== (int) $operation->tenant_id) {
+            throw new \RuntimeException('Central customer number conflicts with another local tenant.');
+        }
+        if ($existing) {
+            // The catalog already brought it; the local balance also counts what waits to be uploaded.
+            DB::table('parties')->where('id', $centralId)->update(['current_balance' => $local->current_balance]);
+        } else {
+            $code = (string) ($result['code'] ?? $centralId);
+            // A stale copy of another account may still hold that code; the next catalog download corrects it.
+            DB::table('parties')->where('tenant_id', $operation->tenant_id)->where('code', $code)
+                ->get(['id'])->each(fn (object $stale) => DB::table('parties')->where('id', $stale->id)
+                ->update(['code' => $code.'-'.$stale->id]));
+            DB::table('parties')->insert(['id' => $centralId, 'code' => $code] + (array) $local);
+        }
+        foreach ($this->partyReferences() as [$table, $column]) {
+            DB::table($table)->where($column, $localId)->update([$column => $centralId]);
+        }
+        DB::table('parties')->where('id', $localId)->delete();
+    }
+
+    /** @return list<array{string, string}> every table column that points to a customer or supplier */
+    private function partyReferences(): array
+    {
+        $references = [['orders', 'delivery_party_id']]; // linked without a foreign key
+        foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+            foreach (Schema::getForeignKeys($table) as $key) {
+                if ($key['foreign_table'] === 'parties' && count($key['columns']) === 1) {
+                    $references[] = [$table, $key['columns'][0]];
+                }
+            }
+        }
+
+        return $references;
+    }
+}

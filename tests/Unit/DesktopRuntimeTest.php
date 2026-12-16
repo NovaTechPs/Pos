@@ -128,3 +128,36 @@ test('desktop checks migrations once per release and retries failed or reset dat
     $process->mustRun();
     expect($process->getOutput())->toContain('DESKTOP_MIGRATIONS_OK');
 });
+
+test('the desktop app keeps one local backup per day and never loses a good one to a failed copy', function (): void {
+    $script = <<<'JAVASCRIPT'
+    const assert = require('node:assert/strict');
+    const fs = require('node:fs/promises');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { backupToday } = require(process.argv[1]);
+    (async () => {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'waslapos-backup-'));
+        const folder = path.join(root, 'backups');
+        await fs.mkdir(folder);
+        await fs.writeFile(path.join(folder, 'before-0.1.13.sqlite'), 'upgrade');
+        for (let day = 1; day <= 16; day++) {
+            await backupToday(root, target => fs.writeFile(target, 'day ' + day), new Date(2026, 11, day));
+        }
+        const names = (await fs.readdir(folder)).sort();
+        assert.equal(names.length, 15);
+        assert.ok(names.includes('before-0.1.13.sqlite'));
+        assert.ok(!names.includes('daily-2026-12-02.sqlite'));
+        assert.ok(names.includes('daily-2026-12-03.sqlite'));
+        const today = new Date(2026, 11, 16);
+        await backupToday(root, target => fs.writeFile(target, 'later'), today);
+        await assert.rejects(backupToday(root, async target => { await fs.writeFile(target, 'half'); throw new Error('disk'); }, today));
+        assert.equal(await fs.readFile(path.join(folder, 'daily-2026-12-16.sqlite'), 'utf8'), 'later');
+        await fs.rm(root, { recursive: true, force: true });
+        console.log('DAILY_BACKUP_OK');
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    JAVASCRIPT;
+    $process = new Process(['node', '-e', $script, dirname(__DIR__, 2).'/resources/desktop/runtime.cjs']);
+    $process->mustRun();
+    expect($process->getOutput())->toContain('DAILY_BACKUP_OK');
+});

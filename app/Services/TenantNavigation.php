@@ -23,6 +23,7 @@ class TenantNavigation
             'icon' => 'squares-2x2',
             'items' => [
                 ['permission' => 'dashboard.view', 'route' => 'tenant.dashboard', 'label' => 'Dashboard', 'icon' => 'squares-2x2', 'description' => 'ملخص اليوم', 'tone' => 'blue'],
+                ['permission' => 'pos.view', 'route' => 'tenant.device-upload', 'label' => 'ترحيل العمليات', 'icon' => 'cloud-arrow-up', 'description' => 'رفع ما سُجل على الجهاز', 'tone' => 'teal'],
             ],
         ],
         [
@@ -151,6 +152,7 @@ class TenantNavigation
         }
 
         return match ($route) {
+            'tenant.device-upload' => app(DeviceRecords::class)->enabled(),
             'tenant.payment' => app(PaymentVoucherAccess::class)->available(),
             'tenant.tenant-backups' => $user->isSaaSAdmin() || $user->isTenantOwner(),
             'tenant.backup' => $user->isSaaSAdmin(),

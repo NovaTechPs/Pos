@@ -1334,6 +1334,14 @@ new class extends Component {
 
     public function saveInvoice(bool $shouldPrint = false, bool $openSettlementModal = false): void
     {
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            // Nothing saved from this page on a device would reach the server, so it only shows the device's invoices.
+            $this->errorMessage = 'هذه القائمة للعرض على الجهاز. احفظ البيع من نقطة البيع، أو افتح فواتير المبيعات من النظام المركزي.';
+            $this->dispatch('toast', type: 'error', message: $this->errorMessage);
+
+            return;
+        }
+
         if ($this->currentOrderId && ! $this->invoiceEditMode) {
             $this->errorMessage = 'هذه فاتورة محفوظة للعرض فقط. اضغط «تعديل» أولاً لتغييرها.';
             $this->dispatch('toast', type: 'error', message: $this->errorMessage);
@@ -1871,6 +1879,14 @@ new class extends Component {
 
     public function saveSettlementVoucher(): void
     {
+        if (app(\App\Services\DeviceRecords::class)->enabled()) {
+            // Nothing saved from this page on a device would reach the server, so it only shows the device's invoices.
+            $this->errorMessage = 'هذه القائمة للعرض على الجهاز. احفظ البيع من نقطة البيع، أو افتح فواتير المبيعات من النظام المركزي.';
+            $this->dispatch('toast', type: 'error', message: $this->errorMessage);
+
+            return;
+        }
+
         $this->authorize($this->editingSettlementId ? 'accounting.receipt.edit' : 'accounting.receipt.create');
 
         $validated = $this->validate([

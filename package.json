@@ -31,6 +31,6 @@
         "electron-builder": "26.18.0"
     },
     "name": "waslapos-desktop",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "main": "resources/desktop/main.cjs"
 }

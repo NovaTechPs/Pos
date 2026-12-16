@@ -94,6 +94,11 @@ Route::middleware(['auth', 'verified'])
             ->middleware('can:pos.view')
             ->name('pos');
 
+        // Desktop app: what was saved on the device and whether it reached the server.
+        Route::livewire('/device-upload', 'pages::tenant.device-upload.index')
+            ->middleware('can:pos.view')
+            ->name('device-upload');
+
         // Sales
         Route::livewire('/sale-invoices', 'pages::tenant.sales.invoices')
             ->middleware('can:sales_invoices.view')

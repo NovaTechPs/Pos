@@ -681,6 +681,14 @@ new class extends Component {
         session()->put($tabs, $kept);
     }
 
+    /** A customer made on this device may have got its central number since this invoice was started. */
+    public function hydrate(): void
+    {
+        $device = app(\App\Services\DeviceRecords::class);
+        $this->selectedCustomerId = $device->currentPartyId($this->selectedCustomerId);
+        $this->deliveryCompanyId = $device->currentPartyId($this->deliveryCompanyId);
+    }
+
     public function dehydrate(): void
     {
         $key = $this->currentDraftKey();
@@ -714,6 +722,7 @@ new class extends Component {
                 $this->{$field} = $draft[$field];
             }
         }
+        $this->hydrate();
         if (!$this->currentInvoiceId || $this->invoiceEditMode) {
             $customTotal = $this->custom_final_total;
             $this->recalculatePrices();
@@ -2654,6 +2663,7 @@ new class extends Component {
         $this->cashReturnNumber = $this->isReturnMode ? ($held['cash_return_number'] ?? 'RET-CASH-'.Str::uuid()) : '';
         $this->notes = $held['notes'] ?? '';
         $this->selectedCustomerId = isset($held['selected_customer_id']) ? (int) $held['selected_customer_id'] : null;
+        $this->hydrate();
         $this->customerSearch = '';
         $this->currentInvoiceId = null;
         unset($this->heldInvoices[$index]);
