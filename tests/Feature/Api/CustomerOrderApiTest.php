@@ -125,3 +125,11 @@ test('an order is invoiced in parts: what is in stock now, then the rest when it
         ->assertJsonPath('order.items.0.remaining', 4)->assertJsonPath('order.items.1.remaining', 0)
         ->assertJsonCount(1, 'order.invoices');
 });
+
+test('an order status sent again from the device queue is not refused', function (): void {
+    $id = $this->postJson('/api/pos/customer-orders', $this->payload)->json('order.id');
+    $cancel = ['branch_id' => $this->branch->id, 'status' => 'cancelled', 'operation_uuid' => (string) Str::uuid()];
+    $this->postJson("/api/pos/customer-orders/{$id}/status", $cancel)->assertOk();
+    $this->postJson("/api/pos/customer-orders/{$id}/status", $cancel)->assertOk()
+        ->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('order.status', 'cancelled');
+});

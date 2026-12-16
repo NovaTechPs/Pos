@@ -74,7 +74,8 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/pos/sales-invoices/setup', [SalesInvoiceController::class, 'setup'])->middleware('can:sales_invoices.view');
     Route::get('/pos/sales-invoices/{order}/pdf', [SalesInvoiceController::class, 'pdf'])
         ->whereNumber('order')->middleware('can:sales_invoices.view');
-    Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order');
+    Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order')
+        ->middleware(EnsureSaleIdempotency::class);
     Route::delete('/pos/sales-invoices/{order}', [SalesInvoiceController::class, 'destroy'])
         ->whereNumber('order')->middleware('can:sales_invoices.delete');
     Route::get('/pos/customer-orders', [CustomerOrderController::class, 'index'])->middleware('can:sales_invoices.view');
@@ -83,7 +84,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/pos/customer-orders/{order}', [CustomerOrderController::class, 'show'])
         ->whereNumber('order')->middleware('can:sales_invoices.view');
     Route::post('/pos/customer-orders/{order}/status', [CustomerOrderController::class, 'status'])
-        ->whereNumber('order')->middleware('can:sales_invoices.create');
+        ->whereNumber('order')->middleware(['can:sales_invoices.create', EnsureSaleIdempotency::class]);
     Route::post('/pos/orders', [PosController::class, 'storeOrder'])->middleware(['can:pos.sale.checkout', EnsureSaleIdempotency::class]);
     Route::get('/sale-operations/{operationUuid}', [SaleOperationController::class, 'show'])->whereUuid('operationUuid');
     Route::get('/pos/held', [PosController::class, 'held'])->middleware('can:pos.invoice.search');
@@ -96,6 +97,8 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
 
     Route::get('/customer-visits', [CustomerVisitController::class, 'index'])->middleware('can:wholesale_sales.view');
     Route::post('/customer-visits', [CustomerVisitController::class, 'store'])->middleware('can:wholesale_sales.view');
+    // One customer's visit by day, so a visit made without internet needs no number from the server first.
+    Route::post('/customer-visits/record', [CustomerVisitController::class, 'record'])->middleware(['can:wholesale_sales.view', EnsureSaleIdempotency::class]);
     Route::patch('/customer-visits/{visit}', [CustomerVisitController::class, 'update'])->middleware('can:wholesale_sales.view');
     Route::delete('/customer-visits/{visit}', [CustomerVisitController::class, 'destroy'])->middleware('can:wholesale_sales.view');
 
@@ -138,11 +141,11 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/employee/advances/requests', [EmployeeApiController::class, 'advanceRequests'])->middleware('can:employees.advances.view');
     Route::patch('/employee/advances/{advance}', [EmployeeApiController::class, 'updateAdvance'])->middleware('can:employees.advances.manage');
     Route::post('/employee/advances/{advance}/pay', [EmployeeApiController::class, 'payAdvance'])->middleware('can:employees.advances.manage');
-    Route::post('/employee/attendance/clock', [EmployeeApiController::class, 'clock']);
+    Route::post('/employee/attendance/clock', [EmployeeApiController::class, 'clock'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/employee/attendance/scan', [EmployeeApiController::class, 'scanAttendance'])->middleware(['can:employees.view', 'throttle:30,1']);
     Route::get('/employee/finances', [EmployeeApiController::class, 'finances']);
-    Route::post('/employee/advances', [EmployeeApiController::class, 'requestAdvance']);
-    Route::post('/employee/leaves', [EmployeeApiController::class, 'requestLeave']);
+    Route::post('/employee/advances', [EmployeeApiController::class, 'requestAdvance'])->middleware(EnsureSaleIdempotency::class);
+    Route::post('/employee/leaves', [EmployeeApiController::class, 'requestLeave'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/employee/departures', [EmployeeApiController::class, 'requestDeparture']);
 });
 
