@@ -40,46 +40,14 @@ new class extends Component
         $this->selectReport(array_key_first($reports));
     }
 
+    private const STATEMENT_PARTIES_CHUNK = 40;
+
     /**
      * The paid amount of every sales (source 1) and purchase (source 3) invoice among the statement rows.
      *
      * @param  array<int, object>  $rows
      * @return array<string, float>
      */
-    /** Reports whose rows are invoices and can show their delivery details. */
-    private const DELIVERY_DETAIL_REPORTS = ['statement', 'pos-invoices', 'product-history'];
-
-    private const STATEMENT_PARTIES_CHUNK = 40;
-
-    /**
-     * Delivery details of the sales invoices among the rows, keyed by order id.
-     *
-     * @param  array<int, object>  $rows
-     * @return array<int, string>
-     */
-    private function invoiceDeliveryDetails(array $rows): array
-    {
-        $orderIds = collect($rows)->map(fn (object $row): ?int => match (true) {
-            isset($row->source_order) => (int) $row->source_order === 1 ? (int) $row->source_id : null,
-            isset($row->invoice_id) => ($row->invoice_type ?? '') !== 'purchase' ? (int) $row->invoice_id : null,
-            default => null,
-        })->filter()->unique()->values()->all();
-        if ($orderIds === []) {
-            return [];
-        }
-
-        $tenantId = $this->service()->tenantId;
-        $orders = Order::query()->where('tenant_id', $tenantId)->whereKey($orderIds)->where('delivery_fee', '>', 0)
-            ->get(['id', 'customer_name', 'customer_phone', 'customer_address', 'delivery_party_id', 'delivery_fee']);
-        $companies = Party::query()->where('tenant_id', $tenantId)->whereKey($orders->pluck('delivery_party_id')->filter()->unique())->pluck('name', 'id');
-
-        return $orders->mapWithKeys(fn (Order $order): array => [$order->id => collect([
-            $order->customer_name, $order->customer_phone, $order->customer_address,
-            $order->delivery_party_id ? $companies[$order->delivery_party_id] ?? null : null,
-            'رسوم '.number_format((float) $order->delivery_fee, 2),
-        ])->filter(fn ($part): bool => filled($part))->implode(' · ')])->all();
-    }
-
     private function invoicePaidAmounts(array $rows): array
     {
         $tenantId = $this->service()->tenantId;
@@ -751,8 +719,8 @@ new class extends Component
             ? $definition['query']->paginate(max(1, (clone $definition['query'])->count()), ['*'], 'page', 1)
             : $definition['query']->paginate(30);
         $invoicePaid = $this->report === 'statement' && $this->showInvoicePaid ? $this->invoicePaidAmounts($rows->items()) : [];
-        $invoiceDelivery = $this->showDeliveryDetails && in_array($this->report, self::DELIVERY_DETAIL_REPORTS, true) ? $this->invoiceDeliveryDetails($rows->items()) : [];
-        if ($this->showDeliveryDetails && $this->report !== 'statement' && in_array($this->report, self::DELIVERY_DETAIL_REPORTS, true)) {
+        $invoiceDelivery = $this->showDeliveryDetails && in_array($this->report, ReportingService::DELIVERY_DETAIL_REPORTS, true) ? $service->invoiceDeliveryDetails($rows->items()) : [];
+        if ($this->showDeliveryDetails && $this->report !== 'statement' && in_array($this->report, ReportingService::DELIVERY_DETAIL_REPORTS, true)) {
             $definition['columns']['delivery_details'] = 'بيانات التوصيل';
             foreach ($rows->items() as $row) {
                 $row->delivery_details = ($row->invoice_type ?? '') !== 'purchase' ? ($invoiceDelivery[(int) ($row->invoice_id ?? 0)] ?? null) : null;
