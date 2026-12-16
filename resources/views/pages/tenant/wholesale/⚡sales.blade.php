@@ -1073,8 +1073,8 @@ new class extends Component {
                 'total' => (float) $order->total,
                 'paid_amount' => (float) $order->paid_amount,
                 'remaining_amount' => max(0, (float) $order->total - (float) $order->paid_amount),
-                'previous_balance' => $previousBalance,
-                'current_balance' => $currentBalance,
+                'previous_balance' => $this->showsCustomerBalance($order) ? $previousBalance : null,
+                'current_balance' => $this->showsCustomerBalance($order) ? $currentBalance : null,
                 'has_customer' => (bool) $order->customer_id,
                 'payment_method' => $this->paymentMethodLabel(),
                 'notes' => $order->notes,
@@ -1757,10 +1757,10 @@ new class extends Component {
 
                     'remaining_amount' => max(0, (float) $order->total - (float) $order->paid_amount),
 
-                    'previous_balance' => $previousBalance,
+                    'previous_balance' => $this->showsCustomerBalance($order) ? $previousBalance : null,
 
                     // الرصيد النهائي للزبون بعد تسجيل الدفعة.
-                    'current_balance' => $currentBalance,
+                    'current_balance' => $this->showsCustomerBalance($order) ? $currentBalance : null,
 
                     'has_customer' => (bool) $customer,
 
@@ -1848,6 +1848,12 @@ new class extends Component {
         return $phone;
     }
 
+    /** Whether the order's customer may see the account balance on the invoice and its WhatsApp message. */
+    private function showsCustomerBalance(Order $order): bool
+    {
+        return Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->first()?->showsBalanceOnInvoices() ?? true;
+    }
+
     private function whatsappUrl(Order $order, array $items, float $previousBalance = 0.0, float $currentBalance = 0.0): string
     {
         $phone = $this->normalizePhone($order->customer_phone);
@@ -1884,9 +1890,10 @@ new class extends Component {
         $isWalkInCustomer = trim((string) $order->customer_name) === 'زبون عابر' || !$order->customer_id;
 
         if (!$isWalkInCustomer) {
-            $text .= 'الرصيد السابق: ' . $formatAmount($previousBalance) . " ₪\n";
+            $showBalance = $this->showsCustomerBalance($order);
+            $text .= $showBalance ? 'الرصيد السابق: ' . $formatAmount($previousBalance) . " ₪\n" : '';
             $text .= 'دفعة: ' . $formatAmount($order->paid_amount) . " ₪\n";
-            $text .= 'رصيد جديد: ' . $formatAmount($currentBalance) . " ₪\n";
+            $text .= $showBalance ? 'رصيد جديد: ' . $formatAmount($currentBalance) . " ₪\n" : '';
         }
 
         if ($order->notes) {
@@ -3951,9 +3958,10 @@ new class extends Component {
                 const isWalkInCustomer = (inv.customer_name || '').trim() === 'زبون عابر' || !inv.has_customer;
 
                 if (!isWalkInCustomer) {
-                    text += `الرصيد السابق: ${money(inv.previous_balance)} ₪\n`;
+                    // يصل الرصيد فارغاً عندما يكون إظهاره في الفواتير موقوفاً لهذا الزبون.
+                    if (inv.previous_balance != null) text += `الرصيد السابق: ${money(inv.previous_balance)} ₪\n`;
                     text += `دفعة: ${money(inv.paid_amount)} ₪\n`;
-                    text += `رصيد جديد: ${money(inv.current_balance)} ₪\n`;
+                    if (inv.current_balance != null) text += `رصيد جديد: ${money(inv.current_balance)} ₪\n`;
                 }
 
                 if (inv.notes) {

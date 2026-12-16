@@ -6,7 +6,7 @@
     $discount = abs((float) ($return->discount ?? 0));
     $paidAmount = abs((float) ($return->paid_amount ?? 0));
     $taxAmount = $showTax ? abs((float) ($return->tax_amount ?? 0)) : 0;
-    $newBalance = $party ? round((float) $party->current_balance, 2) : null;
+    $newBalance = $party?->printedBalance();
     // The return lowered the account by what it took back and did not pay out.
     $direction = $party ? ($isSale ? $party->saleBalanceDirection() : $party->purchaseBalanceDirection()) : 1;
     $previousBalance = $newBalance !== null ? round($newBalance + $direction * ($returnTotal - $paidAmount), 2) : null;

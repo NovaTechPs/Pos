@@ -5146,7 +5146,7 @@ new class extends Component {
             'delivery_fee' => number_format($this->customerInvoiceCopy ? 0 : (float) ($order->delivery_fee ?? 0), 2),
             'total_amount' => number_format(max(0, abs((float) $order->total) - ($this->customerInvoiceCopy ? (float) $order->delivery_fee : 0)), 2),
             'paid' => number_format(max(0, (float) $order->paid_amount - ($this->customerInvoiceCopy ? (float) $order->delivery_fee : 0)), 2),
-            'account_balance' => $order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('current_balance') : null,
+            'account_balance' => $order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->first()?->printedBalance() : null,
             'change' => number_format(max(0, (float) $order->paid_amount - abs((float) $order->total)), 2),
             'customer_name' => $order->customer_id ? ($order->customer_name ?: Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name')) : null,
             'summary' => \App\Services\InvoiceBalanceSummary::forOrder($order),

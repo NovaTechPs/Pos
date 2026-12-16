@@ -30,6 +30,7 @@ class Party extends Model
         'type',
         'opening_balance',
         'current_balance',
+        'show_balance_on_invoices',
         'is_active',
         'created_by',
         'updated_by',
@@ -37,6 +38,7 @@ class Party extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'show_balance_on_invoices' => 'boolean',
         'opening_balance' => 'decimal:2',
         'current_balance' => 'decimal:2',
     ];
@@ -127,6 +129,18 @@ class Party extends Model
     | Customer / Supplier scopes
     |--------------------------------------------------------------------------
     */
+
+    /** Whether this account's invoices show its balance; shown unless it was turned off for the account. */
+    public function showsBalanceOnInvoices(): bool
+    {
+        return (bool) ($this->show_balance_on_invoices ?? true);
+    }
+
+    /** The balance to print on this account's invoices, or null when it must not appear on them. */
+    public function printedBalance(): ?float
+    {
+        return $this->showsBalanceOnInvoices() ? round((float) $this->current_balance, 2) : null;
+    }
 
     public function saleBalanceDirection(): int
     {

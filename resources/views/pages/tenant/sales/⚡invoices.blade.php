@@ -2291,7 +2291,7 @@ new class extends Component {
                 'total' => $totals['total'],
                 'paid' => (float) $order->paid_amount,
                 'remaining' => round(max(0, (float) $order->total - (float) $order->paid_amount), 2),
-                'account_balance' => $customer ? (float) $customer->current_balance : null,
+                'account_balance' => $customer?->printedBalance(),
                 'summary' => \App\Services\InvoiceBalanceSummary::forOrder($order),
             ]
         );

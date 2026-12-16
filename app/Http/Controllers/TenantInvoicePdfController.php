@@ -144,7 +144,7 @@ class TenantInvoicePdfController extends Controller
             ->value('name');
 
         $supplier = $purchase->supplier_id ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->first() : null;
-        $accountBalance = $supplier?->current_balance;
+        $accountBalance = $supplier?->printedBalance();
         $balanceDirection = $supplier?->purchaseBalanceDirection() ?? 1;
         $options = InvoicePrintOptions::forTenant((int) $purchase->tenant_id);
         $subtotal = $items->sum(fn ($item): float => (float) $item->subtotal);
@@ -234,7 +234,7 @@ class TenantInvoicePdfController extends Controller
         $returnTotal = abs((float) $return->total);
         $returnDiscount = abs((float) $return->discount);
         $returnPaid = abs((float) $return->paid_amount);
-        $newBalance = $party ? round((float) $party->current_balance, 2) : null;
+        $newBalance = $party?->printedBalance();
         $direction = $party ? ($kind === 'sale' ? $party->saleBalanceDirection() : $party->purchaseBalanceDirection()) : 1;
         $previousBalance = $newBalance !== null ? round($newBalance + $direction * ($returnTotal - $returnPaid), 2) : null;
 

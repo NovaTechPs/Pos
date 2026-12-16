@@ -2127,7 +2127,7 @@ new class extends Component {
                 'total' => (float) $purchase->total,
                 'paid' => (float) $purchase->paid_amount,
                 'remaining' => max(0, (float) $purchase->total - (float) $purchase->paid_amount),
-                'account_balance' => $supplier ? (float) $supplier->current_balance : null,
+                'account_balance' => $supplier?->printedBalance(),
             ]
         );
     }
@@ -2306,7 +2306,7 @@ new class extends Component {
                 'purchase' => $purchase,
                 'items' => $items,
                 'supplierName' => $supplierName ?: 'مورد عام',
-                'accountBalance' => $purchase->supplier_id ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->value('current_balance') : null,
+                'accountBalance' => $purchase->supplier_id ? Party::query()->where('tenant_id', $purchase->tenant_id)->whereKey($purchase->supplier_id)->first()?->printedBalance() : null,
                 'storeName' => $branchName ?: Tenant::query()->whereKey($purchase->tenant_id)->value('name') ?: 'المتجر',
             ]);
 

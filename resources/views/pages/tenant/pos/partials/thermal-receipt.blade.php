@@ -183,10 +183,13 @@
             الصافي للدفع ({{ $receipt['currency'] ?? '₪' }}) : <b class="net-value" dir="ltr">{{ $receipt['total_amount'] ?? 0 }}</b>
         </div>
 
-        @if ($receiptSummary['new_balance'] !== null)
+        {{-- The payment stays on a customer's invoice even when the balance is hidden for that customer. --}}
+        @if ($receiptSummary['new_balance'] !== null || ! empty($receipt['customer_name']))
             <div class="summary-box">
                 دفعة : <b dir="ltr">{{ number_format((float) $receiptSummary['payment'], 2) }}</b>
             </div>
+        @endif
+        @if ($receiptSummary['new_balance'] !== null)
             @if ($receiptSummary['previous_balance'] !== null)
                 <div class="summary-box">
                     رصيد سابق : <b dir="ltr">{{ number_format((float) $receiptSummary['previous_balance'], 2) }}</b>

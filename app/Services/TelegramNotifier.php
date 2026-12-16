@@ -203,7 +203,7 @@ class TelegramNotifier
         ])->output();
 
         $this->telegram->sendDocument($link->chat_id, $filename, $pdf, $title.$order->invoice_number
-            ."\nالمبلغ: ".$this->money($order->total).$this->balanceLine($party));
+            ."\nالمبلغ: ".$this->money($order->total).($party?->showsBalanceOnInvoices() ? $this->balanceLine($party) : ''));
     }
 
     /** Sends the customer their collection receipt as the same PDF voucher the store prints. */

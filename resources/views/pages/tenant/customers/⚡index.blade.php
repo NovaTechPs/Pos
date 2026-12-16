@@ -52,6 +52,9 @@ new class extends Component {
 
     public float $opening_balance = 0.0;
 
+    /** Whether this party's printed invoices show the account balance. */
+    public bool $show_balance_on_invoices = true;
+
 
     /*
     |--------------------------------------------------------------------------
@@ -111,6 +114,10 @@ new class extends Component {
             'opening_balance' => [
                 'nullable',
                 'numeric',
+            ],
+
+            'show_balance_on_invoices' => [
+                'boolean',
             ],
         ];
     }
@@ -266,6 +273,8 @@ new class extends Component {
          */
         $this->opening_balance = (float) $party->opening_balance;
 
+        $this->show_balance_on_invoices = $party->showsBalanceOnInvoices();
+
         $this->showModal = true;
     }
 
@@ -295,6 +304,7 @@ new class extends Component {
             'tax_number',
             'type',
             'opening_balance',
+            'show_balance_on_invoices',
         ]);
 
         $this->type = 'customer';
@@ -2400,6 +2410,25 @@ new class extends Component {
                                 @enderror
 
                         </div>
+
+
+                        {{-- Balance on invoices --}}
+
+                        <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-(--ui-border) p-2.5">
+
+                            <input
+                                type="checkbox"
+                                wire:model="show_balance_on_invoices"
+                                data-party-show-balance
+                                class="mt-0.5 size-4 rounded border-(--ui-border-strong) focus:ring-(--ui-border)"
+                            >
+
+                            <span>
+                                <span class="block text-sm font-semibold text-(--ui-text)">إظهار الرصيد في الفواتير</span>
+                                <span class="block text-xs text-(--ui-text-muted)">عند إلغاء التفعيل لا يظهر الرصيد السابق ولا الجديد في فواتير هذا الطرف.</span>
+                            </span>
+
+                        </label>
 
 
                         {{-- Footer --}}

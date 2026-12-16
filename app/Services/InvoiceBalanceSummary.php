@@ -13,7 +13,8 @@ class InvoiceBalanceSummary
      * "total" is everything charged before the discount, so
      * previous balance + total - discount - payment = new balance.
      * The new balance is the customer's balance now; the previous balance removes
-     * what this invoice added to it. Balances are null for invoices without a customer.
+     * what this invoice added to it. Balances are null for invoices without a customer
+     * and for customers whose balance is kept off their invoices.
      *
      * @return array{total: float, discount: float, payment: float, previous_balance: ?float, new_balance: ?float}
      */
@@ -32,8 +33,8 @@ class InvoiceBalanceSummary
             $payment = round(min($payment, max(0, $invoiceTotal)), 2);
         }
 
-        $newBalance = $customer ? round((float) $customer->current_balance, 2) : null;
-        $previousBalance = $customer
+        $newBalance = $customer?->printedBalance();
+        $previousBalance = $newBalance !== null
             ? round($newBalance - $customer->saleBalanceDirection() * ($invoiceTotal - (float) $order->paid_amount), 2)
             : null;
 
