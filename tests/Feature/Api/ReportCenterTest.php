@@ -155,10 +155,23 @@ test('delivery details show as on the web: a column in the invoice report, after
     $report = $this->getJson('/api/reports/pos-invoices?from=2026-10-01&to=2026-10-30&delivery_details=1')->assertOk();
     $column = collect($report->json('columns'))->search(fn (array $column): bool => $column['key'] === 'delivery_details');
     expect($report->json('columns.'.$column.'.label'))->toBe('بيانات التوصيل')
-        ->and(collect($report->json('rows'))->pluck($column)->sort()->values()->all())->toBe(['—', $details]);
+        ->and(collect($report->json('rows'))->pluck($column)->sort()->values()->all())->toBe([$details, '—']);
 
     $statement = $this->getJson('/api/reports/statement?from=2026-10-01&to=2026-10-30&delivery_details=1&party_id='.$this->customer->id)->assertOk();
     $description = collect($statement->json('columns'))->search(fn (array $column): bool => $column['key'] === 'description');
     expect(collect($statement->json('rows'))->pluck($description)->contains(fn (string $text): bool => str_contains($text, '🚚 '.$details)))->toBeTrue()
         ->and($delivered->delivery_party_id)->toBe($company->id);
+});
+
+test('delivery details never include the invoices of another store', function (): void {
+    $otherTenant = Tenant::create(['name' => 'متجر آخر', 'is_active' => true]);
+    $own = ($this->order)(['delivery_fee' => 15, 'customer_name' => 'سامي']);
+    $foreign = ($this->order)(['tenant_id' => $otherTenant->id, 'branch_id' => null, 'delivery_fee' => 20, 'customer_name' => 'زبون متجر آخر']);
+
+    $details = (new ReportingService($this->owner, null, false))->invoiceDeliveryDetails([
+        (object) ['source_order' => 1, 'source_id' => $own->id],
+        (object) ['source_order' => 1, 'source_id' => $foreign->id],
+    ]);
+
+    expect($details)->toBe([$own->id => 'سامي · رسوم 15.00']);
 });
