@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Services\ApiShiftLedger;
+use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class VoucherController extends Controller
             'branch_id' => ['required', 'integer'], 'customer_id' => ['nullable', 'integer'],
             'amount' => ['required', 'numeric', 'min:0.01'], 'payment_method' => ['nullable', 'in:cash,card,bank_transfer,cheque'],
             'payment_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string', 'max:5000'],
+            'offline_sold_at' => ['nullable', 'date'],
         ]);
         $user = $request->user();
         $branchId = (int) $validated['branch_id'];
@@ -56,7 +58,9 @@ class VoucherController extends Controller
                 'party_id' => $customer?->id, 'shift_id' => $activeShift?->id, 'type' => 'receipt',
                 'voucher_number' => 'RCP-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
                 'amount' => $validated['amount'], 'payment_method' => $validated['payment_method'] ?? 'cash',
-                'payment_date' => $validated['payment_date'] ?? now(), 'notes' => $validated['notes'] ?? 'سند قبض نقدي',
+                // A receipt made without internet and sent later keeps the time it was made.
+                'payment_date' => $validated['payment_date'] ?? OfflineSale::soldAt($validated) ?? now(),
+                'notes' => $validated['notes'] ?? 'سند قبض نقدي',
             ]);
             if ($customer) {
                 app(PartyBalance::class)->applySale($customer, -((float) $validated['amount']));
