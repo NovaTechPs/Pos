@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Tenant;
+use App\Services\CustomerOrderBook;
 use App\Services\PartyBalanceCheck;
 use App\Services\RecurringTaskGenerator;
 use Illuminate\Foundation\Inspiring;
@@ -34,7 +35,7 @@ Schedule::call(fn () => Tenant::query()->pluck('id')
 
 // Staff orders waiting for their goods turn ready as the stock comes in (purchases, transfers, counts…),
 // which also sends the «طلبية جاهزة» notice; the orders page checks them too when it is opened.
-Schedule::call(fn () => app(\App\Services\CustomerOrderBook::class)->refreshAll())
+Schedule::call(fn () => app(CustomerOrderBook::class)->refreshAll())
     ->everyFiveMinutes()
     ->name('customer-orders-ready')
     ->withoutOverlapping()

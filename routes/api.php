@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountNoteEditController;
 use App\Http\Controllers\Api\AppUpdateController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
@@ -23,7 +24,6 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\ThemeController;
 use App\Http\Controllers\Api\VoucherController;
-use App\Http\Controllers\Api\AccountNoteEditController;
 use App\Http\Controllers\Api\VoucherEditController;
 use App\Http\Controllers\Api\WholesaleWorkspaceController;
 use App\Http\Controllers\TelegramWebhookController;

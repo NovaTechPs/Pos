@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\CustomerOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Party;
@@ -24,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 class SalesInvoiceWriter
 {
     /**
-     * @param  array{branch_id: int, customer_id: int, order_id?: int|null, invoice_date?: string|null,
+     * @param  array{branch_id: int, customer_id: int, order_id?: int|null, customer_order_id?: int|null, invoice_date?: string|null,
      *     discount?: float|null, tax_percent?: float|null, paid_amount?: float|null, payment_method?: string|null,
      *     notes?: string|null, items: list<array{product_id: int, quantity: float, price: float, cost?: float|null,
      *     bonus?: float|null, discount?: float|null, total?: float|null}>}  $data
@@ -129,7 +128,7 @@ class SalesInvoiceWriter
             foreach ($cart as $item) {
                 $quantity = (float) $item['quantity'];
                 $bonus = round(max(0, (float) ($item['bonus'] ?? 0)), 2);
-                $cost = (float) ($item['cost'] ?? 0);
+                $cost = $item['cost'];
                 $lineTotal = $this->lineTotal($item);
                 OrderItem::query()->create([
                     'tenant_id' => $tenantId,
