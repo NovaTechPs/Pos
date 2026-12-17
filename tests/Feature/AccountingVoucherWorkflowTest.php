@@ -10,6 +10,8 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\BackfillLegacySalesReceipts;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -352,6 +354,103 @@ test('legacy POS receipt without a party can be corrected by assigning a custome
         ->and((float) $customer->fresh()->current_balance)->toBe(-45.0)
         ->and((float) $order->fresh()->paid_amount)->toBe(45.0);
 });
+
+/** An old POS receipt saved without a party, whose invoice was later moved to a customer. */
+function receiptWithoutPartyOnCustomerInvoice(int $tenantId, int $userId, string $number = 'A1-270'): array
+{
+    $branch = Branch::query()->create(['tenant_id' => $tenantId, 'name' => 'Old POS branch']);
+    $customer = Party::query()->create(['tenant_id' => $tenantId, 'name' => 'زبون الفاتورة القديمة', 'type' => 'customer',
+        'is_active' => true, 'current_balance' => 0]);
+    $order = Order::query()->create(['tenant_id' => $tenantId, 'branch_id' => $branch->id, 'customer_id' => $customer->id,
+        'invoice_number' => $number, 'type' => 'pos', 'status' => 'completed', 'subtotal' => 919, 'total' => 919,
+        'paid_amount' => 919, 'payment_status' => 'paid']);
+    $receipt = Payment::query()->create(['tenant_id' => $tenantId, 'branch_id' => $branch->id, 'party_id' => null,
+        'order_id' => $order->id, 'created_by' => $userId, 'type' => 'receipt', 'voucher_number' => 'VCH-'.$number,
+        'payment_date' => '2026-11-08', 'payment_method' => 'cash', 'amount' => 919]);
+    // Saving now fills the customer, so the old state is written directly.
+    DB::table('payments')->where('id', $receipt->id)->update(['party_id' => null]);
+
+    return [$customer, $order, $receipt];
+}
+
+test('a receipt saved without a party shows its invoice customer and is deleted without a not found error', function (): void {
+    [$customer, $order, $receipt] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id);
+
+    Livewire::withQueryParams(['voucher' => $receipt->id])
+        ->test('pages::tenant.accounting.receipts')
+        ->assertSet('partyId', $customer->id)
+        ->assertSee('زبون الفاتورة القديمة')
+        ->call('confirmDelete', $receipt->id)
+        ->call('delete')
+        ->assertOk()
+        ->assertSet('paymentId', null);
+
+    expect($receipt->fresh()->trashed())->toBeTrue()
+        ->and((float) $customer->fresh()->current_balance)->toBe(919.0)
+        ->and((float) $order->fresh()->paid_amount)->toBe(0.0);
+});
+
+test('editing a receipt saved without a party moves its invoice customer by the difference only', function (bool $fromApi): void {
+    [$customer, $order, $receipt] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id);
+
+    if ($fromApi) {
+        Sanctum::actingAs($this->user);
+        $this->getJson('/api/vouchers/'.$receipt->id)->assertOk()->assertJsonPath('voucher.party', $customer->name);
+        $this->putJson('/api/vouchers/'.$receipt->id, ['amount' => 900, 'payment_date' => '2026-11-08', 'payment_method' => 'cash'])->assertOk();
+    } else {
+        Livewire::test('pages::tenant.accounting.receipts')
+            ->call('editVoucherNow', $receipt->id)->set('amount', '900')->call('saveReceipt')->assertHasNoErrors();
+    }
+
+    expect((int) $receipt->fresh()->party_id)->toBe($customer->id)
+        ->and((float) $customer->fresh()->current_balance)->toBe(19.0)
+        ->and((float) $order->fresh()->paid_amount)->toBe(900.0);
+})->with(['web' => false, 'api' => true]);
+
+test('a receipt on a customer invoice is always saved with that customer', function (): void {
+    [$customer, $order] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id);
+    $receipt = Payment::query()->create(['tenant_id' => $this->tenant->id, 'order_id' => $order->id, 'created_by' => $this->user->id,
+        'type' => 'receipt', 'voucher_number' => 'SAVED-WITH-CUSTOMER', 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 5]);
+
+    expect($receipt->fresh()->party_id)->toBe($customer->id);
+});
+
+test('moving a cash invoice to a customer puts the customer on its receipts', function (): void {
+    [$customer, $order, $receipt] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id);
+    DB::table('orders')->where('id', $order->id)->update(['customer_id' => null]);
+
+    $order->fresh()->update(['customer_id' => $customer->id]);
+
+    expect($receipt->fresh()->party_id)->toBe($customer->id);
+});
+
+test('the migration saves the invoice customer on old receipts only where one exists', function (): void {
+    [$customer, , $receipt] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id);
+    [, $cashOrder, $cashReceipt] = receiptWithoutPartyOnCustomerInvoice($this->tenant->id, $this->user->id, 'A1-271');
+    DB::table('orders')->where('id', $cashOrder->id)->update(['customer_id' => null]);
+    $expense = Payment::query()->create(['tenant_id' => $this->tenant->id, 'created_by' => $this->user->id, 'type' => 'payment',
+        'voucher_number' => 'EXPENSE', 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 5]);
+
+    $migration = require database_path('migrations/2026_12_17_094737_save_invoice_customer_on_receipts_without_party.php');
+    $migration->up();
+    $migration->up();
+
+    expect($receipt->fresh()->party_id)->toBe($customer->id)
+        ->and($cashReceipt->fresh()->party_id)->toBeNull()
+        ->and($expense->fresh()->party_id)->toBeNull()
+        ->and((float) $customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('a voucher of a deleted account can be deleted', function (string $page, string $type, string $voucherType): void {
+    $party = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Deleted account', 'type' => $type, 'is_active' => true]);
+    $voucher = Payment::query()->create(['tenant_id' => $this->tenant->id, 'party_id' => $party->id, 'created_by' => $this->user->id,
+        'type' => $voucherType, 'voucher_number' => 'DELETED-ACCOUNT', 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 10]);
+    $party->delete();
+
+    Livewire::test('pages::tenant.accounting.'.$page)->call('confirmDelete', $voucher->id)->call('delete')->assertOk();
+
+    expect($voucher->fresh()->trashed())->toBeTrue();
+})->with([['receipts', 'customer', 'receipt'], ['payment', 'supplier', 'payment']]);
 
 test('linked receipt vouchers can be edited and deleted while keeping the invoice paid amount in sync', function (): void {
     $branch = Branch::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Receipt branch']);

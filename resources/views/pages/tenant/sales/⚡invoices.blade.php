@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 new class extends Component {
+    use \App\Concerns\AsksAboutInvoiceReceipts;
 
     /*
     |--------------------------------------------------------------------------
@@ -483,6 +484,22 @@ new class extends Component {
         }
 
         $this->startNewInvoice(false);
+    }
+
+    protected function resumeInvoiceSave(string $mode): mixed
+    {
+        if ($mode === 'pdf') {
+            return $this->saveAndDownloadPdf();
+        }
+        if ($mode === 'settle') {
+            // «حفظ وتسديد» goes on with what was typed in its window.
+            $this->settlementSavesInvoice = true;
+            $this->saveSettlementVoucher();
+        } else {
+            $this->saveInvoice($mode === 'print');
+        }
+
+        return null;
     }
 
     public function saveAndStartNewInvoice(): void
@@ -1438,6 +1455,9 @@ new class extends Component {
         }
 
         $wasEditingInvoice = $this->currentOrderId !== null;
+        if ($this->asksAboutReceipts($this->currentOrderId, $customer, $shouldPrint ? 'print' : ($openSettlementModal ? 'settle' : 'save'))) {
+            return;
+        }
 
         try {
             $order = DB::transaction(function () use ($tenantId, $customer, $totals, $paidAmount, $wasEditingInvoice) {
@@ -1499,12 +1519,17 @@ new class extends Component {
                     $oldReceiptAmount = $isPosOrder ? $receiptAmount : (float) Payment::query()
                         ->where('tenant_id', $tenantId)->where('order_id', $order->id)->where('type', 'receipt')->sum('amount');
                     $oldOutstandingBalance = max(0, abs((float) $order->total) - (float) $order->delivery_fee) - $oldReceiptAmount;
+                    $deletesReceipts = $this->deleteReceiptsOfPreviousCustomer === true;
+                    if ($deletesReceipts) {
+                        $this->settleInvoiceReceipts($order, null);
+                        $receiptAmount = 0.0;
+                    }
 
-                    $effectivePaidAmount = $isPosOrder
+                    $effectivePaidAmount = $deletesReceipts ? min((float) $totals['total'], $deliveryFee) : ($isPosOrder
                         ? min((float) $totals['total'], $receiptAmount + $deliveryFee)
                         : ($oldReceiptAmount > 0
                             ? min((float) $totals['total'], $oldReceiptAmount)
-                            : min((float) $order->total, (float) $order->paid_amount));
+                            : min((float) $order->total, (float) $order->paid_amount)));
 
                     $order->update([
                         'branch_id' => $isPosOrder ? $order->branch_id : $this->selectedBranchId,
@@ -1901,7 +1926,7 @@ new class extends Component {
             $entered = [$this->settlementAmount, $this->settlementMethod, $this->settlementNotes, $this->settlementDate];
             $this->settlementSavesInvoice = false;
             $this->saveInvoice(false, true);
-            if ($this->errorMessage !== null || ! $this->currentOrderId) {
+            if ($this->errorMessage !== null || ! $this->currentOrderId || $this->showReceiptCustomerModal) {
                 // The invoice could not be saved: back to it, with the reason shown.
                 $this->showSettlementModal = false;
 
@@ -2519,6 +2544,9 @@ new class extends Component {
         $previousSavedOrderId = $this->lastSavedOrderId;
         $this->lastSavedOrderId = null;
         $this->saveInvoice();
+        if ($this->showReceiptCustomerModal) {
+            $this->receiptCustomerChange['mode'] = 'pdf';
+        }
 
         if (! $this->lastSavedOrderId) {
             $this->lastSavedOrderId = $previousSavedOrderId;
@@ -3793,6 +3821,7 @@ new class extends Component {
             </div>
         </div>
     @endif
+    @include('pages.tenant.accounting.partials.receipt-customer-modal')
     {{-- Deleting an invoice with receipt vouchers: delete them too, or keep them as standalone vouchers. --}}
     @if ($showDeleteReceiptsModal)
         <div data-delete-receipts-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showDeleteReceiptsModal', false)" wire:click.self="$set('showDeleteReceiptsModal', false)">

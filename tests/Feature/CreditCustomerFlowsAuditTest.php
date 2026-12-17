@@ -148,7 +148,9 @@ test('sales invoice page credit sale, partial payment, edit and customer change'
     expectBalanced($this, $this->customer, 250.0, 'sales invoice edited to 100');
 
     Livewire::test('pages::tenant.sales.invoices')->call('openInvoiceFromSearch', $order->id)->call('editLoadedInvoice')
-        ->call('selectCustomer', $this->second->id)->call('saveInvoice')->assertSet('errorMessage', null);
+        ->call('selectCustomer', $this->second->id)->call('saveInvoice')
+        // The receipt follows the invoice to its new customer.
+        ->call('answerReceiptCustomer', false)->assertSet('errorMessage', null);
     expectBalanced($this, $this->customer, 200.0, 'invoice moved away from the first customer');
     expectBalanced($this, $this->second, 50.0, 'invoice moved to the second customer');
 });

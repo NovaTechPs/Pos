@@ -30,6 +30,13 @@ class Order extends Model
             $order->sale_kind ??= $order->type === 'wholesale' ? 'wholesale' : 'retail';
             $order->created_device ??= DeviceLabel::fromRequest();
         });
+        static::updated(function (self $order): void {
+            // A cash invoice moved to a customer: its receipts, saved without one, now carry that customer.
+            if ($order->wasChanged('customer_id') && $order->customer_id) {
+                Payment::query()->where('tenant_id', $order->tenant_id)->where('order_id', $order->id)
+                    ->where('type', 'receipt')->whereNull('party_id')->update(['party_id' => $order->customer_id]);
+            }
+        });
     }
 
     protected $guarded = [];

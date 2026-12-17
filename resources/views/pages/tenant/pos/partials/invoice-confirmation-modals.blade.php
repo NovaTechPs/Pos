@@ -14,6 +14,8 @@
     </div>
 @endif
 
+@include('pages.tenant.accounting.partials.receipt-customer-modal')
+
 @if ($showDeleteReceiptsModal)
     <div data-pos-delete-receipts-modal class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.prevent.stop="$wire.set('showDeleteReceiptsModal', false)">
         <section role="dialog" aria-modal="true" aria-labelledby="delete-receipts-title" x-on:keydown.stop class="w-full max-w-lg rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl" dir="rtl">

@@ -331,7 +331,7 @@ new class extends Component {
     private function keepsVoucherParty(int $tenantId, int $partyId): bool
     {
         return $this->paymentId !== null
-            && (int) Payment::query()->where('tenant_id', $tenantId)->whereKey($this->paymentId)->value('party_id') === $partyId;
+            && Payment::query()->where('tenant_id', $tenantId)->find($this->paymentId)?->accountPartyId() === $partyId;
     }
 
     public function updatedTableSearch(): void
@@ -451,7 +451,7 @@ new class extends Component {
 
         $this->paymentId = $receipt->id;
 
-        $this->partyId = $receipt->party_id;
+        $this->partyId = $receipt->accountPartyId();
 
         $this->voucherNumber = $receipt->voucher_number;
 
@@ -590,7 +590,7 @@ new class extends Component {
 
                     ->findOrFail($this->paymentId);
 
-                $oldPartyId = $receipt->party_id;
+                $oldPartyId = $receipt->accountPartyId();
 
                 $oldAmount = (float) $receipt->amount;
 
@@ -818,21 +818,19 @@ new class extends Component {
 
                 ->findOrFail($this->deleteId);
 
-            $party = Party::query()
+            // A receipt of no account at all (an old cash sale) has no balance to give back.
+            if ($accountPartyId = $receipt->accountPartyId()) {
+                $party = Party::query()
+                    ->withTrashed()
+                    ->where('tenant_id', $tenantId)
+                    ->lockForUpdate()
+                    ->findOrFail($accountPartyId);
 
-                ->where('tenant_id', $tenantId)
-
-                ->lockForUpdate()
-
-                ->findOrFail($receipt->party_id);
-
-            /*
-
-             * إعادة قيمة سند القبض إلى رصيد الزبون
-
-             */
-
-            app(\App\Services\PartyBalance::class)->applySale($party, (float) $receipt->amount);
+                /*
+                 * إعادة قيمة سند القبض إلى رصيد الزبون
+                 */
+                app(\App\Services\PartyBalance::class)->applySale($party, (float) $receipt->amount);
+            }
 
             app(\App\Services\DeviceRecords::class)->forgetVoucher($receipt);
             $receipt->delete();

@@ -480,6 +480,7 @@ new class extends Component
             // إعادة قيمة سند الصرف إلى رصيد المورد؛ سند المصروف بلا مورد فلا رصيد يتغير
             if ($payment->party_id) {
                 $party = Party::query()
+                    ->withTrashed()
                     ->where('tenant_id', $tenantId)
                     ->lockForUpdate()
                     ->findOrFail($payment->party_id);

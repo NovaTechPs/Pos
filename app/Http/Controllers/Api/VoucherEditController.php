@@ -52,14 +52,15 @@ class VoucherEditController extends Controller
                 ->whereIn('type', ['receipt', 'payment'])->lockForUpdate()->findOrFail($voucher);
             $oldAmount = (float) $payment->amount;
             $newAmount = round((float) $data['amount'], 2);
-            if ($payment->party_id) {
-                $party = Party::query()->withTrashed()->where('tenant_id', $user->tenant_id)->lockForUpdate()->findOrFail($payment->party_id);
+            if ($accountPartyId = $payment->accountPartyId()) {
+                $party = Party::query()->withTrashed()->where('tenant_id', $user->tenant_id)->lockForUpdate()->findOrFail($accountPartyId);
                 // A receipt lowers what the customer owes; a payment lowers what the store owes the supplier.
                 $payment->type === 'receipt'
                     ? app(PartyBalance::class)->applySale($party, $oldAmount - $newAmount)
                     : app(PartyBalance::class)->applyPurchase($party, $oldAmount - $newAmount);
             }
             $payment->update([
+                'party_id' => $accountPartyId,
                 'payment_date' => $data['payment_date'],
                 'payment_method' => $data['payment_method'],
                 'amount' => $newAmount,
@@ -134,7 +135,7 @@ class VoucherEditController extends Controller
                 default => 'سند صرف',
             },
             'voucher_number' => $payment->voucher_number,
-            'party' => $payment->party?->name ?? $payment->expense_category,
+            'party' => $payment->party->name ?? Party::withTrashed()->where('tenant_id', $payment->tenant_id)->find($payment->accountPartyId())->name ?? $payment->expense_category,
             'amount' => round((float) $payment->amount, 2),
             'payment_date' => optional($payment->payment_date)->format('Y-m-d') ?? substr((string) $payment->created_at, 0, 10),
             'payment_method' => array_key_exists((string) $payment->payment_method, self::METHODS) ? $payment->payment_method : 'cash',

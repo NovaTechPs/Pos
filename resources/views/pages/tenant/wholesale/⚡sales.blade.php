@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 new class extends Component {
+    use \App\Concerns\AsksAboutInvoiceReceipts;
     use WithPagination;
 
     /*
@@ -819,6 +820,13 @@ new class extends Component {
         $this->loadOldInvoice($this->editingInvoiceId);
     }
 
+    protected function resumeInvoiceSave(string $mode): mixed
+    {
+        $this->completeSale($mode === 'print');
+
+        return null;
+    }
+
     private function updateOldInvoice(bool $shouldPrint = false): void
     {
         $tenantId = $this->tenantId();
@@ -839,6 +847,14 @@ new class extends Component {
         if (empty($this->cart)) {
             session()->flash('error', 'لا يمكن حفظ فاتورة قديمة بدون أصناف.');
             return;
+        }
+
+        $newCustomer = $this->selectedCustomerId ? Party::query()->where('tenant_id', $tenantId)->find($this->selectedCustomerId) : null;
+        if ($this->asksAboutReceipts((int) $invoiceId, $newCustomer, $shouldPrint ? 'print' : 'save')) {
+            return;
+        }
+        if ($this->deleteReceiptsOfPreviousCustomer === true) {
+            $this->paidAmount = 0;
         }
 
         $this->isSaving = true;
@@ -1039,6 +1055,7 @@ new class extends Component {
                     ]);
                 }
 
+                $this->settleInvoiceReceipts($order, $customer);
                 $newEffect = round($total - $paid, 2);
                 if ($customer) {
                     if ($oldCustomerId && $oldCustomerId === (int) $customer->id) {
@@ -3272,6 +3289,7 @@ new class extends Component {
     {{-- New Invoice Confirmation --}}
     {{-- ================================================================ --}}
 
+    @include('pages.tenant.accounting.partials.receipt-customer-modal')
     @if ($showNewInvoiceConfirm)
         <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
             dir="rtl">

@@ -14,6 +14,16 @@ class Payment extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        // A receipt on a customer's invoice is always saved with that customer, whichever screen writes it.
+        static::saving(function (self $payment): void {
+            if (! $payment->party_id) {
+                $payment->party_id = $payment->accountPartyId();
+            }
+        });
+    }
+
     /** Types offered for an expense voucher (a payment to no account) and for cash expenses at the POS. */
     public const EXPENSE_CATEGORIES = [
         'دعاية وإعلان', 'إيجار', 'كهرباء', 'مياه', 'إنترنت واتصالات', 'صيانة', 'مواصلات',
@@ -36,6 +46,20 @@ class Payment extends Model
         }
 
         return $this->expense_category ? 'مصروف: '.$this->expense_category : 'مصروف';
+    }
+
+    /**
+     * The account this voucher moves: its own party or, for an old receipt saved without one, the customer of
+     * its invoice. The statement counts the receipt on that customer, so opening and deleting it must agree.
+     */
+    public function accountPartyId(): ?int
+    {
+        $partyId = $this->party_id;
+        if (! $partyId && $this->type === 'receipt' && $this->order_id) {
+            $partyId = Order::withTrashed()->where('tenant_id', $this->tenant_id)->whereKey($this->order_id)->value('customer_id');
+        }
+
+        return $partyId ? (int) $partyId : null;
     }
 
     /** A payment voucher to no account and no document: an operating expense. */

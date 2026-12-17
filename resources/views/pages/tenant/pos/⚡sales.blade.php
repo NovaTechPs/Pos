@@ -27,6 +27,7 @@ use App\Services\DesktopPosConnection;
 use App\Services\PosProductSearch;
 
 new class extends Component {
+    use \App\Concerns\AsksAboutInvoiceReceipts;
     #[Locked]
     public string $connectionState = 'offline';
 
@@ -3867,7 +3868,7 @@ new class extends Component {
         }
 
         if ($mode === 'checkoutAndPrint') {
-            $order = $this->processCheckout();
+            $order = $this->processCheckout($mode);
 
             if ($order) {
                 $this->prepareReceiptFromOrder($order);
@@ -3942,7 +3943,7 @@ new class extends Component {
         }
 
         $this->showBelowCostModal = false;
-        $order = $this->processCheckout();
+        $order = $this->processCheckout('checkoutAndPrint');
 
         if ($order) {
             $this->prepareReceiptFromOrder($order);
@@ -3956,7 +3957,7 @@ new class extends Component {
 
         $mode = $this->pendingCheckoutMode;
         $this->showBelowCostModal = false;
-        $order = $this->processCheckout();
+        $order = $this->processCheckout($mode);
 
         if ($order && $mode === 'checkoutAndPrint') {
             $this->prepareReceiptFromOrder($order);
@@ -4017,7 +4018,18 @@ new class extends Component {
         return true;
     }
 
-    private function processCheckout(): ?Order
+    protected function resumeInvoiceSave(string $mode): mixed
+    {
+        $order = $this->processCheckout($mode);
+        if ($order && $mode === 'checkoutAndPrint') {
+            $this->prepareReceiptFromOrder($order);
+            $this->dispatch('print-receipt');
+        }
+
+        return $order;
+    }
+
+    private function processCheckout(string $mode = 'checkout'): ?Order
     {
         $this->authorize('pos.sale.checkout');
         $this->errorMessage = null;
@@ -4095,6 +4107,14 @@ new class extends Component {
                 $this->errorMessage = 'الزبون المحدد غير موجود أو غير نشط.';
                 return null;
             }
+        }
+
+        if ($this->asksAboutReceipts($editingInvoiceId, $customer, $mode)) {
+            return null;
+        }
+        if ($this->deleteReceiptsOfPreviousCustomer === true) {
+            // Without its receipt the invoice is unpaid; only the delivery fee stays settled by its company.
+            $paidInput = min($paidInput, max(0, (float) $this->delivery_fee));
         }
 
         try {
@@ -4476,12 +4496,17 @@ new class extends Component {
 
                     if ($existingPayment) {
                         $existingPayment->update($paymentData);
+                    } elseif ($deletedPayment = Payment::onlyTrashed()->where('tenant_id', $tenantId)->where('voucher_number', $voucherNumber)->first()) {
+                        // Its voucher was deleted before: the number is unique, so the same voucher comes back.
+                        $deletedPayment->restore();
+                        $deletedPayment->update($paymentData);
                     } else {
                         Payment::create($paymentData);
                     }
                     } elseif ($existingPayment) {
                     $existingPayment->delete();
                 }
+                $this->settleInvoiceReceipts($order, $customer);
 
                 // The unpaid part of a customer sale is owed by the customer, like on every other sales screen.
                 if ($order->customer_id || $previousCustomerId) {
