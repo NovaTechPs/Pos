@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property int|null $party_id
+ * @property int|null $purchase_return_id
+ */
 class Payment extends Model
 {
     use SoftDeletes;
@@ -140,8 +144,12 @@ class Payment extends Model
         $scope = app(DataScope::class);
 
         return $query->where(fn (Builder $any) => $any
-            ->where(fn (Builder $receipts) => $scope->apply($receipts->where('payments.type', 'receipt'), $user, 'receipts', 'payments.branch_id', 'payments.created_by'))
-            ->orWhere(fn (Builder $payments) => $scope->apply($payments->where('payments.type', 'payment'), $user, 'payments', 'payments.branch_id', 'payments.created_by')));
+            ->where(function (Builder $receipts) use ($scope, $user): void {
+                $scope->apply($receipts->where('payments.type', 'receipt'), $user, 'receipts', 'payments.branch_id', 'payments.created_by');
+            })
+            ->orWhere(function (Builder $payments) use ($scope, $user): void {
+                $scope->apply($payments->where('payments.type', 'payment'), $user, 'payments', 'payments.branch_id', 'payments.created_by');
+            }));
     }
 
     /** Editing or deleting this voucher: «full» in its branch, or «own» when the user wrote it. */

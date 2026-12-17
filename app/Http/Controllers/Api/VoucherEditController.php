@@ -26,6 +26,7 @@ class VoucherEditController extends Controller
     public function show(Request $request, int $voucher): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $payment = $this->find($user, $voucher);
         abort_unless($user->can($this->viewPermission($payment)), 403);
 
@@ -35,6 +36,7 @@ class VoucherEditController extends Controller
     public function update(Request $request, int $voucher): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'payment_date' => ['required', 'date'],
@@ -140,7 +142,7 @@ class VoucherEditController extends Controller
             'payment_date' => optional($payment->payment_date)->format('Y-m-d') ?? substr((string) $payment->created_at, 0, 10),
             'payment_method' => array_key_exists((string) $payment->payment_method, self::METHODS) ? $payment->payment_method : 'cash',
             'notes' => $payment->notes,
-            'linked' => $payment->order?->invoice_number ?? $payment->purchase?->reference_number,
+            'linked' => $payment->order->invoice_number ?? $payment->purchase?->reference_number,
             'editable' => $refusal === null,
             'refusal' => $refusal,
         ];
