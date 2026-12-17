@@ -238,18 +238,24 @@ test('the extra discount accepts a decimal comma and Arabic digits and is applie
     $component->call('setSummaryNumber', 'paidAmount', '5')->assertStatus(400);
 });
 
-test('the sales invoice shows each line cost with the invoice cost and profit to users who may view costs', function (): void {
+test('the sales invoice shows cost and profit only after the cost button is pressed', function (): void {
     Livewire::test('pages::tenant.sales.invoices')
+        ->set('taxPercent', 0)
         ->call('selectProduct', $this->product->id)
         ->set('selectedQuantity', 3)
         ->set('selectedBonus', 1)
         ->call('commitRowToCart')
-        ->assertSeeHtml('data-invoice-cost-column')
-        ->assertSeeHtml('data-invoice-line-cost')
-        ->assertSeeHtml('data-invoice-total-cost')
-        ->assertSeeHtml('data-invoice-profit')
+        ->assertSeeHtml('data-sales-cost-button')
+        ->assertDontSeeHtml('data-invoice-cost-column')
+        ->assertDontSeeHtml('data-invoice-line-cost')
+        ->assertDontSeeHtml('data-invoice-total-cost')
+        ->assertDontSeeHtml('data-invoice-profit')
+        ->assertDontSee('تكلفة الوحدة')
+        ->assertDontSee('إجمالي التكلفة')
+        ->call('openCostModal')
+        ->assertSee('تكلفة الوحدة')
+        ->assertSee('إجمالي التكلفة')
         ->assertViewHas('totalCost', 8.0)
-        ->set('taxPercent', 0)
         ->assertViewHas('profit', 22.0);
 });
 

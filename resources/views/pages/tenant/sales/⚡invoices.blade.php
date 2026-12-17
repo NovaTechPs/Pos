@@ -3241,9 +3241,6 @@ new class extends Component {
                                 <th class="w-28 border-l border-wp-navy-soft px-3 py-2.5 text-center">بونص</th>
                             @endif
                             <th class="w-36 border-l border-wp-navy-soft px-3 py-2.5 text-center">سعر الوحدة</th>
-                            @if ($canViewCost)
-                                <th data-invoice-cost-column class="w-28 border-l border-wp-navy-soft px-3 py-2.5 text-center">التكلفة</th>
-                            @endif
                             <th class="w-36 border-l border-wp-navy-soft px-3 py-2.5 text-center">المجموع</th>
                             <th class="w-24 px-3 py-2.5 text-center">حذف</th>
                         </tr>
@@ -3363,12 +3360,6 @@ new class extends Component {
                                     />
                                 </td>
 
-                                @if ($canViewCost)
-                                    @php $lineUnitCost = (float) ($item['cost'] ?? 0); @endphp
-                                    <td data-invoice-line-cost class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-bold tabular-nums {{ (float) $item['price'] < $lineUnitCost ? 'text-rose-600' : 'text-slate-500' }}" title="إجمالي تكلفة السطر: {{ number_format($lineUnitCost * ($lineQuantity + max(0, (float) ($item['bonus'] ?? 0))), 2) }}">
-                                        {{ number_format($lineUnitCost, 2) }}
-                                    </td>
-                                @endif
 
                                 <td class="border-l border-slate-100 bg-slate-50 px-3 py-2 text-center">
                                     <input type="number" min="0" step="0.01" value="{{ number_format((float) $lineTotal, 2, '.', '') }}" data-grid-input data-row="{{ $loop->index }}" data-col="3" wire:input.debounce.300ms="updateItemTotal('{{ $key }}', $event.target.value)" class="mx-auto block h-9 w-28 rounded-lg border border-transparent bg-transparent px-2 text-center text-base font-black text-slate-900 outline-none hover:border-slate-300 hover:bg-white focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="إجمالي السطر" title="يمكن تعديل المجموع وسيُعاد حساب سعر الوحدة" />
@@ -3474,11 +3465,6 @@ new class extends Component {
                                 />
                             </td>
 
-                            @if ($canViewCost)
-                                <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-500">
-                                    {{ $selectedProductId ? number_format((float) $selectedCost, 2) : '—' }}
-                                </td>
-                            @endif
 
                             <td class="px-2 py-2">
                                 <input
@@ -3595,7 +3581,7 @@ new class extends Component {
 
             <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm sm:flex-row">
                 {{-- الأرقام وحقول الخصم والضريبة --}}
-                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ match (true) { $showTax && $canViewCost => 'xl:grid-cols-10', $showTax || $canViewCost => 'xl:grid-cols-8', default => 'xl:grid-cols-6' } }}">
+                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-8' : 'xl:grid-cols-6' }}">
                     <div class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">عدد الأصناف</span>
                         <span class="{{ $summaryValue }}">{{ count($cart) }}</span>
@@ -3630,16 +3616,6 @@ new class extends Component {
                             <span class="{{ $summaryLabel }}">قيمة الضريبة المضمنة</span>
                             <span class="{{ $summaryValue }}">{{ number_format($taxAmount, 2) }}</span>
                         </div>
-                    @endif
-                    @if ($canViewCost)
-                        <button type="button" data-invoice-total-cost wire:click="openCostModal" title="تفاصيل التكلفة والربح لكل صنف" class="{{ $summaryCell }} cursor-pointer text-right hover:bg-slate-50">
-                            <span class="{{ $summaryLabel }}">التكلفة</span>
-                            <span class="font-mono text-base font-black tabular-nums text-slate-700">{{ number_format($totalCost, 2) }}</span>
-                        </button>
-                        <button type="button" data-invoice-profit wire:click="openCostModal" title="تفاصيل التكلفة والربح لكل صنف" class="{{ $summaryCell }} cursor-pointer text-right {{ $profit >= 0 ? 'bg-emerald-50/60 hover:bg-emerald-50' : 'bg-rose-50/60 hover:bg-rose-50' }}">
-                            <span class="text-xs font-bold {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">الربح</span>
-                            <span class="font-mono text-base font-black tabular-nums {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($profit, 2) }}</span>
-                        </button>
                     @endif
                     {{-- Like the purchase invoice: the note is typed right here and saved with the invoice. --}}
                     <label for="sales-invoice-notes" class="{{ $summaryCell }} col-span-2 sm:col-span-3 xl:col-span-1">

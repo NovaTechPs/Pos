@@ -5,7 +5,7 @@
             <div class="max-h-56 space-y-2 overflow-y-auto p-4">
                 @foreach ($cart as $item)
                     @if ($item['quantity'] > 0 && (float) $item['price'] < (float) ($item['cost_price'] ?? 0))
-                        <div class="flex items-center justify-between rounded-xl bg-rose-50 p-2 text-xs"><span class="font-black">{{ $item['name'] }}</span><span class="font-mono font-black text-rose-700">{{ number_format($item['price'],2) }} / {{ number_format($item['cost_price'],2) }}</span></div>
+                        <div class="flex items-center justify-between rounded-xl bg-rose-50 p-2 text-xs"><span class="font-black">{{ $item['name'] }}</span><span class="font-mono font-black text-rose-700">{{ number_format($item['price'],2) }}</span></div>
                     @endif
                 @endforeach
             </div>
