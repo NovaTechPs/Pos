@@ -29,15 +29,7 @@ ENV APP_ENV=production APP_DEBUG=false PHP_FPM_MAX_CHILDREN=10
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
+COPY docker/start.sh /usr/local/bin/start-pos
+RUN sed -i 's/\r$//' /usr/local/bin/start-pos && chmod +x /usr/local/bin/start-pos
 EXPOSE 80
-CMD php artisan package:discover --ansi --no-interaction \
-    && php artisan backup:before-deploy --no-interaction \
-    && php artisan migrate --force --no-interaction \
-    && php artisan db:seed --class=MainDataSeeder --force --no-interaction \
-    && php artisan sales:backfill-legacy-receipts --all-tenants --apply --no-interaction \
-    && php artisan storage:link --force --no-interaction \
-    && php artisan view:clear --no-interaction \
-    && php artisan optimize:clear --no-interaction \
-    && php artisan optimize --no-interaction \
-    && php-fpm -D \
-    && nginx -g 'daemon off;'
+CMD ["/usr/local/bin/start-pos"]
