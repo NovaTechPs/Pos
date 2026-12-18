@@ -303,7 +303,43 @@ new class extends Component {
             $this->openDeletedInvoice(request()->integer('restore'), true);
         } elseif (request()->integer('copy') > 0) {
             $this->openDeletedInvoice(request()->integer('copy'), false);
+        } elseif (request()->integer('copy_return') > 0) {
+            $this->copyDeletedReturn(request()->integer('copy_return'));
         }
+    }
+
+    /**
+     * Puts a deleted sales return from the bin in the cart as a new return of the open shift, under a new
+     * number: same items, prices, customer and cash paid out, all editable before it is saved. The deleted
+     * return stays in the bin. A copy of an invoice's return is a direct return, no longer tied to it.
+     */
+    public function copyDeletedReturn(int $returnId): void
+    {
+        $this->authorize('returns.create');
+        if (config('branch-sync.mode') === 'edge' || app(DesktopPosConnection::class)->enabled()) {
+            $this->errorMessage = 'نسخ المرتجعات المحذوفة متاح من النظام المركزي فقط.';
+
+            return;
+        }
+
+        $return = app(\App\Services\DeletedInvoiceBin::class)->trashedOrder(Auth::user(), (int) $this->tenantId(), $returnId, 'pos_return');
+        if (! $return) {
+            $this->errorMessage = 'المرتجع المحذوف غير موجود أو ليس ضمن نطاقك.';
+
+            return;
+        }
+
+        $this->clearCartState(false);
+        $this->isReturnMode = true;
+        $this->cashReturnNumber = (string) Str::uuid();
+        $this->cashReturnOrderId = null;
+        $this->cart = array_map(fn (array $line): array => ['quantity' => -abs((float) $line['quantity'])] + $line, $this->cartFromInvoice($return));
+        $this->selectedCustomerId = $return->customer_id ? (int) $return->customer_id : null;
+        $this->notes = trim((string) ($return->notes ?? ''));
+        $this->recalculatePrices();
+        $this->paid_amount = abs((float) $return->paid_amount);
+        $this->errorMessage = null;
+        $this->successMessage = 'تم نسخ المرتجع المحذوف '.$return->invoice_number.' إلى مرتجع جديد. راجعه ثم احفظه.';
     }
 
     /**
@@ -1981,10 +2017,10 @@ new class extends Component {
         if (! $invoice && $englishBarcode !== $invoiceBarcode) {
             $invoice = $findInvoice($englishBarcode);
         }
-        if (! $invoice && $englishBarcode !== $invoiceBarcode && ! ProductBarcode::query()
-            ->where('tenant_id', $this->tenantId())
-            ->where('barcode', $invoiceBarcode)
-            ->exists()) {
+        // Only a product's code is read as the English keys: Arabic text that names nothing, such as «شاي», stays as typed.
+        $isProductCode = fn (string $code): bool => ProductBarcode::query()->where('tenant_id', $this->tenantId())->where('barcode', $code)->exists()
+            || Product::query()->where('tenant_id', $this->tenantId())->where('product_number', $code)->exists();
+        if (! $invoice && $englishBarcode !== $invoiceBarcode && ! $isProductCode($invoiceBarcode) && $isProductCode($englishBarcode)) {
             $invoiceBarcode = $englishBarcode;
         }
 

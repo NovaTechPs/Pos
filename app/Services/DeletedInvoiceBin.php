@@ -155,6 +155,11 @@ class DeletedInvoiceBin
     /** The screen that opens a deleted invoice as a new one: $mode is «restore» or «copy». */
     public static function screenUrl(string $kind, int $id, string $mode): string
     {
+        // A POS return is restored in the bin itself; its copy becomes a new return in the POS cart.
+        if ($kind === 'pos_return') {
+            return route('tenant.pos', ['copy_return' => $id]);
+        }
+
         $route = match ($kind) {
             'sale' => 'tenant.sale-invoices',
             'pos' => 'tenant.pos',

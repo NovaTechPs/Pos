@@ -113,7 +113,7 @@ test('a deleted POS cash return is listed in the bin and restored there exactly 
 
     Livewire::test('pages::tenant.deleted-invoices.index')->set('kind', 'pos_return')
         ->assertSee($return->invoice_number)->assertSee('مرتجع نقطة بيع')->assertSeeHtml('data-restore-return')
-        ->assertDontSeeHtml('data-copy-invoice')
+        ->assertSeeHtml(e(route('tenant.pos', ['copy_return' => $return->id])))
         ->call('restoreReturn', $return->id)->assertSet('errorMessage', null)
         ->assertSee('تم استرجاع المرتجع '.$return->invoice_number)
         ->assertDontSeeHtml('data-restore-return');
@@ -167,3 +167,34 @@ test('a deleted return of a closed shift stays in the bin', function (): void {
     expect($return->fresh()->trashed())->toBeTrue()
         ->and((float) $this->stock->fresh()->stock_quantity)->toBe(5.0);
 });
+
+test('a deleted POS return is copied into the POS cart as a new return and stays in the bin', function (bool $withCustomer): void {
+    $customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون المرتجع', 'type' => 'customer', 'current_balance' => 0]);
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('toggleReturnMode');
+    if ($withCustomer) {
+        $pos->call('selectCustomer', $customer->id);
+    }
+    $pos->call('selectInlineProduct', $this->product->id);
+    $key = array_key_first($pos->get('cart'));
+    $pos->call('updateCartField', $key, 'quantity', 2)->set('paid_amount', $withCustomer ? 5 : 20)
+        ->call('checkout')->assertHasNoErrors();
+    $deleted = Order::query()->where('type', 'return')->sole();
+    Livewire::test('pages::tenant.pos.sales')->set('currentInvoiceId', $deleted->id)->call('deleteInvoice')->assertSet('errorMessage', null);
+
+    $copy = Livewire::withQueryParams(['copy_return' => $deleted->id])->test('pages::tenant.pos.sales')
+        ->assertSet('isReturnMode', true)->assertSet('currentInvoiceId', null)
+        ->assertSet('selectedCustomerId', $withCustomer ? $customer->id : null)
+        ->assertSet('successMessage', 'تم نسخ المرتجع المحذوف '.$deleted->invoice_number.' إلى مرتجع جديد. راجعه ثم احفظه.');
+    expect(collect($copy->get('cart'))->map(fn (array $line): array => [$line['id'], (float) $line['quantity'], (float) $line['price']])->values()->all())
+        ->toBe([[$this->product->id, -2.0, 10.0]])
+        ->and((float) $copy->get('paid_amount'))->toBe(abs((float) $deleted->paid_amount));
+
+    $copy->call('checkout')->assertHasNoErrors();
+    $saved = Order::query()->where('type', 'return')->sole();
+    expect($saved->id)->not->toBe($deleted->id)
+        ->and($saved->invoice_number)->not->toBe($deleted->invoice_number)
+        ->and((float) $saved->total)->toBe((float) $deleted->total)
+        ->and((float) $saved->paid_amount)->toBe((float) $deleted->paid_amount)
+        ->and((float) $this->stock->fresh()->stock_quantity)->toBe(7.0)
+        ->and(Order::onlyTrashed()->whereKey($deleted->id)->exists())->toBeTrue();
+})->with(['cash' => false, 'customer' => true]);

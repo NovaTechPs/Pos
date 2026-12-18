@@ -192,8 +192,8 @@ new class extends Component
                                     <button type="button" wire:click="restoreReturn({{ $invoice['id'] }})" wire:confirm="استرجاع المرتجع {{ $invoice['number'] }} كما كان؟ ستعود كمياته للمخزون ويعود أثره على رصيد الزبون والصندوق." wire:loading.attr="disabled" wire:target="restoreReturn" data-restore-return class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</button>
                                 @else
                                     <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'restore') }}" wire:navigate data-restore-invoice class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</a>
-                                    <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-white">نسخ</a>
                                 @endif
+                                <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-white">نسخ</a>
                             </div></td>
                         </tr>
                     @empty
