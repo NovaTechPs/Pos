@@ -17,6 +17,7 @@ use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\ApiShiftLedger;
 use App\Services\DataScope;
+use App\Services\DocumentNumber;
 use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use App\Services\SalesInvoiceNumber;
@@ -26,7 +27,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PosController extends Controller
@@ -614,7 +614,7 @@ class PosController extends Controller
             if ($received > 0) {
                 Payment::create([
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'created_by' => $user->id, 'shift_id' => $shift?->id,
-                    'type' => 'receipt', 'voucher_number' => 'RCV-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
+                    'type' => 'receipt', 'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'receipt'),
                     'party_id' => $customer?->id, 'amount' => $received, 'payment_method' => $validated['payment_method'],
                     'order_id' => $order->id, 'notes' => 'دفعة على فاتورة الجملة '.$order->invoice_number,
                     'payment_date' => now(),
@@ -867,7 +867,7 @@ class PosController extends Controller
                     'shift_id' => $shift?->id,
                     'created_by' => $user->id,
                     'type' => 'receipt',
-                    'voucher_number' => 'VCH-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                    'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'receipt'),
                     'party_id' => $customer?->id,
                     'amount' => $receiptAmount,
                     'payment_method' => in_array($paymentMethod, ['cash', 'card', 'bank_transfer', 'cheque']) ? $paymentMethod : 'cash',
@@ -972,7 +972,7 @@ class PosController extends Controller
                 'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
                 'created_by' => $user->id, 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
-                'invoice_number' => 'RET-CASH-'.Str::uuid(), 'invoice_date' => ($soldAt ?? now())->toDateString(),
+                'invoice_number' => SalesInvoiceNumber::nextCashReturn((int) $tenantId, (int) $branchId), 'invoice_date' => ($soldAt ?? now())->toDateString(),
                 // «pos» like the web cash return, so the point-of-sale reports count it.
                 'type' => 'return', 'source' => 'pos', 'sale_kind' => 'retail', 'status' => 'completed',
                 'subtotal' => -$total, 'total' => -$total, 'tax_amount' => 0,
@@ -995,7 +995,7 @@ class PosController extends Controller
             if ($refund > 0.004) {
                 Payment::create([
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
-                    'created_by' => $user->id, 'type' => 'payment', 'voucher_number' => 'REF-'.Str::uuid(),
+                    'created_by' => $user->id, 'type' => 'payment', 'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'payment'),
                     'party_id' => $customer?->id, 'amount' => $refund, 'payment_method' => $method,
                     'payment_date' => $soldAt ?? now(), 'order_id' => $order->id, 'notes' => $reason,
                 ]);

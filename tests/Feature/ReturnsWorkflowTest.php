@@ -180,7 +180,7 @@ test('purchase return is supplier-based, uses last supplier cost, updates stock 
 
     Livewire::actingAs($user)->test('pages::tenant.customers.index')
         ->call('openStatementModal', $supplier->id)
-        ->assertSee('مردود مشتريات #PR-');
+        ->assertSee('مردود مشتريات #PR1');
 });
 
 function editableReturnFixture(string $kind): array
@@ -309,7 +309,7 @@ test('saving a return again after its reply was lost opens the saved return inst
     // A number taken by another sales document gets a fresh number instead of an error.
     $component->set('invoiceNumber', 'ORIGINAL')->set('selectedPartyId', $party->id)->set('lines', $lines)
         ->call('saveReturn')->assertHasNoErrors();
-    expect($component->get('lastSavedNumber'))->not->toBe('ORIGINAL')->toStartWith('RET-');
+    expect($component->get('lastSavedNumber'))->not->toBe('ORIGINAL')->toMatch('/^R\d+-\d+$/');
 })->with(['sale', 'purchase']);
 
 test('return validation and failed stock changes leave saved documents and balances intact', function (string $kind): void {

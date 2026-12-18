@@ -985,29 +985,7 @@ new class extends Component {
     {
 
         $tenantId = $this->getTenantId();
-        if (app(\App\Services\DeviceRecords::class)->enabled()) {
-            return app(\App\Services\DeviceRecords::class)->nextVoucherNumber((int) $tenantId, 'receipt');
-        }
-
-        $lastId = Payment::query()
-
-            ->where('tenant_id', $tenantId)
-
-            ->where('type', 'receipt')
-
-            ->max('id');
-
-        return 'REC-' . str_pad(
-
-            (string) (($lastId ?? 0) + 1),
-
-            6,
-
-            '0',
-
-            STR_PAD_LEFT
-
-        );
+        return \App\Services\DocumentNumber::voucher((int) $tenantId, 'receipt');
 
     }
 

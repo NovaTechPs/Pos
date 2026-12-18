@@ -303,7 +303,7 @@ test('the web app has no upload page and keeps its own voucher numbers', functio
     $this->get('/dashboard/device-upload')->assertNotFound();
     $this->get('/dashboard/pos')->assertOk()->assertDontSee('/dashboard/device-upload', false);
     Livewire::test('pages::tenant.accounting.receipts')->call('selectParty', $this->customer->id)->set('amount', '30')->call('saveReceipt')->assertHasNoErrors();
-    expect(Payment::query()->sole()->voucher_number)->toStartWith('REC-0')
+    expect(Payment::query()->sole()->voucher_number)->toBe('RC-1')
         ->and(BranchSyncOperation::query()->count())->toBe(0)
         ->and(TenantSetting::get($this->tenant->id, 'desktop_device_code'))->toBeNull();
 });

@@ -1045,7 +1045,7 @@ new class extends Component {
                         'shift_id' => null,
                         'created_by' => $user->id,
                         'type' => 'receipt',
-                        'voucher_number' => 'RCV-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(4)),
+                        'voucher_number' => \App\Services\DocumentNumber::voucher((int) $tenantId, 'receipt'),
                         'party_id' => $customer?->id,
                         'amount' => $paid,
                         'payment_method' => $this->paymentMethod,
@@ -1694,7 +1694,7 @@ new class extends Component {
 
                         'type' => 'receipt',
 
-                        'voucher_number' => 'RCV-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(4)),
+                        'voucher_number' => \App\Services\DocumentNumber::voucher((int) $tenantId, 'receipt'),
 
                         'party_id' => $customer?->id,
 
@@ -2130,9 +2130,7 @@ new class extends Component {
     {
         $tenantId = $this->tenantId();
 
-        $lastId = Payment::query()->where('tenant_id', $tenantId)->where('type', 'receipt')->max('id');
-
-        return 'REC-' . str_pad((string) (($lastId ?? 0) + 1), 6, '0', STR_PAD_LEFT);
+        return \App\Services\DocumentNumber::voucher((int) $tenantId, 'receipt');
     }
 
     public function openOldReceiptSearch(): void

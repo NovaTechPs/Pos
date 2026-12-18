@@ -232,8 +232,11 @@ new class extends Component
 
     private function generateInvoiceNumber(): string
     {
-        return ($this->kind === 'sale' ? 'RET-' : 'PR-')
-            .now()->format('YmdHis').'-'.Str::upper(Str::random(4));
+        $tenantId = $this->tenantId();
+
+        return $this->kind === 'sale'
+            ? \App\Services\SalesInvoiceNumber::next($tenantId, (int) ($this->branchId() ?? 0), true)
+            : \App\Services\DocumentNumber::purchaseReturn($tenantId);
     }
 
     private function tenantId(): int
@@ -1142,7 +1145,7 @@ new class extends Component
                     if ($payment) {
                         $payment->update($paymentData);
                     } else {
-                        Payment::create($paymentData + ['created_by' => auth()->id(), 'voucher_number' => 'RET-PAY-'.Str::upper(Str::random(12))]);
+                        Payment::create($paymentData + ['created_by' => auth()->id(), 'voucher_number' => \App\Services\DocumentNumber::voucher($tenantId, $paymentData['type'])]);
                     }
                 } else {
                     $payments->delete();

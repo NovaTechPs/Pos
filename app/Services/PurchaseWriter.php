@@ -10,7 +10,6 @@ use App\Models\Purchase;
 use App\Models\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -151,7 +150,7 @@ class PurchaseWriter
                 Payment::query()->create([
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => null,
                     'created_by' => $user->id, 'party_id' => $supplier->id, 'type' => 'payment',
-                    'voucher_number' => 'PAY-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
+                    'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'payment'),
                     'amount' => $totals['payment'], 'payment_method' => $paymentMethod, 'purchase_id' => $purchaseId,
                     'notes' => 'دفعة على فاتورة المشتريات رقم: '.$number,
                     // Dated like the invoice: today keeps the current time, another day its start.

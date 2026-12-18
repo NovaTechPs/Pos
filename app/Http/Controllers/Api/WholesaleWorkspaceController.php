@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\TenantSetting;
 use App\Services\ApiShiftLedger;
+use App\Services\DocumentNumber;
 use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use App\Services\SalesInvoiceNumber;
@@ -20,7 +21,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WholesaleWorkspaceController extends Controller
@@ -182,7 +182,7 @@ class WholesaleWorkspaceController extends Controller
             if ($received > 0) {
                 Payment::create([
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'created_by' => $user->id, 'shift_id' => $shift?->id,
-                    'type' => 'receipt', 'voucher_number' => 'RCV-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
+                    'type' => 'receipt', 'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'receipt'),
                     'party_id' => $customer?->id, 'amount' => $received, 'payment_method' => $validated['payment_method'],
                     'order_id' => $order->id, 'notes' => $previousReceipt?->notes ?? 'دفعة على فاتورة الجملة '.$order->invoice_number,
                     'payment_date' => $previousReceipt?->payment_date ?? $soldAt ?? now(),
@@ -296,7 +296,7 @@ class WholesaleWorkspaceController extends Controller
                     'created_by' => $receipt->created_by ?? $user->id,
                     'shift_id' => $receipt->shift_id ?? $shift?->id,
                     'type' => 'receipt',
-                    'voucher_number' => $receipt->voucher_number ?? ($locked->type === 'pos' ? 'VCH-' : 'RCV-').now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                    'voucher_number' => $receipt->voucher_number ?? DocumentNumber::voucher((int) $user->tenant_id, 'receipt'),
                     'party_id' => $customer->id,
                     'amount' => $amount,
                     'payment_method' => $data['payment_method'],
@@ -462,7 +462,7 @@ class WholesaleWorkspaceController extends Controller
             $party = Party::where('tenant_id', $user->tenant_id)->whereIn('type', ['customer', 'supplier', 'both'])->where('is_active', true)->lockForUpdate()->whereKey($data['customer_id'])->firstOrFail();
 
             $previous = (float) $party->current_balance;
-            $number = $data['voucher_number'] ?? $payment->voucher_number ?? 'RCP-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5));
+            $number = $data['voucher_number'] ?? $payment->voucher_number ?? DocumentNumber::voucher((int) $user->tenant_id, 'receipt');
             if (Payment::where('tenant_id', $user->tenant_id)->where('voucher_number', $number)->when($payment, fn ($q) => $q->where('id', '!=', $payment->id))->exists()) {
                 throw ValidationException::withMessages(['voucher_number' => 'رقم السند مستخدم مسبقاً.']);
             }

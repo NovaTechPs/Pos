@@ -7,7 +7,6 @@ use App\Models\Payment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
-use Illuminate\Support\Str;
 
 final class BackfillLegacySalesReceipts
 {
@@ -72,7 +71,7 @@ final class BackfillLegacySalesReceipts
                 'created_by' => $order->created_by,
                 'party_id' => $order->customer_id,
                 'type' => 'receipt',
-                'voucher_number' => 'RCV-LEGACY-'.$order->id.'-'.Str::upper(Str::random(8)),
+                'voucher_number' => DocumentNumber::voucher((int) $order->tenant_id, 'receipt'),
                 'amount' => $amount,
                 'payment_method' => $this->paymentMethod($order),
                 'order_id' => $order->id,

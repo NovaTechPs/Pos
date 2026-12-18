@@ -1217,7 +1217,7 @@ new class extends Component {
                     'shift_id' => $shift->id,
                     'created_by' => $user->id,
                     'type' => 'payment',
-                    'voucher_number' => 'EXP-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                    'voucher_number' => \App\Services\DocumentNumber::voucher((int) $tenantId, 'payment'),
                     'amount' => $this->expense_amount,
                     'payment_method' => 'cash',
                     'expense_category' => $this->expense_category,
@@ -1529,7 +1529,7 @@ new class extends Component {
             return;
         }
         $this->isReturnMode = ! $this->isReturnMode;
-        $this->cashReturnNumber = $this->isReturnMode ? 'RET-CASH-'.Str::uuid() : '';
+        $this->cashReturnNumber = $this->isReturnMode ? (string) Str::uuid() : '';
         $this->cashReturnOrderId = null;
         $this->showCashReturnModal = false;
         $this->selectedCustomerId = null;
@@ -1551,7 +1551,7 @@ new class extends Component {
         $this->authorize('returns.create');
         $this->resetValidation();
         $this->reset('cashReturnSearch', 'cashReturnProductId', 'cashReturnQuantity', 'cashReturnPrice', 'cashReturnCondition', 'cashReturnReason');
-        $this->cashReturnNumber = 'RET-CASH-'.Str::uuid();
+        $this->cashReturnNumber = (string) Str::uuid();
         $this->cashReturnOrderId = null;
         $this->cashReturnQuantity = 1;
         $this->errorMessage = null;
@@ -1599,14 +1599,14 @@ new class extends Component {
         $this->authorize('returns.create');
 
         return $this->onlyOwnInvoices(Order::query())->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
-            ->where('type', 'return')->where('invoice_number', 'like', 'RET-CASH-%')
+            ->where('type', 'return')->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))
             ->latest('id')->limit(10)->get();
     }
 
     /** Whether the return was recorded in the POS itself (a direct cash return), the only kind the POS edits. */
     private function isPosCashReturn(Order $order): bool
     {
-        return $order->type === 'return' && ! $order->original_order_id && str_starts_with((string) $order->invoice_number, 'RET-CASH-');
+        return $order->type === 'return' && ! $order->original_order_id && \App\Services\SalesInvoiceNumber::isCashReturn((string) $order->invoice_number);
     }
 
     public function editCashReturn(int $orderId, bool $useCart = false): void
@@ -1619,7 +1619,7 @@ new class extends Component {
         }
         $order = Order::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
             ->where('type', 'return')->whereNull('original_order_id')
-            ->where('invoice_number', 'like', 'RET-CASH-%')->with('items.product')->find($orderId);
+            ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->with('items.product')->find($orderId);
         if (! $order) {
             $this->errorMessage = 'هذا المرتجع لم يُسجَّل من نقطة البيع، لذا لا يُعدَّل هنا. عدّله من صفحة مردودات المبيعات أو من فاتورته الأصلية.';
 
@@ -1713,8 +1713,11 @@ new class extends Component {
             if (! $shift) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['cashReturnQuantity' => 'افتح شيفت قبل تسجيل المرتجع النقدي.']);
             }
+            // A new cash return is known by the key the screen gave it (its sync id), so pressing save twice saves it once.
             $existing = Order::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
-                ->where('invoice_number', $this->cashReturnNumber)->first();
+                ->when(Str::isUuid($this->cashReturnNumber),
+                    fn ($query) => $query->where('sync_uuid', $this->cashReturnNumber),
+                    fn ($query) => $query->where('invoice_number', $this->cashReturnNumber))->first();
             if ($existing && ! $this->cashReturnOrderId) {
                 return $existing;
             }
@@ -1725,7 +1728,7 @@ new class extends Component {
                 $editingOrder = Order::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
                     ->where('shift_id', $shift->id)->where('type', 'return')->where('status', 'completed')
                     ->whereNull('original_order_id')->where('invoice_number', $this->cashReturnNumber)
-                    ->where('invoice_number', 'like', 'RET-CASH-%')->lockForUpdate()->findOrFail($this->cashReturnOrderId);
+                    ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->lockForUpdate()->findOrFail($this->cashReturnOrderId);
                 foreach ($editingOrder->items()->get() as $oldItem) {
                     $previousCosts[$oldItem->product_id] = (float) $oldItem->cost_price;
                     if ($oldItem->returned_to_stock) {
@@ -1782,7 +1785,7 @@ new class extends Component {
                 'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
                 'created_by' => auth()->id(), 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
-                'invoice_number' => $this->cashReturnNumber, 'invoice_date' => $editingOrder?->invoice_date ?? today(),
+                'invoice_number' => $editingOrder?->invoice_number ?? \App\Services\SalesInvoiceNumber::nextCashReturn($tenantId, $branchId), 'invoice_date' => $editingOrder?->invoice_date ?? today(),
                 'type' => 'return', 'source' => 'pos', 'sale_kind' => 'retail', 'status' => 'completed',
                 'subtotal' => -$total, 'total' => -$total, 'tax_amount' => 0,
                 'discount' => 0, 'discount_type' => 'fixed', 'discount_rate' => 0, 'delivery_fee' => 0,
@@ -1790,6 +1793,9 @@ new class extends Component {
                 'paid_amount' => -$refund, 'payment_status' => $refund >= $total - 0.004 ? 'paid' : ($refund > 0 ? 'partial' : 'unpaid'),
                 'notes' => $reason,
             ]);
+            if (! $editingOrder && Str::isUuid($this->cashReturnNumber)) {
+                $order->sync_uuid = $this->cashReturnNumber;
+            }
             $order->save();
             $order->items()->createMany($lines);
             foreach ($stockChanges as $productId => $change) {
@@ -1807,7 +1813,7 @@ new class extends Component {
             if ($refund > 0.004) {
                 $payment->fill([
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
-                    'created_by' => $payment->created_by ?? auth()->id(), 'type' => 'payment', 'voucher_number' => $payment->voucher_number ?? 'REF-'.Str::uuid(),
+                    'created_by' => $payment->created_by ?? auth()->id(), 'type' => 'payment', 'voucher_number' => $payment->voucher_number ?? \App\Services\DocumentNumber::voucher((int) $tenantId, 'payment'),
                     'party_id' => $customer?->id,
                     'amount' => $refund, 'payment_method' => 'cash', 'payment_date' => $payment->payment_date ?? now(),
                     'order_id' => $order->id, 'notes' => $order->notes,
@@ -2661,7 +2667,7 @@ new class extends Component {
         $this->deliveryNotes = (string) ($held['delivery_notes'] ?? '');
         $this->custom_final_total = isset($held['custom_final_total']) ? (float) $held['custom_final_total'] : null;
         $this->isReturnMode = (bool) ($held['is_return_mode'] ?? false);
-        $this->cashReturnNumber = $this->isReturnMode ? ($held['cash_return_number'] ?? 'RET-CASH-'.Str::uuid()) : '';
+        $this->cashReturnNumber = $this->isReturnMode ? ($held['cash_return_number'] ?? (string) Str::uuid()) : '';
         $this->notes = $held['notes'] ?? '';
         $this->selectedCustomerId = isset($held['selected_customer_id']) ? (int) $held['selected_customer_id'] : null;
         $this->hydrate();

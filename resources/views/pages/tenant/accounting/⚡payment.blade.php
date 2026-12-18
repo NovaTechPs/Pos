@@ -580,21 +580,7 @@ new class extends Component
     protected function generateVoucherNumber(): string
     {
         $tenantId = $this->getTenantId();
-        if (app(\App\Services\DeviceRecords::class)->enabled()) {
-            return app(\App\Services\DeviceRecords::class)->nextVoucherNumber((int) $tenantId, 'payment');
-        }
-
-        $lastId = Payment::query()
-            ->where('tenant_id', $tenantId)
-            ->where('type', 'payment')
-            ->max('id');
-
-        return 'PAY-' . str_pad(
-            (string) (($lastId ?? 0) + 1),
-            6,
-            '0',
-            STR_PAD_LEFT
-        );
+        return \App\Services\DocumentNumber::voucher((int) $tenantId, 'payment');
     }
 
     protected function resetForm(): void

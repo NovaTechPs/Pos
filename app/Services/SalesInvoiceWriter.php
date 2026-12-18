@@ -11,7 +11,6 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -162,7 +161,7 @@ class SalesInvoiceWriter
                     'created_by' => $user->id,
                     'party_id' => $customer->id,
                     'type' => 'receipt',
-                    'voucher_number' => $this->voucherNumber(),
+                    'voucher_number' => $this->voucherNumber($tenantId),
                     'amount' => $paidAmount,
                     'payment_method' => $data['payment_method'] ?? 'cash',
                     'order_id' => $order->id,
@@ -236,7 +235,7 @@ class SalesInvoiceWriter
                     'created_by' => $user->id,
                     'party_id' => $customer->id,
                     'type' => 'receipt',
-                    'voucher_number' => $this->voucherNumber(),
+                    'voucher_number' => $this->voucherNumber($tenantId),
                     'amount' => $amount,
                     'payment_method' => $method,
                     'order_id' => $order->id,
@@ -382,9 +381,9 @@ class SalesInvoiceWriter
         return (float) Payment::query()->where('tenant_id', $tenantId)->where('order_id', $orderId)->where('type', 'receipt')->sum('amount');
     }
 
-    private function voucherNumber(): string
+    private function voucherNumber(int $tenantId): string
     {
-        return 'RCV-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4));
+        return DocumentNumber::voucher($tenantId, 'receipt');
     }
 
     /** A receipt keeps its time when its day is not changed; one dated today gets the current time. */

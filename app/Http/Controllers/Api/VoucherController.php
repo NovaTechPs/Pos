@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Services\ApiShiftLedger;
+use App\Services\DocumentNumber;
 use App\Services\OfflineSale;
 use App\Services\PartyBalance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class VoucherController extends Controller
 {
@@ -56,7 +56,7 @@ class VoucherController extends Controller
             $payment = Payment::create([
                 'tenant_id' => $user->tenant_id, 'branch_id' => $branchId, 'created_by' => $user->id,
                 'party_id' => $customer?->id, 'shift_id' => $activeShift?->id, 'type' => 'receipt',
-                'voucher_number' => 'RCP-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                'voucher_number' => DocumentNumber::voucher((int) $user->tenant_id, 'receipt'),
                 'amount' => $validated['amount'], 'payment_method' => $validated['payment_method'] ?? 'cash',
                 // A receipt made without internet and sent later keeps the time it was made.
                 'payment_date' => $validated['payment_date'] ?? OfflineSale::soldAt($validated) ?? now(),
@@ -96,7 +96,7 @@ class VoucherController extends Controller
             $payment = Payment::create([
                 'tenant_id' => $user->tenant_id, 'branch_id' => $branchId, 'created_by' => $user->id,
                 'party_id' => $supplier?->id, 'type' => 'payment', 'shift_id' => $activeShift?->id,
-                'voucher_number' => 'PAY-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                'voucher_number' => DocumentNumber::voucher((int) $user->tenant_id, 'payment'),
                 'amount' => $validated['amount'], 'payment_method' => $validated['payment_method'],
                 'payment_date' => $validated['payment_date'] ?? now(), 'notes' => $validated['notes'] ?? null,
                 'expense_category' => $supplier ? null : $validated['expense_category'],

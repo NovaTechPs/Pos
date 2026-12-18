@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\ApiShiftLedger;
+use App\Services\DocumentNumber;
 use App\Services\OfflineSale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class ExpenseController extends Controller
                 'created_by' => $user->id,
                 'shift_id' => $activeShift?->id,
                 'type' => 'payment',
-                'voucher_number' => 'EXP-'.time().'-'.rand(100, 999),
+                'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'payment'),
                 'amount' => $validated['amount'],
                 'payment_method' => $validated['payment_method'] ?? 'cash',
                 // Made without internet and sent later: it keeps the time it was paid.

@@ -10,12 +10,13 @@ use App\Models\Party;
 use App\Models\Payment;
 use App\Services\ApiShiftLedger;
 use App\Services\DataScope;
+use App\Services\DocumentNumber;
 use App\Services\PartyBalance;
+use App\Services\SalesInvoiceNumber;
 use App\Services\StockMovementContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ReturnController extends Controller
@@ -167,7 +168,7 @@ class ReturnController extends Controller
                 'created_by' => $user->id,
                 'customer_id' => $originalOrder->customer_id,
                 'original_order_id' => $originalOrder->id,
-                'invoice_number' => 'RET-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5)),
+                'invoice_number' => SalesInvoiceNumber::next((int) $tenantId, (int) $validated['branch_id'], true),
                 'type' => 'return',
                 'status' => 'completed',
                 'subtotal' => -abs($subtotal),
@@ -203,7 +204,7 @@ class ReturnController extends Controller
                     'shift_id' => $shift?->id,
                     'created_by' => $user->id,
                     'type' => 'payment',
-                    'voucher_number' => 'VCH-RET-'.time().'-'.rand(100, 999),
+                    'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'payment'),
                     'amount' => $cashRefund,
                     'payment_method' => 'cash',
                     'payment_date' => now(),
