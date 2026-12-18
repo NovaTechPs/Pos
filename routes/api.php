@@ -30,14 +30,16 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Middleware\EnsureSaleIdempotency;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('api.login');
+// Each limit is named (throttle:max,minutes,name): unnamed limits share one counter per user or IP,
+// so PIN lookups or attendance scans used up the update check and download.
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,api-login')->name('api.login');
 
 Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
-    Route::get('/invoice-pin', [AuthController::class, 'invoicePin'])->middleware('throttle:60,1');
+    Route::get('/invoice-pin', [AuthController::class, 'invoicePin'])->middleware('throttle:60,1,invoice-pin');
     Route::get('/theme', [ThemeController::class, 'show'])->name('api.theme');
-    Route::get('/app-update', [AppUpdateController::class, 'latest'])->middleware('throttle:30,1');
-    Route::get('/app-update/download', [AppUpdateController::class, 'download'])->middleware('throttle:6,1');
+    Route::get('/app-update', [AppUpdateController::class, 'latest'])->middleware('throttle:30,1,app-update');
+    Route::get('/app-update/download', [AppUpdateController::class, 'download'])->middleware('throttle:6,1,app-update-download');
     Route::get('/branches', [BranchController::class, 'index'])->middleware('can:branches.view');
 
     Route::get('/pos/invoices/recent', [PosController::class, 'recentInvoices'])->middleware('can:pos.invoice.search');
@@ -142,24 +144,24 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::patch('/employee/advances/{advance}', [EmployeeApiController::class, 'updateAdvance'])->middleware('can:employees.advances.manage');
     Route::post('/employee/advances/{advance}/pay', [EmployeeApiController::class, 'payAdvance'])->middleware('can:employees.advances.manage');
     Route::post('/employee/attendance/clock', [EmployeeApiController::class, 'clock'])->middleware(EnsureSaleIdempotency::class);
-    Route::post('/employee/attendance/scan', [EmployeeApiController::class, 'scanAttendance'])->middleware(['can:employees.view', 'throttle:30,1']);
+    Route::post('/employee/attendance/scan', [EmployeeApiController::class, 'scanAttendance'])->middleware(['can:employees.view', 'throttle:30,1,attendance-scan']);
     Route::get('/employee/finances', [EmployeeApiController::class, 'finances']);
     Route::post('/employee/advances', [EmployeeApiController::class, 'requestAdvance'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/employee/leaves', [EmployeeApiController::class, 'requestLeave'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/employee/departures', [EmployeeApiController::class, 'requestDeparture']);
 });
 
-Route::middleware(['branch.sync', 'throttle:120,1'])
+Route::middleware(['branch.sync', 'throttle:120,1,branch-sync-catalog'])
     ->get('/branch-sync/catalog', [BranchSyncCatalogController::class, 'index'])
     ->name('api.branch-sync.catalog');
 
-Route::middleware(['branch.sync', 'throttle:240,1'])
+Route::middleware(['branch.sync', 'throttle:240,1,branch-sync-pos-catalog'])
     ->get('/branch-sync/pos-catalog', [BranchSyncCatalogController::class, 'live'])
     ->name('api.branch-sync.pos-catalog');
 
-Route::middleware(['branch.sync', 'throttle:120,1'])
+Route::middleware(['branch.sync', 'throttle:120,1,branch-sync-operations'])
     ->post('/branch-sync/operations', [BranchSyncOperationController::class, 'store'])
     ->name('api.branch-sync.operations.store');
 
 // Messages for the shared WaslaPOS Telegram bot (checked by its secret header).
-Route::post('/telegram/webhook', TelegramWebhookController::class)->middleware('throttle:120,1')->name('telegram.webhook');
+Route::post('/telegram/webhook', TelegramWebhookController::class)->middleware('throttle:120,1,telegram-webhook')->name('telegram.webhook');

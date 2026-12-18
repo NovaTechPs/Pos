@@ -104,3 +104,32 @@ test('the newest file is downloaded through the server by a signed-in user only'
     expect($response->streamedContent())->toBe('android');
     $this->actingAs($this->user)->getJson('/api/app-update?platform=ios')->assertUnprocessable();
 });
+
+test('other limited requests do not use up the update check or its download', function (): void {
+    Http::fake([
+        $this->release => Http::response(['tag_name' => 'v1.0.68-build71', 'assets' => $this->assets]),
+        '*/SHA256SUMS.txt' => Http::response(hash('sha256', 'new windows')."  WaslaPOS-windows-1.0.68-build71.zip\n"),
+        'https://github.com/*' => Http::response('new windows'),
+    ]);
+
+    // The invoice PIN allows 60 a minute; before, those lookups counted against the update's 30 and 6.
+    for ($i = 0; $i < 40; $i++) {
+        $this->actingAs($this->user)->getJson('/api/invoice-pin')->assertOk();
+    }
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($this->user)->getJson('/api/app-update?platform=windows')->assertOk();
+    }
+    $this->actingAs($this->user)->get('/api/app-update/download?platform=windows')->assertOk();
+});
+
+test('every rate limit in our routes keeps its own counter', function (): void {
+    // Packages (Fortify, Livewire) declare their own routes; only ours are checked.
+    $unnamed = collect(app('router')->getRoutes()->getRoutes())
+        ->reject(fn ($route) => preg_match('/^(Laravel|Livewire)\\\\/', $route->getActionName()))
+        ->flatMap(fn ($route) => collect($route->gatherMiddleware())
+            ->filter(fn ($middleware) => is_string($middleware) && preg_match('/^throttle:\d+,\d+$/', $middleware))
+            ->map(fn ($middleware) => $route->uri().' '.$middleware))
+        ->values()->all();
+
+    expect($unnamed)->toBe([]);
+});

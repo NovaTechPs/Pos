@@ -22,7 +22,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])
     ->group(function () {
         Route::view('/dashboard', 'pages.admin.dashboard')->name('dashboard');
         Route::get('/system-errors', SystemErrorLogController::class)
-            ->middleware('throttle:30,1')->name('system-errors');
+            ->middleware('throttle:30,1,system-errors')->name('system-errors');
         Route::livewire('/plan', 'pages::admin.plans')->name('plan');
         Route::livewire('/user', 'pages::admin.users')->name('user');
     });
@@ -212,10 +212,10 @@ Route::middleware(['auth', 'verified'])
             ->name('excel');
 
         Route::get('/tenant-backups', [TenantBackupController::class, 'index'])->middleware('can:backup.view')->name('tenant-backups');
-        Route::post('/tenant-backups/{tenant}/create', [TenantBackupController::class, 'create'])->middleware('throttle:5,1')->name('tenant-backups.create');
+        Route::post('/tenant-backups/{tenant}/create', [TenantBackupController::class, 'create'])->middleware('throttle:5,1,tenant-backups-create')->name('tenant-backups.create');
         Route::get('/tenant-backups/{tenant}/download/{backup}', [TenantBackupController::class, 'download'])->whereUuid('backup')->name('tenant-backups.download');
-        Route::post('/tenant-backups/{tenant}/preview', [TenantBackupController::class, 'preview'])->middleware('throttle:5,1')->name('tenant-backups.preview');
-        Route::post('/tenant-backups/{tenant}/restore', [TenantBackupController::class, 'restore'])->middleware('throttle:2,1')->name('tenant-backups.restore');
+        Route::post('/tenant-backups/{tenant}/preview', [TenantBackupController::class, 'preview'])->middleware('throttle:5,1,tenant-backups-preview')->name('tenant-backups.preview');
+        Route::post('/tenant-backups/{tenant}/restore', [TenantBackupController::class, 'restore'])->middleware('throttle:2,1,tenant-backups-restore')->name('tenant-backups.restore');
 
         Route::livewire('/backup', 'pages::tenant.system.backup')
             ->middleware(['is_admin', 'can:backup.view'])
