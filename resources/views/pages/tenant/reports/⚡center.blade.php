@@ -204,6 +204,9 @@ new class extends Component
         if ($this->report === 'expiring' && ! request()->query('to')) {
             $this->to = today()->addDays(30)->toDateString();
         }
+        if ($this->report === 'daily-summary' && ! request()->query('from')) {
+            $this->from = today()->toDateString();
+        }
         if (in_array($this->report, ['statement', 'customer-invoice-profit', 'product-sales', 'product-profit'], true) && request()->integer('party_id') > 0) {
             $this->partyId = Party::query()->where('tenant_id', $this->service()->tenantId)
                 ->whereKey(request()->integer('party_id'))->value('id');
@@ -572,6 +575,11 @@ new class extends Component
         if ($this->report === 'expiring') {
             $this->to = today()->addDays(30)->toDateString();
         }
+        // The daily summary opens on today.
+        if ($this->report === 'daily-summary') {
+            [$this->from, $this->to] = [today()->toDateString(), today()->toDateString()];
+            $this->productView = 'summary';
+        }
     }
 
     /**
@@ -770,7 +778,7 @@ new class extends Component
         <nav class="reports-report-tabs" aria-label="اختيار التقرير">
             @foreach ($navigationGroups[$activeGroup] ?? [] as $key => $entry)
                 <button type="button" wire:key="report-menu-{{ $key }}" wire:click="selectReport('{{ $key }}')" class="reports-report-tab {{ $report === $key ? 'is-active' : '' }}" aria-current="{{ $report === $key ? 'page' : 'false' }}">
-                    <flux:icon :name="match ($key) { 'statement', 'balances', 'aging' => 'users', 'cashflow', 'daily-cash', 'expenses' => 'banknotes', 'inventory', 'movements', 'movement-summary', 'stagnant', 'expiring', 'product-history' => 'cube', default => 'document-chart-bar' }" variant="outline" />
+                    <flux:icon :name="match ($key) { 'statement', 'balances', 'aging' => 'users', 'cashflow', 'daily-cash', 'expenses' => 'banknotes', 'daily-summary' => 'calendar-days', 'inventory', 'movements', 'movement-summary', 'stagnant', 'expiring', 'product-history' => 'cube', default => 'document-chart-bar' }" variant="outline" />
                     <span>{{ $entry[0] }}</span>
                 </button>
             @endforeach
@@ -918,8 +926,8 @@ new class extends Component
                 <flux:select label="نوع البيع" wire:model="saleKind"><option value="">الكل</option><option value="retail">مفرق</option><option value="wholesale">جملة</option></flux:select>
             </div>
         @endif
-        @if (in_array($report, ['product-sales', 'product-profit']))
-            <flux:select label="طريقة العرض" wire:model="productView">
+        @if (in_array($report, ['product-sales', 'product-profit', 'daily-summary']))
+            <flux:select label="طريقة العرض" wire:model="productView" data-report-view>
                 <option value="summary">إجمالي</option>
                 <option value="detailed">تفصيلي</option>
             </flux:select>

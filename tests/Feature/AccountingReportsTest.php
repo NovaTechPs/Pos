@@ -289,3 +289,39 @@ test('the expense type migration reads the type of earlier POS cash expenses fro
         ->and($other->fresh()->expense_category)->toBeNull()
         ->and($supplier->fresh()->expense_category)->toBeNull();
 });
+
+test('daily summary totals sales, purchases and vouchers and lists each document in the detailed view', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'DS-SALE', 'total' => 200, 'payment_method' => 'cash']);
+    ($this->makeOrder)(['invoice_number' => 'DS-RETURN', 'type' => 'return', 'total' => -30]);
+    ($this->makeOrder)(['invoice_number' => 'DS-OUTSIDE', 'total' => 999, 'created_at' => '2026-10-25 12:00:00']);
+    ($this->makeOrder)(['invoice_number' => 'DS-OTHER-BRANCH', 'branch_id' => $this->otherBranch->id, 'total' => 500]);
+    Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'DS-PUR', 'total' => 120, 'paid_amount' => 0, 'invoice_date' => '2026-10-15']);
+    PurchaseReturn::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'DS-PRET', 'total' => 20, 'created_at' => '2026-10-15 09:00:00']);
+    ($this->makePayment)(['voucher_number' => 'DS-REC', 'amount' => 50]);
+    ($this->makePayment)(['voucher_number' => 'DS-PAY', 'type' => 'payment', 'party_id' => $this->supplier->id, 'amount' => 70, 'payment_method' => 'bank_transfer']);
+
+    $summary = ($this->report)('daily-summary', [], $this->branch->id);
+    expect($summary['summary'])->toMatchArray([
+        'المبيعات' => 200.0, 'مردود المبيعات' => 30.0, 'صافي المبيعات' => 170.0,
+        'المشتريات' => 120.0, 'مردود المشتريات' => 20.0, 'صافي المشتريات' => 100.0,
+        'سندات القبض' => 50.0, 'سندات الصرف' => 70.0, 'صافي السندات' => -20.0,
+    ]);
+    $lines = $summary['query']->get()->keyBy('kind');
+    expect($lines->keys()->all())->toBe(['مبيعات', 'مردود مبيعات', 'مشتريات', 'مردود مشتريات', 'سند قبض', 'سند صرف'])
+        ->and((int) $lines['مبيعات']->documents)->toBe(1)
+        ->and((float) $lines['مبيعات']->cash_in)->toBe(200.0)
+        ->and((float) $lines['سند صرف']->cash_in)->toBe(0.0);
+
+    $detailed = ($this->report)('daily-summary', ['product_view' => 'detailed'], $this->branch->id)['query']->get();
+    expect($detailed->pluck('reference')->all())->toBe(['DS-SALE', 'DS-RETURN', 'DS-PUR', 'DS-PRET', 'DS-REC', 'DS-PAY'])
+        ->and($detailed->firstWhere('reference', 'DS-PAY')->party_name)->toBe('مورد الحسابات');
+});
+
+test('daily summary opens on today in the reports center and switches to the detailed view', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'DS-TODAY', 'created_at' => now()]);
+
+    Livewire::test('pages::tenant.reports.center')->call('selectReport', 'daily-summary')
+        ->assertSet('from', today()->toDateString())->assertSet('to', today()->toDateString())
+        ->assertSee('الملخص اليومي')->assertSee('مبيعات')->assertDontSee('DS-TODAY')
+        ->set('productView', 'detailed')->call('applyFilters')->assertSee('DS-TODAY');
+});

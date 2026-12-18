@@ -7,8 +7,8 @@ use App\Models\Order;
 use App\Models\Party;
 use App\Models\User;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +51,7 @@ class ReportingService
         'expiring' => ['الصلاحية: أصناف منتهية أو تنتهي حتى تاريخ النهاية', 'reports.inventory'],
         'cashflow' => ['المقبوضات والمدفوعات', 'accounting.payments.view'],
         'daily-cash' => ['حركة الصندوق اليومية حسب طريقة الدفع', 'accounting.payments.view'],
+        'daily-summary' => ['الملخص اليومي: المبيعات والمشتريات والسندات', 'reports.sales'],
         'expenses' => ['المصروفات التشغيلية', 'accounting.payments.view'],
         'aging' => ['أعمار الذمم المدينة والدائنة', 'customers.view'],
         'tax' => ['تقرير الضريبة: المبيعات والمشتريات', 'reports.sales'],
@@ -63,7 +64,7 @@ class ReportingService
 
     /** @var array<string, list<string>> */
     public const REPORT_GROUPS = [
-        'الحسابات والذمم' => ['statement', 'balances', 'aging', 'cashflow', 'daily-cash', 'expenses', 'settlements'],
+        'الحسابات والذمم' => ['statement', 'balances', 'aging', 'cashflow', 'daily-cash', 'daily-summary', 'expenses', 'settlements'],
         'المبيعات والأرباح' => ['sales', 'pos-invoices', 'product-sales', 'product-profit', 'customer-invoice-profit', 'customer-profit', 'profit', 'shifts', 'branches', 'employees', 'tax'],
         'المشتريات والمخزون' => ['purchases', 'product-history', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'],
         'الموظفون' => ['payroll', 'salary-payments'],
@@ -76,7 +77,7 @@ class ReportingService
         'المشتريات' => ['purchases'],
         'المخزون' => ['product-history', 'movements', 'movement-summary', 'inventory', 'stagnant', 'expiring'],
         'الموظفون' => ['payroll', 'salary-payments', 'employees'],
-        'المالية' => ['branches', 'tax'],
+        'المالية' => ['daily-summary', 'branches', 'tax'],
     ];
 
     /** Reports whose rows are invoices and can show their delivery details. */
@@ -283,7 +284,7 @@ class ReportingService
             'payroll' => $this->payroll(), 'salary-payments' => $this->salaryPayments(),
             'movements' => $this->movements(), 'movement-summary' => $this->movementSummary(),
             'inventory' => $this->inventory(), 'stagnant' => $this->stagnant(), 'expiring' => $this->expiring(), 'cashflow' => $this->cashflow(),
-            'daily-cash' => $this->dailyCash(), 'expenses' => $this->expenses(), 'aging' => $this->aging(),
+            'daily-cash' => $this->dailyCash(), 'daily-summary' => $this->dailySummary(), 'expenses' => $this->expenses(), 'aging' => $this->aging(),
             'tax' => $this->tax(), 'branches' => $this->branches(), 'employees' => $this->employees(), 'settlements' => $this->settlements(),
             'customer-invoice-profit' => $this->customerInvoiceProfit(), 'customer-profit' => $this->customerProfit(),
         };
@@ -448,7 +449,7 @@ class ReportingService
         return $query->when($this->branchId, fn (Builder $query): Builder => $query->where($column, $this->branchId));
     }
 
-    private function period(Builder $query, string|Expression $column): Builder
+    private function period(Builder $query, string|ExpressionContract $column): Builder
     {
         return $query->where($column, '>=', $this->filters['from'].' 00:00:00')
             ->where($column, '<', Carbon::parse($this->filters['to'])->addDay()->toDateString().' 00:00:00');
@@ -1277,6 +1278,65 @@ class ReportingService
             ['day' => 'اليوم', 'cash_in' => 'مقبوضات نقدية', 'cash_out' => 'مدفوعات نقدية', 'net_cash' => 'صافي النقد', 'card_in' => 'صافي البطاقة', 'transfer_in' => 'صافي التحويل', 'cheque_in' => 'صافي الشيكات', 'total_in' => 'إجمالي المقبوض', 'total_out' => 'إجمالي المدفوع', 'net_total' => 'صافي الحركة'],
             ['مقبوضات نقدية' => $totals->cash_in, 'مدفوعات نقدية' => $totals->cash_out, 'صافي النقد' => $totals->net_cash, 'صافي البطاقة' => $totals->card_in, 'صافي التحويل' => $totals->transfer_in, 'صافي الشيكات' => $totals->cheque_in, 'صافي الحركة لكل الطرق' => $totals->net_total],
             ['يجمع سندات القبض والصرف وتحصيلات نقطة البيع لكل يوم حسب طريقة الدفع. صافي النقد = المقبوض نقداً − المدفوع نقداً، ولا يشمل رصيد افتتاح الصندوق.', 'لمطابقة الصندوق مع الجرد الفعلي استخدم تقرير الشيفتات أو شاشة التسوية اليومية.']);
+    }
+
+    /**
+     * Every document of the period that the daily summary counts: sales and their returns, purchases and
+     * their returns, receipt vouchers and payment vouchers, one row each with a positive amount.
+     */
+    private function dailySummaryDocuments(): Builder
+    {
+        $partyJoin = fn (string $column): \Closure => function (JoinClause $join) use ($column): void {
+            $join->on('parties.id', '=', $column)->where('parties.tenant_id', $this->tenantId);
+        };
+        $sales = $this->orders()->leftJoin('parties', $partyJoin('orders.customer_id'))
+            ->selectRaw("orders.created_at as event_date, orders.invoice_number as reference, CASE WHEN orders.type = 'return' THEN 'sales_return' ELSE 'sale' END as kind_code, CASE WHEN orders.type = 'return' THEN 2 ELSE 1 END as kind_order, COALESCE(parties.name, NULLIF(orders.customer_name, ''), 'زبون نقدي') as party_name, orders.payment_method, ABS(orders.total) as amount, orders.notes, orders.id as invoice_id, orders.type as invoice_type");
+        $purchases = $this->period($this->branch($this->table('purchases'), 'purchases.branch_id'), DB::raw(self::PURCHASE_DATE_SQL))
+            ->leftJoin('parties', $partyJoin('purchases.supplier_id'))
+            ->selectRaw(self::PURCHASE_DATE_SQL." as event_date, purchases.reference_number as reference, 'purchase' as kind_code, 3 as kind_order, COALESCE(parties.name, '') as party_name, NULL as payment_method, ABS(purchases.total) as amount, purchases.notes, purchases.id as invoice_id, 'purchase' as invoice_type");
+        $purchaseReturns = $this->period($this->branch($this->table('purchase_returns'), 'purchase_returns.branch_id'), 'purchase_returns.created_at')
+            ->leftJoin('parties', $partyJoin('purchase_returns.supplier_id'))
+            ->selectRaw("purchase_returns.created_at as event_date, purchase_returns.reference_number as reference, 'purchase_return' as kind_code, 4 as kind_order, COALESCE(parties.name, '') as party_name, NULL as payment_method, ABS(purchase_returns.total) as amount, purchase_returns.notes, NULL as invoice_id, NULL as invoice_type");
+        $vouchers = $this->period($this->branch($this->table('payments'), 'payments.branch_id'), 'payments.payment_date')
+            ->leftJoin('parties', $partyJoin('payments.party_id'))
+            ->selectRaw("payments.payment_date as event_date, payments.voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'receipt' ELSE 'payment' END as kind_code, CASE WHEN payments.type = 'receipt' THEN 5 ELSE 6 END as kind_order, COALESCE(parties.name, payments.expense_category, '') as party_name, payments.payment_method, ABS(payments.amount) as amount, payments.notes, NULL as invoice_id, NULL as invoice_type");
+
+        return DB::query()->fromSub($sales->unionAll($purchases)->unionAll($purchaseReturns)->unionAll($vouchers), 'daily_documents');
+    }
+
+    /**
+     * The day's work at a glance: what was sold and bought, and the receipt and payment vouchers.
+     * «إجمالي» shows one line per kind with its count and total; «تفصيلي» lists every document.
+     *
+     * @return ReportDefinition
+     */
+    private function dailySummary(): array
+    {
+        $kindLabel = "CASE kind_code WHEN 'sale' THEN 'مبيعات' WHEN 'sales_return' THEN 'مردود مبيعات' WHEN 'purchase' THEN 'مشتريات' WHEN 'purchase_return' THEN 'مردود مشتريات' WHEN 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END";
+        $documents = $this->dailySummaryDocuments();
+        $totals = (clone $documents)->select('kind_code')->selectRaw('COALESCE(SUM(amount), 0) as total')->groupBy('kind_code')->pluck('total', 'kind_code')
+            ->map(fn ($total): float => (float) $total);
+        $total = fn (string $kind): float => $totals[$kind] ?? 0.0;
+        $summary = [
+            'المبيعات' => $total('sale'), 'مردود المبيعات' => $total('sales_return'), 'صافي المبيعات' => $total('sale') - $total('sales_return'),
+            'المشتريات' => $total('purchase'), 'مردود المشتريات' => $total('purchase_return'), 'صافي المشتريات' => $total('purchase') - $total('purchase_return'),
+            'سندات القبض' => $total('receipt'), 'سندات الصرف' => $total('payment'), 'صافي السندات' => $total('receipt') - $total('payment'),
+        ];
+        $notes = ['المبيعات: فواتير البيع المكتملة من نقطة البيع وفواتير المبيعات والمتجر، بالإجمالي شاملاً الضريبة والتوصيل. المشتريات بتاريخ فاتورة الشراء.',
+            'السندات: كل سندات القبض والصرف المسجلة في الفترة، ومنها المصروفات وسداد الموردين. تحصيل فواتير الزبون النقدي داخل المبيعات ولا يُعد سند قبض.'];
+
+        if (($this->filters['product_view'] ?? 'summary') === 'detailed') {
+            $query = $documents->select('event_date', 'reference', 'party_name', 'payment_method', 'amount', 'notes', 'invoice_id', 'invoice_type', 'kind_order')
+                ->selectRaw("{$kindLabel} as kind")
+                ->orderBy('kind_order')->orderBy('event_date')->orderBy('reference');
+
+            return $this->definition($query, ['event_date' => 'التاريخ', 'kind' => 'النوع', 'reference' => 'رقم المستند', 'party_name' => 'الطرف / البند', 'payment_method' => 'طريقة الدفع', 'notes' => 'ملاحظات', 'amount' => 'المبلغ'], $summary, $notes);
+        }
+
+        $query = $documents->selectRaw("kind_order, {$kindLabel} as kind, COUNT(*) as documents, COALESCE(SUM(amount), 0) as amount, COALESCE(SUM(CASE WHEN payment_method = 'cash' THEN amount ELSE 0 END), 0) as cash_in")
+            ->groupBy('kind_order', 'kind_code')->orderBy('kind_order');
+
+        return $this->definition($query, ['kind' => 'البيان', 'documents' => 'عدد المستندات', 'amount' => 'الإجمالي', 'cash_in' => 'منه نقداً'], $summary, $notes);
     }
 
     private function expenseVouchers(): Builder
