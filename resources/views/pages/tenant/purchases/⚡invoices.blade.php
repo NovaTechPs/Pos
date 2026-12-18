@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\Product;
 use App\Services\DataScope;
+use App\Services\ScannedCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -675,6 +676,12 @@ new class extends Component {
         // A scan only fills the entry row and moves to the quantity; the line is added
         // after the quantity and cost are confirmed, like a product picked by name.
         if ($this->selectProductByBarcode($barcode, $allowShortProductNumber)) {
+            return true;
+        }
+
+        // A scanner on an Arabic keyboard layout types the code as Arabic letters; read them as the English keys.
+        $englishBarcode = ScannedCode::toEnglishLayout($barcode);
+        if ($englishBarcode !== $barcode && $this->selectProductByBarcode($englishBarcode, $allowShortProductNumber)) {
             return true;
         }
 

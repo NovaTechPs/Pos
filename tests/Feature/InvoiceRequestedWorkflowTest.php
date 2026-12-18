@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductBarcode;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Shift;
@@ -478,6 +479,27 @@ test('scanning the printed invoice barcode opens that exact invoice without an o
         ->assertSet('currentInvoiceId', $order->id)->assertSet('invoiceEditMode', false)->assertSet('showMissingBarcodeModal', false);
     Livewire::test('pages::tenant.pos.sales')->set('searchInvoiceQuery', 'POS-٠٠٠١٢٣')->call('searchInvoice')
         ->assertSet('currentInvoiceId', $order->id);
+});
+
+test('an invoice barcode scanned on an Arabic keyboard layout opens the invoice', function (string $scanned): void {
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'POS-12', 'type' => 'pos', 'status' => 'completed', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 10]);
+    Shift::query()->update(['status' => 'closed']);
+
+    Livewire::test('pages::tenant.pos.sales')->call('scanBarcode', $scanned)
+        ->assertSet('currentInvoiceId', $order->id)->assertSet('showMissingBarcodeModal', false);
+})->with([
+    'shifted keys' => '؛×ٍ-12',
+    'unshifted keys' => 'حخس-12',
+    'Arabic digits' => '؛×ٍ-١٢',
+]);
+
+test('a product barcode scanned on an Arabic keyboard layout adds the product', function (): void {
+    ProductBarcode::create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'barcode' => 'AB123']);
+
+    $component = Livewire::test('pages::tenant.pos.sales')->call('scanBarcode', 'شلا123')
+        ->assertSet('showMissingBarcodeModal', false);
+
+    expect(collect($component->get('cart'))->pluck('id')->all())->toBe([$this->product->id]);
 });
 
 test('delivery notes survive checkout and appear on the printed receipt even for free delivery', function (): void {

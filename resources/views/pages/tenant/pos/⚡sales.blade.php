@@ -25,6 +25,7 @@ use App\Services\CustomerOrderBook;
 use App\Services\DataScope;
 use App\Services\DesktopPosConnection;
 use App\Services\PosProductSearch;
+use App\Services\ScannedCode;
 
 new class extends Component {
     use \App\Concerns\AsksAboutInvoiceReceipts;
@@ -1968,12 +1969,24 @@ new class extends Component {
 
             return;
         }
-        $invoice = Order::query()
+        // A scanner on an Arabic keyboard layout types «S1-12» as «ٍ1-12»; such text is read as the English keys.
+        $englishBarcode = ScannedCode::toEnglishLayout($invoiceBarcode);
+        $findInvoice = fn (string $number): ?Order => Order::query()
             ->where('tenant_id', $this->tenantId())
             ->where('branch_id', $this->getActiveBranchId())
             ->whereIn('type', ['pos', 'return'])
-            ->whereInvoiceNumber($invoiceBarcode)
+            ->whereInvoiceNumber($number)
             ->first();
+        $invoice = $findInvoice($invoiceBarcode);
+        if (! $invoice && $englishBarcode !== $invoiceBarcode) {
+            $invoice = $findInvoice($englishBarcode);
+        }
+        if (! $invoice && $englishBarcode !== $invoiceBarcode && ! ProductBarcode::query()
+            ->where('tenant_id', $this->tenantId())
+            ->where('barcode', $invoiceBarcode)
+            ->exists()) {
+            $invoiceBarcode = $englishBarcode;
+        }
 
         if ($invoice && ! $this->onlyOwnInvoices(Order::query())->whereKey($invoice->id)->exists()) {
             $this->errorMessage = DataScope::refusal('pos');

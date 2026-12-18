@@ -63,6 +63,13 @@ test('a stocktake counts scanned items and on approval sets only their stock, re
     expect($stock($oil))->toBe(7.0);
 });
 
+test('a barcode scanned on an Arabic keyboard layout is counted', function (): void {
+    $sugar = ($this->product)('سكر', 10, 'AB12');
+
+    expect(Livewire::test('pages::tenant.stock-counts.index')->call('startCount')->call('scanBarcode', 'شلا١٢')->get('scanInput'))->toBe('');
+    expect((float) StockCount::query()->sole()->items()->where('product_id', $sugar->id)->value('counted_quantity'))->toBe(1.0);
+});
+
 test('an unfinished count is resumed, can be deleted, and needs counted items before approval', function (): void {
     ($this->product)('سكر', 10, '111');
     Livewire::test('pages::tenant.stock-counts.index')->call('startCount')->call('approve')

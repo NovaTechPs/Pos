@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\StockCount;
 use App\Models\StockCountItem;
 use App\Services\PosProductSearch;
+use App\Services\ScannedCode;
 use App\Services\StockMovementContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -122,10 +123,16 @@ new class extends Component
         }
 
         $tenantId = $this->tenantId();
-        $productId = Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')
-            ->where(fn ($query) => $query->where('product_number', $value)
-                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', $value)))
+        $findProductId = fn (string $code): mixed => Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')
+            ->where(fn ($query) => $query->where('product_number', $code)
+                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', $code)))
             ->value('id');
+        $productId = $findProductId($value);
+        // A scanner on an Arabic keyboard layout types the code as Arabic letters; read them as the English keys.
+        $englishValue = ScannedCode::toEnglishLayout($value);
+        if (! $productId && $englishValue !== $value) {
+            $productId = $findProductId($englishValue);
+        }
         if (! $productId) {
             return false;
         }

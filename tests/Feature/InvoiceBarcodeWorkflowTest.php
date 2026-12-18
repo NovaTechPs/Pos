@@ -159,6 +159,13 @@ test('a purchase invoice scan ending in Enter moves to the quantity without addi
     expect(array_values($component->get('cart'))[0]['quantity'])->toBe(2.0);
 });
 
+test('a purchase invoice scan on an Arabic keyboard layout selects the product', function (): void {
+    Livewire::test('pages::tenant.purchases.invoices')
+        ->call('scanBarcodeToCart', '١٢٣٤٥٦٧٨٩٠١٢٣')
+        ->assertReturned(true)
+        ->assertSet('selectedProductId', $this->product->id);
+});
+
 test('an unknown barcode scanned in a purchase invoice selects nothing', function (): void {
     Livewire::test('pages::tenant.purchases.invoices')
         ->call('scanBarcodeToCart', '0000000000000')
