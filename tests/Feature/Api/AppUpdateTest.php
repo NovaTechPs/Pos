@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Log;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // GitHub's pages stand in when its API refuses; tests never reach the real site.
+    Http::preventStrayRequests();
+    $this->pages = 'https://github.com/NovaTechPs/Pos-app/releases/latest';
     Tenant::create(['id' => 1, 'name' => 'Update tenant', 'is_active' => true]);
     $this->user = User::factory()->create(['tenant_id' => 1, 'type' => 'tenant_user', 'is_owner' => false, 'is_active' => true]);
     $this->release = 'https://api.github.com/repos/NovaTechPs/Pos-app/releases/latest';
@@ -50,7 +53,7 @@ test('without a release there is no update', function (): void {
 });
 
 test('GitHub out of reach is reported, not taken as no update', function (): void {
-    Http::fake([$this->release => Http::response('', 502)]);
+    Http::fake([$this->release => Http::response('', 502), $this->pages => Http::response('', 404)]);
 
     $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertStatus(503);
 });
@@ -60,6 +63,7 @@ test('a GitHub refusal serves the last release it gave and logs why', function (
         $this->release => Http::sequence()
             ->push(['assets' => $this->assets])
             ->push(['message' => 'API rate limit exceeded'], 403, ['X-RateLimit-Remaining' => '0']),
+        $this->pages => Http::response('', 404),
         '*/SHA256SUMS.txt' => Http::response(hash('sha256', 'windows').'  WaslaPOS-windows-1.0.68-build71.zip
 '),
     ]);
@@ -73,7 +77,7 @@ test('a GitHub refusal serves the last release it gave and logs why', function (
     $this->actingAs($this->user)->getJson('/api/app-update?platform=windows')->assertOk()
         ->assertJsonPath('latest.build', 71);
     // The refusal is remembered for a few minutes, so devices do not keep asking GitHub.
-    Http::assertSentCount(3);
+    Http::assertSentCount(4);
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => str_contains($message, '403')
         && $context['status'] === 403 && $context['rate_limit_remaining'] === '0'
         && $context['message'] === 'API rate limit exceeded');
@@ -84,6 +88,7 @@ test('GitHub not answering also serves the last release it gave', function (): v
         ->push(['assets' => $this->assets])
         ->pushFailedConnection(),
         '*/SHA256SUMS.txt' => Http::failedConnection(),
+        $this->pages => Http::failedConnection(),
     ]);
     $this->actingAs($this->user)->getJson('/api/app-update?platform=android')->assertOk();
     Cache::forget('app-update:release:NovaTechPs/Pos-app');
@@ -132,4 +137,25 @@ test('every rate limit in our routes keeps its own counter', function (): void {
         ->values()->all();
 
     expect($unnamed)->toBe([]);
+});
+
+test('right after a deploy, an API refusal is answered from GitHub\'s pages', function (): void {
+    $download = 'https://github.com/NovaTechPs/Pos-app/releases/download/v1.0.69-build72/';
+    Http::fake([
+        $this->release => Http::response(['message' => 'API rate limit exceeded'], 403),
+        $this->pages => Http::response('', 302, ['Location' => 'https://github.com/NovaTechPs/Pos-app/releases/tag/v1.0.69-build72']),
+        $download.'SHA256SUMS.txt' => Http::response(hash('sha256', 'windows 69')."  WaslaPOS-windows-1.0.69-build72.zip\n"
+            .hash('sha256', 'android 69')."  WaslaPOS-1.0.69-build72.apk\n"),
+        $download.'WaslaPOS-windows-1.0.69-build72.zip' => Http::response('windows 69', 200, ['Content-Length' => '10']),
+        $download.'WaslaPOS-1.0.69-build72.apk' => Http::response('android 69', 200, ['Content-Length' => '10']),
+    ]);
+
+    // No release kept from before: a deploy clears the cache.
+    $this->actingAs($this->user)->getJson('/api/app-update?platform=windows')->assertOk()
+        ->assertJsonPath('latest.version', '1.0.69')
+        ->assertJsonPath('latest.build', 72)
+        ->assertJsonPath('latest.size', 10)
+        ->assertJsonPath('latest.sha256', hash('sha256', 'windows 69'));
+    $response = $this->actingAs($this->user)->get('/api/app-update/download?platform=android')->assertOk();
+    expect($response->streamedContent())->toBe('android 69');
 });
