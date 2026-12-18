@@ -87,14 +87,12 @@ test('POS refuses deleting invoices outside the current branch or tenant', funct
     expect((float) $this->stock->fresh()->stock_quantity)->toBe(4.0);
 })->with(['branch', 'tenant']);
 
-test('POS protects closed shifts returns and local sync invoices from deletion', function (string $condition): void {
+test('POS protects closed shifts invoices with returns and local sync invoices from deletion', function (string $condition): void {
     if ($condition === 'closed shift') {
         $this->shift->update(['status' => 'closed']);
     } elseif ($condition === 'linked return') {
         $return = $this->order->replicate(['sync_uuid']);
         $return->fill(['invoice_number' => 'RETURN-1', 'type' => 'return', 'original_order_id' => $this->order->id])->save();
-    } elseif ($condition === 'return invoice') {
-        $this->order->update(['type' => 'return']);
     } else {
         config(['branch-sync.mode' => 'edge']);
     }
@@ -102,7 +100,7 @@ test('POS protects closed shifts returns and local sync invoices from deletion',
     expect($this->pos->get('errorMessage'))->not->toBeNull();
     $this->assertDatabaseHas('orders', ['id' => $this->order->id, 'deleted_at' => null]);
     expect((float) $this->stock->fresh()->stock_quantity)->toBe(4.0);
-})->with(['closed shift', 'linked return', 'return invoice', 'edge']);
+})->with(['closed shift', 'linked return', 'edge']);
 
 test('deleting held invoice does not increase stock', function (): void {
     $this->order->update(['status' => 'pending']);

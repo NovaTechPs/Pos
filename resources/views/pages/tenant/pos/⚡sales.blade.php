@@ -2986,6 +2986,11 @@ new class extends Component {
             $this->errorMessage = DataScope::refusal('pos');
             return;
         }
+        if ($invoice->type === 'return') {
+            $this->deleteSalesReturn($invoice);
+
+            return;
+        }
 
         $receipts = $deleteReceipts === null ? $this->deletableInvoiceReceipts($invoice)->get(['type', 'amount']) : collect();
         if ($receipts->isNotEmpty()) {
@@ -3016,8 +3021,8 @@ new class extends Component {
                 if (! $order) {
                     throw new \RuntimeException('الفاتورة محذوفة أو غير متاحة.');
                 }
-                if ($order->type === 'return' || $order->returns()->withTrashed()->exists()) {
-                    throw new \RuntimeException('لا يمكن حذف مرتجع أو فاتورة مرتبطة بمرتجعات.');
+                if ($order->type === 'return' || $order->returns()->exists()) {
+                    throw new \RuntimeException('لا يمكن حذف فاتورة مرتبطة بمرتجعات. احذف مرتجعاتها أولاً.');
                 }
                 if (! in_array($order->status, ['completed', 'pending'], true)) {
                     throw new \RuntimeException('حالة الفاتورة لا تسمح بالحذف.');
@@ -3063,6 +3068,40 @@ new class extends Component {
     }
 
     /**
+     * Deletes the open saved sales return, whatever recorded it (the POS, an invoice's return, the apps):
+     * the goods it put back leave the stock again, the customer owes again what it credited them, and its
+     * cash refund vouchers go with it. Like an invoice, a return of a closed shift stays.
+     */
+    private function deleteSalesReturn(Order $return): void
+    {
+        try {
+            DB::transaction(function () use ($return): void {
+                if ($return->shift_id) {
+                    $shift = Shift::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
+                        ->lockForUpdate()->find($return->shift_id);
+                    if (! $shift || $shift->status !== 'open') {
+                        throw new \RuntimeException('لا يمكن حذف مرتجع من شفت مغلق.');
+                    }
+                }
+                $order = $this->invoiceNavigationQuery()->where('type', 'return')->lockForUpdate()->find($return->id);
+                if (! $order) {
+                    throw new \RuntimeException('المرتجع محذوف أو غير متاح.');
+                }
+                app(\App\Services\SalesReturnDeletion::class)->delete($order);
+            });
+        } catch (\RuntimeException|\DomainException $exception) {
+            $this->errorMessage = $exception->getMessage();
+            return;
+        }
+
+        $this->clearCartState();
+        $this->invalidateActiveShiftCache();
+        $this->loadQuickProducts(true);
+        $this->successMessage = "تم حذف المرتجع {$return->invoice_number} وعكس أثره على المخزون والرصيد والصندوق.";
+        $this->dispatch('toast', type: 'success', message: 'تم حذف المرتجع '.$return->invoice_number.'.');
+    }
+
+    /**
      * The receipt vouchers of an invoice being deleted: those linked to it and its «PAY-» voucher.
      *
      * @return \Illuminate\Database\Eloquent\Builder<Payment>
@@ -3081,8 +3120,8 @@ new class extends Component {
             ->whereKey($invoice->shift_id)->value('status') !== 'open') {
             return 'لا يمكن حذف فاتورة من شفت مغلق.';
         }
-        if ($invoice->type === 'return' || $invoice->returns()->withTrashed()->exists()) {
-            return 'لا يمكن حذف مرتجع أو فاتورة مرتبطة بمرتجعات.';
+        if ($invoice->type === 'return' || $invoice->returns()->exists()) {
+            return 'لا يمكن حذف فاتورة مرتبطة بمرتجعات. احذف مرتجعاتها أولاً.';
         }
         if (! in_array($invoice->status, ['completed', 'pending'], true)) {
             return 'حالة الفاتورة لا تسمح بالحذف.';

@@ -126,17 +126,18 @@
 
         @php
             $canDeleteInvoice = auth()->user()?->can('sales_invoices.delete') ?? false;
+            $deletesReturn = $currentInvoiceId && $isReturnMode;
             $deleteInvoiceHint = !$canDeleteInvoice
                 ? 'تحتاج صلاحية حذف فاتورة مبيعات'
-                : (!$currentInvoiceId ? 'اختر فاتورة محفوظة من البحث أو زر السابقة' : 'حذف الفاتورة وإعادة كمياتها للمخزون');
+                : (!$currentInvoiceId ? 'اختر فاتورة محفوظة من البحث أو زر السابقة' : ($deletesReturn ? 'حذف المرتجع وسحب كمياته من المخزون' : 'حذف الفاتورة وإعادة كمياتها للمخزون'));
         @endphp
         <button type="button" data-pos-delete-invoice wire:click="deleteInvoice"
             @disabled(!$canDeleteInvoice || !$currentInvoiceId)
             title="{{ $deleteInvoiceHint }}"
-            wire:confirm="هل تريد حذف هذه الفاتورة وإعادة كمياتها للمخزون؟"
+            wire:confirm="{{ $deletesReturn ? 'هل تريد حذف هذا المرتجع؟ ستُسحب كمياته من المخزون ويُلغى المبلغ المصروف أو المخصوم من حساب الزبون.' : 'هل تريد حذف هذه الفاتورة وإعادة كمياتها للمخزون؟' }}"
             wire:loading.attr="disabled" wire:target="deleteInvoice"
             class="flex h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 px-4 text-xs font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
-            <span>حذف الفاتورة</span>
+            <span>{{ $deletesReturn ? 'حذف المرتجع' : 'حذف الفاتورة' }}</span>
             @if (!$canDeleteInvoice || !$currentInvoiceId)
                 <span class="text-xs font-medium">{{ !$canDeleteInvoice ? 'بدون صلاحية الحذف' : 'اختر فاتورة محفوظة' }}</span>
             @endif

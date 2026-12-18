@@ -21,6 +21,7 @@ class DeletedInvoiceBin
         'sale' => 'فاتورة مبيعات',
         'pos' => 'فاتورة نقطة بيع',
         'sale_return' => 'مردود مبيعات',
+        'pos_return' => 'مرتجع نقطة بيع',
         'purchase' => 'فاتورة مشتريات',
         'purchase_return' => 'مردود مشتريات',
     ];
@@ -30,6 +31,7 @@ class DeletedInvoiceBin
         'sale' => 'sales_invoices.create',
         'pos' => 'pos.view',
         'sale_return' => 'returns.create',
+        'pos_return' => 'returns.create',
         'purchase' => 'purchases.create',
         'purchase_return' => 'returns.create',
     ];
@@ -39,6 +41,7 @@ class DeletedInvoiceBin
         'sale' => 'sales',
         'pos' => 'pos',
         'sale_return' => 'returns',
+        'pos_return' => 'returns',
         'purchase' => 'purchases',
         'purchase_return' => 'returns',
     ];
@@ -86,6 +89,10 @@ class DeletedInvoiceBin
             'sale' => $query->where('type', 'wholesale'),
             'pos' => $query->where('type', 'pos'),
             'sale_return' => $query->where('type', 'return')->where('source', 'web')->whereNull('original_order_id')->whereNull('shift_id'),
+            // Every other sales return (a POS cash return, a return of an invoice, one from the apps) is
+            // brought back as it was, straight from the bin, since no return screen re-enters it.
+            'pos_return' => $query->where('type', 'return')->whereNot(fn ($webReturn) => $webReturn->where('source', 'web')
+                ->whereNull('original_order_id')->whereNull('shift_id')),
             default => $query->whereRaw('1 = 0'),
         };
     }
@@ -137,6 +144,12 @@ class DeletedInvoiceBin
             'purchase_return' => DB::table('deleted_purchase_returns')->where('tenant_id', $tenantId)->where('id', $id)->delete(),
             default => null,
         };
+    }
+
+    /** Whether the kind is brought back straight from the bin rather than opened again on its screen. */
+    public static function restoresInPlace(string $kind): bool
+    {
+        return $kind === 'pos_return';
     }
 
     /** The screen that opens a deleted invoice as a new one: $mode is «restore» or «copy». */

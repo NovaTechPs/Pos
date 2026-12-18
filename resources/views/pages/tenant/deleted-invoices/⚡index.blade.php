@@ -3,6 +3,7 @@
 use App\Models\Order;
 use App\Services\DataScope;
 use App\Services\DeletedInvoiceBin;
+use App\Services\SalesReturnDeletion;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,10 @@ new class extends Component
 
     public ?string $dateTo = null;
 
+    public ?string $errorMessage = null;
+
+    public ?string $successMessage = null;
+
     public function mount(): void
     {
         abort_if(app(DeletedInvoiceBin::class)->kindsFor(auth()->user()) === [], 403);
@@ -34,6 +39,36 @@ new class extends Component
     public function clearFilters(): void
     {
         $this->reset('kind', 'search', 'dateFrom', 'dateTo');
+    }
+
+    /**
+     * Brings a deleted POS return (or any return no screen re-enters) back as it was, under its number and
+     * date, with its stock, the customer's credit and its cash refund.
+     */
+    public function restoreReturn(int $id): void
+    {
+        $this->authorize(DeletedInvoiceBin::PERMISSIONS['pos_return']);
+        $this->errorMessage = null;
+        $this->successMessage = null;
+        if (config('branch-sync.mode') === 'edge') {
+            $this->errorMessage = 'استرجاع المحذوفات متاح من النظام المركزي فقط.';
+
+            return;
+        }
+        $return = app(DeletedInvoiceBin::class)->trashedOrder(auth()->user(), $this->tenantId(), $id, 'pos_return');
+        if (! $return) {
+            $this->errorMessage = 'المرتجع المحذوف غير موجود أو ليس ضمن نطاقك.';
+
+            return;
+        }
+        try {
+            app(SalesReturnDeletion::class)->restore($return);
+        } catch (\DomainException $exception) {
+            $this->errorMessage = $exception->getMessage();
+
+            return;
+        }
+        $this->successMessage = 'تم استرجاع المرتجع '.$return->invoice_number.' برقمه وتاريخه، وعاد أثره على المخزون والرصيد والصندوق.';
     }
 
     private function tenantId(): int
@@ -57,7 +92,7 @@ new class extends Component
         $rows = collect();
 
         foreach ($kinds as $kind) {
-            if (in_array($kind, ['sale', 'pos', 'sale_return'], true)) {
+            if (in_array($kind, ['sale', 'pos', 'sale_return', 'pos_return'], true)) {
                 $orders = Order::onlyTrashed()
                     ->where('tenant_id', $tenantId)
                     ->tap(fn ($query) => $bin->constrainOrderKind($query, $kind))
@@ -124,6 +159,13 @@ new class extends Component
         <span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-black">{{ number_format($invoices->count()) }} فاتورة</span>
     </div>
 
+    @if ($errorMessage)
+        <div role="alert" data-bin-error class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">{{ $errorMessage }}</div>
+    @endif
+    @if ($successMessage)
+        <div role="status" data-bin-success class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ $successMessage }}</div>
+    @endif
+
     <section data-deleted-invoices class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div class="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_minmax(10rem,0.8fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)_auto] dark:border-slate-800">
             <label class="block"><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">بحث</span><input type="search" wire:model.live.debounce.300ms="search" placeholder="رقم الفاتورة أو اسم الزبون/المورد..." class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
@@ -146,8 +188,12 @@ new class extends Component
                             <td class="whitespace-nowrap px-3 py-2 font-mono text-xs tabular-nums">{{ $invoice['date'] ?: '—' }}</td>
                             <td class="px-3 py-2 text-center font-mono font-black tabular-nums">{{ number_format($invoice['total'], 2) }}</td>
                             <td class="px-3 py-2"><div class="flex justify-center gap-2">
-                                <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'restore') }}" wire:navigate data-restore-invoice class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</a>
-                                <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-white">نسخ</a>
+                                @if (\App\Services\DeletedInvoiceBin::restoresInPlace($invoice['kind']))
+                                    <button type="button" wire:click="restoreReturn({{ $invoice['id'] }})" wire:confirm="استرجاع المرتجع {{ $invoice['number'] }} كما كان؟ ستعود كمياته للمخزون ويعود أثره على رصيد الزبون والصندوق." wire:loading.attr="disabled" wire:target="restoreReturn" data-restore-return class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</button>
+                                @else
+                                    <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'restore') }}" wire:navigate data-restore-invoice class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</a>
+                                    <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-white">نسخ</a>
+                                @endif
                             </div></td>
                         </tr>
                     @empty

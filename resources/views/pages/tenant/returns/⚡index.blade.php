@@ -1397,6 +1397,13 @@ new class extends Component
                             <flux:icon.pencil-square class="size-4" /> تعديل
                         </button>
                     @endif
+                    @if ($currentReturnId)
+                        @can('returns.create')
+                            <button type="button" data-delete-return wire:click="deleteReturn" wire:confirm="حذف المردود وعكس أثره على المخزون والرصيد؟" wire:loading.attr="disabled" wire:target="deleteReturn" class="wp-btn wp-btn-secondary text-rose-700 hover:bg-rose-50">
+                                <flux:icon.trash class="size-4" /> حذف
+                            </button>
+                        @endcan
+                    @endif
 
                     <button type="button" wire:click="startNewReturn" aria-keyshortcuts="Shift+F2" class="wp-btn wp-btn-secondary">
                         <flux:icon.plus-circle class="size-4 text-wp-primary" /> جديد <kbd class="wp-kbd">Shift+F2</kbd>
