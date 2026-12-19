@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BranchSyncOperation;
 use App\Models\CustomerOrder;
+use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\TenantSetting;
@@ -54,6 +55,11 @@ class DeviceRecords
                 'type' => ($order['type'] ?? '') === 'return' ? 'مرتجع' : 'فاتورة بيع',
                 'title' => trim(($order['invoice_number'] ?? '').' · '.($order['customer_name'] ?? ''), ' ·'),
                 'amount' => isset($order['total']) ? abs((float) $order['total']) : null,
+            ],
+            'sale_return.created' => [
+                'type' => 'مردود مبيعات',
+                'title' => trim(($payload['return']['invoice_number'] ?? '').' · '.($payload['return']['party_name'] ?? ''), ' ·'),
+                'amount' => isset($payload['return']['total']) ? (float) $payload['return']['total'] : null,
             ],
             'voucher.created' => [
                 'type' => match (true) {
@@ -213,6 +219,35 @@ class DeviceRecords
             throw ValidationException::withMessages(['voucherNumber' => 'رُحّل هذا السند؛ احذفه من النظام المركزي.']);
         }
         $waiting->delete();
+    }
+
+    /**
+     * Queues a sales return to a customer saved on this device. The server saves it again from these
+     * details, with the same number; its sync identifier keeps it from being saved twice.
+     *
+     * @param  array<string, mixed>  $data  What SalesReturnWriter::create received.
+     */
+    public function queueSalesReturn(Order $return, array $data, ?int $createdBy): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $this->queue((int) $return->tenant_id, (int) $return->branch_id, 'sale_return.created', ['return' => [
+            'sync_uuid' => (string) $return->sync_uuid,
+            'invoice_number' => (string) $return->invoice_number,
+            'date' => (string) $data['date'],
+            'party_id' => (int) $data['party_id'],
+            'party_name' => (string) $return->customer_name,
+            'total' => abs((float) $return->total),
+            'discount_type' => (string) $data['discount_type'],
+            'discount_rate' => (float) $data['discount_rate'],
+            'tax_percent' => (float) $data['tax_percent'],
+            'paid' => (float) $data['paid'],
+            'payment_method' => (string) $data['payment_method'],
+            'notes' => $data['notes'],
+            'created_by' => $createdBy,
+            'lines' => $data['lines'],
+        ]]);
     }
 
     /** Queues a customer's order («عرض سعر / طلبية»), or replaces the waiting one after an edit. */

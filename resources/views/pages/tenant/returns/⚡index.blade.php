@@ -9,7 +9,9 @@ use App\Models\Product;
 use App\Models\TenantSetting;
 use App\Services\MovingAverageCost;
 use App\Services\PartyBalance;
+use App\Services\DeviceRecords;
 use App\Services\PdfFilename;
+use App\Services\SalesReturnWriter;
 use App\Services\StockMovementContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
@@ -140,6 +142,9 @@ new class extends Component
     public function openDeletedReturn(int $id, bool $restore): void
     {
         Gate::authorize('returns.create');
+        if ($this->refusedOnDevice('استرجاع المردودات المحذوفة ونسخها من النظام المركزي.')) {
+            return;
+        }
         $bin = app(\App\Services\DeletedInvoiceBin::class);
         if ($this->kind === 'sale') {
             $deleted = $bin->trashedOrder(auth()->user(), $this->tenantId(), $id, 'sale_return');
@@ -256,6 +261,12 @@ new class extends Component
 
     public function updatedKind(): void
     {
+        if ($this->kind === 'purchase' && app(DeviceRecords::class)->enabled()) {
+            $this->kind = 'sale';
+            $this->errorMessage = 'مردود المشتريات يُسجَّل من النظام المركزي. على هذا الجهاز يُسجَّل مردود المبيعات فقط.';
+
+            return;
+        }
         $this->selectedPartyId = null;
         $this->selectedPartyName = '';
         $this->partySearch = '';
@@ -521,7 +532,8 @@ new class extends Component
      */
     private function remainingQuantity(int $productId, int $partyId): float
     {
-        if (TenantSetting::getBool($this->tenantId(), 'returns_without_history')) {
+        // A device holds only part of the customer's history, so the limit is not checked there.
+        if (TenantSetting::getBool($this->tenantId(), 'returns_without_history') || app(DeviceRecords::class)->enabled()) {
             return 99999999.0;
         }
 
@@ -711,6 +723,20 @@ new class extends Component
     }
 
     /** Editing and deleting a saved return: «full» in its branch, or «own» when the employee created it. */
+    /**
+     * On a desktop device (edge mode) only new sales returns are saved, then uploaded; changing saved ones and
+     * purchase returns stay on the central system, like saved invoices.
+     */
+    private function refusedOnDevice(string $message): bool
+    {
+        if (! app(DeviceRecords::class)->enabled()) {
+            return false;
+        }
+        $this->errorMessage = $message;
+
+        return true;
+    }
+
     private function mayChangeReturn(object $return): bool
     {
         return app(\App\Services\DataScope::class)->canChange(auth()->user(), 'returns',
@@ -782,6 +808,9 @@ new class extends Component
     public function editLoadedInvoice(): void
     {
         Gate::authorize('returns.create');
+        if ($this->refusedOnDevice('عدّل المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.')) {
+            return;
+        }
         $return = $this->currentReturnId ? $this->returnQuery()->where('id', $this->currentReturnId)->first() : null;
         abort_unless($return, 404);
         if (! $this->mayChangeReturn($return)) {
@@ -854,11 +883,10 @@ new class extends Component
     /** @return array{subtotal: float, discount: float, tax: float, total: float, paid: float, balance: float} */
     public function totals(): array
     {
-        $subtotal = round(collect($this->lines)->sum(fn ($line): float => round(max(0, round((float) ($line['quantity'] ?? 0), 2)) * max(0, round((float) ($line['price'] ?? 0), 2)), 2)), 2);
-        $discount = round(min($subtotal, max(0, (float) $this->discountRate) * ($this->discountType === 'percentage' ? $subtotal / 100 : 1)), 2);
-        $total = round($subtotal - $discount, 2);
-        $rate = TenantSetting::getBool($this->tenantId(), 'show_tax', true) ? max(0, (float) $this->taxPercent) : 0;
-        $tax = round($total * $rate / (100 + $rate), 2);
+        $rate = TenantSetting::getBool($this->tenantId(), 'show_tax', true) ? (float) $this->taxPercent : 0;
+        ['subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'tax' => $tax] = SalesReturnWriter::amounts(
+            array_map(fn ($line): array => ['quantity' => $line['quantity'] ?? 0, 'price' => $line['price'] ?? 0], array_values($this->lines)),
+            $this->discountType, (float) $this->discountRate, $rate);
         $paid = max(0, (float) $this->paidAmount);
         $party = Party::query()->where('tenant_id', $this->tenantId())->find($this->selectedPartyId);
         $direction = $party ? ($this->kind === 'sale' ? $party->saleBalanceDirection() : $party->purchaseBalanceDirection()) : 1;
@@ -1021,6 +1049,10 @@ new class extends Component
 
             return;
         }
+        if (($this->currentReturnId || $this->kind !== 'sale')
+            && $this->refusedOnDevice('على هذا الجهاز يُسجَّل مردود مبيعات جديد فقط. التعديل ومردود المشتريات من النظام المركزي.')) {
+            return;
+        }
         if (! $this->currentReturnId && ! $this->restoringReturnId && $this->resolveTakenNumber()) {
             return;
         }
@@ -1077,6 +1109,22 @@ new class extends Component
                         throw new DomainException('المردود المحذوف استُرجع من قبل أو لم يعد في سلة المحذوفات.');
                     }
                     app(\App\Services\DeletedInvoiceBin::class)->forgetRestored($this->kind === 'sale' ? 'sale_return' : 'purchase_return', $tenantId, (int) $this->restoringReturnId);
+                }
+                if ($this->kind === 'sale' && ! $old) {
+                    $device = app(DeviceRecords::class);
+                    $data = [
+                        'invoice_number' => $this->invoiceNumber, 'date' => $this->invoiceDate, 'party_id' => (int) $party->id,
+                        'discount_type' => $this->discountType, 'discount_rate' => (float) $this->discountRate,
+                        'tax_percent' => (float) $this->taxPercent, 'paid' => (float) $this->paidAmount,
+                        'payment_method' => $this->paymentMethod, 'notes' => $this->notes ?: null,
+                        'lines' => array_map(fn (array $line): array => ['product_id' => (int) $line['id'], 'quantity' => (float) $line['quantity'],
+                            'bonus' => (float) ($line['bonus'] ?? 0), 'price' => (float) $line['price'],
+                            'returned_to_stock' => (bool) ($line['returned_to_stock'] ?? true)], array_values($this->lines)),
+                    ];
+                    $order = app(SalesReturnWriter::class)->create($tenantId, $branchId, auth()->id(), $data);
+                    $device->queueSalesReturn($order, $data, auth()->id());
+
+                    return (int) $order->id;
                 }
                 $changes = $this->stockChanges($old, $this->lines, $branchId);
                 $costPlan = $this->purchaseReturnCostPlan($old, $this->lines);
@@ -1171,6 +1219,9 @@ new class extends Component
     public function deleteReturn(): void
     {
         Gate::authorize('returns.create');
+        if ($this->refusedOnDevice('احذف المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.')) {
+            return;
+        }
         abort_unless($this->currentReturnId, 404);
         try {
             DB::transaction(function (): void {

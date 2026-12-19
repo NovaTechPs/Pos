@@ -70,6 +70,12 @@ class BranchSyncOperationProcessor
             return;
         }
 
+        if ($operation->operation_type === 'sale_return.created') {
+            $this->processSalesReturn($operation);
+
+            return;
+        }
+
         if ($operation->operation_type === 'customer_order.created') {
             $this->processCustomerOrder($operation);
 
@@ -95,6 +101,65 @@ class BranchSyncOperationProcessor
         }
 
         return (int) $made['party_id'];
+    }
+
+    /**
+     * Saves a sales return to a customer recorded on a device without internet, with the device's number.
+     * Its sync identifier makes a repeated upload return the return already saved.
+     */
+    private function processSalesReturn(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['return'] ?? [], [
+            'sync_uuid' => ['required', 'uuid'],
+            'invoice_number' => ['required', 'string', 'max:100'],
+            'date' => ['required', 'date'],
+            'party_id' => ['required', 'integer'],
+            'discount_type' => ['required', 'in:fixed,percentage'],
+            'discount_rate' => ['required', 'numeric', 'min:0'],
+            'tax_percent' => ['required', 'numeric', 'min:0'],
+            'paid' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'created_by' => ['nullable', 'integer'],
+            'lines' => ['required', 'array', 'min:1', 'max:500'],
+            'lines.*.product_id' => ['required', 'integer', 'distinct'],
+            'lines.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'lines.*.bonus' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.price' => ['required', 'numeric', 'min:0'],
+            'lines.*.returned_to_stock' => ['sometimes', 'boolean'],
+        ])->validate();
+
+        $saved = Order::withTrashed()->where('tenant_id', $operation->tenant_id)->where('sync_uuid', $data['sync_uuid'])->first();
+        if ($saved) {
+            $operation->result = ['order_id' => (int) $saved->id];
+
+            return;
+        }
+        $this->assertTenantUser($operation->tenant_id, $data['created_by'] ?? null);
+        if (Order::withTrashed()->where('tenant_id', $operation->tenant_id)->where('invoice_number', $data['invoice_number'])->exists()) {
+            throw new RuntimeException('رقم المردود مستخدم بالفعل في المركز.');
+        }
+        $data['party_id'] = $this->centralPartyId($operation, (int) $data['party_id']);
+        if (! Party::query()->where('tenant_id', $operation->tenant_id)->where('is_active', true)->whereKey($data['party_id'])->exists()) {
+            throw new RuntimeException('الزبون غير موجود أو غير نشط في قاعدة البيانات المركزية.');
+        }
+        $productIds = array_map(fn (array $line): int => (int) $line['product_id'], $data['lines']);
+        if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
+            throw new RuntimeException('أحد أصناف المردود غير موجود في قاعدة البيانات المركزية.');
+        }
+        $restocked = array_map(fn (array $line): int => (int) $line['product_id'],
+            array_filter($data['lines'], fn (array $line): bool => (bool) ($line['returned_to_stock'] ?? true)));
+        if (BranchProduct::query()->where('tenant_id', $operation->tenant_id)->where('branch_id', $operation->branch_id)
+            ->whereIn('product_id', $restocked)->count() !== count($restocked)) {
+            throw new RuntimeException('أحد أصناف المردود غير معرّف في مخزون هذا الفرع في المركز.');
+        }
+
+        try {
+            $return = app(SalesReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'] ?? null, $data);
+        } catch (\DomainException $exception) {
+            throw new RuntimeException($exception->getMessage(), previous: $exception);
+        }
+        $operation->result = ['order_id' => (int) $return->id];
     }
 
     /** Creates a customer or supplier added on a device, under the next central code. */
