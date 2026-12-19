@@ -4,6 +4,7 @@ use App\Http\Middleware\AuthenticateBranchSyncDevice;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureApiTenant;
 use App\Http\Middleware\EnsureShopCustomer;
+use App\Http\Middleware\EnsureStandaloneStoreReady;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\OpenDesktopPagesFromCentral;
 use App\Http\Middleware\SecurityHeaders;
@@ -35,7 +36,7 @@ $application = Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request): string => $request->is('shop/*') && $request->route('shop')
             ? route('shop.home', ['shop' => $request->route('shop')])
             : route('home'));
-        $middleware->web(append: [SetLocale::class, EnsureActiveAccount::class, OpenDesktopPagesFromCentral::class]);
+        $middleware->web(append: [SetLocale::class, EnsureActiveAccount::class, OpenDesktopPagesFromCentral::class, EnsureStandaloneStoreReady::class]);
         // Set TRUSTED_HOSTS (comma separated patterns, e.g. ^waslapos\.app$,^(.+\.)?waslapos\.app$) to reject
         // requests that name another host. Left empty, every host is accepted, as before.
         $trustedHosts = array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_HOSTS', '')))));

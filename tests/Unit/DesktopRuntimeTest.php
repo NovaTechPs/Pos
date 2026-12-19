@@ -161,3 +161,46 @@ test('the desktop app keeps one local backup per day and never loses a good one 
     $process->mustRun();
     expect($process->getOutput())->toContain('DAILY_BACKUP_OK');
 });
+
+test('desktop asks how a new installation works once and keeps linked installations linked', function (): void {
+    $script = <<<'JS'
+    const assert = require('node:assert/strict');
+    const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os');
+    const { initializeData, chooseMode, machineFingerprint, buildEnvironment } = require(process.argv[1]);
+    (async () => {
+        const fresh = await fs.mkdtemp(path.join(os.tmpdir(), 'wasla-mode-'));
+        const linked = await fs.mkdtemp(path.join(os.tmpdir(), 'wasla-mode-'));
+        try {
+            let asked = 0;
+            const { database } = await initializeData(fresh);
+            assert.equal(await chooseMode(fresh, database, async () => { asked++; return 'standalone'; }), 'standalone');
+            assert.equal(await chooseMode(fresh, database, async () => { asked++; return 'edge'; }), 'standalone');
+            assert.equal(asked, 1);
+            const existing = await initializeData(linked);
+            await fs.writeFile(existing.database, 'invoices from before');
+            assert.equal(await chooseMode(linked, existing.database, async () => { asked++; return 'standalone'; }), 'edge');
+            assert.equal(asked, 1);
+
+            const output = '\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Cryptography\r\n    MachineGuid    REG_SZ    1B2C-ABC\r\n';
+            const first = await machineFingerprint(callback => callback(null, output));
+            assert.match(first, /^[0-9a-f]{64}$/);
+            assert.equal(await machineFingerprint(callback => callback(null, output.replace('1B2C-ABC', '1b2c-abc'))), first);
+            assert.equal(await machineFingerprint(callback => callback(new Error('denied'))), '');
+
+            const standalone = buildEnvironment({}, fresh, 'backend', 9000, 'key', 'standalone', first);
+            assert.equal(standalone.BRANCH_SYNC_MODE, 'standalone');
+            assert.equal(standalone.DESKTOP_MACHINE_ID, first);
+            assert.equal(buildEnvironment({}, fresh, 'backend', 9000, 'key', 'anything').BRANCH_SYNC_MODE, 'edge');
+            console.log('DESKTOP_MODE_OK');
+        } finally {
+            await fs.rm(fresh, { recursive: true, force: true });
+            await fs.rm(linked, { recursive: true, force: true });
+        }
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    JS;
+    $process = new Process(['node', '-e', $script, dirname(__DIR__, 2).'/resources/desktop/runtime.cjs']);
+    $process->run();
+
+    expect($process->getErrorOutput())->toBe('')
+        ->and($process->getOutput())->toContain('DESKTOP_MODE_OK');
+});

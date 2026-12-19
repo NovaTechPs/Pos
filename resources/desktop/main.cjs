@@ -2,8 +2,8 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, net, shell } = require('elect
 const fs = require('node:fs/promises');
 const { createWriteStream } = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
-const { initializeData, buildEnvironment, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday } = require('./runtime.cjs');
+const { spawn, execFile } = require('node:child_process');
+const { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday } = require('./runtime.cjs');
 const { pageKey, printerMenu, printSnapshot, savePdfForPrinting } = require('./printing.cjs');
 const { centralUrl, isCentralNavigation, centralReachable, isConnectionFailure } = require('./central.cjs');
 
@@ -18,6 +18,12 @@ let closing = false;
 let origin;
 let preferences = {};
 let synchronizeNow = async () => {};
+/** 'edge' (linked online) or 'standalone' (the device is the store's only server); see chooseMode. */
+let mode = 'edge';
+let php;
+let ini;
+let phpOptions;
+let databasePath;
 const children = new Set();
 const dataRoot = app.getPath('userData');
 let centralServer = 'https://waslapos.app';
@@ -101,12 +107,17 @@ async function showMenu() {
     };
     Menu.setApplicationMenu(Menu.buildFromTemplate([
         { label: 'WaslaPOS', submenu: [
-            { label: 'ترحيل العمليات', click: () => { if (!closing) void window.loadURL(origin + '/dashboard/device-upload'); } },
-            { label: 'تحديث البيانات من السيرفر', click: async () => { await synchronizeNow(); if (!closing) window.webContents.reload(); } },
-            { label: 'النظام الكامل (أونلاين)', click: async () => {
-                if (await centralReachable(net.fetch, centralServer)) await openCentralWindow(centralUrl(centralServer, '/dashboard'));
-                else dialog.showMessageBox(window, { type: 'info', message: 'لا يوجد اتصال بالسيرفر الآن. نقطة البيع تعمل دون اتصال.' });
-            } },
+            ...(mode === 'standalone' ? [
+                { label: 'تفعيل الاشتراك', click: () => { if (!closing) void window.loadURL(origin + '/standalone/license'); } },
+            ] : [
+                { label: 'ترحيل العمليات', click: () => { if (!closing) void window.loadURL(origin + '/dashboard/device-upload'); } },
+                { label: 'تحديث البيانات من السيرفر', click: async () => { await synchronizeNow(); if (!closing) window.webContents.reload(); } },
+                { label: 'النظام الكامل (أونلاين)', click: async () => {
+                    if (await centralReachable(net.fetch, centralServer)) await openCentralWindow(centralUrl(centralServer, '/dashboard'));
+                    else dialog.showMessageBox(window, { type: 'info', message: 'لا يوجد اتصال بالسيرفر الآن. نقطة البيع تعمل دون اتصال.' });
+                } },
+            ]),
+            { label: 'نسخة احتياطية إلى فلاشة أو مجلد…', click: backupToChosenFolder },
             { label: 'مجلد البيانات والنسخ الاحتياطية', click: () => shell.openPath(dataRoot) },
             { type: 'separator' }, { role: 'quit', label: 'خروج' },
         ] },
@@ -130,6 +141,23 @@ async function showMenu() {
     ]));
 }
 
+/** Copies the whole local database to a file the user chooses, such as on a USB drive. */
+async function backupToChosenFolder() {
+    const day = new Date().toISOString().slice(0, 10);
+    const { canceled, filePath } = await dialog.showSaveDialog(window, { title: 'حفظ نسخة احتياطية',
+        defaultPath: `WaslaPOS-backup-${day}.sqlite`, filters: [{ name: 'WaslaPOS backup', extensions: ['sqlite'] }] });
+    if (canceled || !filePath) return;
+    try {
+        await fs.rm(filePath + '.partial', { force: true });
+        await runPhp(php, ini, [path.join(phpOptions.cwd, 'resources/desktop/backup.php'), databasePath, filePath + '.partial'], phpOptions);
+        await fs.rm(filePath, { force: true });
+        await fs.rename(filePath + '.partial', filePath);
+        await dialog.showMessageBox(window, { type: 'info', message: 'تم حفظ النسخة الاحتياطية.', detail: filePath });
+    } catch (error) {
+        dialog.showErrorBox('تعذر حفظ النسخة الاحتياطية', error.message);
+    }
+}
+
 async function savePreferences() {
     await fs.writeFile(path.join(dataRoot, 'preferences.json'), JSON.stringify(preferences), { mode: 0o600 });
 }
@@ -138,8 +166,8 @@ async function start() {
     const startupAt = Date.now();
     const bundleRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../storage/app/desktop-build/stage');
     const backend = path.join(bundleRoot, 'backend');
-    const php = path.join(bundleRoot, 'php/php.exe');
-    const ini = path.join(bundleRoot, 'php/php.ini');
+    php = path.join(bundleRoot, 'php/php.exe');
+    ini = path.join(bundleRoot, 'php/php.ini');
     window = new BrowserWindow({ width: 1440, height: 960, minWidth: 1024, minHeight: 700, show: !smokeTest,
         backgroundColor: '#f3f6fc', title: 'WaslaPOS', icon: path.join(backend, 'public/app-icon-512.png'),
         webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
@@ -152,11 +180,23 @@ async function start() {
         `document.querySelector('[data-startup-status]').textContent = ${JSON.stringify(text)}`);
     await setStartupStatus('جارٍ تجهيز بيانات التطبيق…');
     const state = await initializeData(dataRoot);
+    databasePath = state.database;
+    mode = await chooseMode(dataRoot, state.database, async () => {
+        if (smokeTest) return process.env.WASLA_DESKTOP_MODE === 'standalone' ? 'standalone' : 'edge';
+        const { response } = await dialog.showMessageBox(window, { type: 'question', title: 'WaslaPOS', noLink: true,
+            message: 'كيف سيعمل البرنامج على هذا الجهاز؟',
+            detail: 'مرتبط بحساب أونلاين: يبيع بدون إنترنت ويرفع العمليات إلى حسابك على waslapos.app عند الاتصال.\n\n'
+                + 'مستقل بدون إنترنت: كل النظام يعمل على هذا الجهاز وحده، بدون حساب أونلاين ولا مزامنة.\n\nلا يمكن تغيير هذا الاختيار لاحقًا.',
+            buttons: ['مرتبط بحساب أونلاين', 'مستقل بدون إنترنت'], defaultId: 0, cancelId: 0 });
+        return response === 1 ? 'standalone' : 'edge';
+    });
+    const machineId = mode === 'standalone' ? await machineFingerprint(callback => execFile('reg',
+        ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { windowsHide: true }, callback)) : '';
     const port = await reservePort();
     origin = `http://127.0.0.1:${port}`;
-    const environment = buildEnvironment(process.env, dataRoot, backend, port, state.key);
+    const environment = buildEnvironment(process.env, dataRoot, backend, port, state.key, mode, machineId);
     centralServer = environment.BRANCH_SYNC_SERVER_URL;
-    const phpOptions = { cwd: backend, env: environment, onSpawn: child => {
+    phpOptions = { cwd: backend, env: environment, onSpawn: child => {
         children.add(child);
         child.on('exit', () => children.delete(child));
     } };
@@ -252,8 +292,10 @@ async function start() {
         () => closing ? undefined : runPhp(php, ini, ['artisan', 'branch-sync:pull', '--no-interaction'], phpOptions),
         error => phpLog.write(error.message + '\n'),
     );
+    // A standalone device has no server to upload to or download from.
+    const synchronizes = mode === 'edge';
     synchronizeNow = async () => {
-        if (!closing) await synchronize(true);
+        if (!closing && synchronizes) await synchronize(true);
     };
     let downloadAfterLogin = true;
     window.webContents.on('did-finish-load', () => {
@@ -277,7 +319,7 @@ async function start() {
     syncTimer = setInterval(async () => {
         ticks++;
         if (!closing && ticks % 360 === 0) void backup();
-        if (!closing) await synchronize(ticks % 90 === 0);
+        if (!closing && synchronizes) await synchronize(ticks % 90 === 0);
     }, 10000);
     await setStartupStatus('جارٍ فتح نقطة البيع…');
     await window.loadURL(origin + '/dashboard/pos');

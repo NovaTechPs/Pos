@@ -1,6 +1,6 @@
 <x-layouts::auth :title="__('Log in')">
     <div class="flex flex-col gap-6">
-        <x-auth-header :title="config('app.desktop') ? 'تسجيل دخول الموظف' : __('Log in to your account')" :description="config('app.desktop') ? 'سجّل الدخول بحساب الموظف. يلزم الإنترنت عند الدخول لأول مرة.' : __('Enter your email and password below to log in')" />
+        <x-auth-header :title="config('app.desktop') ? 'تسجيل دخول الموظف' : __('Log in to your account')" :description="config('branch-sync.mode') === 'standalone' ? 'سجّل الدخول بحساب الموظف على هذا الجهاز.' : (config('app.desktop') ? 'سجّل الدخول بحساب الموظف. يلزم الإنترنت عند الدخول لأول مرة.' : __('Enter your email and password below to log in'))" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />

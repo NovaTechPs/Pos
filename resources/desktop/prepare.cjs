@@ -32,6 +32,11 @@ async function prepare() {
     }
     await fs.mkdir(path.join(backend, 'bootstrap/cache'), { recursive: true });
     await fs.cp(path.join(project, 'database/migrations'), path.join(backend, 'database/migrations'), { recursive: true });
+    // A standalone store is created on the device itself, with the same permissions and roles as online.
+    await fs.mkdir(path.join(backend, 'database/seeders'), { recursive: true });
+    for (const file of ['PermissionSeeder.php', 'TenantRoleSeeder.php']) {
+        await fs.copyFile(path.join(project, 'database/seeders', file), path.join(backend, 'database/seeders', file));
+    }
     await fs.cp(path.join(project, 'public'), path.join(backend, 'public'), { recursive: true, filter: source => {
         const relative = path.relative(path.join(project, 'public'), source);
         return relative !== 'storage' && !relative.startsWith('storage' + path.sep)

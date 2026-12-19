@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Route;
 // الصفحة الرئيسية
 Route::view('/', 'welcome')->name('home');
 
+// Standalone desktop mode: the store is created on the device, and its subscription is activated by code.
+Route::livewire('/standalone/setup', 'pages::standalone.setup')->middleware('guest')->name('standalone.setup');
+Route::livewire('/standalone/license', 'pages::standalone.license')->middleware('auth')->name('standalone.license');
+
 // --------------------------------------------------------------------------
 // مسارات لوحة تحكم الأدمن (Admin Routes)
 // --------------------------------------------------------------------------
