@@ -5504,6 +5504,7 @@ new class extends Component {
             'whatsapp-invoice',
             phone: $phone,
             message: $message,
+            caption: ($order->type === 'return' ? 'مرفق مردود مبيعات رقم ' : 'مرفق فاتورة مبيعات رقم ').$order->invoice_number,
             pdfUrl: route('tenant.sale-invoices.pdf', ['orderId' => $order->id]),
             filename: \App\Services\PdfFilename::forDocument($order->customer_name ?: ($order->customer_id ? Party::query()->where('tenant_id', $order->tenant_id)->whereKey($order->customer_id)->value('name') : null), $order->invoice_number, 'زبون نقدي', $order->type === 'return' ? 'مردود مبيعات' : 'فاتورة مبيعات'),
         );
@@ -6490,6 +6491,8 @@ new class extends Component {
                 const message = event?.message ?? event?.detail?.message ?? '';
                 const pdfUrl = event?.pdfUrl ?? event?.detail?.pdfUrl ?? null;
                 const filename = event?.filename ?? event?.detail?.filename ?? 'invoice.pdf';
+                // With the PDF attached, the chat carries only a short caption; the full text is the fallback without a file.
+                const caption = event?.caption ?? event?.detail?.caption ?? message;
 
                 if (!message) {
                     return;
@@ -6532,7 +6535,7 @@ new class extends Component {
                 // Phones and tablets attach the PDF itself through the device share sheet.
                 if (!popup && window.posSharesInvoiceFile()) {
                     try {
-                        await navigator.share({ files: [file], text: message, title: filename });
+                        await navigator.share({ files: [file], text: caption, title: filename });
                     } catch (error) {
                         if (error?.name !== 'AbortError') {
                             openChat(message);
@@ -6548,7 +6551,7 @@ new class extends Component {
                 link.download = filename;
                 link.click();
                 URL.revokeObjectURL(downloadUrl);
-                openChat(message + '\n\nتم تنزيل ملف PDF للفاتورة؛ أرفقه في المحادثة.');
+                openChat(caption);
             });
         }
 

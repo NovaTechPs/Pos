@@ -48,12 +48,13 @@ test('sending a point of sale invoice by WhatsApp hands the browser the invoice 
         ->call('sendInvoiceWhatsApp')
         ->assertDispatched('whatsapp-invoice',
             phone: '972599123456',
+            caption: 'مرفق فاتورة مبيعات رقم POS-OWN-1',
             pdfUrl: route('tenant.sale-invoices.pdf', ['orderId' => $this->own->id]),
             filename: 'فاتورة مبيعات أبو أحمد - POS-OWN-1.pdf')
         ->assertSeeHtml('window.posSharesInvoiceFile?.() ? null : window.open');
 
     expect(file_get_contents(resource_path('views/pages/tenant/pos/⚡sales.blade.php')))
-        ->toContain('navigator.share({ files: [file], text: message, title: filename })')
+        ->toContain('navigator.share({ files: [file], text: caption, title: filename })')
         ->toContain('link.download = filename;');
 });
 

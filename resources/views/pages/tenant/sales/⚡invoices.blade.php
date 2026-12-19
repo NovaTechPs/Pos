@@ -3228,7 +3228,7 @@ new class extends Component {
 
         <div class="relative z-30 mb-2 flex flex-col rounded-xl focus-within:z-50 border border-wp-border bg-white shadow-sm xl:min-h-56 xl:flex-1" data-invoice-search-group x-data="{ productSearchOpen: true }" x-on:keydown.escape.stop="productSearchOpen = false">
             <div class="app-table-scroll max-h-[62vh] overflow-auto rounded-xl xl:max-h-none xl:min-h-0" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
-                <table class="w-full min-w-[900px] border-collapse text-right">
+                <table data-invoice-lines class="w-full min-w-[900px] border-collapse text-right">
 
                     <thead class="sticky top-0 z-20">
                         <tr data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
@@ -3270,8 +3270,8 @@ new class extends Component {
 
                                 <td class="border-l border-slate-100 px-3 py-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="min-w-0 truncate text-sm font-black text-slate-900">{{ $item['name'] }}</span>
-                                        <div class="flex shrink-0 items-center gap-0.5 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
+                                        <span data-line-name class="min-w-0 truncate text-sm font-black text-slate-900">{{ $item['name'] }}</span>
+                                        <div data-line-tools class="flex shrink-0 items-center gap-0.5 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
                                             <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-1.5 py-0.5 text-indigo-600 hover:bg-indigo-50">حركة الصنف</button>
                                             <button type="button" wire:click="openInlineReplacement('{{ $key }}')" class="rounded px-1.5 py-0.5 text-amber-700 hover:bg-amber-50">{{ $replacingCartKey === $key ? 'اختيار بديل' : 'استبدال الصنف' }}</button>
                                             <button type="button" data-price-history-button x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-indigo-600 hover:bg-indigo-50">
@@ -3317,7 +3317,7 @@ new class extends Component {
                                 </td>
 
                                 <td class="border-l border-slate-100 px-3 py-2 text-center">
-                                    <div class="mx-auto flex w-32 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+                                    <div data-line-stepper class="mx-auto flex w-32 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
                                         <div class="flex flex-col border-l border-slate-200">
                                             <button type="button" tabindex="-1" wire:click="incrementItem('{{ $key }}')" aria-label="زيادة الكمية" class="flex flex-1 items-center px-1.5 text-slate-600 hover:bg-slate-100"><flux:icon.chevron-up class="size-3" /></button>
                                             <button type="button" tabindex="-1" wire:click="decrementItem('{{ $key }}')" aria-label="إنقاص الكمية" class="flex flex-1 items-center px-1.5 text-slate-600 hover:bg-slate-100"><flux:icon.chevron-down class="size-3" /></button>
