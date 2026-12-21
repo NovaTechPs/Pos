@@ -21,8 +21,37 @@ use RuntimeException;
 
 class BranchSyncOperationProcessor
 {
+    /**
+     * Applies an operation. Products made on the device are named by their temporary numbers; they are read
+     * here under the numbers the server gave them, while the stored operation keeps what the device sent.
+     */
     public function process(BranchSyncOperation $operation): void
     {
+        $sent = $operation->payload;
+        if ($operation->operation_type !== 'product.created') {
+            $operation->payload = $this->withCentralProductIds($operation, $sent);
+        }
+        try {
+            $this->apply($operation);
+        } finally {
+            $operation->payload = $sent;
+        }
+    }
+
+    private function apply(BranchSyncOperation $operation): void
+    {
+        if ($operation->operation_type === 'product.created') {
+            $this->processProduct($operation);
+
+            return;
+        }
+
+        if ($operation->operation_type === 'product.prices_updated') {
+            $this->processProductPrices($operation);
+
+            return;
+        }
+
         if ($operation->operation_type === 'sale.upsert') {
             $this->processSale($operation);
 
@@ -90,6 +119,139 @@ class BranchSyncOperationProcessor
         }
 
         throw new RuntimeException('نوع عملية المزامنة غير مدعوم.');
+    }
+
+    /**
+     * The payload with each temporary product number of the device replaced by the one the server gave it.
+     *
+     * @param  array<string|int, mixed>  $payload
+     * @return array<string|int, mixed>
+     */
+    private function withCentralProductIds(BranchSyncOperation $operation, array $payload): array
+    {
+        foreach ($payload as $key => $value) {
+            if (is_array($value)) {
+                $payload[$key] = $this->withCentralProductIds($operation, $value);
+            } elseif ($key === 'product_id' && is_numeric($value) && DeviceRecords::isLocalId((int) $value)) {
+                $payload[$key] = $this->centralProductId($operation, (int) $value);
+            }
+        }
+
+        return $payload;
+    }
+
+    private function centralProductId(BranchSyncOperation $operation, int $productId): int
+    {
+        $made = BranchSyncOperation::query()->where('tenant_id', $operation->tenant_id)->where('branch_id', $operation->branch_id)
+            ->where('operation_type', 'product.created')->where('status', 'synced')->where('payload->product->id', $productId)->first()?->result;
+        if (! isset($made['product_id'])) {
+            throw new RuntimeException('لم يُرحّل الصنف الجديد بعد. رحّله أولاً ثم أعد محاولة هذه العملية.');
+        }
+
+        return (int) $made['product_id'];
+    }
+
+    /**
+     * Saves a product made on a device without internet, as the products page saves a new one: in every
+     * branch, with this branch's prices in the others too when its price is unified, and its opening stock here.
+     */
+    private function processProduct(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['product'] ?? [], [
+            'id' => ['required', 'integer', 'min:'.DeviceRecords::FIRST_LOCAL_ID],
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['nullable', 'integer'],
+            'web_category_id' => ['nullable', 'integer'],
+            'cost_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'is_price_unified' => ['required', 'boolean'],
+            'show_in_website' => ['required', 'boolean'],
+            'barcodes' => ['present', 'array', 'max:50'],
+            'barcodes.*' => ['required', 'string', 'max:255', 'distinct'],
+            'retail_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'wholesale_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'min_wholesale_quantity' => ['required', 'integer', 'min:1'],
+            'alert_quantity' => ['required', 'numeric', 'min:0'],
+            'opening_stock' => ['required', 'numeric'],
+            'created_by' => ['nullable', 'integer'],
+        ])->validate();
+        $this->assertTenantUser($operation->tenant_id, $data['created_by'] ?? null);
+        foreach (['category_id' => 'categories', 'web_category_id' => 'web_categories'] as $column => $table) {
+            if (($data[$column] ?? null) !== null && ! DB::table($table)->where('tenant_id', $operation->tenant_id)->where('id', $data[$column])->exists()) {
+                throw new RuntimeException('تصنيف الصنف «'.$data['name'].'» غير موجود في النظام المركزي.');
+            }
+        }
+        $taken = ProductBarcode::query()->where('tenant_id', $operation->tenant_id)->whereIn('barcode', $data['barcodes'])->pluck('barcode');
+        if ($taken->isNotEmpty()) {
+            throw new RuntimeException('الباركود مستخدم مسبقاً في صنف آخر على النظام المركزي: '.$taken->implode('، '));
+        }
+
+        $product = Product::query()->create([
+            'tenant_id' => $operation->tenant_id, 'category_id' => $data['category_id'] ?? null,
+            'web_category_id' => $data['web_category_id'] ?? null, 'name' => trim($data['name']),
+            'cost_price' => $data['cost_price'], 'is_price_unified' => $data['is_price_unified'],
+            'show_in_website' => $data['show_in_website'], 'images' => [],
+        ]);
+        $prices = ['retail_price' => $data['retail_price'], 'wholesale_price' => $data['wholesale_price'],
+            'min_wholesale_quantity' => $data['min_wholesale_quantity']];
+        $branchIds = DB::table('branches')->where('tenant_id', $operation->tenant_id)->orderBy('id')->pluck('id');
+        foreach ($branchIds as $branchId) {
+            $here = (int) $branchId === (int) $operation->branch_id;
+            $openingStock = $here ? (float) $data['opening_stock'] : 0.0;
+            DB::table('branch_products')->insert([
+                'tenant_id' => $operation->tenant_id, 'branch_id' => $branchId, 'product_id' => $product->id,
+                'stock_quantity' => $openingStock, 'created_at' => now(), 'updated_at' => now(),
+            ] + ($here || $data['is_price_unified'] ? $prices : ['retail_price' => 0, 'wholesale_price' => 0, 'min_wholesale_quantity' => 1])
+              + ($here ? ['alert_quantity' => $data['alert_quantity']] : [])
+              + (abs($openingStock) > 0.000001 ? ['stock_source_type' => 'opening', 'stock_actor_id' => $data['created_by'] ?? null]
+                + StockMovementContext::attributes() : []));
+        }
+        foreach ($data['barcodes'] as $barcode) {
+            ProductBarcode::query()->create(['tenant_id' => $operation->tenant_id, 'product_id' => $product->id, 'barcode' => $barcode]);
+        }
+        $operation->result = ['product_id' => (int) $product->id, 'product_number' => $product->product_number];
+    }
+
+    /**
+     * Applies prices changed on a device to its branch, as the products page does, unless the central system
+     * changed them meanwhile: the central price then stays, and the device is told so.
+     */
+    private function processProductPrices(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['prices'] ?? [], [
+            'product_id' => ['required', 'integer', 'min:1'],
+            'retail_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'wholesale_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'min_wholesale_quantity' => ['required', 'integer', 'min:1'],
+            'alert_quantity' => ['required', 'numeric', 'min:0'],
+            'previous.retail_price' => ['required', 'numeric'],
+            'previous.wholesale_price' => ['required', 'numeric'],
+            'previous.min_wholesale_quantity' => ['required', 'integer'],
+            'changed_by' => ['nullable', 'integer'],
+        ])->validate();
+        $this->assertTenantUser($operation->tenant_id, $data['changed_by'] ?? null);
+        $product = Product::query()->where('tenant_id', $operation->tenant_id)->find($data['product_id']);
+        if (! $product) {
+            throw new RuntimeException('الصنف غير موجود في النظام المركزي.');
+        }
+        $current = DB::table('branch_products')->where('tenant_id', $operation->tenant_id)->where('branch_id', $operation->branch_id)
+            ->where('product_id', $product->id)->lockForUpdate()->first();
+        $prices = ['retail_price' => $data['retail_price'], 'wholesale_price' => $data['wholesale_price'],
+            'min_wholesale_quantity' => $data['min_wholesale_quantity'], 'alert_quantity' => $data['alert_quantity'], 'updated_at' => now()];
+        if (! $current) {
+            DB::table('branch_products')->insert($prices + ['tenant_id' => $operation->tenant_id, 'branch_id' => $operation->branch_id,
+                'product_id' => $product->id, 'stock_quantity' => 0, 'created_at' => now()]);
+        } else {
+            $changedCentrally = abs((float) $current->retail_price - (float) $data['previous']['retail_price']) >= 0.005
+                || abs((float) $current->wholesale_price - (float) $data['previous']['wholesale_price']) >= 0.005
+                || (int) $current->min_wholesale_quantity !== (int) $data['previous']['min_wholesale_quantity'];
+            if ($changedCentrally) {
+                throw new RuntimeException('تغيّر سعر «'.$product->name.'» على النظام المركزي بعد تعديله على الجهاز، فبقي سعر النظام المركزي ('
+                    .rtrim(rtrim(number_format((float) $current->retail_price, 2, '.', ''), '0'), '.').'). عدّله من هناك إن لزم.');
+            }
+            DB::table('branch_products')->where('id', $current->id)->update($prices);
+        }
+        $product->update(['is_price_unified' => false]);
+        $operation->result = ['product_id' => (int) $product->id];
     }
 
     /**

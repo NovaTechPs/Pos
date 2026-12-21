@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductBarcode;
 use App\Models\ProductOffer;
+use App\Services\DeviceRecords;
 use App\Services\PosProductSearch;
 use App\Services\StockMovementContext;
 use Illuminate\Support\Carbon;
@@ -167,6 +168,70 @@ new class extends Component {
     | Validation
     |--------------------------------------------------------------------------
     */
+
+    /**
+     * On a desktop device (edge mode) products are added and their prices changed, then uploaded. Pictures,
+     * offers, categories, deleting and the other details of uploaded products stay on the central system.
+     */
+    private function refusedOnDevice(string $message): bool
+    {
+        if (! app(DeviceRecords::class)->enabled()) {
+            return false;
+        }
+        $this->addError('device', $message);
+        Flux::toast(text: $message, duration: 5000, variant: 'danger');
+        session()->flash('error', $message);
+
+        return true;
+    }
+
+    /** Why the product form cannot be saved as it is on this device, or null when it can. */
+    private function deviceRefusal(int $tenantId, bool $stockQuantityChanged): ?string
+    {
+        if ($this->image || ! empty($this->images)) {
+            return 'على هذا الجهاز تُضاف الأصناف بدون صور؛ أضف الصور من النظام المركزي.';
+        }
+        if (filled($this->newOfferQuantity) || filled($this->newOfferPrice)) {
+            return 'عروض الكميات تُضاف من النظام المركزي.';
+        }
+        if (! $this->isEditing || ! $this->product_id) {
+            return null;
+        }
+        if ($stockQuantityChanged) {
+            return 'على هذا الجهاز لا تُعدَّل كمية صنف محفوظ؛ عدّلها من النظام المركزي بسند مخزون أو جرد.';
+        }
+        if (app(DeviceRecords::class)->productIsUnsent($tenantId, (int) $this->product_id)) {
+            return null;
+        }
+        $product = Product::query()->where('tenant_id', $tenantId)->findOrFail($this->product_id);
+        $barcodes = ProductBarcode::query()->where('tenant_id', $tenantId)->where('product_id', $product->id)->pluck('barcode')->sort()->values()->all();
+        $submittedBarcodes = collect($this->barcodes)->map(fn ($barcode): string => trim((string) $barcode))->filter()->unique()->sort()->values()->all();
+        $detailsChanged = trim((string) $this->name) !== (string) $product->name
+            || (int) $this->category_id !== (int) $product->category_id
+            || (int) $this->web_category_id !== (int) $product->web_category_id
+            || abs((float) $this->cost_price - (float) $product->cost_price) >= 0.005
+            || (bool) $this->show_in_website !== (bool) ($product->show_in_website ?? true)
+            || $submittedBarcodes !== $barcodes
+            || $this->existing_image !== $product->image
+            || array_values((array) $this->existing_images) !== array_values((array) ($product->images ?? []));
+
+        return $detailsChanged
+            ? 'على هذا الجهاز تُعدَّل أسعار الصنف فقط بعد ترحيله؛ عدّل الاسم والباركود والتكلفة والتصنيف من النظام المركزي.'
+            : null;
+    }
+
+    /** @return array{retail_price: float, wholesale_price: float, min_wholesale_quantity: int, alert_quantity: float} */
+    private function branchPrices(int $tenantId, int $branchId, int $productId): array
+    {
+        $row = DB::table('branch_products')->where('tenant_id', $tenantId)->where('branch_id', $branchId)->where('product_id', $productId)->first();
+
+        return [
+            'retail_price' => round((float) ($row->retail_price ?? 0), 2),
+            'wholesale_price' => round((float) ($row->wholesale_price ?? 0), 2),
+            'min_wholesale_quantity' => (int) ($row->min_wholesale_quantity ?? 1),
+            'alert_quantity' => round((float) ($row->alert_quantity ?? 0), 2),
+        ];
+    }
 
     protected function rules(): array
     {
@@ -803,6 +868,12 @@ new class extends Component {
             return;
         }
 
+        $device = app(DeviceRecords::class);
+        if ($device->enabled() && (int) $branchId !== (int) $this->activeBranchId()
+            && $this->refusedOnDevice('على هذا الجهاز تُعدَّل أسعار هذا الفرع فقط.')) {
+            return;
+        }
+
         $this->validate([
             'branchRetailPrice' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'branchWholesalePrice' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
@@ -831,6 +902,7 @@ new class extends Component {
             'updated_at' => now(),
         ];
 
+        $previousPrices = $this->branchPrices($tenantId, (int) $branchId, (int) $this->branchPriceProductId);
         if ($branchProductQuery->exists()) {
             $branchProductQuery->update($pricePayload);
         } else {
@@ -848,6 +920,7 @@ new class extends Component {
             ->where('tenant_id', $tenantId)
             ->whereKey($this->branchPriceProductId)
             ->update(['is_price_unified' => false]);
+        $device->queuePriceChange($tenantId, (int) $branchId, (int) $this->branchPriceProductId, $previousPrices);
 
         $this->showBranchPriceModal = false;
         $this->branchPriceProductId = null;
@@ -865,6 +938,9 @@ new class extends Component {
     public function toggleWebsiteStatus(int $id): void
     {
         $this->authorize('products.edit');
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ ظهور الأصناف على الموقع يُدار من النظام المركزي.')) {
+            return;
+        }
         $tenantId = $this->tenantId();
 
         if (!$tenantId) {
@@ -889,6 +965,9 @@ new class extends Component {
     public function removeSingleExistingImage(): void
     {
         $this->authorize('products.edit');
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ صور الأصناف تُدار من النظام المركزي.')) {
+            return;
+        }
         if (!$this->existing_image || !$this->product_id) {
             return;
         }
@@ -917,6 +996,9 @@ new class extends Component {
     public function removeExistingImage(int $index): void
     {
         $this->authorize('products.edit');
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ صور الأصناف تُدار من النظام المركزي.')) {
+            return;
+        }
         if (
             !isset($this->existing_images[$index]) ||
             !$this->product_id
@@ -1079,6 +1161,15 @@ new class extends Component {
         if ($stockQuantityChanged) {
             $this->authorize('products.stock.adjust');
         }
+
+        $device = app(DeviceRecords::class);
+        if ($device->enabled() && ($refusal = $this->deviceRefusal($tenantId, $stockQuantityChanged))) {
+            $this->refusedOnDevice($refusal);
+
+            return;
+        }
+        $previousPrices = $this->isEditing && $this->product_id && $this->activeBranchId()
+            ? $this->branchPrices($tenantId, (int) $this->activeBranchId(), (int) $this->product_id) : null;
 
         /*
         |--------------------------------------------------------------------------
@@ -1245,7 +1336,9 @@ new class extends Component {
                 $cleanBarcodes,
                 $branchIds,
                 $stockQuantityChanged,
-                $activeBranchId
+                $activeBranchId,
+                $device,
+                $previousPrices
             ) {
                 /*
                 |--------------------------------------------------------------------------
@@ -1280,7 +1373,7 @@ new class extends Component {
                             ->delete($oldMainImage);
                     }
                 } else {
-                    $product = Product::create(
+                    $product = $device->enabled() ? $device->createProduct($productData) : Product::create(
                         $productData
                     );
                 }
@@ -1433,6 +1526,14 @@ new class extends Component {
                         'created_by' => auth()->id(),
                     ]);
                 }
+
+                if (! $this->isEditing) {
+                    $device->queueProduct($tenantId, (int) $activeBranchId, (int) $product->id, (float) $this->stockQuantity);
+                } elseif ($device->productIsUnsent($tenantId, (int) $product->id)) {
+                    $device->queueProduct($tenantId, (int) $activeBranchId, (int) $product->id);
+                } elseif ($previousPrices !== null && $this->branchPrices($tenantId, (int) $activeBranchId, (int) $product->id) != $previousPrices) {
+                    $device->queuePriceChange($tenantId, (int) $activeBranchId, (int) $product->id, $previousPrices);
+                }
             });
 
             $message = $this->isEditing
@@ -1497,6 +1598,9 @@ new class extends Component {
 
     public function openOfferModal(int $productId): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ عروض الكميات تُضاف وتُعدَّل من النظام المركزي.')) {
+            return;
+        }
         $tenantId = $this->tenantId();
 
         if (!$tenantId) {
@@ -1596,6 +1700,9 @@ new class extends Component {
 
     public function deleteOffer(int $offerId): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ عروض الكميات تُضاف وتُعدَّل من النظام المركزي.')) {
+            return;
+        }
         $offer = ProductOffer::query()
             ->where('tenant_id', $this->tenantId())
             ->findOrFail($offerId);
@@ -1657,6 +1764,9 @@ new class extends Component {
 
     public function saveOffer(): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ عروض الكميات تُضاف وتُعدَّل من النظام المركزي.')) {
+            return;
+        }
         $tenantId = $this->tenantId();
         abort_if($this->priceEditableBranchIds() === [], 403, 'لا تملك صلاحية تعديل أسعار الفروع.');
         if ($this->offerBranchId) {
@@ -1789,6 +1899,9 @@ new class extends Component {
 
     public function openCategoryModal(): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ التصنيفات تُضاف من النظام المركزي.')) {
+            return;
+        }
         $this->newCategoryName = '';
         $this->newCategoryCode = '';
 
@@ -1815,6 +1928,9 @@ new class extends Component {
 
     public function saveCategory(): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ التصنيفات تُضاف من النظام المركزي.')) {
+            return;
+        }
         $this->authorize('categories.create');
         $tenantId = $this->tenantId();
 
@@ -1880,6 +1996,9 @@ new class extends Component {
 
     public function delete(int $id): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ احذف الأصناف من النظام المركزي.')) {
+            return;
+        }
         $this->authorize('products.delete');
         $tenantId = $this->tenantId();
 

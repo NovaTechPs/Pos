@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Branch;
 use App\Models\TenantSetting;
 use App\Services\BranchSyncCredentials;
+use App\Services\DeviceRecords;
 use App\Services\LocalCatalogStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -101,11 +102,14 @@ class PullBranchSyncCatalog extends Command
                                 }
                                 $this->storeRow('product_barcodes', $barcode, $tenantId);
                             }
+                            // Prices changed here and not uploaded yet stay until the server has answered them.
+                            $waitingPrices = app(DeviceRecords::class)->productsWithWaitingPrices($tenantId);
                             foreach ($page['prices'] as $price) {
                                 if ((int) $price['branch_id'] !== $branchId || ! in_array($price['product_id'], $productIds, true)) {
                                     throw new RuntimeException('Unexpected branch price.');
                                 }
-                                $this->storeRow('branch_products', $price, $tenantId, ['stock_quantity']);
+                                $this->storeRow('branch_products', $price, $tenantId, in_array((int) $price['product_id'], $waitingPrices, true)
+                                    ? ['stock_quantity', 'retail_price', 'wholesale_price', 'min_wholesale_quantity', 'alert_quantity'] : ['stock_quantity']);
                             }
                             // Older servers do not send offers; keep the local ones in that case.
                             if (array_key_exists('offers', $page)) {

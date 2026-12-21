@@ -161,6 +161,9 @@ class PushBranchSyncOperations extends Command
                 if ($status === 'synced' && $operation->operation_type === 'party.created' && is_array($result)) {
                     app(DeviceRecords::class)->applyPartyResult($operation, $result);
                 }
+                if ($status === 'synced' && $operation->operation_type === 'product.created' && is_array($result)) {
+                    app(DeviceRecords::class)->applyProductResult($operation, $result);
+                }
                 $operation->forceFill([
                     'status' => $status,
                     'processed_at' => $status === 'synced' ? now() : null,

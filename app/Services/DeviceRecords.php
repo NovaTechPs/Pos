@@ -7,6 +7,7 @@ use App\Models\CustomerOrder;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\TenantSetting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,16 @@ class DeviceRecords
                 'type' => 'مردود مبيعات',
                 'title' => trim(($payload['return']['invoice_number'] ?? '').' · '.($payload['return']['party_name'] ?? ''), ' ·'),
                 'amount' => isset($payload['return']['total']) ? (float) $payload['return']['total'] : null,
+            ],
+            'product.created' => [
+                'type' => 'صنف جديد',
+                'title' => (string) ($payload['product']['name'] ?? ''),
+                'amount' => isset($payload['product']['retail_price']) ? (float) $payload['product']['retail_price'] : null,
+            ],
+            'product.prices_updated' => [
+                'type' => 'تغيير سعر',
+                'title' => (string) ($payload['prices']['product_name'] ?? ''),
+                'amount' => isset($payload['prices']['retail_price']) ? (float) $payload['prices']['retail_price'] : null,
             ],
             'purchase.created' => [
                 'type' => 'فاتورة مشتريات',
@@ -162,6 +173,170 @@ class DeviceRecords
 
             return $party;
         });
+    }
+
+    /**
+     * Creates a product on the device under a temporary number, until the server gives it its own. Its
+     * product number carries the device's code, so it never repeats one given meanwhile on the website.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function createProduct(array $attributes): Product
+    {
+        do {
+            $id = random_int(self::FIRST_LOCAL_ID, self::LAST_LOCAL_ID);
+        } while (Product::withTrashed()->whereKey($id)->exists());
+        $product = new Product($attributes);
+        $product->forceFill(['id' => $id, 'product_number' => $this->code((int) $attributes['tenant_id']).'-'.substr((string) $id, -6)])->save();
+
+        return $product;
+    }
+
+    /** A product made here whose upload has not left the device yet: it may still change as a whole. */
+    public function productIsUnsent(int $tenantId, int $productId): bool
+    {
+        return self::isLocalId($productId) && $this->unsent($tenantId, 'product.created', 'payload->product->id', $productId) !== null;
+    }
+
+    /**
+     * Queues a product made here, or puts its corrected version in place of the one still waiting. Its
+     * opening stock is the quantity it was created with; a later change keeps it.
+     */
+    public function queueProduct(int $tenantId, int $branchId, int $productId, ?float $openingStock = null): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $product = Product::query()->where('tenant_id', $tenantId)->findOrFail($productId);
+        $prices = DB::table('branch_products')->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+            ->where('product_id', $productId)->first();
+        $waiting = $this->unsent($tenantId, 'product.created', 'payload->product->id', $productId);
+        $payload = ['product' => [
+            'id' => $productId,
+            'name' => $product->name,
+            'category_id' => $product->category_id ? (int) $product->category_id : null,
+            'web_category_id' => $product->web_category_id ? (int) $product->web_category_id : null,
+            'cost_price' => (float) $product->cost_price,
+            'is_price_unified' => (bool) $product->is_price_unified,
+            'show_in_website' => (bool) $product->show_in_website,
+            'barcodes' => DB::table('product_barcodes')->where('product_id', $productId)->orderBy('id')->pluck('barcode')->all(),
+            'retail_price' => (float) ($prices->retail_price ?? 0),
+            'wholesale_price' => (float) ($prices->wholesale_price ?? 0),
+            'min_wholesale_quantity' => (int) ($prices->min_wholesale_quantity ?? 1),
+            'alert_quantity' => (float) ($prices->alert_quantity ?? 0),
+            'opening_stock' => $openingStock ?? (float) ($waiting?->payload['product']['opening_stock'] ?? 0),
+            'created_by' => $waiting?->payload['product']['created_by'] ?? auth()->id(),
+        ]];
+        if ($waiting) {
+            $this->rewrite($waiting, $payload);
+
+            return;
+        }
+        $this->queue($tenantId, $branchId, 'product.created', $payload);
+    }
+
+    /**
+     * Queues new prices of a product in this branch, with the prices they replaced: the server applies them
+     * only while it still has those, so a price changed meanwhile on the central system wins.
+     *
+     * @param  array{retail_price: float, wholesale_price: float, min_wholesale_quantity: int}  $previous
+     */
+    public function queuePriceChange(int $tenantId, int $branchId, int $productId, array $previous): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        if ($this->productIsUnsent($tenantId, $productId)) {
+            $this->queueProduct($tenantId, $branchId, $productId);
+
+            return;
+        }
+        $prices = DB::table('branch_products')->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+            ->where('product_id', $productId)->first();
+        $this->queue($tenantId, $branchId, 'product.prices_updated', ['prices' => [
+            'product_id' => $productId,
+            'product_name' => (string) DB::table('products')->where('id', $productId)->value('name'),
+            'retail_price' => (float) $prices->retail_price,
+            'wholesale_price' => (float) $prices->wholesale_price,
+            'min_wholesale_quantity' => (int) $prices->min_wholesale_quantity,
+            'alert_quantity' => (float) $prices->alert_quantity,
+            'previous' => [
+                'retail_price' => (float) $previous['retail_price'],
+                'wholesale_price' => (float) $previous['wholesale_price'],
+                'min_wholesale_quantity' => (int) $previous['min_wholesale_quantity'],
+            ],
+            'changed_by' => auth()->id(),
+        ]]);
+    }
+
+    /** @return list<int> products whose prices changed here and did not reach the server yet: a catalog download keeps them */
+    public function productsWithWaitingPrices(int $tenantId): array
+    {
+        return BranchSyncOperation::query()->where('tenant_id', $tenantId)->where('operation_type', 'product.prices_updated')
+            ->whereIn('status', ['pending', 'conflict'])->get()
+            ->map(fn (BranchSyncOperation $operation): int => (int) ($operation->payload['prices']['product_id'] ?? 0))
+            ->unique()->values()->all();
+    }
+
+    /**
+     * Gives a product made here the number the server gave it, in every record of the device. Stock movements
+     * are kept unchangeable by triggers, which step aside only for this renumbering.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public function applyProductResult(BranchSyncOperation $operation, array $result): void
+    {
+        $localId = (int) ($operation->payload['product']['id'] ?? 0);
+        $centralId = (int) ($result['product_id'] ?? 0);
+        if (! self::isLocalId($localId) || $centralId < 1) {
+            return;
+        }
+        $local = DB::table('products')->where('id', $localId)->where('tenant_id', $operation->tenant_id)->first();
+        if (! $local) {
+            return;
+        }
+        $existing = DB::table('products')->where('id', $centralId)->first();
+        if ($existing && (int) $existing->tenant_id !== (int) $operation->tenant_id) {
+            throw new \RuntimeException('Central product number conflicts with another local tenant.');
+        }
+        if ($existing) {
+            // The catalog already brought it with its barcodes and prices; this device's stock stays.
+            DB::table('product_barcodes')->where('product_id', $localId)->delete();
+            $localStock = DB::table('branch_products')->where('product_id', $localId)->get();
+            foreach ($localStock as $stock) {
+                DB::table('branch_products')->where('product_id', $centralId)->where('branch_id', $stock->branch_id)->delete();
+            }
+        } else {
+            $number = (string) ($result['product_number'] ?? $local->product_number);
+            DB::table('products')->where('tenant_id', $operation->tenant_id)->where('product_number', $number)
+                ->get(['id'])->each(fn (object $stale) => DB::table('products')->where('id', $stale->id)
+                ->update(['product_number' => $number.'-'.$stale->id]));
+            DB::table('products')->insert(['id' => $centralId, 'product_number' => $number] + (array) $local);
+        }
+        SchemaIntegrity::dropStockLedger();
+        foreach ($this->productReferences() as [$table, $column]) {
+            DB::table($table)->where($column, $localId)->update([$column => $centralId]);
+        }
+        SchemaIntegrity::stockLedger();
+        DB::table('products')->where('id', $localId)->delete();
+    }
+
+    /** @return list<array{string, string}> every table column that points to a product, linked by a foreign key or by name only */
+    private function productReferences(): array
+    {
+        $references = [];
+        foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+            if ($table !== 'products' && Schema::hasColumn($table, 'product_id')) {
+                $references[] = [$table, 'product_id'];
+            }
+            foreach (Schema::getForeignKeys($table) as $key) {
+                if ($key['foreign_table'] === 'products' && count($key['columns']) === 1 && $key['columns'][0] !== 'product_id') {
+                    $references[] = [$table, $key['columns'][0]];
+                }
+            }
+        }
+
+        return $references;
     }
 
     /** @return array{party: array<string, mixed>} */

@@ -24,7 +24,8 @@ class BranchSyncOperationController extends Controller
                 'required',
                 'string',
                 Rule::in(['sale.upsert', 'shift.opened', 'shift.closed', 'expense.created', 'barcode.attached', 'customer.phone_updated',
-                    'party.created', 'voucher.created', 'customer_order.created', 'sale_return.created', 'purchase.created']),
+                    'party.created', 'voucher.created', 'customer_order.created', 'sale_return.created', 'purchase.created',
+                    'product.created', 'product.prices_updated']),
             ],
             'operations.*.payload' => ['required', 'array'],
         ]);

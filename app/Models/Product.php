@@ -49,6 +49,9 @@ class Product extends Model
                 $products->whereRaw("product_number REGEXP '^[iI][0-9]+$'");
             } elseif ($driver === 'pgsql') {
                 $products->whereRaw("product_number ~* '^[i][0-9]+$'");
+            } elseif ($driver === 'sqlite') {
+                // A device numbers its own products with its code («K7QX-123456»); only «i…» numbers count here.
+                $products->whereRaw("product_number GLOB '[iI][0-9]*' AND NOT SUBSTR(product_number, 2) GLOB '*[^0-9]*'");
             }
             $highestProductNumber = $products->orderByRaw('LENGTH(product_number) DESC')
                 ->orderByRaw('LOWER(product_number) DESC')->value('product_number');
