@@ -4,11 +4,13 @@ use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\BranchSyncDevice;
 use App\Models\BranchSyncOperation;
+use App\Models\Party;
 use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\DeviceRecords;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -200,7 +202,7 @@ test('after the upload every device record of a new product carries the central 
     productDevice($this);
     addProductOnPage();
     $product = Product::query()->where('name', 'شاي أخضر')->sole();
-    $supplier = \App\Models\Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'مورد', 'type' => 'supplier', 'is_active' => true]);
+    $supplier = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'مورد', 'type' => 'supplier', 'is_active' => true]);
     Livewire::test('pages::tenant.purchases.invoices')->call('selectSupplier', $supplier->id)
         ->call('selectProduct', $product->id)->set('selectedQuantity', 5)->set('selectedPurchasePrice', 7)->call('commitRowToCart')
         ->call('saveInvoice')->assertSet('errorMessage', null);
@@ -230,7 +232,7 @@ test('after the upload every device record of a new product carries the central 
         ->and((float) DB::table('stock_movements')->where('product_id', 7001)->sum('quantity'))->toBe(25.0)
         ->and(BranchSyncOperation::query()->where('status', 'synced')->count())->toBe(2);
     // The stock ledger stays unchangeable afterwards.
-    expect(fn () => DB::table('stock_movements')->where('product_id', 7001)->update(['quantity' => 1]))->toThrow(\Illuminate\Database\QueryException::class);
+    expect(fn () => DB::table('stock_movements')->where('product_id', 7001)->update(['quantity' => 1]))->toThrow(QueryException::class);
 });
 
 test('a catalog download keeps prices changed on the device until they are uploaded', function (): void {
