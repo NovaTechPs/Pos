@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\TenantSetting;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -60,6 +61,11 @@ class DeviceRecords
                 'type' => 'مردود مبيعات',
                 'title' => trim(($payload['return']['invoice_number'] ?? '').' · '.($payload['return']['party_name'] ?? ''), ' ·'),
                 'amount' => isset($payload['return']['total']) ? (float) $payload['return']['total'] : null,
+            ],
+            'purchase.created' => [
+                'type' => 'فاتورة مشتريات',
+                'title' => trim(($payload['purchase']['reference_number'] ?? '').' · '.($payload['purchase']['supplier_name'] ?? ''), ' ·'),
+                'amount' => isset($payload['purchase']['total']) ? (float) $payload['purchase']['total'] : null,
             ],
             'voucher.created' => [
                 'type' => match (true) {
@@ -247,6 +253,42 @@ class DeviceRecords
             'notes' => $data['notes'],
             'created_by' => $createdBy,
             'lines' => $data['lines'],
+        ]]);
+    }
+
+    /**
+     * Queues a new purchase invoice saved on this device. The server saves it again with PurchaseWriter,
+     * with the same number and lines; its sync identifier keeps it from being saved twice.
+     */
+    public function queuePurchase(int $purchaseId, float $payment, string $paymentMethod, float $discount, string $discountType): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $purchase = DB::table('purchases')->where('id', $purchaseId)->first();
+        $this->queue((int) $purchase->tenant_id, (int) $purchase->branch_id, 'purchase.created', ['purchase' => [
+            'sync_uuid' => (string) $purchase->sync_uuid,
+            'reference_number' => (string) $purchase->reference_number,
+            'invoice_date' => (string) $purchase->invoice_date,
+            'created_at' => Carbon::parse($purchase->created_at)->toISOString(),
+            'supplier_id' => (int) $purchase->supplier_id,
+            'supplier_name' => (string) DB::table('parties')->where('id', $purchase->supplier_id)->value('name'),
+            'total' => (float) $purchase->total,
+            'discount' => $discount,
+            'discount_type' => $discountType,
+            'paid_amount' => $payment,
+            'payment_method' => $paymentMethod,
+            'notes' => $purchase->notes,
+            'created_by' => $purchase->created_by ? (int) $purchase->created_by : null,
+            'items' => DB::table('purchase_items')->where('purchase_id', $purchaseId)->orderBy('id')->get()
+                ->map(fn (object $item): array => [
+                    'product_id' => (int) $item->product_id,
+                    'quantity' => (float) $item->quantity,
+                    'bonus' => (float) $item->bonus_quantity,
+                    'price' => (float) $item->unit_cost,
+                    'total' => (float) $item->subtotal,
+                    'expiry_date' => $item->expiry_date,
+                ])->all(),
         ]]);
     }
 

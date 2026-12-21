@@ -15,6 +15,7 @@ use App\Models\Shift;
 use App\Models\TenantSetting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
@@ -70,6 +71,12 @@ class BranchSyncOperationProcessor
             return;
         }
 
+        if ($operation->operation_type === 'purchase.created') {
+            $this->processPurchase($operation);
+
+            return;
+        }
+
         if ($operation->operation_type === 'sale_return.created') {
             $this->processSalesReturn($operation);
 
@@ -101,6 +108,57 @@ class BranchSyncOperationProcessor
         }
 
         return (int) $made['party_id'];
+    }
+
+    /**
+     * Saves a purchase invoice recorded on a device without internet, as the purchases page would, with the
+     * device's number and lines. Its sync identifier makes a repeated upload return the invoice already saved.
+     */
+    private function processPurchase(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['purchase'] ?? [], [
+            'sync_uuid' => ['required', 'uuid'],
+            'reference_number' => ['required', 'string', 'max:255'],
+            'invoice_date' => ['required', 'date'],
+            'created_at' => ['required', 'date'],
+            'supplier_id' => ['required', 'integer'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['required', 'in:fixed,percentage'],
+            'paid_amount' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'created_by' => ['required', 'integer'],
+            'items' => ['required', 'array', 'min:1', 'max:1000'],
+            'items.*.product_id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.bonus' => ['nullable', 'numeric', 'min:0'],
+            'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.total' => ['required', 'numeric', 'min:0'],
+            'items.*.expiry_date' => ['nullable', 'date'],
+        ])->validate();
+
+        $saved = DB::table('purchases')->where('tenant_id', $operation->tenant_id)->where('sync_uuid', $data['sync_uuid'])->value('id');
+        if ($saved) {
+            $operation->result = ['purchase_id' => (int) $saved];
+
+            return;
+        }
+        $this->assertTenantUser($operation->tenant_id, $data['created_by']);
+        $user = User::query()->findOrFail($data['created_by']);
+        $data['supplier_id'] = $this->centralPartyId($operation, (int) $data['supplier_id']);
+        $productIds = array_unique(array_map(fn (array $item): int => (int) $item['product_id'], $data['items']));
+        if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
+            throw new RuntimeException('أحد أصناف فاتورة المشتريات غير موجود في قاعدة البيانات المركزية.');
+        }
+
+        $purchaseId = app(PurchaseWriter::class)->save($user, [
+            'branch_id' => $operation->branch_id, 'supplier_id' => $data['supplier_id'],
+            'reference_number' => $data['reference_number'], 'invoice_date' => $data['invoice_date'],
+            'discount' => (float) $data['discount'], 'discount_type' => $data['discount_type'],
+            'paid_amount' => (float) $data['paid_amount'], 'payment_method' => $data['payment_method'],
+            'notes' => $data['notes'] ?? null, 'sync_uuid' => $data['sync_uuid'], 'items' => $data['items'],
+        ], Carbon::parse($data['created_at']));
+        $operation->result = ['purchase_id' => $purchaseId];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\Product;
 use App\Services\DataScope;
+use App\Services\DeviceRecords;
 use App\Services\ScannedCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -165,6 +166,9 @@ new class extends Component {
     public function openDeletedInvoice(int $purchaseId, bool $restore): void
     {
         $this->authorize('purchases.create');
+        if ($this->refusedOnDevice('استرجاع فواتير المشتريات المحذوفة ونسخها من النظام المركزي.')) {
+            return;
+        }
         $purchase = app(\App\Services\DeletedInvoiceBin::class)->trashedPurchase(auth()->user(), (int) $this->tenantId(), $purchaseId);
         if (! $purchase) {
             $this->errorMessage = 'فاتورة المشتريات المحذوفة غير موجودة أو ليست ضمن نطاقك.';
@@ -329,6 +333,21 @@ new class extends Component {
     }
 
     /** Editing, deleting and adding payments to a saved purchase. */
+    /**
+     * On a desktop device (edge mode) only new purchase invoices are saved, then uploaded; changing saved
+     * ones, settlement vouchers and selling prices stay on the central system, like saved sales invoices.
+     */
+    private function refusedOnDevice(string $message): bool
+    {
+        if (! app(DeviceRecords::class)->enabled()) {
+            return false;
+        }
+        $this->errorMessage = $message;
+        $this->dispatch('toast', type: 'error', message: $message);
+
+        return true;
+    }
+
     private function mayChangePurchase(object $purchase): bool
     {
         return $this->dataScope()->canChange(auth()->user(), 'purchases', $purchase->branch_id ? (int) $purchase->branch_id : null, $purchase->created_by ? (int) $purchase->created_by : null);
@@ -1189,6 +1208,13 @@ new class extends Component {
 
     public function saveInvoice(bool $shouldPrint = false, bool $openSettlementModal = false): void
     {
+        if (($this->currentPurchaseId || $this->restoringPurchaseId)
+            && $this->refusedOnDevice('على هذا الجهاز تُسجَّل فاتورة مشتريات جديدة فقط. التعديل من النظام المركزي.')) {
+            return;
+        }
+        if ($openSettlementModal && $this->refusedOnDevice('على هذا الجهاز اكتب المبلغ المدفوع في الفاتورة نفسها، أو سجّل سند الصرف من صفحة سندات الصرف.')) {
+            return;
+        }
         if ($this->currentPurchaseId && ! $this->invoiceEditMode) {
             $this->errorMessage = 'هذه فاتورة محفوظة للعرض فقط. اضغط «تعديل» أولاً لتغييرها.';
             $this->dispatch('toast', type: 'error', message: $this->errorMessage);
@@ -1402,6 +1428,7 @@ new class extends Component {
                         'paid_amount' => $totals['paid'],
                         'payment_status' => $totals['payment_status'],
                         'notes' => trim($this->notes) !== '' ? trim($this->notes) : null,
+                        'sync_uuid' => (string) Str::uuid(),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
@@ -1536,6 +1563,11 @@ new class extends Component {
                     }
                 }
 
+                if (! $wasEditingInvoice) {
+                    app(DeviceRecords::class)->queuePurchase((int) $purchaseId, (float) $totals['payment'], $this->paymentMethod,
+                        (float) $this->discount, $this->discountType);
+                }
+
                 return $purchaseId;
             });
 
@@ -1573,6 +1605,9 @@ new class extends Component {
 
     private function openSettlementModal(): void
     {
+        if ($this->refusedOnDevice('على هذا الجهاز اكتب المبلغ المدفوع في الفاتورة نفسها، أو سجّل سند الصرف من صفحة سندات الصرف.')) {
+            return;
+        }
         if (!$this->currentPurchaseId || !$this->selectedSupplierId) {
             $this->errorMessage = 'تعذر فتح سند الصرف بدون مورد مرتبط بالفاتورة.';
             return;
@@ -1598,6 +1633,9 @@ new class extends Component {
     public function saveSettlementVoucher(): void
     {
         $this->authorize('accounting.voucher.create');
+        if ($this->refusedOnDevice('على هذا الجهاز اكتب المبلغ المدفوع في الفاتورة نفسها، أو سجّل سند الصرف من صفحة سندات الصرف.')) {
+            return;
+        }
 
         $validated = $this->validate([
             'settlementAmount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:999999999'],
@@ -1673,6 +1711,10 @@ new class extends Component {
         $this->priceUpdateSelections = [];
         $this->priceUpdateRetailPrices = [];
         $this->showPriceUpdateModal = false;
+        // Selling prices come from the central catalog; a device does not change them.
+        if (app(DeviceRecords::class)->enabled()) {
+            return;
+        }
 
         if (! auth()->user()?->can('products.price.edit')) {
             return;
@@ -1710,6 +1752,11 @@ new class extends Component {
     public function applyPurchasePriceUpdates(): void
     {
         $this->authorize('products.price.edit');
+        if ($this->refusedOnDevice('غيّر أسعار البيع من النظام المركزي.')) {
+            $this->dismissPriceUpdateModal();
+
+            return;
+        }
 
         if (! $this->priceUpdateBranchId || $this->priceUpdateCandidates === []) {
             $this->dismissPriceUpdateModal();
@@ -2145,6 +2192,9 @@ new class extends Component {
      */
     public function deleteInvoice(): void
     {
+        if ($this->refusedOnDevice('احذف فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.')) {
+            return;
+        }
         try {
             $this->authorize('purchases.delete');
         } catch (\Illuminate\Auth\Access\AuthorizationException) {
@@ -2235,6 +2285,9 @@ new class extends Component {
     public function editLoadedInvoice(): void
     {
         if (! $this->currentPurchaseId) {
+            return;
+        }
+        if ($this->refusedOnDevice('عدّل فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.')) {
             return;
         }
 

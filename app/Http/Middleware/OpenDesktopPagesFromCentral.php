@@ -38,11 +38,12 @@ class OpenDesktopPagesFromCentral
         'tenant.sales-orders.create' => 'طلبية جديدة على هذا الجهاز',
         'tenant.sales-returns' => 'مردود المبيعات على هذا الجهاز',
         'tenant.returns' => 'مردود المبيعات على هذا الجهاز',
+        'tenant.purchase-invoices' => 'فواتير المشتريات على هذا الجهاز',
     ];
 
     /** Fallback pages whose new records are saved on the device and uploaded later; offline they open by themselves. */
     private const DEVICE_WORK_PAGES = ['tenant.customer', 'tenant.receipts', 'tenant.payment', 'tenant.sales-orders', 'tenant.sales-orders.create',
-        'tenant.sales-returns', 'tenant.returns'];
+        'tenant.sales-returns', 'tenant.returns', 'tenant.purchase-invoices'];
 
     /**
      * @param  Closure(Request): (Response)  $next

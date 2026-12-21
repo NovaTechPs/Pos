@@ -10,6 +10,7 @@ use App\Models\Purchase;
 use App\Models\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -23,8 +24,9 @@ class PurchaseWriter
     /**
      * @param  array{branch_id: int, supplier_id: int, purchase_id?: int|null, reference_number?: string|null,
      *     invoice_date?: string|null, discount?: float|null, discount_type?: string|null, paid_amount?: float|null,
-     *     payment_method?: string|null, notes?: string|null,
-     *     items: list<array{product_id: int, quantity: float, price: float, bonus?: float|null, discount?: float|null}>}  $data
+     *     payment_method?: string|null, notes?: string|null, sync_uuid?: string|null,
+     *     items: list<array{product_id: int, quantity: float, price: float, bonus?: float|null, discount?: float|null,
+     *     total?: float|null, expiry_date?: string|null}>}  $data
      */
     public function save(User $user, array $data, ?\DateTimeInterface $createdAt = null): int
     {
@@ -102,7 +104,7 @@ class PurchaseWriter
                     'reference_number' => $number, 'invoice_date' => $invoiceDate,
                     'total' => $totals['total'], 'tax_amount' => 0, 'tax_percent' => 0,
                     'paid_amount' => $totals['paid'], 'payment_status' => $totals['payment_status'],
-                    'notes' => $notes !== '' ? $notes : null,
+                    'notes' => $notes !== '' ? $notes : null, 'sync_uuid' => $data['sync_uuid'] ?? (string) Str::uuid(),
                     'created_at' => $createdAt ?? now(), 'updated_at' => now(),
                 ]);
             }
@@ -135,7 +137,7 @@ class PurchaseWriter
                     'quantity' => (float) $item['quantity'],
                     'bonus_quantity' => round(max(0, (float) ($item['bonus'] ?? 0)), 2),
                     'unit_cost' => max(0, (float) $item['price']), 'subtotal' => $this->lineTotal($item),
-                    'expiry_date' => null, 'created_at' => now(), 'updated_at' => now(),
+                    'expiry_date' => $item['expiry_date'] ?? null, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
 
@@ -267,9 +269,13 @@ class PurchaseWriter
         ];
     }
 
-    /** @param array<string, mixed> $item */
+    /** A line's total: its price times its quantity less its discount, or the total typed for it. @param array<string, mixed> $item */
     private function lineTotal(array $item): float
     {
+        if (isset($item['total'])) {
+            return round(max(0, (float) $item['total']), 2);
+        }
+
         return round(max(0, max(0, (float) $item['price']) * (float) $item['quantity'] - max(0, (float) ($item['discount'] ?? 0))), 2);
     }
 
