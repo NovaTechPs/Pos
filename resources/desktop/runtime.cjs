@@ -50,19 +50,62 @@ function buildEnvironment(parent, dataRoot, backendRoot, port, key, mode = 'edge
 }
 
 /**
- * How this device works, chosen once: 'edge' (linked to an online account; sells offline and uploads later)
- * or 'standalone' (the device is the store's only server, without internet). An installation that already
- * has data was linked online before this choice existed, so it stays 'edge' without asking.
+ * How this device works, chosen once: 'edge' (linked to an online account; sells offline and uploads later),
+ * 'standalone' (the device is the store's only server, without internet) or 'station' (another device of a
+ * standalone store, working on its main device over the shop's network). An installation that already has
+ * data was linked online before this choice existed, so it stays 'edge' without asking.
  */
 async function chooseMode(dataRoot, database, ask) {
     const file = path.join(dataRoot, 'mode.json');
     try {
         const saved = JSON.parse(await fs.readFile(file, 'utf8')).mode;
-        if (saved === 'edge' || saved === 'standalone') return saved;
+        if (['edge', 'standalone', 'station'].includes(saved)) return saved;
     } catch { /* No choice was saved yet. */ }
-    const mode = (await fs.stat(database)).size > 0 ? 'edge' : (await ask()) === 'standalone' ? 'standalone' : 'edge';
+    const answer = (await fs.stat(database)).size > 0 ? 'edge' : await ask();
+    const mode = ['standalone', 'station'].includes(answer) ? answer : 'edge';
     await fs.writeFile(file, JSON.stringify({ mode }), { mode: 0o600 });
     return mode;
+}
+
+/** The port a standalone main device listens on for the shop's other devices. */
+const STATION_PORT = 8765;
+
+/**
+ * The main device's address as typed on another device: «192.168.1.5», «192.168.1.5:8765» or a full
+ * http address. Returns its origin, such as http://192.168.1.5:8765, or null when it is not an address.
+ */
+function stationAddress(typed) {
+    let text = String(typed || '').trim();
+    if (text === '') return null;
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && !/^https?:\/\//i.test(text)) return null;
+    if (!/^https?:\/\//i.test(text)) text = 'http://' + text;
+    try {
+        const url = new URL(text);
+        if (url.protocol !== 'http:' || url.username || url.password || !url.hostname) return null;
+        if (!url.port) url.port = String(STATION_PORT);
+        return url.origin;
+    } catch {
+        return null;
+    }
+}
+
+/** The addresses the shop's other devices can use to reach this one: its IPv4 addresses on the local network. */
+function lanAddresses(interfaces, port = STATION_PORT) {
+    return Object.values(interfaces).flat()
+        .filter(entry => entry && (entry.family === 'IPv4' || entry.family === 4) && !entry.internal)
+        .map(entry => `http://${entry.address}:${port}`);
+}
+
+async function readStation(dataRoot) {
+    try {
+        return stationAddress(JSON.parse(await fs.readFile(path.join(dataRoot, 'mode.json'), 'utf8')).server);
+    } catch {
+        return null;
+    }
+}
+
+async function saveStation(dataRoot, server) {
+    await fs.writeFile(path.join(dataRoot, 'mode.json'), JSON.stringify({ mode: 'station', server }), { mode: 0o600 });
 }
 
 /** The Windows installation's own identifier, hashed, so a standalone activation code works on this computer only. */
@@ -75,11 +118,12 @@ function machineFingerprint(readRegistry) {
     });
 }
 
-function reservePort() {
+/** A free port on this computer: any, or the one asked for (rejected when another program holds it). */
+function reservePort(port = 0, host = '127.0.0.1') {
     return new Promise((resolve, reject) => {
         const server = net.createServer();
         server.on('error', reject);
-        server.listen(0, '127.0.0.1', () => {
+        server.listen(port, host, () => {
             const port = server.address().port;
             server.close(() => resolve(port));
         });
@@ -173,4 +217,5 @@ async function restoreBackup(dataRoot, database, chosen, verify, copy, now = new
     return safety;
 }
 
-module.exports = { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup };
+module.exports = { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup,
+    STATION_PORT, stationAddress, lanAddresses, readStation, saveStation };

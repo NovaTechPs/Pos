@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <title>WaslaPOS — جهاز إضافي في المحل</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f6fc; color: #142443; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        main { width: min(520px, calc(100vw - 32px)); padding: 32px 28px; background: #fff; border: 1px solid #dbe3f0; border-radius: 16px; }
+        h1 { margin: 0 0 8px; font-size: 22px; }
+        p { margin: 0 0 16px; line-height: 1.9; color: #475569; }
+        label { display: block; margin-bottom: 6px; font-weight: 700; }
+        input { width: 100%; padding: 12px 14px; font-size: 18px; border: 1px solid #cbd5e1; border-radius: 10px; direction: ltr; text-align: left; }
+        input:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
+        button { margin-top: 14px; width: 100%; padding: 12px; font-size: 16px; font-weight: 700; color: #fff; background: #1d4ed8; border: 0; border-radius: 10px; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: progress; }
+        [data-station-error] { margin-top: 14px; padding: 10px 12px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; line-height: 1.8; }
+        [data-station-error]:empty { display: none; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>جهاز إضافي في المحل</h1>
+        <p>يعمل هذا الجهاز على بيانات الجهاز الرئيسي عبر شبكة المحل. اكتب عنوانه كما يظهر في قائمة الجهاز الرئيسي:
+            WaslaPOS ← الأجهزة الأخرى في المحل.</p>
+        <form data-station-form>
+            <label for="address">عنوان الجهاز الرئيسي</label>
+            <input id="address" name="address" placeholder="192.168.1.5:8765" autocomplete="off" required autofocus>
+            <button type="submit">اتصال</button>
+            <div data-station-error role="alert"></div>
+        </form>
+    </main>
+    <script>
+        (() => {
+            const query = new URLSearchParams(location.search);
+            const form = document.querySelector('[data-station-form]');
+            const input = form.querySelector('input');
+            const button = form.querySelector('button');
+            const error = form.querySelector('[data-station-error]');
+            input.value = query.get('address') || '';
+            error.textContent = query.get('message') || '';
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                button.disabled = true;
+                error.textContent = '';
+                button.textContent = 'جارٍ الاتصال…';
+                try {
+                    error.textContent = (await window.waslaDesktop.connectStation(input.value)) || '';
+                } catch {
+                    error.textContent = 'تعذر الاتصال. حاول مجددًا.';
+                } finally {
+                    button.disabled = false;
+                    button.textContent = 'اتصال';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,9 +1,11 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, shell } = require('electron');
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const { createWriteStream } = require('node:fs');
 const path = require('node:path');
 const { spawn, execFile } = require('node:child_process');
-const { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup } = require('./runtime.cjs');
+const { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup,
+    STATION_PORT, stationAddress, lanAddresses, readStation, saveStation } = require('./runtime.cjs');
 const { pageKey, printerMenu, printSnapshot, savePdfForPrinting } = require('./printing.cjs');
 const { centralUrl, isCentralNavigation, centralReachable, isConnectionFailure } = require('./central.cjs');
 
@@ -24,6 +26,8 @@ let php;
 let ini;
 let phpOptions;
 let databasePath;
+/** Whether this standalone main device accepts the shop's other devices over the local network. */
+let sharing = false;
 const children = new Set();
 const dataRoot = app.getPath('userData');
 let centralServer = 'https://waslapos.app';
@@ -107,8 +111,16 @@ async function showMenu() {
     };
     Menu.setApplicationMenu(Menu.buildFromTemplate([
         { label: 'WaslaPOS', submenu: [
-            ...(mode === 'standalone' ? [
+            ...(mode === 'station' ? [
+                { label: 'عنوان الجهاز الرئيسي…', click: () => { if (!closing) void showStationSetup(''); } },
+            ] : mode === 'standalone' ? [
                 { label: 'تفعيل الاشتراك', click: () => { if (!closing) void window.loadURL(origin + '/standalone/license'); } },
+                { label: 'الأجهزة الأخرى في المحل', submenu: sharing ? [
+                    ...lanAddresses(os.networkInterfaces()).map(address => ({ label: 'عنوان هذا الجهاز: ' + address, enabled: false })),
+                    { label: 'إيقاف اتصال الأجهزة الأخرى (يُعاد التشغيل)', click: () => void setSharing(false) },
+                ] : [
+                    { label: 'السماح لأجهزة المحل الأخرى بالعمل على هذا الجهاز…', click: () => void setSharing(true) },
+                ] },
             ] : [
                 { label: 'ترحيل العمليات', click: () => { if (!closing) void window.loadURL(origin + '/dashboard/device-upload'); } },
                 { label: 'تحديث البيانات من السيرفر', click: async () => { await synchronizeNow(); if (!closing) window.webContents.reload(); } },
@@ -117,9 +129,11 @@ async function showMenu() {
                     else dialog.showMessageBox(window, { type: 'info', message: 'لا يوجد اتصال بالسيرفر الآن. نقطة البيع تعمل دون اتصال.' });
                 } },
             ]),
-            { label: 'نسخة احتياطية إلى فلاشة أو مجلد…', click: backupToChosenFolder },
-            { label: 'استرجاع نسخة احتياطية من فلاشة أو مجلد…', click: restoreFromChosenFile },
-            { label: 'مجلد البيانات والنسخ الاحتياطية', click: () => shell.openPath(dataRoot) },
+            ...(mode === 'station' ? [] : [
+                { label: 'نسخة احتياطية إلى فلاشة أو مجلد…', click: backupToChosenFolder },
+                { label: 'استرجاع نسخة احتياطية من فلاشة أو مجلد…', click: restoreFromChosenFile },
+                { label: 'مجلد البيانات والنسخ الاحتياطية', click: () => shell.openPath(dataRoot) },
+            ]),
             { type: 'separator' }, { role: 'quit', label: 'خروج' },
         ] },
         { label: 'الطابعة', submenu: [
@@ -195,83 +209,8 @@ async function restoreFromChosenFile() {
     app.exit(0);
 }
 
-async function savePreferences() {
-    await fs.writeFile(path.join(dataRoot, 'preferences.json'), JSON.stringify(preferences), { mode: 0o600 });
-}
-
-async function start() {
-    const startupAt = Date.now();
-    const bundleRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../storage/app/desktop-build/stage');
-    const backend = path.join(bundleRoot, 'backend');
-    php = path.join(bundleRoot, 'php/php.exe');
-    ini = path.join(bundleRoot, 'php/php.ini');
-    window = new BrowserWindow({ width: 1440, height: 960, minWidth: 1024, minHeight: 700, show: !smokeTest,
-        backgroundColor: '#f3f6fc', title: 'WaslaPOS', icon: path.join(backend, 'public/app-icon-512.png'),
-        webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
-    window.setMenu(null);
-    if (!smokeTest) window.maximize();
-    await window.loadFile(path.join(__dirname, 'startup.html'));
-    const startupScreen = await window.webContents.executeJavaScript('!!document.querySelector("[data-startup-status]")');
-    const loadingScreenMs = Date.now() - startupAt;
-    const setStartupStatus = text => window.webContents.executeJavaScript(
-        `document.querySelector('[data-startup-status]').textContent = ${JSON.stringify(text)}`);
-    await setStartupStatus('جارٍ تجهيز بيانات التطبيق…');
-    const state = await initializeData(dataRoot);
-    databasePath = state.database;
-    mode = await chooseMode(dataRoot, state.database, async () => {
-        if (smokeTest) return process.env.WASLA_DESKTOP_MODE === 'standalone' ? 'standalone' : 'edge';
-        const { response } = await dialog.showMessageBox(window, { type: 'question', title: 'WaslaPOS', noLink: true,
-            message: 'كيف سيعمل البرنامج على هذا الجهاز؟',
-            detail: 'مرتبط بحساب أونلاين: يبيع بدون إنترنت ويرفع العمليات إلى حسابك على waslapos.app عند الاتصال.\n\n'
-                + 'مستقل بدون إنترنت: كل النظام يعمل على هذا الجهاز وحده، بدون حساب أونلاين ولا مزامنة.\n\nلا يمكن تغيير هذا الاختيار لاحقًا.',
-            buttons: ['مرتبط بحساب أونلاين', 'مستقل بدون إنترنت'], defaultId: 0, cancelId: 0 });
-        return response === 1 ? 'standalone' : 'edge';
-    });
-    const machineId = mode === 'standalone' ? await machineFingerprint(callback => execFile('reg',
-        ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { windowsHide: true }, callback)) : '';
-    const port = await reservePort();
-    origin = `http://127.0.0.1:${port}`;
-    const environment = buildEnvironment(process.env, dataRoot, backend, port, state.key, mode, machineId);
-    centralServer = environment.BRANCH_SYNC_SERVER_URL;
-    phpOptions = { cwd: backend, env: environment, onSpawn: child => {
-        children.add(child);
-        child.on('exit', () => children.delete(child));
-    } };
-    const phpLog = createWriteStream(path.join(dataRoot, 'logs/backend.log'), { flags: 'a' });
-    const startChild = args => {
-        const child = spawn(php, ['-c', ini, ...args], { ...phpOptions, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-        children.add(child);
-        child.stdout.pipe(phpLog, { end: false });
-        child.stderr.pipe(phpLog, { end: false });
-        child.on('exit', () => children.delete(child));
-        return child;
-    };
-
-    const backupPath = path.join(dataRoot, 'backups', `before-${app.getVersion()}.sqlite`);
-    if ((await fs.stat(state.database)).size > 0 && !(await fs.stat(backupPath).catch(() => null))) {
-        await setStartupStatus('جارٍ حفظ نسخة احتياطية لبياناتك…');
-        await runPhp(php, ini, [path.join(backend, 'resources/desktop/backup.php'), state.database, backupPath], phpOptions);
-    }
-    await setStartupStatus('جارٍ تجهيز قاعدة البيانات…');
-    const migrationsExecuted = await ensureMigrations(dataRoot, state.database, app.getVersion(),
-        () => runPhp(php, ini, ['artisan', 'migrate', '--force', '--no-interaction'], phpOptions));
-    await setStartupStatus('جارٍ تشغيل التطبيق…');
-    server = startChild(['-S', `127.0.0.1:${port}`, '-t', path.join(backend, 'public'), path.join(backend, 'resources/desktop/router.php')]);
-    server.on('error', error => { if (!closing) dialog.showErrorBox('WaslaPOS', error.message); });
-    let ready = false;
-    for (let attempt = 0; attempt < 100; attempt++) {
-        if (server.exitCode !== null) throw new Error('The local server stopped. Check logs/backend.log.');
-        try {
-            const response = await fetch(origin + '/up', { signal: AbortSignal.timeout(1000) });
-            if (response.ok) { ready = true; break; }
-        } catch { /* The local server is still starting. */ }
-        await new Promise(resolve => setTimeout(resolve, 200));
-    }
-    if (!ready) throw new Error('The local server did not start. Check logs/backend.log.');
-
-    try { preferences = JSON.parse(await fs.readFile(path.join(dataRoot, 'preferences.json'), 'utf8')); } catch { preferences = {}; }
-    const consoleErrors = [];
-    if (smokeTest) window.webContents.on('console-message', details => { if (details.level === 'error') consoleErrors.push(details.message); });
+/** Keeps the window on the app's own pages and lets them print through Electron. */
+async function protectWindow() {
     window.webContents.on('will-navigate', (event, target) => {
         if (!isLocalNavigation(target, origin)) event.preventDefault();
     });
@@ -308,6 +247,169 @@ async function start() {
         if (error) throw new Error(error);
         return true;
     });
+}
+
+/**
+ * Turns sharing with the shop's other devices on or off. The local server listens again on the new address,
+ * so the app restarts; Windows may ask once to allow the app on private networks.
+ */
+async function setSharing(enabled) {
+    if (enabled) {
+        const { response } = await dialog.showMessageBox(window, { type: 'question', noLink: true, title: 'الأجهزة الأخرى في المحل',
+            message: 'السماح لأجهزة المحل الأخرى بالعمل على بيانات هذا الجهاز؟',
+            detail: 'تُثبَّت النسخة على الأجهزة الأخرى ويُختار «جهاز إضافي في المحل»، ثم يُكتب عنوان هذا الجهاز الذي يظهر في هذه القائمة بعد إعادة التشغيل.\n\n'
+                + 'يجب أن يبقى هذا الجهاز يعمل ما دامت الأجهزة الأخرى تعمل. إذا سأل Windows عن جدار الحماية فاسمح للبرنامج على الشبكات الخاصة.',
+            buttons: ['السماح وإعادة التشغيل', 'إلغاء'], defaultId: 0, cancelId: 1 });
+        if (response !== 0) return;
+    }
+    preferences.shareOnNetwork = enabled;
+    await savePreferences();
+    closing = true;
+    stopChildren();
+    app.relaunch();
+    app.exit(0);
+}
+
+/**
+ * Another device of a standalone store: the window works on the main device's pages over the shop's network,
+ * with no local server or data. Printing still goes to this device's own printers.
+ */
+async function startStation() {
+    try { preferences = JSON.parse(await fs.readFile(path.join(dataRoot, 'preferences.json'), 'utf8')); } catch { preferences = {}; }
+    const server = await readStation(dataRoot);
+    origin = server || 'http://station.invalid';
+    await protectWindow();
+    ipcMain.handle('wasla:station-connect', async (event, typed) => {
+        if (event.sender !== window.webContents || !event.senderFrame.url.startsWith('file:')) throw new Error('Unavailable.');
+        const address = stationAddress(typed);
+        if (!address) return 'اكتب عنوان الجهاز الرئيسي كما يظهر في قائمته، مثل 192.168.1.5:8765.';
+        if (!(await stationReachable(address))) return 'لم يرد الجهاز الرئيسي على هذا العنوان. تأكد أنه يعمل وأن «الأجهزة الأخرى في المحل» مسموحة فيه وأن الجهازين على نفس الشبكة.';
+        await saveStation(dataRoot, address);
+        origin = address;
+        await showMenu();
+        await window.loadURL(origin + '/dashboard/pos');
+        return null;
+    });
+    await showMenu();
+    if (server && await stationReachable(server)) await window.loadURL(origin + '/dashboard/pos');
+    else await showStationSetup(server ? 'لا يرد الجهاز الرئيسي على ' + server + '. تأكد أنه يعمل وعلى نفس الشبكة، ثم حاول مجددًا.' : '');
+    if (smokeTest) {
+        // The packaged check types the main device address on the setup page, as a cashier would.
+        if (!server && process.env.WASLA_STATION_ADDRESS) {
+            await window.webContents.executeJavaScript(`(() => { const input = document.querySelector('[data-station-form] input');
+                input.value = ${JSON.stringify(process.env.WASLA_STATION_ADDRESS)}; input.form.requestSubmit(); })()`);
+            for (let attempt = 0; attempt < 50 && window.webContents.getURL().startsWith('file:'); attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+        }
+        const text = await window.webContents.executeJavaScript('document.body.innerText.slice(0, 500)');
+        await fs.writeFile(path.join(dataRoot, 'smoke-result.json'), JSON.stringify({ mode, url: window.webContents.getURL(), text,
+            appVersion: app.getVersion(), saved: await readStation(dataRoot) }, null, 2));
+        await fs.writeFile(path.join(dataRoot, 'smoke-login.png'), (await window.webContents.capturePage()).toPNG());
+        app.quit();
+    }
+}
+
+async function stationReachable(address) {
+    try {
+        const response = await net.fetch(address + '/up', { signal: AbortSignal.timeout(4000) });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
+async function showStationSetup(message) {
+    const current = await readStation(dataRoot);
+    await window.loadFile(path.join(__dirname, 'station.html'), { query: { message, address: current ? new URL(current).host : '' } });
+}
+
+async function savePreferences() {
+    await fs.writeFile(path.join(dataRoot, 'preferences.json'), JSON.stringify(preferences), { mode: 0o600 });
+}
+
+async function start() {
+    const startupAt = Date.now();
+    const bundleRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../../storage/app/desktop-build/stage');
+    const backend = path.join(bundleRoot, 'backend');
+    php = path.join(bundleRoot, 'php/php.exe');
+    ini = path.join(bundleRoot, 'php/php.ini');
+    window = new BrowserWindow({ width: 1440, height: 960, minWidth: 1024, minHeight: 700, show: !smokeTest,
+        backgroundColor: '#f3f6fc', title: 'WaslaPOS', icon: path.join(backend, 'public/app-icon-512.png'),
+        webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true } });
+    window.setMenu(null);
+    if (!smokeTest) window.maximize();
+    await window.loadFile(path.join(__dirname, 'startup.html'));
+    const startupScreen = await window.webContents.executeJavaScript('!!document.querySelector("[data-startup-status]")');
+    const loadingScreenMs = Date.now() - startupAt;
+    const setStartupStatus = text => window.webContents.executeJavaScript(
+        `document.querySelector('[data-startup-status]').textContent = ${JSON.stringify(text)}`);
+    await setStartupStatus('جارٍ تجهيز بيانات التطبيق…');
+    const state = await initializeData(dataRoot);
+    databasePath = state.database;
+    mode = await chooseMode(dataRoot, state.database, async () => {
+        if (smokeTest) return process.env.WASLA_DESKTOP_MODE === 'standalone' ? 'standalone' : 'edge';
+        const { response } = await dialog.showMessageBox(window, { type: 'question', title: 'WaslaPOS', noLink: true,
+            message: 'كيف سيعمل البرنامج على هذا الجهاز؟',
+            detail: 'مرتبط بحساب أونلاين: يبيع بدون إنترنت ويرفع العمليات إلى حسابك على waslapos.app عند الاتصال.\n\n'
+                + 'مستقل بدون إنترنت: كل النظام يعمل على هذا الجهاز وحده، بدون حساب أونلاين ولا مزامنة.\n\n'
+                + 'جهاز إضافي في المحل: يعمل على بيانات الجهاز الرئيسي المستقل عبر شبكة المحل، بدون بيانات خاصة به.\n\nلا يمكن تغيير هذا الاختيار لاحقًا.',
+            buttons: ['مرتبط بحساب أونلاين', 'مستقل بدون إنترنت', 'جهاز إضافي في المحل'], defaultId: 0, cancelId: 0 });
+        return ['edge', 'standalone', 'station'][response] || 'edge';
+    });
+    const machineId = mode === 'standalone' ? await machineFingerprint(callback => execFile('reg',
+        ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { windowsHide: true }, callback)) : '';
+    if (mode === 'station') return startStation();
+    try { preferences = JSON.parse(await fs.readFile(path.join(dataRoot, 'preferences.json'), 'utf8')); } catch { preferences = {}; }
+    // A main device shared with the shop's other devices listens on its network at a known port.
+    let port;
+    if (mode === 'standalone' && preferences.shareOnNetwork) {
+        port = await reservePort(STATION_PORT, '0.0.0.0').catch(() => null);
+        sharing = port !== null;
+    }
+    port ||= await reservePort();
+    origin = `http://127.0.0.1:${port}`;
+    const environment = buildEnvironment(process.env, dataRoot, backend, port, state.key, mode, machineId);
+    centralServer = environment.BRANCH_SYNC_SERVER_URL;
+    phpOptions = { cwd: backend, env: environment, onSpawn: child => {
+        children.add(child);
+        child.on('exit', () => children.delete(child));
+    } };
+    const phpLog = createWriteStream(path.join(dataRoot, 'logs/backend.log'), { flags: 'a' });
+    const startChild = args => {
+        const child = spawn(php, ['-c', ini, ...args], { ...phpOptions, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        children.add(child);
+        child.stdout.pipe(phpLog, { end: false });
+        child.stderr.pipe(phpLog, { end: false });
+        child.on('exit', () => children.delete(child));
+        return child;
+    };
+
+    const backupPath = path.join(dataRoot, 'backups', `before-${app.getVersion()}.sqlite`);
+    if ((await fs.stat(state.database)).size > 0 && !(await fs.stat(backupPath).catch(() => null))) {
+        await setStartupStatus('جارٍ حفظ نسخة احتياطية لبياناتك…');
+        await runPhp(php, ini, [path.join(backend, 'resources/desktop/backup.php'), state.database, backupPath], phpOptions);
+    }
+    await setStartupStatus('جارٍ تجهيز قاعدة البيانات…');
+    const migrationsExecuted = await ensureMigrations(dataRoot, state.database, app.getVersion(),
+        () => runPhp(php, ini, ['artisan', 'migrate', '--force', '--no-interaction'], phpOptions));
+    await setStartupStatus('جارٍ تشغيل التطبيق…');
+    server = startChild(['-S', `${sharing ? '0.0.0.0' : '127.0.0.1'}:${port}`, '-t', path.join(backend, 'public'), path.join(backend, 'resources/desktop/router.php')]);
+    server.on('error', error => { if (!closing) dialog.showErrorBox('WaslaPOS', error.message); });
+    let ready = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if (server.exitCode !== null) throw new Error('The local server stopped. Check logs/backend.log.');
+        try {
+            const response = await fetch(origin + '/up', { signal: AbortSignal.timeout(1000) });
+            if (response.ok) { ready = true; break; }
+        } catch { /* The local server is still starting. */ }
+        await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    if (!ready) throw new Error('The local server did not start. Check logs/backend.log.');
+
+    const consoleErrors = [];
+    if (smokeTest) window.webContents.on('console-message', details => { if (details.level === 'error') consoleErrors.push(details.message); });
+    await protectWindow();
     ipcMain.handle('wasla:open-central', async (event, target) => {
         if (event.sender !== window.webContents || !isLocalNavigation(event.senderFrame.url, origin)) throw new Error('Unavailable.');
         const url = centralUrl(centralServer, target);

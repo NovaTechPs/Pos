@@ -259,3 +259,48 @@ test('only a sound store database passes the restore check', function (): void {
     array_map('unlink', glob($folder.'/*'));
     rmdir($folder);
 });
+
+test('another device of a standalone store remembers the main device address it reaches over the network', function (): void {
+    $script = <<<'JS'
+    const assert = require('node:assert/strict');
+    const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os');
+    const { initializeData, chooseMode, stationAddress, lanAddresses, readStation, saveStation, reservePort, STATION_PORT } = require(process.argv[1]);
+    (async () => {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wasla-station-'));
+        try {
+            const { database } = await initializeData(root);
+            assert.equal(await chooseMode(root, database, async () => 'station'), 'station');
+            assert.equal(await readStation(root), null);
+            await saveStation(root, 'http://192.168.1.5:8765');
+            assert.equal(await chooseMode(root, database, async () => 'edge'), 'station');
+            assert.equal(await readStation(root), 'http://192.168.1.5:8765');
+
+            assert.equal(STATION_PORT, 8765);
+            assert.equal(stationAddress(' 192.168.1.5 '), 'http://192.168.1.5:8765');
+            assert.equal(stationAddress('192.168.1.5:9000'), 'http://192.168.1.5:9000');
+            assert.equal(stationAddress('http://pos-main:8765/dashboard'), 'http://pos-main:8765');
+            for (const wrong of ['', 'ftp://192.168.1.5', 'https://user:secret@192.168.1.5', 'http://']) assert.equal(stationAddress(wrong), null, wrong);
+
+            assert.deepEqual(lanAddresses({
+                loopback: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+                wifi: [{ address: 'fe80::1', family: 'IPv6', internal: false }, { address: '192.168.1.5', family: 'IPv4', internal: false }],
+                cable: [{ address: '10.0.0.7', family: 4, internal: false }],
+            }), ['http://192.168.1.5:8765', 'http://10.0.0.7:8765']);
+
+            const taken = await reservePort();
+            const holder = require('node:net').createServer().listen(taken, '127.0.0.1');
+            await new Promise(resolve => holder.once('listening', resolve));
+            await assert.rejects(reservePort(taken, '127.0.0.1'));
+            holder.close();
+            console.log('STATION_OK');
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+        }
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    JS;
+    $process = new Process(['node', '-e', $script, dirname(__DIR__, 2).'/resources/desktop/runtime.cjs']);
+    $process->run();
+
+    expect($process->getErrorOutput())->toBe('')
+        ->and($process->getOutput())->toContain('STATION_OK');
+});
