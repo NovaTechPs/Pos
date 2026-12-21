@@ -42,12 +42,13 @@ class OpenDesktopPagesFromCentral
         'tenant.product' => 'الأصناف والأسعار على هذا الجهاز',
         'tenant.stock-vouchers' => 'سندات المخزون على هذا الجهاز',
         'tenant.stock-counts' => 'الجرد على هذا الجهاز',
+        'tenant.purchase-returns' => 'مردود المشتريات على هذا الجهاز',
     ];
 
     /** Fallback pages whose new records are saved on the device and uploaded later; offline they open by themselves. */
     private const DEVICE_WORK_PAGES = ['tenant.customer', 'tenant.receipts', 'tenant.payment', 'tenant.sales-orders', 'tenant.sales-orders.create',
         'tenant.sales-returns', 'tenant.returns', 'tenant.purchase-invoices', 'tenant.product',
-        'tenant.stock-vouchers', 'tenant.stock-counts'];
+        'tenant.stock-vouchers', 'tenant.stock-counts', 'tenant.purchase-returns'];
 
     /**
      * @param  Closure(Request): (Response)  $next

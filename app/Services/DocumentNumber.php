@@ -32,9 +32,13 @@ class DocumentNumber
         return self::next('payments', 'voucher_number', $tenantId, $type === 'receipt' ? self::RECEIPT_PREFIX : self::PAYMENT_PREFIX);
     }
 
+    /** The next purchase return number, with the device's code on the desktop app so it never repeats one of the website. */
     public static function purchaseReturn(int $tenantId): string
     {
-        return self::next('purchase_returns', 'reference_number', $tenantId, self::PURCHASE_RETURN_PREFIX);
+        $device = app(DeviceRecords::class);
+
+        return self::next('purchase_returns', 'reference_number', $tenantId,
+            self::PURCHASE_RETURN_PREFIX.($device->enabled() ? $device->code($tenantId).'-' : ''));
     }
 
     /** The next staff customer order number: ORD-1, ORD-2… or ORD-{device code}-1… on the desktop app. */

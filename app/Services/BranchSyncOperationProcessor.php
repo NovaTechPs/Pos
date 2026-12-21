@@ -48,6 +48,12 @@ class BranchSyncOperationProcessor
             return;
         }
 
+        if ($operation->operation_type === 'purchase_return.created') {
+            $this->processPurchaseReturn($operation);
+
+            return;
+        }
+
         if ($operation->operation_type === 'stock_voucher.created') {
             $this->processStockVoucher($operation);
 
@@ -272,6 +278,52 @@ class BranchSyncOperationProcessor
      * The central number of a customer named by a device. A customer made on the device has a temporary
      * number there, and keeps it in operations saved before the device learned the central one.
      */
+    /**
+     * Saves a purchase return to a supplier recorded on a device without internet, under the device's number.
+     * The same return arriving again is recognized by its number, supplier and total.
+     */
+    private function processPurchaseReturn(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['return'] ?? [], [
+            'reference_number' => ['required', 'string', 'max:100'],
+            'date' => ['required', 'date'],
+            'party_id' => ['required', 'integer'],
+            'total' => ['required', 'numeric', 'min:0'],
+            'discount_type' => ['required', 'in:fixed,percentage'],
+            'discount_rate' => ['required', 'numeric', 'min:0'],
+            'tax_percent' => ['required', 'numeric', 'min:0'],
+            'paid' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'created_by' => ['required', 'integer'],
+            'lines' => ['required', 'array', 'min:1', 'max:1000'],
+            'lines.*.product_id' => ['required', 'integer', 'distinct'],
+            'lines.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'lines.*.bonus' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.price' => ['required', 'numeric', 'min:0'],
+        ])->validate();
+        $data['party_id'] = $this->centralPartyId($operation, (int) $data['party_id']);
+        $saved = DB::table('purchase_returns')->where('tenant_id', $operation->tenant_id)->where('reference_number', $data['reference_number'])->first();
+        if ($saved) {
+            if ((int) $saved->supplier_id !== (int) $data['party_id'] || abs((float) $saved->total - (float) $data['total']) >= 0.01) {
+                throw new RuntimeException('رقم مردود المشتريات '.$data['reference_number'].' مستخدم في النظام المركزي لمردود آخر.');
+            }
+            $operation->result = ['purchase_return_id' => (int) $saved->id];
+
+            return;
+        }
+        $this->assertTenantUser($operation->tenant_id, $data['created_by']);
+        if (! Party::query()->where('tenant_id', $operation->tenant_id)->where('is_active', true)->whereKey($data['party_id'])->exists()) {
+            throw new RuntimeException('المورد غير موجود أو موقوف في النظام المركزي.');
+        }
+        try {
+            $id = app(PurchaseReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'], $data);
+        } catch (\DomainException $exception) {
+            throw new RuntimeException($exception->getMessage(), 0, $exception);
+        }
+        $operation->result = ['purchase_return_id' => $id];
+    }
+
     /** Saves a stock in/out voucher made on a device, once under its number, as the stock vouchers page does. */
     private function processStockVoucher(BranchSyncOperation $operation): void
     {

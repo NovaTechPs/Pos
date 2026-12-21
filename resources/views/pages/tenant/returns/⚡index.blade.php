@@ -11,6 +11,7 @@ use App\Services\MovingAverageCost;
 use App\Services\PartyBalance;
 use App\Services\DeviceRecords;
 use App\Services\PdfFilename;
+use App\Services\PurchaseReturnWriter;
 use App\Services\SalesReturnWriter;
 use App\Services\StockMovementContext;
 use Illuminate\Contracts\View\View;
@@ -261,12 +262,6 @@ new class extends Component
 
     public function updatedKind(): void
     {
-        if ($this->kind === 'purchase' && app(DeviceRecords::class)->enabled()) {
-            $this->kind = 'sale';
-            $this->errorMessage = 'مردود المشتريات يُسجَّل من النظام المركزي. على هذا الجهاز يُسجَّل مردود المبيعات فقط.';
-
-            return;
-        }
         $this->selectedPartyId = null;
         $this->selectedPartyName = '';
         $this->partySearch = '';
@@ -1049,8 +1044,8 @@ new class extends Component
 
             return;
         }
-        if (($this->currentReturnId || $this->kind !== 'sale')
-            && $this->refusedOnDevice('على هذا الجهاز يُسجَّل مردود مبيعات جديد فقط. التعديل ومردود المشتريات من النظام المركزي.')) {
+        if ($this->currentReturnId
+            && $this->refusedOnDevice('على هذا الجهاز يُسجَّل المردود الجديد فقط. تعديل المرتجعات المحفوظة من النظام المركزي.')) {
             return;
         }
         if (! $this->currentReturnId && ! $this->restoringReturnId && $this->resolveTakenNumber()) {
@@ -1125,6 +1120,20 @@ new class extends Component
                     $device->queueSalesReturn($order, $data, auth()->id());
 
                     return (int) $order->id;
+                }
+                if (! $old) {
+                    $data = [
+                        'reference_number' => $this->invoiceNumber, 'date' => $this->invoiceDate, 'party_id' => (int) $party->id,
+                        'discount_type' => $this->discountType, 'discount_rate' => (float) $this->discountRate,
+                        'tax_percent' => (float) $this->taxPercent, 'paid' => (float) $this->paidAmount,
+                        'payment_method' => $this->paymentMethod, 'notes' => $this->notes ?: null,
+                        'lines' => array_map(fn (array $line): array => ['product_id' => (int) $line['id'], 'quantity' => (float) $line['quantity'],
+                            'bonus' => (float) ($line['bonus'] ?? 0), 'price' => (float) $line['price']], array_values($this->lines)),
+                    ];
+                    $id = app(PurchaseReturnWriter::class)->create($tenantId, $branchId, auth()->id(), $data);
+                    app(DeviceRecords::class)->queuePurchaseReturn($id, $data, auth()->id());
+
+                    return $id;
                 }
                 $changes = $this->stockChanges($old, $this->lines, $branchId);
                 $costPlan = $this->purchaseReturnCostPlan($old, $this->lines);

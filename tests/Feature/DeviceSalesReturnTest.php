@@ -144,7 +144,7 @@ test('the central server refuses an uploaded return it cannot save, and changes 
     expect((float) $this->stock->fresh()->stock_quantity)->toBe(10.0);
 })->with(['number taken', 'customer not uploaded', 'unknown product', 'no stock row', 'paid above total']);
 
-test('a device does not change saved returns or record purchase returns', function (): void {
+test('a device does not change saved returns', function (): void {
     onDesktopDevice();
     saveDeviceSalesReturn($this->customer, $this->product);
     $return = Order::query()->where('type', 'return')->sole();
@@ -153,8 +153,6 @@ test('a device does not change saved returns or record purchase returns', functi
         ->assertSet('editing', false)->assertSet('errorMessage', 'عدّل المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.');
     Livewire::test('pages::tenant.returns.index')->call('loadReturn', $return->id)->call('deleteReturn')
         ->assertSet('errorMessage', 'احذف المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.');
-    Livewire::test('pages::tenant.returns.index')->set('kind', 'purchase')->assertSet('kind', 'sale')
-        ->assertSet('errorMessage', 'مردود المشتريات يُسجَّل من النظام المركزي. على هذا الجهاز يُسجَّل مردود المبيعات فقط.');
     Livewire::test('pages::tenant.returns.index')->call('openDeletedReturn', $return->id, true)
         ->assertSet('errorMessage', 'استرجاع المردودات المحذوفة ونسخها من النظام المركزي.');
 

@@ -85,6 +85,11 @@ class DeviceRecords
                 'title' => trim(($payload['count']['count_number'] ?? '').' · '.count($payload['count']['items'] ?? []).' صنف', ' ·'),
                 'amount' => null,
             ],
+            'purchase_return.created' => [
+                'type' => 'مردود مشتريات',
+                'title' => trim(($payload['return']['reference_number'] ?? '').' · '.($payload['return']['party_name'] ?? ''), ' ·'),
+                'amount' => isset($payload['return']['total']) ? (float) $payload['return']['total'] : null,
+            ],
             'purchase.created' => [
                 'type' => 'فاتورة مشتريات',
                 'title' => trim(($payload['purchase']['reference_number'] ?? '').' · '.($payload['purchase']['supplier_name'] ?? ''), ' ·'),
@@ -432,6 +437,35 @@ class DeviceRecords
             'party_id' => (int) $data['party_id'],
             'party_name' => (string) $return->customer_name,
             'total' => abs((float) $return->total),
+            'discount_type' => (string) $data['discount_type'],
+            'discount_rate' => (float) $data['discount_rate'],
+            'tax_percent' => (float) $data['tax_percent'],
+            'paid' => (float) $data['paid'],
+            'payment_method' => (string) $data['payment_method'],
+            'notes' => $data['notes'],
+            'created_by' => $createdBy,
+            'lines' => $data['lines'],
+        ]]);
+    }
+
+    /**
+     * Queues a purchase return to a supplier saved on this device; the server saves it again with
+     * PurchaseReturnWriter under the same number.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function queuePurchaseReturn(int $returnId, array $data, ?int $createdBy): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $return = DB::table('purchase_returns')->where('id', $returnId)->first();
+        $this->queue((int) $return->tenant_id, (int) $return->branch_id, 'purchase_return.created', ['return' => [
+            'reference_number' => (string) $return->reference_number,
+            'date' => (string) $data['date'],
+            'party_id' => (int) $data['party_id'],
+            'party_name' => (string) DB::table('parties')->where('id', $data['party_id'])->value('name'),
+            'total' => (float) $return->total,
             'discount_type' => (string) $data['discount_type'],
             'discount_rate' => (float) $data['discount_rate'],
             'tax_percent' => (float) $data['tax_percent'],
