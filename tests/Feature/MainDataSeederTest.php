@@ -49,8 +49,13 @@ test('main seeder does not bootstrap over an existing or deleted account', funct
 });
 
 test('docker starts main seeding after migrations and never clears the database', function () {
-    $docker = file_get_contents(base_path('Dockerfile'));
-    expect($docker)->toContain('php artisan db:seed --class=MainDataSeeder --force --no-interaction')
-        ->not->toContain('migrate:fresh')->not->toContain('wasla:restore-fresh');
-    expect(strpos($docker, 'php artisan migrate'))->toBeLessThan(strpos($docker, 'php artisan db:seed'));
+    $dockerfile = file_get_contents(base_path('Dockerfile'));
+    $startup = file_get_contents(base_path('docker/start.sh'));
+
+    expect($dockerfile)->toContain('COPY docker/start.sh /usr/local/bin/start-pos')
+        ->and($startup)->toContain('php artisan db:seed --class=MainDataSeeder --force --no-interaction');
+    foreach ([$dockerfile, $startup] as $script) {
+        expect($script)->not->toContain('migrate:fresh')->not->toContain('wasla:restore-fresh');
+    }
+    expect(strpos($startup, 'php artisan migrate'))->toBeLessThan(strpos($startup, 'php artisan db:seed'));
 });

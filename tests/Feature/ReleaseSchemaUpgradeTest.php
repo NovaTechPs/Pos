@@ -81,14 +81,17 @@ test('release migration upgrades the legacy employees table with missing tenant 
         ->and($employee->user_id)->toBe($user->id);
 });
 
-test('container applies migrations successfully before starting the web server without seeding demo data', function (): void {
+test('container applies migrations right after the pre-deploy backup without seeding demo data', function (): void {
     $dockerfile = file_get_contents(base_path('Dockerfile'));
-    $startup = substr($dockerfile, strpos($dockerfile, 'CMD '));
+    $startup = str_replace("\r\n", "\n", file_get_contents(base_path('docker/start.sh')));
+    $deployTasks = substr($startup, strpos($startup, 'run_deploy_tasks() {'));
 
-    expect($startup)->toContain('&& php artisan migrate --force --no-interaction')
-        ->not->toContain('--seed');
-    expect(strpos($startup, 'php artisan migrate'))->toBeLessThan(strpos($startup, 'php artisan optimize'))
-        ->and(strpos($startup, 'php artisan migrate'))->toBeLessThan(strpos($startup, 'php-fpm'));
+    expect($dockerfile)->toContain('CMD ["/usr/local/bin/start-pos"]')
+        ->and($startup)->not->toContain('--seed')
+        ->and($deployTasks)->toContain("php artisan backup:before-deploy --no-interaction \\\n        && php artisan migrate --force --no-interaction");
+    // The web server answers first; the deploy tasks, migrations included, run after it in the background.
+    expect(strpos($startup, 'php-fpm -D'))->toBeLessThan(strpos($startup, 'run_deploy_tasks &'))
+        ->and(strpos($deployTasks, 'php artisan migrate'))->toBeLessThan(strpos($deployTasks, 'php artisan optimize'));
 });
 
 test('release migration selects only the grouped user id when checking duplicate employee accounts', function (): void {
