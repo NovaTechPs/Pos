@@ -1,17 +1,16 @@
 <?php
 
 use App\Models\Branch;
-use App\Models\BranchProduct;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\StockVoucher;
 use App\Models\StockVoucherItem;
+use App\Services\DeviceRecords;
 use App\Services\PosProductSearch;
-use App\Services\StockMovementContext;
+use App\Services\StockVoucherWriter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -236,6 +235,9 @@ new class extends Component
     public function editVoucher(int $voucherId): void
     {
         $this->authorize('products.stock.adjust');
+        if ($this->refusedOnDevice('عدّل سندات المخزون من النظام المركزي بعد ترحيلها.')) {
+            return;
+        }
         $tenantId = (int) auth()->user()?->tenant_id;
         abort_unless($tenantId, 403);
 
@@ -286,26 +288,12 @@ new class extends Component
     public function deleteVoucher(int $voucherId): void
     {
         $this->authorize('products.stock.adjust');
+        if ($this->refusedOnDevice('احذف سندات المخزون من النظام المركزي بعد ترحيلها.')) {
+            return;
+        }
         $tenantId = auth()->user()?->tenant_id;
 
-        DB::transaction(function () use ($tenantId, $voucherId): void {
-            $voucher = $this->stockVoucherQuery((int) $tenantId)->lockForUpdate()->with('items')->findOrFail($voucherId);
-            $direction = $voucher->type === 'in' ? -1 : 1;
-            $stocks = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $voucher->branch_id)
-                ->whereIn('product_id', $voucher->items->pluck('product_id'))->lockForUpdate()->get()->keyBy('product_id');
-            $costPlan = $this->costPlan((int) $tenantId, $voucher, []);
-
-            foreach ($voucher->items as $item) {
-                $stock = $stocks->get($item->product_id);
-                abort_unless($stock, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
-                $delta = $direction * (float) $item->quantity;
-                abort_if((float) $stock->stock_quantity + $delta < -0.0005, 422, 'لا يمكن حذف السند لأن الرصيد الحالي لا يسمح بعكس كمية الإخراج.');
-                StockMovementContext::voucher('stock_voucher_reversal', $voucher->voucher_number, fn () => $stock->increment('stock_quantity', $delta));
-            }
-
-            $this->applyCostPlan((int) $tenantId, $costPlan);
-            $voucher->delete();
-        });
+        app(StockVoucherWriter::class)->delete($this->stockVoucherQuery((int) $tenantId)->findOrFail($voucherId));
 
         if ($this->editingVoucherId === $voucherId) {
             $this->cancelEditing();
@@ -315,40 +303,18 @@ new class extends Component
     }
 
     /**
-     * For the moving average cost: an in-voucher receives its lines at their unit cost, and the in-voucher
-     * being edited or deleted gives its old lines back at theirs. Out-vouchers leave at the average.
-     *
-     * @param  list<array{product_id: string|int, quantity: float|int|string, unit_cost: float|int|string}>  $receivedLines
-     * @return array{stock: array<int, float>, moves: array<int, list<array{0: float, 1: float}>>}|null
+     * On a desktop device (edge mode) new vouchers are saved and uploaded later; changing or deleting saved
+     * ones stays on the central system.
      */
-    private function costPlan(int $tenantId, ?StockVoucher $previous, array $receivedLines): ?array
+    private function refusedOnDevice(string $message): bool
     {
-        $averageCost = app(\App\Services\MovingAverageCost::class);
-        if (! $averageCost->enabled($tenantId)) {
-            return null;
+        if (! app(DeviceRecords::class)->enabled()) {
+            return false;
         }
-        $moves = [];
-        if ($previous?->type === 'in') {
-            foreach ($previous->items as $item) {
-                $moves[(int) $item->product_id][] = [-(float) $item->quantity, (float) $item->unit_cost];
-            }
-        }
-        foreach ($receivedLines as $line) {
-            $moves[(int) $line['product_id']][] = [(float) $line['quantity'], (float) $line['unit_cost']];
-        }
+        $this->successMessage = null;
+        $this->errorMessage = $message;
 
-        return ['stock' => $averageCost->stockOnHand($tenantId, array_keys($moves)), 'moves' => $moves];
-    }
-
-    /** @param  array{stock: array<int, float>, moves: array<int, list<array{0: float, 1: float}>>}|null  $plan */
-    private function applyCostPlan(int $tenantId, ?array $plan): void
-    {
-        foreach ($plan['moves'] ?? [] as $productId => $moves) {
-            $product = Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->lockForUpdate()->find($productId);
-            if ($product) {
-                app(\App\Services\MovingAverageCost::class)->apply($product, $plan['stock'][$productId] ?? 0.0, $moves);
-            }
-        }
+        return true;
     }
 
     public function save(): void
@@ -356,6 +322,9 @@ new class extends Component
         $this->authorize('products.stock.adjust');
         $this->successMessage = null;
         $this->errorMessage = null;
+        if ($this->editingVoucherId && $this->refusedOnDevice('عدّل سندات المخزون من النظام المركزي بعد ترحيلها.')) {
+            return;
+        }
         $this->validate([
             'type' => ['required', 'in:in,out'],
             'branchId' => ['required', 'integer'],
@@ -373,72 +342,16 @@ new class extends Component
         $productIds = array_map(fn (array $line): int => (int) $line['product_id'], $this->lines);
         abort_unless(Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')->whereIn('id', $productIds)->count() === count($productIds), 404);
 
-        $voucherNumber = strtoupper($this->type === 'in' ? 'SIN' : 'SOUT').'-'.now()->format('YmdHis').'-'.Str::upper(Str::random(5));
-        $sourceType = $this->type === 'in' ? 'stock_in' : 'stock_out';
-
-        DB::transaction(function () use ($tenantId, $user, $voucherNumber, $sourceType): void {
-            $existingVoucher = $this->editingVoucherId
-                ? $this->stockVoucherQuery((int) $tenantId)->lockForUpdate()->with('items')->findOrFail($this->editingVoucherId)
-                : null;
-            abort_if($existingVoucher && (int) $existingVoucher->branch_id !== (int) $this->branchId, 422, 'لا يمكن نقل السند إلى فرع آخر أثناء تعديله.');
-            $productIds = array_values(array_unique(array_merge(
-                array_map(fn (array $line): int => (int) $line['product_id'], $this->lines),
-                $existingVoucher?->items->pluck('product_id')->map(fn ($id): int => (int) $id)->all() ?? [],
-            )));
-            $stocks = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $this->branchId)
-                ->whereIn('product_id', $productIds)->lockForUpdate()->get()->keyBy('product_id');
-            $costPlan = $this->costPlan((int) $tenantId, $existingVoucher, $this->type === 'in' ? $this->lines : []);
-
-            if ($existingVoucher) {
-                $reversalDirection = $existingVoucher->type === 'in' ? -1 : 1;
-                foreach ($existingVoucher->items as $oldItem) {
-                    $stock = $stocks->get($oldItem->product_id);
-                    abort_unless($stock, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
-                    $delta = $reversalDirection * (float) $oldItem->quantity;
-                    abort_if((float) $stock->stock_quantity + $delta < -0.0005, 422, 'لا يمكن تعديل السند لأن الرصيد الحالي لا يسمح بعكس كمية الإخراج.');
-                    StockMovementContext::voucher('stock_voucher_reversal', $existingVoucher->voucher_number, fn () => $stock->increment('stock_quantity', $delta));
-                }
-                $existingVoucher->update(['type' => $this->type, 'notes' => trim($this->notes) ?: null]);
-                $existingVoucher->items()->delete();
+        $editing = $this->editingVoucherId ? $this->stockVoucherQuery((int) $tenantId)->findOrFail($this->editingVoucherId) : null;
+        $voucher = DB::transaction(function () use ($user, $editing): StockVoucher {
+            $voucher = app(StockVoucherWriter::class)->save($user, (int) $this->branchId, $this->type, $this->notes, $this->lines, $editing);
+            if (! $editing) {
+                app(DeviceRecords::class)->queueStockVoucher($voucher);
             }
 
-            foreach ($this->lines as $line) {
-                $productId = (int) $line['product_id'];
-                $quantity = (float) $line['quantity'];
-                $stock = $stocks->get($productId);
-
-                if (! $stock && $this->type === 'out') {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['lines' => ['لا يمكن إخراج صنف غير موجود في مخزون الفرع.']]);
-                }
-                if (! $stock) {
-                    $stock = BranchProduct::create([
-                        'tenant_id' => $tenantId, 'branch_id' => $this->branchId, 'product_id' => $productId,
-                        'stock_quantity' => 0, 'created_by' => $user->id,
-                    ]);
-                    $stocks->put($productId, $stock);
-                }
-                if ($this->type === 'out' && (float) $stock->stock_quantity + .0005 < $quantity) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['lines' => ['كمية الإخراج أكبر من المتبقي للصنف المحدد.']]);
-                }
-
-                $stockVoucher ??= $existingVoucher ?? StockVoucher::create([
-                    'tenant_id' => $tenantId, 'branch_id' => $this->branchId, 'voucher_number' => $voucherNumber,
-                    'type' => $this->type, 'notes' => trim($this->notes) ?: null, 'created_by' => $user->id,
-                ]);
-                StockVoucherItem::create([
-                    'tenant_id' => $tenantId, 'stock_voucher_id' => $stockVoucher->id,
-                    'product_id' => $productId, 'quantity' => $quantity,
-                    'unit_cost' => round((float) $line['unit_cost'], 2),
-                ]);
-                StockMovementContext::reference($sourceType, $stockVoucher->id, function () use ($stock, $quantity): void {
-                    $this->type === 'in'
-                        ? $stock->increment('stock_quantity', $quantity)
-                        : $stock->decrement('stock_quantity', $quantity);
-                }, $existingVoucher?->voucher_number ?? $voucherNumber);
-            }
-
-            $this->applyCostPlan((int) $tenantId, $costPlan);
+            return $voucher;
         });
+        $voucherNumber = $voucher->voucher_number;
 
         $this->successMessage = $this->editingVoucherId
             ? 'تم تعديل السند '.$this->editingVoucherNumber.' بنجاح.'

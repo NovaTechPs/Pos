@@ -5,6 +5,7 @@ use App\Models\BranchProduct;
 use App\Models\Product;
 use App\Models\StockCount;
 use App\Models\StockCountItem;
+use App\Services\DeviceRecords;
 use App\Services\PosProductSearch;
 use App\Services\ScannedCode;
 use App\Services\StockMovementContext;
@@ -225,6 +226,7 @@ new class extends Component
             }
 
             $count->update(['status' => 'approved', 'approved_by' => auth()->id(), 'approved_at' => now(), 'notes' => trim($this->notes) ?: null]);
+            app(DeviceRecords::class)->queueStockCount($count);
         });
 
         $this->resetMessages();

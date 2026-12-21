@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\StockCount;
+use App\Models\StockVoucher;
 use App\Models\TenantSetting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +74,16 @@ class DeviceRecords
                 'type' => 'تغيير سعر',
                 'title' => (string) ($payload['prices']['product_name'] ?? ''),
                 'amount' => isset($payload['prices']['retail_price']) ? (float) $payload['prices']['retail_price'] : null,
+            ],
+            'stock_voucher.created' => [
+                'type' => ($payload['voucher']['type'] ?? '') === 'out' ? 'سند إخراج مخزون' : 'سند إدخال مخزون',
+                'title' => (string) ($payload['voucher']['voucher_number'] ?? ''),
+                'amount' => null,
+            ],
+            'stock_count.approved' => [
+                'type' => 'جرد مخزون',
+                'title' => trim(($payload['count']['count_number'] ?? '').' · '.count($payload['count']['items'] ?? []).' صنف', ' ·'),
+                'amount' => null,
             ],
             'purchase.created' => [
                 'type' => 'فاتورة مشتريات',
@@ -464,6 +476,46 @@ class DeviceRecords
                     'total' => (float) $item->subtotal,
                     'expiry_date' => $item->expiry_date,
                 ])->all(),
+        ]]);
+    }
+
+    /** Queues a stock in/out voucher saved on this device; the server saves it once under its number. */
+    public function queueStockVoucher(StockVoucher $voucher): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $this->queue((int) $voucher->tenant_id, (int) $voucher->branch_id, 'stock_voucher.created', ['voucher' => [
+            'voucher_number' => $voucher->voucher_number,
+            'type' => $voucher->type,
+            'notes' => $voucher->notes,
+            'created_by' => (int) $voucher->created_by,
+            'created_at' => $voucher->created_at?->toISOString(),
+            'lines' => $voucher->items()->orderBy('id')->get()->map(fn ($item): array => [
+                'product_id' => (int) $item->product_id, 'quantity' => (float) $item->quantity, 'unit_cost' => (float) $item->unit_cost,
+            ])->all(),
+        ]]);
+    }
+
+    /**
+     * Queues a stock count approved on this device. The server applies the difference the device found for
+     * each product (counted less what the device held), so what reached the server meanwhile stays counted.
+     */
+    public function queueStockCount(StockCount $count): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $this->queue((int) $count->tenant_id, (int) $count->branch_id, 'stock_count.approved', ['count' => [
+            'count_number' => $count->count_number,
+            'notes' => $count->notes,
+            'created_by' => $count->created_by ? (int) $count->created_by : null,
+            'approved_by' => (int) $count->approved_by,
+            'approved_at' => $count->approved_at?->toISOString(),
+            'items' => $count->items()->orderBy('id')->get()->map(fn ($item): array => [
+                'product_id' => (int) $item->product_id, 'counted_quantity' => (float) $item->counted_quantity,
+                'system_quantity' => (float) $item->system_quantity, 'unit_cost' => (float) $item->unit_cost,
+            ])->all(),
         ]]);
     }
 

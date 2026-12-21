@@ -12,6 +12,8 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Models\Shift;
+use App\Models\StockCount;
+use App\Models\StockVoucher;
 use App\Models\TenantSetting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -42,6 +44,18 @@ class BranchSyncOperationProcessor
     {
         if ($operation->operation_type === 'product.created') {
             $this->processProduct($operation);
+
+            return;
+        }
+
+        if ($operation->operation_type === 'stock_voucher.created') {
+            $this->processStockVoucher($operation);
+
+            return;
+        }
+
+        if ($operation->operation_type === 'stock_count.approved') {
+            $this->processStockCount($operation);
 
             return;
         }
@@ -258,6 +272,90 @@ class BranchSyncOperationProcessor
      * The central number of a customer named by a device. A customer made on the device has a temporary
      * number there, and keeps it in operations saved before the device learned the central one.
      */
+    /** Saves a stock in/out voucher made on a device, once under its number, as the stock vouchers page does. */
+    private function processStockVoucher(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['voucher'] ?? [], [
+            'voucher_number' => ['required', 'string', 'max:60'],
+            'type' => ['required', 'in:in,out'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'created_by' => ['required', 'integer'],
+            'created_at' => ['nullable', 'date'],
+            'lines' => ['required', 'array', 'min:1', 'max:100'],
+            'lines.*.product_id' => ['required', 'integer'],
+            'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999.999'],
+            'lines.*.unit_cost' => ['required', 'numeric', 'gte:0', 'max:999999999.99'],
+        ])->validate();
+        $saved = StockVoucher::query()->where('tenant_id', $operation->tenant_id)->where('voucher_number', $data['voucher_number'])->first();
+        if ($saved) {
+            $operation->result = ['stock_voucher_id' => (int) $saved->id];
+
+            return;
+        }
+        $this->assertTenantUser($operation->tenant_id, $data['created_by']);
+        $productIds = array_unique(array_map(fn (array $line): int => (int) $line['product_id'], $data['lines']));
+        if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
+            throw new RuntimeException('أحد أصناف سند المخزون غير موجود في النظام المركزي.');
+        }
+        $voucher = app(StockVoucherWriter::class)->save(User::query()->findOrFail($data['created_by']), (int) $operation->branch_id,
+            $data['type'], $data['notes'] ?? null, $data['lines'], null, $data['voucher_number'],
+            isset($data['created_at']) ? Carbon::parse($data['created_at']) : null);
+        $operation->result = ['stock_voucher_id' => (int) $voucher->id];
+    }
+
+    /**
+     * Records a stock count approved on a device. Each counted product moves by the difference the device
+     * found, so sales and purchases that reached the server meanwhile are not undone.
+     */
+    private function processStockCount(BranchSyncOperation $operation): void
+    {
+        $data = Validator::make($operation->payload['count'] ?? [], [
+            'count_number' => ['required', 'string', 'max:60'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'created_by' => ['nullable', 'integer'],
+            'approved_by' => ['required', 'integer'],
+            'approved_at' => ['required', 'date'],
+            'items' => ['required', 'array', 'min:1', 'max:5000'],
+            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.counted_quantity' => ['required', 'numeric', 'min:0'],
+            'items.*.system_quantity' => ['required', 'numeric'],
+            'items.*.unit_cost' => ['required', 'numeric', 'min:0'],
+        ])->validate();
+        $saved = StockCount::query()->where('tenant_id', $operation->tenant_id)->where('count_number', $data['count_number'])->first();
+        if ($saved) {
+            $operation->result = ['stock_count_id' => (int) $saved->id];
+
+            return;
+        }
+        $this->assertTenantUser($operation->tenant_id, $data['approved_by']);
+        $this->assertTenantUser($operation->tenant_id, $data['created_by'] ?? null);
+        $productIds = array_map(fn (array $item): int => (int) $item['product_id'], $data['items']);
+        if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
+            throw new RuntimeException('أحد أصناف الجرد غير موجود في النظام المركزي.');
+        }
+
+        $count = StockCount::query()->create([
+            'tenant_id' => $operation->tenant_id, 'branch_id' => $operation->branch_id, 'count_number' => $data['count_number'],
+            'status' => 'approved', 'notes' => $data['notes'] ?? null, 'created_by' => $data['created_by'] ?? null,
+            'approved_by' => $data['approved_by'], 'approved_at' => Carbon::parse($data['approved_at']),
+        ]);
+        $stocks = BranchProduct::query()->where('tenant_id', $operation->tenant_id)->where('branch_id', $operation->branch_id)
+            ->whereIn('product_id', $productIds)->lockForUpdate()->get()->keyBy('product_id');
+        foreach ($data['items'] as $item) {
+            $count->items()->create(['tenant_id' => $operation->tenant_id, 'product_id' => $item['product_id'],
+                'counted_quantity' => $item['counted_quantity'], 'system_quantity' => $item['system_quantity'], 'unit_cost' => $item['unit_cost']]);
+            $difference = round((float) $item['counted_quantity'] - (float) $item['system_quantity'], 3);
+            if (abs($difference) < 0.0005) {
+                continue;
+            }
+            $stock = $stocks->get($item['product_id']) ?? BranchProduct::query()->create([
+                'tenant_id' => $operation->tenant_id, 'branch_id' => $operation->branch_id, 'product_id' => $item['product_id'], 'stock_quantity' => 0,
+            ]);
+            StockMovementContext::reference('stock_count', $count->id, fn () => $stock->increment('stock_quantity', $difference), $count->count_number);
+        }
+        $operation->result = ['stock_count_id' => (int) $count->id];
+    }
+
     private function centralPartyId(BranchSyncOperation $operation, ?int $partyId): ?int
     {
         if ($partyId === null || ! DeviceRecords::isLocalId($partyId)) {
