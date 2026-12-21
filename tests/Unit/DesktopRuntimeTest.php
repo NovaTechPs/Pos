@@ -204,3 +204,58 @@ test('desktop asks how a new installation works once and keeps linked installati
     expect($process->getErrorOutput())->toBe('')
         ->and($process->getOutput())->toContain('DESKTOP_MODE_OK');
 });
+
+test('restoring a backup keeps the current data aside and refuses a file that is not a store backup', function (): void {
+    $script = <<<'JAVASCRIPT'
+    const assert = require('node:assert/strict');
+    const fs = require('node:fs/promises');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { restoreBackup } = require(process.argv[1]);
+    (async () => {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'waslapos-restore-'));
+        await fs.mkdir(path.join(root, 'backups'));
+        const database = path.join(root, 'database.sqlite');
+        await fs.writeFile(database, 'today');
+        await fs.writeFile(database + '-wal', 'today journal');
+        await fs.writeFile(path.join(root, 'migration-state.json'), '{}');
+        const usb = path.join(root, 'usb.sqlite');
+        await fs.writeFile(usb, 'last week');
+        const copy = (source, destination) => fs.copyFile(source, destination);
+
+        await assert.rejects(restoreBackup(root, database, usb, async () => { throw new Error('not a backup'); }, copy));
+        assert.equal(await fs.readFile(database, 'utf8'), 'today');
+
+        const safety = await restoreBackup(root, database, usb, async () => {}, copy, new Date(Date.UTC(2026, 11, 21, 18, 30, 5)));
+        assert.equal(path.basename(safety), 'before-restore-2026-12-21-18-30-05.sqlite');
+        assert.equal(await fs.readFile(safety, 'utf8'), 'today');
+        assert.equal(await fs.readFile(database, 'utf8'), 'last week');
+        await assert.rejects(fs.access(database + '-wal'));
+        await assert.rejects(fs.access(path.join(root, 'migration-state.json')));
+        await fs.rm(root, { recursive: true, force: true });
+        console.log('RESTORE_OK');
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    JAVASCRIPT;
+    $process = new Process(['node', '-e', $script, dirname(__DIR__, 2).'/resources/desktop/runtime.cjs']);
+    $process->mustRun();
+    expect($process->getOutput())->toContain('RESTORE_OK');
+});
+
+test('only a sound store database passes the restore check', function (): void {
+    $folder = sys_get_temp_dir().'/wasla-verify-'.bin2hex(random_bytes(4));
+    mkdir($folder);
+    $store = new PDO('sqlite:'.$folder.'/store.sqlite');
+    foreach (['migrations', 'tenants', 'users', 'products', 'orders'] as $table) {
+        $store->exec("CREATE TABLE {$table} (id INTEGER PRIMARY KEY)");
+    }
+    $store->exec('INSERT INTO tenants (id) VALUES (1)');
+    $store = null;
+    file_put_contents($folder.'/photo.sqlite', 'not a database at all');
+    $verify = fn (string $file): Process => tap(new Process([PHP_BINARY, dirname(__DIR__, 2).'/resources/desktop/verify-backup.php', $folder.'/'.$file]))->run();
+
+    expect($verify('store.sqlite')->isSuccessful())->toBeTrue()
+        ->and($verify('photo.sqlite')->isSuccessful())->toBeFalse()
+        ->and($verify('photo.sqlite')->getErrorOutput())->toContain('ليس نسخة احتياطية صالحة');
+    array_map('unlink', glob($folder.'/*'));
+    rmdir($folder);
+});

@@ -3,7 +3,7 @@ const fs = require('node:fs/promises');
 const { createWriteStream } = require('node:fs');
 const path = require('node:path');
 const { spawn, execFile } = require('node:child_process');
-const { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday } = require('./runtime.cjs');
+const { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup } = require('./runtime.cjs');
 const { pageKey, printerMenu, printSnapshot, savePdfForPrinting } = require('./printing.cjs');
 const { centralUrl, isCentralNavigation, centralReachable, isConnectionFailure } = require('./central.cjs');
 
@@ -118,6 +118,7 @@ async function showMenu() {
                 } },
             ]),
             { label: 'نسخة احتياطية إلى فلاشة أو مجلد…', click: backupToChosenFolder },
+            { label: 'استرجاع نسخة احتياطية من فلاشة أو مجلد…', click: restoreFromChosenFile },
             { label: 'مجلد البيانات والنسخ الاحتياطية', click: () => shell.openPath(dataRoot) },
             { type: 'separator' }, { role: 'quit', label: 'خروج' },
         ] },
@@ -156,6 +157,42 @@ async function backupToChosenFolder() {
     } catch (error) {
         dialog.showErrorBox('تعذر حفظ النسخة الاحتياطية', error.message);
     }
+}
+
+/**
+ * Replaces the device's data with a backup the user chooses, after a warning. The local server stops first,
+ * the current data is kept in the backups folder, and the app starts again on the restored data.
+ */
+async function restoreFromChosenFile() {
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, { title: 'استرجاع نسخة احتياطية',
+        properties: ['openFile'], filters: [{ name: 'WaslaPOS backup', extensions: ['sqlite'] }] });
+    const chosen = filePaths?.[0];
+    if (canceled || !chosen) return;
+    const verify = file => runPhp(php, ini, [path.join(phpOptions.cwd, 'resources/desktop/verify-backup.php'), file], phpOptions);
+    try {
+        await verify(chosen);
+    } catch (error) {
+        dialog.showErrorBox('تعذر استرجاع النسخة الاحتياطية', error.message.replace(/^PHP exited with \d+: /, ''));
+        return;
+    }
+    const { response } = await dialog.showMessageBox(window, { type: 'warning', noLink: true, title: 'استرجاع نسخة احتياطية',
+        message: 'ستحل بيانات النسخة المختارة محل كل بيانات هذا الجهاز الآن.',
+        detail: 'ما سُجّل بعد تاريخ هذه النسخة يختفي من الجهاز. تُحفظ البيانات الحالية أولاً في مجلد النسخ الاحتياطية، ثم يُعاد تشغيل البرنامج.\n\n' + chosen,
+        buttons: ['استرجاع وإعادة التشغيل', 'إلغاء'], defaultId: 1, cancelId: 1 });
+    if (response !== 0) return;
+    closing = true;
+    const stopped = server && server.exitCode === null ? new Promise(resolve => server.once('exit', resolve)) : Promise.resolve();
+    stopChildren();
+    await Promise.race([stopped, new Promise(resolve => setTimeout(resolve, 5000))]);
+    try {
+        await restoreBackup(dataRoot, databasePath, chosen, verify,
+            (source, destination) => runPhp(php, ini, [path.join(phpOptions.cwd, 'resources/desktop/backup.php'), source, destination], phpOptions));
+    } catch (error) {
+        await dialog.showMessageBox(window, { type: 'error', title: 'تعذر استرجاع النسخة الاحتياطية',
+            message: 'بقيت بيانات الجهاز كما كانت. سيُعاد تشغيل البرنامج.', detail: error.message });
+    }
+    app.relaunch();
+    app.exit(0);
 }
 
 async function savePreferences() {

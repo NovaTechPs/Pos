@@ -154,4 +154,23 @@ async function backupToday(dataRoot, copy, now = new Date(), keepDays = 14) {
     return target;
 }
 
-module.exports = { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday };
+/**
+ * Puts a chosen backup (from a USB drive or a folder) in place of the device's database, while its local
+ * server is stopped. The file is checked first, and the current data is kept in the backups folder, so a
+ * wrong choice can be undone. The migration marker is removed so the next start updates an older backup.
+ */
+async function restoreBackup(dataRoot, database, chosen, verify, copy, now = new Date()) {
+    await verify(chosen);
+    const stamp = now.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const safety = path.join(dataRoot, 'backups', `before-restore-${stamp}.sqlite`);
+    await copy(database, safety);
+    const incoming = database + '.restoring';
+    await fs.rm(incoming, { force: true });
+    await copy(chosen, incoming);
+    for (const suffix of ['-wal', '-shm']) await fs.rm(database + suffix, { force: true });
+    await fs.rename(incoming, database);
+    await fs.rm(path.join(dataRoot, 'migration-state.json'), { force: true });
+    return safety;
+}
+
+module.exports = { initializeData, buildEnvironment, chooseMode, machineFingerprint, reservePort, runPhp, isLocalNavigation, createSyncRunner, ensureMigrations, backupToday, restoreBackup };
