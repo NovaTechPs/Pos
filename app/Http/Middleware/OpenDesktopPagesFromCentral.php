@@ -26,6 +26,8 @@ class OpenDesktopPagesFromCentral
         'tenant.sales-orders.edit',
         'tenant.sales-orders.pdf',
         'tenant.device-upload',
+        // Printed from the device's own reports page; the central reports page prints from the server.
+        'tenant.reports.print',
     ];
 
     /** Pages that open from the server when online and have a local, device-only version for offline use. */
@@ -43,12 +45,13 @@ class OpenDesktopPagesFromCentral
         'tenant.stock-vouchers' => 'سندات المخزون على هذا الجهاز',
         'tenant.stock-counts' => 'الجرد على هذا الجهاز',
         'tenant.purchase-returns' => 'مردود المشتريات على هذا الجهاز',
+        'tenant.reports' => 'تقارير بيانات هذا الجهاز',
     ];
 
     /** Fallback pages whose new records are saved on the device and uploaded later; offline they open by themselves. */
     private const DEVICE_WORK_PAGES = ['tenant.customer', 'tenant.receipts', 'tenant.payment', 'tenant.sales-orders', 'tenant.sales-orders.create',
         'tenant.sales-returns', 'tenant.returns', 'tenant.purchase-invoices', 'tenant.product',
-        'tenant.stock-vouchers', 'tenant.stock-counts', 'tenant.purchase-returns'];
+        'tenant.stock-vouchers', 'tenant.stock-counts', 'tenant.purchase-returns', 'tenant.reports'];
 
     /**
      * @param  Closure(Request): (Response)  $next
