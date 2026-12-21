@@ -82,7 +82,7 @@ class CustomerOrderBook
                     'branch_id' => $branchId,
                     'source' => 'staff',
                     'created_by' => $user->id,
-                    'reference' => 'ORD-'.now()->format('ymd').'-'.Str::upper(Str::random(5)),
+                    'reference' => DocumentNumber::customerOrder($tenantId),
                     'tracking_token' => Str::random(48),
                     'price_list' => 'wholesale',
                     'status' => $this->isShort($tenantId, $branchId, array_map(fn (array $line): float => $line['quantity'], $lines), $delivered)

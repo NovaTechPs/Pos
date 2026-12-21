@@ -201,7 +201,7 @@ class OnlineShop
                 'tenant_id' => $branch->tenant_id, 'branch_id' => $branch->id,
                 'party_id' => $account?->party_id, 'customer_account_id' => $account?->id,
                 'store_customer_id' => $storeCustomer?->id,
-                'reference' => 'WEB-'.now()->format('ymd').'-'.Str::upper(Str::random(5)),
+                'reference' => DocumentNumber::onlineOrder($branch->tenant_id),
                 'tracking_token' => Str::random(48),
                 'customer_name' => trim($contact['name']), 'customer_phone' => trim($contact['phone']),
                 'customer_address' => trim((string) ($contact['address'] ?? '')) ?: null,

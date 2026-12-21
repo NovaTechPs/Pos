@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Short running numbers for receipt vouchers (RC-1, RC-2…), payment vouchers (PY-1, PY-2…) and
- * purchase returns (PR1, PR2…), one sequence per store. Older long numbers stay as they are.
+ * purchase returns (PR1, PR2…) and customer orders (ORD-1… from staff, WEB-1… from the online shop), one sequence per store. Older long numbers stay as they are.
  * The Windows desktop app numbers its vouchers with its own device code instead.
  */
 class DocumentNumber
@@ -16,6 +16,10 @@ class DocumentNumber
     public const PAYMENT_PREFIX = 'PY-';
 
     public const PURCHASE_RETURN_PREFIX = 'PR';
+
+    public const CUSTOMER_ORDER_PREFIX = 'ORD-';
+
+    public const ONLINE_ORDER_PREFIX = 'WEB-';
 
     /** The next number of a receipt («receipt») or payment («payment») voucher. */
     public static function voucher(int $tenantId, string $type): string
@@ -33,6 +37,21 @@ class DocumentNumber
         return self::next('purchase_returns', 'reference_number', $tenantId, self::PURCHASE_RETURN_PREFIX);
     }
 
+    /** The next staff customer order number: ORD-1, ORD-2… or ORD-{device code}-1… on the desktop app. */
+    public static function customerOrder(int $tenantId): string
+    {
+        $device = app(DeviceRecords::class);
+        $prefix = self::CUSTOMER_ORDER_PREFIX.($device->enabled() ? $device->code($tenantId).'-' : '');
+
+        return self::next('customer_orders', 'reference', $tenantId, $prefix);
+    }
+
+    /** The next online shop order number: WEB-1, WEB-2… */
+    public static function onlineOrder(int $tenantId): string
+    {
+        return self::next('customer_orders', 'reference', $tenantId, self::ONLINE_ORDER_PREFIX);
+    }
+
     /** The prefix followed by one more than the highest running number saved under it, deleted documents included. */
     private static function next(string $table, string $column, int $tenantId, string $prefix): string
     {
@@ -40,7 +59,7 @@ class DocumentNumber
         $sequence = (int) DB::table($table)
             ->where('tenant_id', $tenantId)
             ->where($column, 'like', $prefix.'%')
-            ->where(DB::raw($column === 'voucher_number' ? 'LENGTH(voucher_number)' : 'LENGTH(reference_number)'), '<=', strlen($prefix) + 9)
+            ->where(DB::raw('LENGTH('.$column.')'), '<=', strlen($prefix) + 9)
             ->pluck($column)
             ->map(fn (string $number): int => preg_match($pattern, $number, $matches) ? (int) $matches[1] : 0)
             ->max();
