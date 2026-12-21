@@ -93,7 +93,7 @@
                 wire:click="previousInvoice"
                 wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice"
                 wire:loading.class="border-indigo-300! bg-indigo-50! text-indigo-700!"
-                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98]"
+                class="flex h-[42px] w-[6.5rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98]"
             >
                 <span class="text-sm" wire:loading.remove wire:target="previousInvoice">←</span>
                 <span wire:loading wire:target="previousInvoice" data-pos-nav-spinner aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 motion-reduce:animate-none"></span>
@@ -106,7 +106,7 @@
                 @disabled(!$currentInvoiceId)
                 wire:loading.attr="disabled" wire:target="previousInvoice,nextInvoice"
                 wire:loading.class="border-indigo-300! bg-indigo-50! text-indigo-700!"
-                class="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
+                class="flex h-[42px] w-[6.5rem] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-35 active:scale-[0.98]"
             >
                 <span>التالية</span>
                 <span class="text-sm" wire:loading.remove wire:target="nextInvoice">→</span>
@@ -136,10 +136,10 @@
             title="{{ $deleteInvoiceHint }}"
             wire:confirm="{{ $deletesReturn ? 'هل تريد حذف هذا المرتجع؟ ستُسحب كمياته من المخزون ويُلغى المبلغ المصروف أو المخصوم من حساب الزبون.' : 'هل تريد حذف هذه الفاتورة وإعادة كمياتها للمخزون؟' }}"
             wire:loading.attr="disabled" wire:target="deleteInvoice"
-            class="flex h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 px-4 text-xs font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
+            class="flex h-[42px] w-[8.5rem] shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl bg-red-600 px-2 text-xs leading-tight font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
             <span>{{ $deletesReturn ? 'حذف المرتجع' : 'حذف الفاتورة' }}</span>
             @if (!$canDeleteInvoice || !$currentInvoiceId)
-                <span class="text-xs font-medium">{{ !$canDeleteInvoice ? 'بدون صلاحية الحذف' : 'اختر فاتورة محفوظة' }}</span>
+                <span class="text-[0.65rem] font-medium">{{ !$canDeleteInvoice ? 'بدون صلاحية الحذف' : 'اختر فاتورة محفوظة' }}</span>
             @endif
         </button>
 
@@ -222,7 +222,7 @@
         ====================================================== --}}
         <button
             wire:click="toggleReturnMode"
-            class="flex h-[42px] items-center gap-2 rounded-xl border px-4 text-xs font-black shadow-sm transition active:scale-[0.98]
+            class="flex h-[42px] w-[8.5rem] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 text-xs font-black shadow-sm transition active:scale-[0.98]
                 {{
                     $isReturnMode
                         ? 'border-rose-500 bg-rose-600 text-white shadow-[0_4px_12px_rgba(244,63,94,0.18)] hover:bg-rose-700'
@@ -232,7 +232,7 @@
             <span class="text-sm">↩</span>
 
             <span>
-                {{ $isReturnMode ? 'وضع المرتجع مفعل' : 'مرتجع' }}
+                {{ $isReturnMode ? 'المرتجع مفعّل' : 'مرتجع' }}
             </span>
         </button>
 

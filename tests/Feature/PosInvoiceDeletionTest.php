@@ -146,6 +146,29 @@ test('delete button stays visible disabled on a new invoice and becomes availabl
     expect($readButton($restricted->html())->hasAttribute('disabled'))->toBeTrue();
 });
 
+test('toolbar buttons keep one fixed width whether an invoice is open or the till is in return mode', function (): void {
+    $classOf = function (string $html, string $xpath): string {
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return (string) (new DOMXPath($dom))->query($xpath)->item(0)?->getAttribute('class');
+    };
+    $buttons = [
+        '//*[@data-pos-delete-invoice]' => 'w-[8.5rem]',
+        '//button[@*[name()="wire:click"]="toggleReturnMode"]' => 'w-[8.5rem]',
+        '//button[@*[name()="wire:click"]="previousInvoice" and contains(@class, "h-[42px]")]' => 'w-[6.5rem]',
+        '//button[@*[name()="wire:click"]="nextInvoice" and contains(@class, "h-[42px]")]' => 'w-[6.5rem]',
+    ];
+    $component = Livewire::test('pages::tenant.pos.sales');
+
+    foreach ([fn () => null, fn () => $component->call('loadInvoice', $this->order->id), fn () => $component->call('toggleReturnMode')] as $step) {
+        $step();
+        foreach ($buttons as $xpath => $width) {
+            expect($classOf($component->html(), $xpath))->toContain($width)->toContain('shrink-0');
+        }
+    }
+});
+
 test('a deleted POS invoice says it was deleted when opened or searched again', function (): void {
     $number = $this->order->invoice_number;
     $this->pos->call('loadInvoice', $this->order->id)->call('deleteInvoice')
