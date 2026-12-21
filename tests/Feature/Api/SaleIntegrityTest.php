@@ -472,6 +472,20 @@ test('catalog exposes separate local and shared stock only when sharing is enabl
         ->and($product['shared_stock_quantity'])->toBe($enabled ? 25 : null);
 })->with([true, false]);
 
+test('catalog sends recent sales and stock across every branch for search ranking', function (): void {
+    $other = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Second store']);
+    BranchProduct::create(['tenant_id' => $this->tenant->id, 'branch_id' => $other->id,
+        'product_id' => $this->product->id, 'stock_quantity' => 5, 'retail_price' => 10]);
+    $this->postJson('/api/pos/orders', $this->payload)->assertCreated();
+    $data = $this->getJson('/api/pos/products?branch_id='.$this->branch->id)->assertOk()->json('categories');
+    $product = collect($data)->pluck('products')->flatten(1)->firstWhere('id', $this->product->id);
+    expect((float) $product['sold_quantity'])->toBe(2.0)
+        ->and((float) $product['total_stock_quantity'])->toBe(23.0);
+    $wholesale = $this->getJson('/api/wholesale/products?branch_id='.$this->branch->id)->assertOk()->json('products');
+    expect((float) $wholesale[0]['sold_quantity'])->toBe(2.0)
+        ->and((float) $wholesale[0]['total_stock_quantity'])->toBe(23.0);
+});
+
 test('retail can sell to a supplier without changing its classification or balance for a paid sale', function (): void {
     $party = Party::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'name' => 'Supplier buyer', 'type' => 'supplier', 'is_active' => true, 'current_balance' => 100]);
     $payload = array_replace($this->payload, ['customer_id' => $party->id]);

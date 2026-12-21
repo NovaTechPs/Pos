@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\VoucherEditController;
 use App\Http\Controllers\Api\WholesaleWorkspaceController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Middleware\AddProductRanking;
 use App\Http\Middleware\EnsureSaleIdempotency;
 use Illuminate\Support\Facades\Route;
 
@@ -46,13 +47,13 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/pos/invoices', [PosController::class, 'invoice'])->middleware('can:pos.invoice.search');
     Route::patch('/pos/invoices/{order}/receipt', [WholesaleWorkspaceController::class, 'updateInvoiceReceipt'])->middleware('can:sales_invoices.edit');
     Route::delete('/pos/invoices/{order}', [PosController::class, 'deleteInvoice'])->middleware('can:sales_invoices.delete');
-    Route::get('/pos/products', [PosController::class, 'index'])->middleware('can:pos.view');
+    Route::get('/pos/products', [PosController::class, 'index'])->middleware(['can:pos.view', AddProductRanking::class]);
     Route::post('/pos/products', [PosProductController::class, 'store'])->middleware(['can:pos.view', 'can:products.view', 'can:products.create']);
     Route::get('/pos/products/{product}/edit', [PosProductController::class, 'edit'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
     Route::put('/pos/products/{product}', [PosProductController::class, 'update'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
     Route::post('/pos/product-barcodes', [PosProductController::class, 'attach'])->middleware(['can:pos.view', 'can:products.barcode.manage']);
     Route::get('/wholesale/parties', [WholesaleWorkspaceController::class, 'parties'])->middleware('can:wholesale_sales.view');
-    Route::get('/wholesale/products', [WholesaleWorkspaceController::class, 'products'])->middleware('can:wholesale_sales.view');
+    Route::get('/wholesale/products', [WholesaleWorkspaceController::class, 'products'])->middleware(['can:wholesale_sales.view', AddProductRanking::class]);
     Route::post('/wholesale/orders', [WholesaleWorkspaceController::class, 'store'])->middleware(['can:wholesale_sales.create', EnsureSaleIdempotency::class]);
     Route::get('/wholesale/orders', [PosController::class, 'wholesaleOrders'])->middleware('can:wholesale_sales.view');
     Route::get('/wholesale/invoice', [WholesaleWorkspaceController::class, 'invoice'])->middleware('can:wholesale_sales.view');
