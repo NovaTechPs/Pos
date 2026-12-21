@@ -73,6 +73,8 @@
         {{ $slot }}
     </x-workspace-tabs>
 
+    @include('layouts.partials.server-timing-badge')
+
     @persist('toast')
         <flux:toast.group>
             <flux:toast />

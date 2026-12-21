@@ -34,11 +34,11 @@ new class extends Component {
         if (!$user) return;
 
         if ($user->isSaaSAdmin()) {
-            $this->tenants = Tenant::query()
+            $this->tenants = $this->oncePerRequest('admin_tenants', fn (): array => Tenant::query()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get()
-                ->toArray();
+                ->toArray());
             $this->canSwitchTenants = count($this->tenants) > 1;
 
             $currentTenant = collect($this->tenants)->firstWhere('id', session('active_tenant_id'))
@@ -49,11 +49,11 @@ new class extends Component {
                 $this->currentTenantSlug = $currentTenant['slug'] ?? $currentTenant['domain'] ?? (string) $currentTenant['id'];
             }
         } elseif ($user->isTenantOwner()) {
-            $this->tenants = $user->ownedTenants()
+            $this->tenants = $this->oncePerRequest('owned_tenants.'.$user->getKey(), fn (): array => $user->ownedTenants()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get()
-                ->toArray();
+                ->toArray());
             $this->canSwitchTenants = count($this->tenants) > 1;
 
             $currentTenant = collect($this->tenants)->firstWhere('id', session('active_tenant_id'))
@@ -147,17 +147,33 @@ new class extends Component {
         return $this->redirect(request()->header('Referer') ?? route('tenant.dashboard'), navigate: true);
     }
 
+    /**
+     * The side menu and the top bar each show this switcher on every page: run each list query once per request.
+     *
+     * @param  callable(): array<int, mixed>  $value
+     * @return array<int, mixed>
+     */
+    private function oncePerRequest(string $name, callable $value): array
+    {
+        $cacheKey = 'tenant_switcher.'.$name;
+        if (! request()->attributes->has($cacheKey)) {
+            request()->attributes->set($cacheKey, $value());
+        }
+
+        return request()->attributes->get($cacheKey);
+    }
+
     private function loadBranches(bool $selectDefault = false): void
     {
         $user = auth()->user();
         $maySwitch = $user && ($user->isSaaSAdmin() || $user->isTenantOwner());
         $this->branches = $this->currentTenantId && $maySwitch
-            ? Branch::query()
+            ? $this->oncePerRequest('branches.'.$this->currentTenantId, fn (): array => Branch::query()
                 ->where('tenant_id', $this->currentTenantId)
                 ->where('type', 'branch')
                 ->orderBy('name')
                 ->get(['id', 'name'])
-                ->toArray()
+                ->toArray())
             : [];
 
         // An employee with more than one branch switches between their own branches only.

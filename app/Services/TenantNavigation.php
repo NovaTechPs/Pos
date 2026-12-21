@@ -111,6 +111,20 @@ class TenantNavigation
             return [];
         }
 
+        // The side menu, the «فتح قسم» panel and the top bar all ask for the menu on every page: build it once per request.
+        $cacheKey = 'tenant_navigation.'.implode('.', [$user->getKey(), session('active_tenant_id'), session('active_branch_id'), app()->getLocale()]);
+        if (! request()->attributes->has($cacheKey)) {
+            request()->attributes->set($cacheKey, self::buildGroups($user));
+        }
+
+        return request()->attributes->get($cacheKey);
+    }
+
+    /**
+     * @return list<array{label: string, icon: string, items: list<array{route: string, url: string, label: string, icon: string, description: string, tone: string}>}>
+     */
+    private static function buildGroups(User $user): array
+    {
         $storeDomain = Branch::query()->where('id', session('active_branch_id'))
             ->where('tenant_id', session('active_tenant_id'))->value('domain');
         $groups = [];

@@ -38,7 +38,26 @@ new class extends Component {
     #[Computed]
     public function lowStockCount(): int
     {
-        return $this->canSee ? $this->lowStockQuery()->count() : 0;
+        return $this->canSee ? $this->oncePerRequest('low_count', fn (): int => $this->lowStockQuery()->count()) : 0;
+    }
+
+    /**
+     * The side menu and the top bar each show this component on every page: run each query once per request.
+     *
+     * @template TValue
+     *
+     * @param  callable(): TValue  $value
+     * @return TValue
+     */
+    private function oncePerRequest(string $name, callable $value): mixed
+    {
+        $user = auth()->user();
+        $cacheKey = 'stock_alerts.'.implode('.', [$name, $user?->getKey(), session('active_tenant_id') ?: $user?->tenant_id, $user?->activeBranchId()]);
+        if (! request()->attributes->has($cacheKey)) {
+            request()->attributes->set($cacheKey, $value());
+        }
+
+        return request()->attributes->get($cacheKey);
     }
 
     /**
@@ -54,7 +73,7 @@ new class extends Component {
             return 0;
         }
 
-        return DB::table('purchase_items')
+        return $this->oncePerRequest('expiring_count', fn (): int => DB::table('purchase_items')
             ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('branch_products', fn ($join) => $join->on('branch_products.branch_id', '=', 'purchases.branch_id')->on('branch_products.product_id', '=', 'purchase_items.product_id'))
             ->where('purchases.tenant_id', $tenantId)->whereNull('purchases.deleted_at')
@@ -62,7 +81,7 @@ new class extends Component {
             ->when($user->activeBranchId(), fn ($query, int $branchId) => $query->where('purchases.branch_id', $branchId))
             ->whereNotNull('purchase_items.expiry_date')
             ->whereDate('purchase_items.expiry_date', '<=', today()->addDays(30)->toDateString())
-            ->count();
+            ->count());
     }
 
     /** @return Collection<int, BranchProduct> */
@@ -73,12 +92,12 @@ new class extends Component {
             return collect();
         }
 
-        return $this->lowStockQuery()
+        return $this->oncePerRequest('low_items', fn (): Collection => $this->lowStockQuery()
             ->select('branch_products.id', 'products.name', 'branch_products.stock_quantity', 'branch_products.alert_quantity')
             ->orderBy('branch_products.stock_quantity')
             ->orderBy('products.name')
             ->limit(self::LIST_LIMIT)
-            ->get();
+            ->get());
     }
 };
 ?>
