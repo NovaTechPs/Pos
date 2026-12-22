@@ -51,6 +51,10 @@
     @media (max-width: 1023px) { .workspace-shell { height: calc(100dvh - 4rem); } .workspace-tab { max-width: 180px; } }
 }
 @media print {
+    /* Paper shows the page itself: no menus, no page background, and the page takes the full width. */
+    :root { --ui-bg: #fff !important; }
+    body:has(> .workspace-shell) { display: block !important; }
+    body > [data-flux-sidebar], body > [data-flux-sidebar-backdrop], body > [data-flux-header], body > .pos-mobile-header { display: none !important; }
     .workspace-toolbar { display: none !important; }
     .workspace-shell, .workspace-panels, .workspace-initial { height: auto !important; overflow: visible !important; }
     .workspace-panels > [hidden] { display: none !important; }

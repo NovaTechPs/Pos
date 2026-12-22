@@ -368,3 +368,19 @@ test('dark mode styles apply to the screen only, so pages print dark text on whi
     expect($css)->toMatch('/@custom-variant dark \{\s*@media not print \{\s*&:where\(\.dark, \.dark \*\)/')
         ->toContain(':root.dark { color-scheme: light !important; }');
 });
+
+test('a printed page leaves out the menus and the page background', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/workspace-tabs.css')));
+
+    expect(substr($css, (int) strpos($css, '@media print {')))
+        ->toContain('body:has(> .workspace-shell) { display: block !important; }', 'body > [data-flux-sidebar]', 'body > .pos-mobile-header', '--ui-bg: #fff !important');
+});
+
+test('the voucher print window follows the identity and the voucher search fits a phone', function (): void {
+    $partials = resource_path('views/pages/tenant/accounting/partials');
+
+    expect(file_get_contents("{$partials}/voucher-print.blade.php"))
+        ->toContain('bg-(--ui-surface)', 'bg-(--ui-overlay)', '.voucher-print-modal [data-invoice-copyright]')
+        ->not->toMatch('/(?:bg|text|border)-(?:slate|indigo|emerald)-\d+/')
+        ->and(file_get_contents("{$partials}/voucher-form.blade.php"))->toContain('max-sm:basis-full');
+});

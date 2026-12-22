@@ -127,7 +127,7 @@
                         التالي <flux:icon.chevron-left class="size-4" />
                     </button>
                 </div>
-                <form wire:submit="searchVoucherArchive" class="flex min-w-0 flex-1 items-center gap-1.5">
+                <form wire:submit="searchVoucherArchive" class="flex min-w-0 flex-1 items-center gap-1.5 max-sm:basis-full">
                     <input type="text" id="voucher-archive-search" data-voucher-archive-search wire:model="voucherArchiveSearch" maxlength="100" inputmode="search" autocomplete="off" aria-label="بحث في السندات السابقة" placeholder="رقم السند أو اسم الحساب أو الهاتف… (فارغ = كل السندات)" x-on:keydown.f7.window.prevent="$el.focus(); $el.select()" class="h-9 min-w-0 flex-1 rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 text-sm outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                     <button type="submit" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
                         <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
