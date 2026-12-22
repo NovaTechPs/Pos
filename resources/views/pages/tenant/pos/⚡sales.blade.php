@@ -29,6 +29,7 @@ use App\Services\ScannedCode;
 
 new class extends Component {
     use \App\Concerns\AsksAboutInvoiceReceipts;
+    use \App\Concerns\ConvertsInvoiceToQuote;
     #[Locked]
     public string $connectionState = 'offline';
 
@@ -165,9 +166,6 @@ new class extends Component {
     public array $quickProducts = [];
     public ?string $errorMessage = null;
     public ?string $successMessage = null;
-
-    /** The order «حفظ كعرض سعر» saved last, offered as a PDF or on WhatsApp until closed. */
-    public ?array $lastQuote = null;
     public ?int $currentInvoiceId = null;
     public ?int $editingInvoiceId = null;
     /** The deleted POS invoice being restored from the bin: completing the sale brings it back under its old number. */
@@ -2995,6 +2993,12 @@ new class extends Component {
         $this->dispatch('pos-focus-barcode');
     }
 
+    protected function invoiceForQuote(): ?Order
+    {
+        return $this->currentInvoiceId && $this->invoiceIsLocked()
+            ? $this->invoiceNavigationQuery()->where('type', 'pos')->find($this->currentInvoiceId) : null;
+    }
+
     /** The saved quotation's PDF sent on WhatsApp, to the customer's number when it has one. */
     public function sendQuoteWhatsApp(): void
     {
@@ -3036,6 +3040,7 @@ new class extends Component {
      */
     public function deleteInvoice(?bool $deleteReceipts = null): void
     {
+        $becomesQuote = $this->takeQuoteConversion($this->currentInvoiceId);
         $this->authorize('sales_invoices.delete');
         $this->errorMessage = null;
         $this->successMessage = null;
@@ -3072,12 +3077,13 @@ new class extends Component {
             $this->deleteReceiptsCount = $receipts->count();
             $this->deleteReceiptsAmount = round((float) $receipts->sum(fn (Payment $payment): float => $payment->type === 'payment' ? -(float) $payment->amount : (float) $payment->amount), 2);
             $this->showDeleteReceiptsModal = true;
+            $this->invoiceBecomingQuoteId = $becomesQuote ? (int) $invoice->id : null;
 
             return;
         }
 
         try {
-            DB::transaction(function () use ($invoice, $deleteReceipts): void {
+            $quote = DB::transaction(function () use ($invoice, $deleteReceipts, $becomesQuote): ?\App\Models\CustomerOrder {
                 $shift = $invoice->shift_id ? Shift::query()
                     ->where('tenant_id', $this->tenantId())
                     ->where('branch_id', $this->getActiveBranchId())
@@ -3124,6 +3130,8 @@ new class extends Component {
                     $order->customer_id ? (int) $order->customer_id : null, $outstanding, null, 0);
                 $device->forgetSale($order);
                 $order->delete();
+
+                return $becomesQuote ? $this->saveInvoiceAsQuote($order) : null;
             });
         } catch (\RuntimeException|\DomainException $exception) {
             $this->errorMessage = $exception->getMessage();
@@ -3138,6 +3146,9 @@ new class extends Component {
         $this->successMessage = $deleteReceipts === false
             ? "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها، وبقيت سندات القبض كسندات عادية غير مرتبطة بفاتورة."
             : "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها. لن تظهر في قوائم الفواتير.";
+        if ($quote) {
+            $this->successMessage = 'حُوّلت إلى عرض السعر '.$quote->reference.'. '.$this->successMessage;
+        }
         $this->dispatch('toast', type: 'success', message: 'تم حذف الفاتورة '.$invoice->invoice_number.'.');
     }
 

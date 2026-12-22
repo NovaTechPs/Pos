@@ -117,19 +117,23 @@
 
 
 
-            {{-- عرض سعر: يُحفظ طلبيةً للزبون في «الطلبيات» لا فاتورةً --}}
+            {{-- عرض سعر: يُحفظ طلبيةً للزبون في «الطلبيات» لا فاتورةً، والفاتورة المحفوظة تُحوَّل إليه --}}
 
             <button
                 type="button"
+                @if ($invoiceLocked)
+                wire:click="openConvertToQuote"
+                @else
                 wire:click="saveAsQuote"
                 wire:confirm="حفظ الأصناف كعرض سعر؟ تُحفظ طلبيةً للزبون في «الطلبيات»، ولا تتحرك البضاعة ولا رصيد الزبون حتى تُرسل فاتورةً. خصم الفاتورة والتوصيل لا يُحفظان في الطلبية."
+                @endif
                 wire:loading.attr="disabled"
-                @disabled(empty($cart) || $invoiceLocked || $isReturnMode)
-                title="حفظ الفاتورة كعرض سعر: طلبية للزبون لا فاتورة"
+                @disabled(empty($cart) || $isReturnMode)
+                title="{{ $invoiceLocked ? 'تحويل الفاتورة المحفوظة إلى عرض سعر' : 'حفظ الفاتورة كعرض سعر: طلبية للزبون لا فاتورة' }}"
                 class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-1.5 py-2.5 text-xs font-black text-(--ui-primary-text) transition hover:bg-(--ui-primary-soft) disabled:opacity-40"
             >
                 <span class="block"><flux:icon.document-text class="inline size-4 align-text-bottom" aria-hidden="true" /> عرض سعر</span>
-                <span class="mt-1 block text-xs font-bold text-(--ui-primary-text)">حفظ كطلبية</span>
+                <span class="mt-1 block text-xs font-bold text-(--ui-primary-text)">{{ $invoiceLocked ? 'تحويل الفاتورة' : 'حفظ كطلبية' }}</span>
             </button>
 
 

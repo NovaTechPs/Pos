@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 
 new class extends Component {
     use \App\Concerns\AsksAboutInvoiceReceipts;
+    use \App\Concerns\ConvertsInvoiceToQuote;
 
     /*
     |--------------------------------------------------------------------------
@@ -2370,6 +2371,29 @@ new class extends Component {
         $this->dispatchPrint($order, $totals, $thermal);
     }
 
+    protected function invoiceForQuote(): ?Order
+    {
+        $order = $this->currentOrderId && ! $this->invoiceEditMode
+            ? Order::query()->where('tenant_id', $this->tenantId())->whereIn('type', ['wholesale', 'pos'])->find($this->currentOrderId) : null;
+
+        return $order && $this->dataScope()->canView(auth()->user(), 'sales', $order->branch_id, $order->created_by) ? $order : null;
+    }
+
+    /** The last quotation's PDF, shared the way the invoice's is. */
+    public function shareQuotePdf(): void
+    {
+        if (! $this->lastQuote) {
+            return;
+        }
+
+        $this->dispatch(
+            'share-invoice-pdf',
+            url: route('tenant.sales-orders.pdf', ['orderId' => $this->lastQuote['id']]),
+            filename: \App\Services\PdfFilename::forDocument($this->lastQuote['customer'], $this->lastQuote['reference'], 'زبون نقدي', 'عرض سعر'),
+            message: 'مرفق عرض سعر رقم '.$this->lastQuote['reference']
+        );
+    }
+
     /**
      * Deletes the open sales invoice and gives its stock back. When it has receipt vouchers the user
      * is asked first: with $deleteReceipts they are deleted, without it they stay as standalone
@@ -2377,6 +2401,7 @@ new class extends Component {
      */
     public function deleteInvoice(?bool $deleteReceipts = null): void
     {
+        $becomesQuote = $this->takeQuoteConversion($this->currentOrderId);
         $this->showDeleteReceiptsModal = false;
 
         try {
@@ -2398,12 +2423,14 @@ new class extends Component {
 
         if ($deleteReceipts === null && Payment::query()->where('tenant_id', $tenantId)->where('order_id', $this->currentOrderId)->exists()) {
             $this->showDeleteReceiptsModal = true;
+            $this->invoiceBecomingQuoteId = $becomesQuote ? $this->currentOrderId : null;
 
             return;
         }
 
         try {
-            $number = DB::transaction(function () use ($tenantId, $deleteReceipts): string {
+            $quote = null;
+            $number = DB::transaction(function () use ($tenantId, $deleteReceipts, $becomesQuote, &$quote): string {
                 $order = Order::query()->where('tenant_id', $tenantId)->whereKey($this->currentOrderId)
                     ->lockForUpdate()->first();
                 if ($order && ! $this->mayChangeInvoice($order)) {
@@ -2456,6 +2483,7 @@ new class extends Component {
                 // The order the invoice filled is open again: an online order to prepare, a «طلبية» checked against the stock.
                 app(\App\Services\CustomerOrderBook::class)->reopen($tenantId, (int) $order->id);
                 $order->delete();
+                $quote = $becomesQuote ? $this->saveInvoiceAsQuote($order) : null;
 
                 return (string) $order->invoice_number;
             });
@@ -2470,6 +2498,9 @@ new class extends Component {
         $this->successMessage = $deleteReceipts === false
             ? 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها، وبقيت سندات القبض كسندات عادية غير مرتبطة بفاتورة.'
             : 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها وتعديل رصيد الزبون.';
+        if ($quote) {
+            $this->successMessage = 'حُوّلت إلى عرض السعر '.$quote->reference.'. '.$this->successMessage;
+        }
         $this->dispatch('toast', type: 'success', message: $this->successMessage);
     }
 
@@ -2894,6 +2925,11 @@ new class extends Component {
                                 <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     <flux:icon.share class="size-4" /> واتساب PDF
                                 </button>
+                                @if (! $invoiceEditMode)
+                                    <button type="button" role="menuitem" data-convert-to-quote wire:click="openConvertToQuote" x-on:click="toolsOpen = false" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
+                                        <flux:icon.document-text class="size-4" /> تحويل إلى عرض سعر
+                                    </button>
+                                @endif
                             @endif
 
                             @if ($selectedCustomer && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'))
@@ -3043,6 +3079,18 @@ new class extends Component {
         @endif
 
         <x-flash-notice :message="$successMessage" />
+
+        @if ($lastQuote)
+            <div data-sales-quote-notice class="wp-alert wp-alert-success mb-2 shrink-0 items-center justify-between py-1.5 text-xs font-bold">
+                <span>عرض سعر {{ $lastQuote['reference'] }} — {{ $lastQuote['customer'] }}</span>
+                <span class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('tenant.sales-orders', ['selected' => $lastQuote['id']] + app(\App\Services\DeviceRecords::class)->localQuery()) }}" wire:navigate class="wp-btn wp-btn-secondary wp-btn-sm">فتح</a>
+                    <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" class="wp-btn wp-btn-secondary wp-btn-sm">PDF</a>
+                    <button type="button" wire:click="shareQuotePdf" class="wp-btn wp-btn-save wp-btn-sm">واتساب</button>
+                    <button type="button" wire:click="$set('lastQuote', null)" aria-label="إغلاق عرض السعر"><flux:icon.x-mark class="size-4" aria-hidden="true" /></button>
+                </span>
+            </div>
+        @endif
 
         @if ($lastSavedOrderId && $lastSavedCustomerId && $lastSavedOrderId !== $currentOrderId)
             <div class="wp-alert wp-alert-success mb-2 shrink-0 items-center justify-between py-1.5 text-xs font-bold">
@@ -3798,6 +3846,7 @@ new class extends Component {
         </div>
     @endif
     @include('pages.tenant.accounting.partials.receipt-customer-modal')
+    @include('pages.tenant.pos.partials.convert-to-quote-modal')
     {{-- Deleting an invoice with receipt vouchers: delete them too, or keep them as standalone vouchers. --}}
     @if ($showDeleteReceiptsModal)
         <div data-delete-receipts-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-(--ui-overlay) p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showDeleteReceiptsModal', false)" wire:click.self="$set('showDeleteReceiptsModal', false)">

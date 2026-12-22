@@ -15,6 +15,7 @@
 @endif
 
 @include('pages.tenant.accounting.partials.receipt-customer-modal')
+@include('pages.tenant.pos.partials.convert-to-quote-modal')
 
 @if ($showDeleteReceiptsModal)
     <div data-pos-delete-receipts-modal class="fixed inset-0 z-[80] flex items-center justify-center bg-(--ui-overlay) p-3" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.prevent.stop="$wire.set('showDeleteReceiptsModal', false)">

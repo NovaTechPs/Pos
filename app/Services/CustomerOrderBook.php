@@ -109,6 +109,36 @@ class CustomerOrderBook
     }
 
     /**
+     * A saved sale's goods as a new order for the customer («تحويل إلى عرض سعر»), each product at the average
+     * price it was sold for. Free bonus units, the invoice discount and the delivery are not part of it.
+     */
+    public function fromInvoice(User $user, Order $invoice, int $customerId): CustomerOrder
+    {
+        $items = array_values($invoice->items()->get()->groupBy('product_id')
+            ->map(fn (Collection $lines): array => ['quantity' => (float) $lines->sum('quantity'), 'total' => (float) $lines->sum('total_price')])
+            ->filter(fn (array $line): bool => $line['quantity'] > 0)
+            ->map(fn (array $line, int $productId): array => ['product_id' => $productId, 'quantity' => $line['quantity'],
+                'price' => round(max(0, $line['total']) / $line['quantity'], 2)])
+            ->all());
+
+        return $this->save($user, [
+            'branch_id' => (int) $invoice->branch_id,
+            'customer_id' => $customerId,
+            'notes' => trim(Str::before((string) $invoice->notes, 'ملاحظة التوصيل: ')),
+            'items' => $items,
+        ]);
+    }
+
+    /** The reference of the order the invoice was made from, or null. */
+    public function sourceOf(Order $invoice): ?string
+    {
+        return CustomerOrder::query()->where('tenant_id', $invoice->tenant_id)
+            ->where(fn ($query) => $query->where('order_id', $invoice->id)->orWhereIn('id', DB::table('customer_order_deliveries')
+                ->where('tenant_id', $invoice->tenant_id)->where('order_id', $invoice->id)->select('customer_order_id')))
+            ->value('reference');
+    }
+
+    /**
      * Every line of the order with what was already invoiced, what is left, what the branch holds now
      * and what is still missing of what is left.
      *
