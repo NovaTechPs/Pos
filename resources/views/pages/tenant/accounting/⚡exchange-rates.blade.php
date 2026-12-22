@@ -1,9 +1,7 @@
 <?php
 
 use App\Models\Tenant;
-use App\Models\TenantSetting;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use App\Services\CurrencyRates;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -28,9 +26,12 @@ new #[Title('Exchange Rates')] class extends Component
         $tenant = $this->authorizedTenant();
 
         $this->tenantId = (int) $tenant->id;
-        $this->jodToIlsRate = (string) TenantSetting::get($tenant->id, 'currency_rate_jod_to_ils', '');
-        $this->usdToIlsRate = (string) TenantSetting::get($tenant->id, 'currency_rate_usd_to_ils', '');
-        $this->ratesUpdatedAt = (string) TenantSetting::get($tenant->id, 'currency_rates_updated_at', '');
+        $this->loadRates();
+    }
+
+    private function loadRates(): void
+    {
+        ['jod_to_ils' => $this->jodToIlsRate, 'usd_to_ils' => $this->usdToIlsRate, 'updated_at' => $this->ratesUpdatedAt] = app(CurrencyRates::class)->get($this->tenantId);
     }
 
     public function saveRates(): void
@@ -41,10 +42,7 @@ new #[Title('Exchange Rates')] class extends Component
             'usdToIlsRate' => ['required', 'numeric', 'gt:0', 'max:100000'],
         ]);
 
-        DB::transaction(function () use ($tenant, $validated): void {
-            TenantSetting::set($tenant->id, 'currency_rate_jod_to_ils', number_format((float) $validated['jodToIlsRate'], 4, '.', ''));
-            TenantSetting::set($tenant->id, 'currency_rate_usd_to_ils', number_format((float) $validated['usdToIlsRate'], 4, '.', ''));
-        });
+        app(CurrencyRates::class)->save($tenant->id, (float) $validated['jodToIlsRate'], (float) $validated['usdToIlsRate']);
 
         session()->flash('message', 'تم حفظ أسعار الصرف / Exchange rates saved.');
     }
@@ -52,50 +50,14 @@ new #[Title('Exchange Rates')] class extends Component
     public function updateRatesFromApi(): void
     {
         $tenant = $this->authorizedTenant();
-        $appId = config('services.open_exchange_rates.app_id');
-
-        if (! is_string($appId) || trim($appId) === '') {
-            session()->flash('error', 'أضف OPEN_EXCHANGE_RATES_APP_ID إلى إعدادات الخادم أولًا / Configure the API key on the server first.');
-
-            return;
-        }
-
         try {
-            $response = Http::acceptJson()
-                ->connectTimeout(5)
-                ->timeout(10)
-                ->get(rtrim((string) config('services.open_exchange_rates.base_url'), '/').'/latest.json', [
-                    'app_id' => $appId,
-                    'symbols' => 'ILS,JOD',
-                ])
-                ->throw()
-                ->json();
-        } catch (\Throwable) {
-            session()->flash('error', 'تعذر جلب أسعار الصرف الآن. بقيت الأسعار المحفوظة كما هي / Could not fetch rates. Saved rates are unchanged.');
+            app(CurrencyRates::class)->refresh($tenant->id);
+        } catch (DomainException $exception) {
+            session()->flash('error', $exception->getMessage());
 
             return;
         }
-
-        $usdToIls = data_get($response, 'rates.ILS');
-        $usdToJod = data_get($response, 'rates.JOD');
-        $timestamp = data_get($response, 'timestamp');
-
-        if (! is_numeric($usdToIls) || (float) $usdToIls <= 0 || ! is_numeric($usdToJod) || (float) $usdToJod <= 0 || ! is_numeric($timestamp)) {
-            session()->flash('error', 'استجابة مزود الأسعار غير صالحة. بقيت الأسعار المحفوظة كما هي / Invalid API response. Saved rates are unchanged.');
-
-            return;
-        }
-
-        $this->usdToIlsRate = number_format((float) $usdToIls, 4, '.', '');
-        $this->jodToIlsRate = number_format((float) $usdToIls / (float) $usdToJod, 4, '.', '');
-        $this->ratesUpdatedAt = now()->setTimestamp((int) $timestamp)->toIso8601String();
-
-        DB::transaction(function () use ($tenant): void {
-            TenantSetting::set($tenant->id, 'currency_rate_jod_to_ils', $this->jodToIlsRate);
-            TenantSetting::set($tenant->id, 'currency_rate_usd_to_ils', $this->usdToIlsRate);
-            TenantSetting::set($tenant->id, 'currency_rates_updated_at', $this->ratesUpdatedAt);
-            TenantSetting::set($tenant->id, 'currency_rates_provider', 'open_exchange_rates');
-        });
+        $this->loadRates();
 
         session()->flash('message', 'تم تحديث الأسعار من Open Exchange Rates / Rates updated from Open Exchange Rates.');
     }

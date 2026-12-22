@@ -51,10 +51,14 @@ class Shift extends Model
         'closed_at' => 'datetime',
     ];
 
-    /** @return BelongsTo<User, $this> */
+    /**
+     * The employee who opened the shift.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'opened_by');
     }
 
     /** @return BelongsTo<Branch, $this> */

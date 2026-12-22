@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountNoteController;
 use App\Http\Controllers\Api\AccountNoteEditController;
 use App\Http\Controllers\Api\AppUpdateController;
 use App\Http\Controllers\Api\AuthController;
@@ -10,7 +11,9 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\CustomerVisitController;
+use App\Http\Controllers\Api\DailySettlementController;
 use App\Http\Controllers\Api\EmployeeApiController;
+use App\Http\Controllers\Api\ExchangeRateController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\PartyStatementController;
@@ -18,6 +21,7 @@ use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PosProductController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseInvoiceController;
+use App\Http\Controllers\Api\PurchaseReturnController;
 use App\Http\Controllers\Api\ReportCenterController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReturnController;
@@ -120,6 +124,22 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/orders/invoice/{invoiceNumber}', [ReturnController::class, 'findInvoice'])->middleware('can:returns.view');
     Route::post('/orders/returns', [ReturnController::class, 'storeReturn'])->middleware(['can:returns.create', EnsureSaleIdempotency::class]);
 
+    Route::get('/purchase-returns', [PurchaseReturnController::class, 'index'])->middleware('can:returns.view');
+    Route::get('/purchase-returns/returnable', [PurchaseReturnController::class, 'returnable'])->middleware('can:returns.create');
+    Route::post('/purchase-returns', [PurchaseReturnController::class, 'store'])->middleware(['can:returns.create', EnsureSaleIdempotency::class]);
+    Route::put('/purchase-returns/{return}', [PurchaseReturnController::class, 'update'])->whereNumber('return')->middleware('can:returns.create');
+    Route::delete('/purchase-returns/{return}', [PurchaseReturnController::class, 'destroy'])->whereNumber('return')->middleware('can:returns.create');
+
+    Route::middleware('can:reports.daily_settlement')->group(function (): void {
+        Route::get('/daily-settlement', [DailySettlementController::class, 'show']);
+        Route::post('/daily-settlement', [DailySettlementController::class, 'store']);
+    });
+    Route::middleware('can:currency_rates.manage')->group(function (): void {
+        Route::get('/exchange-rates', [ExchangeRateController::class, 'show']);
+        Route::put('/exchange-rates', [ExchangeRateController::class, 'update']);
+        Route::post('/exchange-rates/refresh', [ExchangeRateController::class, 'refresh'])->middleware('throttle:6,1,exchange-rates');
+    });
+
     Route::get('/expenses', [ExpenseController::class, 'index'])->middleware('can:accounting.voucher.view');
     Route::post('/expenses', [ExpenseController::class, 'store'])->middleware(['can:accounting.voucher.create', EnsureSaleIdempotency::class]);
     Route::post('/vouchers/receipts', [VoucherController::class, 'storeReceipt'])->middleware(['can:accounting.receipt.create', EnsureSaleIdempotency::class]);
@@ -127,6 +147,9 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     // A receipt or payment voucher opened from a report or statement, and changed there.
     Route::get('/vouchers/{voucher}', [VoucherEditController::class, 'show'])->whereNumber('voucher');
     Route::put('/vouchers/{voucher}', [VoucherEditController::class, 'update'])->whereNumber('voucher');
+    Route::get('/account-notes', [AccountNoteController::class, 'index'])->middleware('can:accounting.notes.view');
+    Route::post('/account-notes', [AccountNoteController::class, 'store'])->middleware(['can:accounting.notes.create', EnsureSaleIdempotency::class]);
+    Route::delete('/account-notes/{note}', [AccountNoteController::class, 'destroy'])->whereNumber('note')->middleware('can:accounting.notes.delete');
     // A debit or credit note opened from a report or statement, and changed there.
     Route::get('/account-notes/{note}', [AccountNoteEditController::class, 'show'])->whereNumber('note');
     Route::put('/account-notes/{note}', [AccountNoteEditController::class, 'update'])->whereNumber('note');
