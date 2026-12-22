@@ -120,11 +120,11 @@ new #[Title('Telegram')] class extends Component
     <x-pages::settings.layout heading="تيليجرام / Telegram" subheading="استلم إشعارات المتجر على تيليجرام">
         <div class="space-y-5" data-telegram-settings>
             @unless ($botReady)
-                <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">بوت تيليجرام غير مفعّل على الخادم بعد.</p>
+                <p class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-3 text-sm text-(--ui-warning-text)">بوت تيليجرام غير مفعّل على الخادم بعد.</p>
             @endunless
 
             @if ($link?->isLinked())
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                <div class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm text-(--ui-success-text)">
                     ✅ مربوط بحساب «{{ $link->chat_name ?: 'تيليجرام' }}» منذ {{ $link->linked_at?->format('Y-m-d') }}.
                 </div>
             @endif
@@ -134,17 +134,17 @@ new #[Title('Telegram')] class extends Component
                 @forelse ($this->available() as $key => $label)
                     <flux:checkbox wire:model="notifications.{{ $key }}" :label="$label" />
                 @empty
-                    <p class="text-sm text-zinc-500">لا توجد إشعارات متاحة لصلاحياتك.</p>
+                    <p class="text-sm text-(--ui-text-muted)">لا توجد إشعارات متاحة لصلاحياتك.</p>
                 @endforelse
             </div>
 
             @if ($startUrl)
-                <div class="space-y-2 rounded-xl border border-wp-border p-3 dark:border-zinc-700" data-telegram-start-url>
+                <div class="space-y-2 rounded-lg border border-wp-border p-3" data-telegram-start-url>
                     <p class="text-sm">افتح الرابط واضغط <b>Start</b> في البوت لإكمال الربط:</p>
-                    <a href="{{ $startUrl }}" target="_blank" rel="noopener" class="inline-flex rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700">✈️ فتح البوت في تيليجرام</a>
+                    <a href="{{ $startUrl }}" target="_blank" rel="noopener" class="inline-flex rounded-lg bg-(--ui-primary) px-4 py-2 text-sm font-bold text-white hover:bg-(--ui-primary-hover)">✈️ فتح البوت في تيليجرام</a>
                 </div>
             @endif
-            @error('startUrl') <p class="text-sm text-rose-600">{{ $message }}</p> @enderror
+            @error('startUrl') <p class="text-sm text-(--ui-danger-text)">{{ $message }}</p> @enderror
 
             <div class="flex flex-wrap gap-2">
                 @if ($link?->isLinked())
@@ -156,10 +156,10 @@ new #[Title('Telegram')] class extends Component
             </div>
 
             @if (auth()->user()->isTenantOwner())
-                <div class="space-y-2 border-t border-wp-border pt-4 dark:border-zinc-700" data-telegram-customer-settings>
+                <div class="space-y-2 border-t border-wp-border pt-4" data-telegram-customer-settings>
                     <flux:heading size="sm">للزبائن المربوطين</flux:heading>
                     <flux:checkbox wire:model.live="monthlyStatements" label="إرسال كشف الحساب الشهري PDF أول كل شهر" />
-                    <p class="text-xs text-zinc-500">الفواتير والمردودات وسندات القبض تصل الزبون PDF تلقائياً، ويُطبع على فاتورته رمز QR ليربط تيليجرام بنفسه.</p>
+                    <p class="text-xs text-(--ui-text-muted)">الفواتير والمردودات وسندات القبض تصل الزبون PDF تلقائياً، ويُطبع على فاتورته رمز QR ليربط تيليجرام بنفسه.</p>
                     <flux:select wire:model="debtReminderDays" label="تذكير الزبون بدينه إذا لم يدفع منذ">
                         <flux:select.option value="0">لا ترسل تذكيراً</flux:select.option>
                         <flux:select.option value="7">7 أيام</flux:select.option>
@@ -168,7 +168,7 @@ new #[Title('Telegram')] class extends Component
                     </flux:select>
                 </div>
 
-                <div class="space-y-2 border-t border-wp-border pt-4 dark:border-zinc-700" data-telegram-store-settings>
+                <div class="space-y-2 border-t border-wp-border pt-4" data-telegram-store-settings>
                     <flux:heading size="sm">تنبيهات المراجعة</flux:heading>
                     <flux:input type="number" min="0" max="100" wire:model="discountAlertPercent" label="نبّهني عن الفاتورة إذا وصل خصمها إلى (%)" description="0 لإيقاف تنبيه الخصم؛ البيع بأقل من التكلفة يُنبَّه عنه دائماً." />
                     <flux:button size="sm" wire:click="saveStoreSettings">حفظ إعدادات المتجر</flux:button>

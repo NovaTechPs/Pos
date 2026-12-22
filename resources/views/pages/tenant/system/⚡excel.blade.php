@@ -404,30 +404,30 @@ new class extends Component
 };
 ?>
 
-<div class="p-6 bg-white rounded-lg shadow-md max-w-xl mx-auto my-8">
-    <h2 class="text-xl font-bold mb-4 text-gray-800">استيراد المنتجات من ملف CSV / Excel</h2>
+<div class="p-6 bg-(--ui-surface) rounded-lg shadow-md max-w-xl mx-auto my-8">
+    <h2 class="text-xl font-bold mb-4 text-(--ui-text)">استيراد المنتجات من ملف CSV / Excel</h2>
 
     @if (session()->has('success'))
-        <div class="p-3 mb-4 text-sm text-green-700 bg-green-100 rounded-lg">
+        <div class="p-3 mb-4 text-sm text-(--ui-success-text) bg-(--ui-success-soft) rounded-lg">
             {{ session('success') }}
         </div>
     @endif
 
     @if (session()->has('error'))
-        <div class="p-3 mb-4 text-sm text-red-700 bg-red-100 rounded-lg">
+        <div class="p-3 mb-4 text-sm text-(--ui-danger-text) bg-(--ui-danger-soft) rounded-lg">
             {{ session('error') }}
         </div>
     @endif
 
     <form wire:submit.prevent="import" class="space-y-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">اختر الملف:</label>
+            <label class="block text-sm font-medium text-(--ui-text-secondary) mb-1">اختر الملف:</label>
 
             <input
                 type="file"
                 wire:model="file"
                 accept=".csv,.txt"
-                class="w-full border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-wp-primary"
+                class="w-full border border-(--ui-border-strong) p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-wp-primary"
             >
 
             <div wire:loading wire:target="file" class="text-wp-primary text-xs mt-1">
@@ -435,7 +435,7 @@ new class extends Component
             </div>
 
             @error('file')
-                <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span>
+                <span class="text-(--ui-danger-text) text-xs mt-1 block">{{ $message }}</span>
             @enderror
         </div>
 
@@ -443,7 +443,7 @@ new class extends Component
             type="submit"
             wire:loading.attr="disabled"
             wire:target="file, import"
-            class="w-full bg-wp-success-strong hover:bg-wp-success-hover disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded-md transition duration-200"
+            class="w-full bg-wp-success-strong hover:bg-wp-success-hover disabled:opacity-60 text-white font-bold py-2 px-4 rounded-md transition duration-200"
         >
             <span wire:loading.remove wire:target="import">رفع واستيراد البيانات</span>
             <span wire:loading wire:target="import">جاري الاستيراد والمعالجة...</span>

@@ -38,17 +38,17 @@ new class extends Component {
 ?>
 <flux:main >
 
-    <div class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md max-w-md mx-auto">
-        <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">النسخ الاحتياطي (Backup)</h2>
+    <div class="p-6 bg-(--ui-surface) rounded-lg shadow-md max-w-md mx-auto">
+        <h2 class="text-lg font-semibold text-(--ui-text) mb-4">النسخ الاحتياطي (Backup)</h2>
 
         @if ($message)
-            <div class="mb-4 p-3 text-sm text-green-700 bg-green-100 rounded-lg dark:bg-green-200 dark:text-green-800">
+            <div class="mb-4 p-3 text-sm text-(--ui-success-text) bg-(--ui-success-soft) rounded-lg">
                 {{ $message }}
             </div>
         @endif
 
         <div class="flex flex-col items-center gap-4">
-            <p class="text-sm text-gray-600 dark:text-gray-400 text-center">
+            <p class="text-sm text-(--ui-text-secondary) text-center">
                 نسخة كاملة للنظام تشمل جميع المتاجر والملفات المرفوعة، متاحة لإدارة النظام فقط.
             </p>
 

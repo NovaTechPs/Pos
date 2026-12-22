@@ -237,7 +237,7 @@ new class extends Component {
 {{-- غلاف رئيسي لمنع خطأ Multiple Root Elements --}}
 <flux:main class="space-y-6">
     <!-- الهيدر العلوي -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-(--ui-border)">
         <div>
             <flux:heading size="xl" level="1">إدارة المستأجرين (Tenants)</flux:heading>
             <flux:subheading>إدارة وتعديل حسابات المحلات وأصحاب الأعمال في النظام</flux:subheading>
@@ -271,7 +271,7 @@ new class extends Component {
             <flux:table.rows>
                 @forelse($tenants as $tenant)
                     <flux:table.row key="{{ $tenant->id }}">
-                        <flux:table.cell class="font-medium text-zinc-900 dark:text-white">
+                        <flux:table.cell class="font-medium text-(--ui-text) dark:text-white">
                             {{ $tenant->name }}
                         </flux:table.cell>
 
@@ -279,10 +279,10 @@ new class extends Component {
                             @if($tenant->owner)
                                 <div class="flex items-center gap-2">
                                     <button type="button" wire:click="showOwnerTenants({{ $tenant->owner->id }})" class="text-right group hover:underline cursor-pointer focus:outline-none">
-                                        <div class="font-medium text-xs text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-600 transition">
+                                        <div class="font-medium text-xs text-(--ui-text) group-hover:text-(--ui-primary-text) transition">
                                             {{ $tenant->owner->name }}
                                         </div>
-                                        <div class="text-xs text-zinc-400">
+                                        <div class="text-xs text-(--ui-text-muted)">
                                             {{ $tenant->owner->email }}
                                         </div>
                                     </button>
@@ -293,7 +293,7 @@ new class extends Component {
 
                                     <button type="button" wire:click="showOwnerTenants({{ $tenant->owner->id }})" class="cursor-pointer">
                                         @if($count > 1)
-                                            <flux:badge size="sm" color="indigo" inset="top bottom" class="hover:bg-indigo-200 transition">
+                                            <flux:badge size="sm" color="indigo" inset="top bottom" class="hover:bg-(--ui-primary-soft) transition">
                                                 {{ $count }} متاجر
                                             </flux:badge>
                                         @else
@@ -304,7 +304,7 @@ new class extends Component {
                                     </button>
                                 </div>
                             @else
-                                <span class="text-xs text-zinc-400">غير محدد</span>
+                                <span class="text-xs text-(--ui-text-muted)">غير محدد</span>
                             @endif
                         </flux:table.cell>
 
@@ -320,22 +320,22 @@ new class extends Component {
 
                         <flux:table.cell align="center">
                             @if($tenant->is_active)
-                                <flux:badge size="sm" variant="solid" color="emerald">نشط</flux:badge>
+                                <flux:badge size="sm" color="emerald">نشط</flux:badge>
                             @else
-                                <flux:badge size="sm" variant="solid" color="red">غير نشط</flux:badge>
+                                <flux:badge size="sm" color="red">غير نشط</flux:badge>
                             @endif
                         </flux:table.cell>
 
                         <flux:table.cell align="end">
                             <div class="flex items-center justify-end gap-1">
                                 <flux:button variant="ghost" size="sm" icon="pencil-square" wire:click="edit({{ $tenant->id }})" />
-                                <flux:button variant="ghost" size="sm" icon="trash" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30" wire:click="delete({{ $tenant->id }})" wire:confirm="هل أنت تأكد من إزالة هذا المستأجر؟" />
+                                <flux:button variant="ghost" size="sm" icon="trash" class="text-(--ui-danger-text) hover:bg-(--ui-danger-soft)" wire:click="delete({{ $tenant->id }})" wire:confirm="هل أنت تأكد من إزالة هذا المستأجر؟" />
                             </div>
                         </flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="6" align="center" class="py-8 text-zinc-500">
+                        <flux:table.cell colspan="6" align="center" class="py-8 text-(--ui-text-muted)">
                             لا يوجد مستأجرين مضافين بعد.
                         </flux:table.cell>
                     </flux:table.row>
@@ -354,30 +354,30 @@ new class extends Component {
 
             <div class="space-y-3">
                 @forelse($selectedOwner->tenants as $t)
-                    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900">
+                    <div class="flex items-center justify-between p-3 rounded-lg border border-(--ui-border) bg-(--ui-surface-alt)">
                         <div>
-                            <div class="font-semibold text-sm text-zinc-900 dark:text-white">{{ $t->name }}</div>
-                            <div class="text-xs text-zinc-500">{{ $t->domain }}</div>
+                            <div class="font-semibold text-sm text-(--ui-text) dark:text-white">{{ $t->name }}</div>
+                            <div class="text-xs text-(--ui-text-muted)">{{ $t->domain }}</div>
                         </div>
 
                         <div class="flex items-center gap-2">
                             <flux:badge size="sm" variant="outline" color="indigo">{{ $t->plan->name ?? 'بدون باقة' }}</flux:badge>
 
                             @if($t->is_active)
-                                <flux:badge size="sm" variant="solid" color="emerald">نشط</flux:badge>
+                                <flux:badge size="sm" color="emerald">نشط</flux:badge>
                             @else
-                                <flux:badge size="sm" variant="solid" color="red">غير نشط</flux:badge>
+                                <flux:badge size="sm" color="red">غير نشط</flux:badge>
                             @endif
 
                             <flux:button variant="ghost" size="sm" icon="pencil-square" wire:click="edit({{ $t->id }})" />
                         </div>
                     </div>
                 @empty
-                    <div class="text-center py-4 text-zinc-500 text-sm">لا توجد متاجر مرتبطة بهذا المستخدم.</div>
+                    <div class="text-center py-4 text-(--ui-text-muted) text-sm">لا توجد متاجر مرتبطة بهذا المستخدم.</div>
                 @endforelse
             </div>
 
-            <div class="flex justify-end pt-4 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="flex justify-end pt-4 border-t border-(--ui-border)">
                 <flux:button variant="ghost" wire:click="closeModal">إغلاق</flux:button>
             </div>
         @endif
@@ -393,7 +393,7 @@ new class extends Component {
         <form wire:submit.prevent="save" class="space-y-6">
 
             <div class="space-y-4">
-                <flux:heading level="3" size="sm" class="font-semibold text-zinc-500 border-b pb-2">بيانات المتجر</flux:heading>
+                <flux:heading level="3" size="sm" class="font-semibold text-(--ui-text-muted) border-b pb-2">بيانات المتجر</flux:heading>
 
                 <flux:field>
                     <flux:label>اسم الشركة / المتجر</flux:label>
@@ -422,7 +422,7 @@ new class extends Component {
 
             @if($isEditing)
                 <div class="space-y-4 pt-2">
-                    <flux:heading level="3" size="sm" class="font-semibold text-zinc-500 border-b pb-2">مالك المتجر</flux:heading>
+                    <flux:heading level="3" size="sm" class="font-semibold text-(--ui-text-muted) border-b pb-2">مالك المتجر</flux:heading>
                     <flux:field>
                         <flux:label>اختر مالك المتجر</flux:label>
                         <flux:select wire:model="selected_user_id">
@@ -436,7 +436,7 @@ new class extends Component {
                 </div>
             @else
                 <div class="space-y-4 pt-2">
-                    <flux:heading level="3" size="sm" class="font-semibold text-zinc-500 border-b pb-2">بيانات مالك المتجر</flux:heading>
+                    <flux:heading level="3" size="sm" class="font-semibold text-(--ui-text-muted) border-b pb-2">بيانات مالك المتجر</flux:heading>
 
                     <flux:checkbox wire:model.live="is_existing_owner" label="تعيين المتجر لزبون / مالك حالي" />
 
@@ -475,7 +475,7 @@ new class extends Component {
 
             <flux:checkbox wire:model="is_active" label="حساب نشط (Active)" />
 
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--ui-border)">
                 <flux:button variant="ghost" wire:click="closeModal">إلغاء</flux:button>
                 <flux:button type="submit" variant="primary">حفظ البيانات</flux:button>
             </div>

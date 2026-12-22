@@ -357,9 +357,9 @@ new #[Title('Employee Tasks')] class extends Component
 ?>
 
 <div data-search-nav class="mx-auto max-w-6xl space-y-6" dir="rtl">
-    <header class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-wp-border bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+    <header class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-wp-border bg-(--ui-surface) p-6 shadow-sm">
         <div class="flex items-start gap-4">
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary dark:bg-indigo-950 dark:text-indigo-300">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary">
                 <flux:icon name="clipboard-document-check" class="size-6" />
             </span>
             <div>
@@ -377,25 +377,25 @@ new #[Title('Employee Tasks')] class extends Component
     </header>
 
     @if (session('message'))
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+        <div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">
             {{ session('message') }}
         </div>
     @endif
 
     @if ($this->canManage)
-        <div class="inline-flex rounded-xl border border-wp-border bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="inline-flex rounded-lg border border-wp-border bg-(--ui-surface) p-1 shadow-sm">
             @foreach (['tasks' => 'المهام', 'recurring' => 'المهام المتكررة'] as $value => $label)
                 <button type="button" wire:click="$set('view', '{{ $value }}')" @class([
                     'rounded-lg px-4 py-2 text-sm font-bold transition',
                     'bg-wp-primary text-white' => $view === $value,
-                    'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800' => $view !== $value,
+                    'text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)' => $view !== $value,
                 ])>{{ $label }}</button>
             @endforeach
         </div>
     @endif
 
     @if ($view === 'recurring' && $this->canManage)
-        <section class="space-y-4 rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="space-y-4 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm">
             <div class="grid gap-3 sm:grid-cols-2">
                 <flux:input data-search-input type="search" icon="magnifying-glass" wire:model.live.debounce.300ms="search" placeholder="ابحث في عنوان المهمة" />
                 <flux:select wire:model.live="employeeFilter">
@@ -406,18 +406,18 @@ new #[Title('Employee Tasks')] class extends Component
                 </flux:select>
             </div>
 
-            <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <div class="divide-y divide-(--ui-border)">
                 @forelse ($this->recurringTasks as $recurringTask)
                     <article data-search-option wire:key="recurring-{{ $recurringTask->id }}" class="flex flex-wrap items-start justify-between gap-3 py-4">
                         <div class="min-w-0 flex-1 space-y-1.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h3 @class(['text-base font-black text-zinc-900 dark:text-white', 'opacity-50' => ! $recurringTask->is_active])>{{ $recurringTask->title }}</h3>
+                                <h3 @class(['text-base font-black text-(--ui-text) dark:text-white', 'opacity-50' => ! $recurringTask->is_active])>{{ $recurringTask->title }}</h3>
                                 <flux:badge size="sm" color="indigo" icon="arrow-path">{{ $recurringTask->scheduleLabel() }}</flux:badge>
                                 @unless ($recurringTask->is_active)
                                     <flux:badge size="sm" color="zinc">موقوفة</flux:badge>
                                 @endunless
                             </div>
-                            <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                            <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--ui-text-muted)">
                                 <span>الموظف: {{ $recurringTask->employee?->first_name }} {{ $recurringTask->employee?->last_name }}</span>
                                 <span>أولوية {{ \App\Models\EmployeeTask::PRIORITIES[$recurringTask->priority] }}</span>
                                 @if (count($recurringTask->steps ?? []))
@@ -430,11 +430,11 @@ new #[Title('Employee Tasks')] class extends Component
                                 {{ $recurringTask->is_active ? 'إيقاف' : 'تفعيل' }}
                             </flux:button>
                             <flux:button size="sm" variant="ghost" icon="pencil-square" data-search-open wire:click="editRecurring({{ $recurringTask->id }})" aria-label="تعديل المهمة المتكررة" />
-                            <flux:button size="sm" variant="ghost" icon="trash" class="text-rose-500!" wire:click="deleteRecurring({{ $recurringTask->id }})" wire:confirm="حذف هذه المهمة المتكررة؟ المهام التي أُنشئت منها سابقاً تبقى." aria-label="حذف المهمة المتكررة" />
+                            <flux:button size="sm" variant="ghost" icon="trash" class="text-(--ui-danger-text)!" wire:click="deleteRecurring({{ $recurringTask->id }})" wire:confirm="حذف هذه المهمة المتكررة؟ المهام التي أُنشئت منها سابقاً تبقى." aria-label="حذف المهمة المتكررة" />
                         </div>
                     </article>
                 @empty
-                    <div class="py-10 text-center text-sm text-zinc-500">
+                    <div class="py-10 text-center text-sm text-(--ui-text-muted)">
                         لا توجد مهام متكررة بعد. أضف مهمة مثل «تنظيف الثلاجات» لتظهر للموظف تلقائياً كل يوم أو أسبوع أو شهر.
                     </div>
                 @endforelse
@@ -446,19 +446,19 @@ new #[Title('Employee Tasks')] class extends Component
         @endphp
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ([
-                ['key' => 'open', 'label' => 'مهام مفتوحة', 'value' => $summary['open'], 'class' => 'text-wp-primary dark:text-indigo-300'],
-                ['key' => 'overdue', 'label' => 'متأخرة', 'value' => $summary['overdue'], 'class' => 'text-rose-600 dark:text-rose-400'],
-                ['key' => 'open', 'label' => 'مستحقة اليوم', 'value' => $summary['today'], 'class' => 'text-amber-600 dark:text-amber-400'],
-                ['key' => 'completed', 'label' => 'منجزة آخر 7 أيام', 'value' => $summary['completed_week'], 'class' => 'text-emerald-600 dark:text-emerald-400'],
+                ['key' => 'open', 'label' => 'مهام مفتوحة', 'value' => $summary['open'], 'class' => 'text-wp-primary'],
+                ['key' => 'overdue', 'label' => 'متأخرة', 'value' => $summary['overdue'], 'class' => 'text-(--ui-danger-text)'],
+                ['key' => 'open', 'label' => 'مستحقة اليوم', 'value' => $summary['today'], 'class' => 'text-(--ui-warning-text)'],
+                ['key' => 'completed', 'label' => 'منجزة آخر 7 أيام', 'value' => $summary['completed_week'], 'class' => 'text-(--ui-success-text)'],
             ] as $card)
-                <button type="button" wire:click="$set('statusFilter', '{{ $card['key'] }}')" class="rounded-lg border border-wp-border bg-white p-4 text-start shadow-sm hover:border-wp-primary/40 dark:border-zinc-700 dark:bg-zinc-900">
-                    <span class="block text-xs font-bold text-zinc-500">{{ $card['label'] }}</span>
+                <button type="button" wire:click="$set('statusFilter', '{{ $card['key'] }}')" class="rounded-lg border border-wp-border bg-(--ui-surface) p-4 text-start shadow-sm hover:border-wp-primary/40">
+                    <span class="block text-xs font-bold text-(--ui-text-muted)">{{ $card['label'] }}</span>
                     <span class="mt-1 block font-mono text-2xl font-black {{ $card['class'] }}">{{ $card['value'] }}</span>
                 </button>
             @endforeach
         </div>
 
-        <section class="space-y-4 rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="space-y-4 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <flux:input data-search-input type="search" icon="magnifying-glass" wire:model.live.debounce.300ms="search" placeholder="ابحث في عنوان المهمة أو تفاصيلها" />
                 <flux:select wire:model.live="statusFilter">
@@ -479,7 +479,7 @@ new #[Title('Employee Tasks')] class extends Component
                 @endif
             </div>
 
-            <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <div class="divide-y divide-(--ui-border)">
                 @forelse ($this->tasks as $task)
                     @php
                         $priorityColor = match ($task->priority) {
@@ -499,7 +499,7 @@ new #[Title('Employee Tasks')] class extends Component
                     <article data-search-option wire:key="task-{{ $task->id }}" class="flex flex-wrap items-start justify-between gap-3 py-4">
                         <div class="min-w-0 flex-1 space-y-2">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h3 @class(['text-base font-black text-zinc-900 dark:text-white', 'line-through opacity-60' => $isClosed])>{{ $task->title }}</h3>
+                                <h3 @class(['text-base font-black text-(--ui-text) dark:text-white', 'line-through opacity-60' => $isClosed])>{{ $task->title }}</h3>
                                 <flux:badge size="sm" :color="$statusColor">{{ \App\Models\EmployeeTask::STATUSES[$task->status] }}</flux:badge>
                                 <flux:badge size="sm" :color="$priorityColor">أولوية {{ \App\Models\EmployeeTask::PRIORITIES[$task->priority] }}</flux:badge>
                                 @if ($task->recurring_task_id)
@@ -507,32 +507,32 @@ new #[Title('Employee Tasks')] class extends Component
                                 @endif
                             </div>
                             @if ($task->description)
-                                <p class="whitespace-pre-line text-sm text-zinc-600 dark:text-zinc-300">{{ $task->description }}</p>
+                                <p class="whitespace-pre-line text-sm text-(--ui-text-secondary)">{{ $task->description }}</p>
                             @endif
 
                             @if ($task->steps->isNotEmpty())
-                                <div class="space-y-1.5 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/60">
-                                    <div class="flex items-center justify-between gap-3 text-xs font-bold text-zinc-500">
+                                <div class="space-y-1.5 rounded-lg bg-(--ui-surface-alt) p-3">
+                                    <div class="flex items-center justify-between gap-3 text-xs font-bold text-(--ui-text-muted)">
                                         <span>الخطوات</span>
                                         <span>{{ $doneSteps }} / {{ $task->steps->count() }}</span>
                                     </div>
-                                    <div class="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
-                                        <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ round($doneSteps / $task->steps->count() * 100) }}%"></div>
+                                    <div class="h-1.5 overflow-hidden rounded-full bg-(--ui-border)">
+                                        <div class="h-full rounded-full bg-(--ui-success) transition-all" style="width: {{ round($doneSteps / $task->steps->count() * 100) }}%"></div>
                                     </div>
                                     <ul class="space-y-1 pt-1">
                                         @foreach ($task->steps as $step)
                                             <li wire:key="step-{{ $step->id }}">
-                                                <button type="button" wire:click="toggleStep({{ $step->id }})" @disabled($isClosed) class="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-start text-sm hover:bg-white disabled:cursor-default disabled:hover:bg-transparent dark:hover:bg-zinc-900">
+                                                <button type="button" wire:click="toggleStep({{ $step->id }})" @disabled($isClosed) class="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-start text-sm hover:bg-(--ui-surface) disabled:cursor-default disabled:hover:bg-transparent">
                                                     <span @class([
                                                         'flex size-5 shrink-0 items-center justify-center rounded-md border',
-                                                        'border-emerald-500 bg-emerald-500 text-white' => $step->isCompleted(),
-                                                        'border-zinc-300 bg-white dark:border-zinc-600 dark:bg-zinc-900' => ! $step->isCompleted(),
+                                                        'border-(--ui-success) bg-(--ui-success) text-white' => $step->isCompleted(),
+                                                        'border-(--ui-border-strong) bg-(--ui-surface)' => ! $step->isCompleted(),
                                                     ])>
                                                         @if ($step->isCompleted())
                                                             <flux:icon name="check" variant="micro" class="size-3.5" />
                                                         @endif
                                                     </span>
-                                                    <span @class(['text-zinc-700 dark:text-zinc-200', 'line-through opacity-60' => $step->isCompleted()])>{{ $step->title }}</span>
+                                                    <span @class(['text-(--ui-text-secondary)', 'line-through opacity-60' => $step->isCompleted()])>{{ $step->title }}</span>
                                                 </button>
                                             </li>
                                         @endforeach
@@ -541,15 +541,15 @@ new #[Title('Employee Tasks')] class extends Component
                             @endif
 
                             @error("task.{$task->id}")
-                                <p class="text-xs font-bold text-rose-600">{{ $message }}</p>
+                                <p class="text-xs font-bold text-(--ui-danger-text)">{{ $message }}</p>
                             @enderror
 
-                            <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+                            <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--ui-text-muted)">
                                 @if ($this->canManage)
                                     <span>الموظف: {{ $task->employee?->first_name }} {{ $task->employee?->last_name }}</span>
                                 @endif
                                 @if ($task->due_date)
-                                    <span @class(['font-bold text-rose-600 dark:text-rose-400' => $task->isOverdue()])>
+                                    <span @class(['font-bold text-(--ui-danger-text)' => $task->isOverdue()])>
                                         الاستحقاق: {{ $task->due_date->format('Y-m-d') }}@if ($task->isOverdue()) (متأخرة) @endif
                                     </span>
                                 @endif
@@ -572,12 +572,12 @@ new #[Title('Employee Tasks')] class extends Component
                                     <flux:button size="sm" variant="ghost" wire:click="setStatus({{ $task->id }}, 'cancelled')">إلغاء</flux:button>
                                 @endif
                                 <flux:button size="sm" variant="ghost" icon="pencil-square" data-search-open wire:click="edit({{ $task->id }})" aria-label="تعديل المهمة" />
-                                <flux:button size="sm" variant="ghost" icon="trash" class="text-rose-500!" wire:click="delete({{ $task->id }})" wire:confirm="حذف هذه المهمة نهائيًا؟" aria-label="حذف المهمة" />
+                                <flux:button size="sm" variant="ghost" icon="trash" class="text-(--ui-danger-text)!" wire:click="delete({{ $task->id }})" wire:confirm="حذف هذه المهمة نهائيًا؟" aria-label="حذف المهمة" />
                             @endif
                         </div>
                     </article>
                 @empty
-                    <p class="py-10 text-center text-sm text-zinc-500">لا توجد مهام في هذا العرض.</p>
+                    <p class="py-10 text-center text-sm text-(--ui-text-muted)">لا توجد مهام في هذا العرض.</p>
                 @endforelse
             </div>
 
@@ -648,7 +648,7 @@ new #[Title('Employee Tasks')] class extends Component
                             @foreach (\App\Models\EmployeeRecurringTask::WEEKDAYS as $value => $label)
                                 <label wire:key="weekday-{{ $value }}" class="cursor-pointer">
                                     <input type="checkbox" wire:model.live="weekdays" value="{{ $value }}" class="peer sr-only">
-                                    <span class="inline-block rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-bold text-zinc-600 peer-checked:border-wp-primary peer-checked:bg-wp-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 dark:border-zinc-600 dark:text-zinc-300">{{ $label }}</span>
+                                    <span class="inline-block rounded-lg border border-(--ui-border-strong) px-3 py-1.5 text-sm font-bold text-(--ui-text-secondary) peer-checked:border-wp-primary peer-checked:bg-wp-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-(--ui-primary)">{{ $label }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -657,7 +657,7 @@ new #[Title('Employee Tasks')] class extends Component
                 @endif
 
                 @if ($formIsRecurring)
-                    <p class="rounded-xl bg-wp-primary-soft px-3 py-2 text-xs font-semibold text-wp-primary dark:bg-indigo-950 dark:text-indigo-200">
+                    <p class="rounded-lg bg-wp-primary-soft px-3 py-2 text-xs font-semibold text-wp-primary">
                         تُنشأ المهمة تلقائياً للموظف في كل يوم مستحق، بتاريخ استحقاق ذلك اليوم.
                     </p>
                 @endif

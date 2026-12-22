@@ -121,7 +121,7 @@ new class extends Component
     }
 };
 ?>
-<section id="shop-appearance" class="rounded-lg border border-wp-border bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+<section id="shop-appearance" class="rounded-lg border border-wp-border bg-(--ui-surface) p-5">
     <flux:heading size="lg">هوية متجر كل فرع</flux:heading>
     <flux:text class="mt-1">اختر الفرع لتخصيص واجهته. الفروع غير المخصصة تستخدم الهوية الافتراضية، والأسعار والمخزون حسب الفرع.</flux:text>
     <div class="mt-4">
@@ -134,7 +134,7 @@ new class extends Component
         <span>{{ $selectedBranch->shop_branding === null ? 'يستخدم الهوية الافتراضية' : 'هوية خاصة بهذا الفرع' }}</span>
         @if($selectedBranch->domain)<a href="{{ route('shop.home', ['shop' => $selectedBranch->domain]) }}" target="_blank" rel="noopener" class="text-wp-primary underline">معاينة متجر الفرع</a>@endif
     </div>
-    @if(session('appearance_saved'))<p role="status" class="mt-3 text-sm text-emerald-600">{{ session('appearance_saved') }}</p>@endif
+    @if(session('appearance_saved'))<p role="status" class="mt-3 text-sm text-(--ui-success-text)">{{ session('appearance_saved') }}</p>@endif
     <form wire:submit="saveAppearance" class="mt-4 space-y-4" wire:key="appearance-{{ $branchId }}">
         <div class="grid gap-4 md:grid-cols-2">
             <flux:input wire:model="storeName" label="اسم المتجر الظاهر للزبون" maxlength="100" />
@@ -142,18 +142,18 @@ new class extends Component
             <flux:input type="color" wire:model.live="primaryColor" label="اللون الرئيسي" />
             <flux:input type="color" wire:model.live="accentColor" label="لون الأزرار المميزة" />
         </div>
-        <div class="rounded-xl p-5" style="background: {{ OnlineShop::brandColor($primaryColor, '#064b9b') }}; color: white">
+        <div class="rounded-lg p-5" style="background: {{ OnlineShop::brandColor($primaryColor, '#064b9b') }}; color: white">
             <strong>{{ $storeName }}</strong><p>{{ $tagline }}</p>
             <span class="mt-3 inline-block rounded-lg px-4 py-2 text-black" style="background: {{ OnlineShop::brandColor($accentColor, '#ffd336') }}">معاينة الألوان</span>
         </div>
         <div class="grid gap-4 md:grid-cols-2">
             @foreach (['logo' => ['شعار المحل', $logoPath, '2 ميغابايت كحد أقصى؛ صورة مربعة بخلفية شفافة مناسبة.'], 'banner' => ['بانر المتجر', $bannerPath, '5 ميغابايت كحد أقصى؛ صورة أفقية عريضة مناسبة.']] as $kind => [$label, $path, $hint])
-                <div wire:key="shop-upload-{{ $kind }}" class="rounded-xl border border-wp-border p-4 dark:border-zinc-700">
+                <div wire:key="shop-upload-{{ $kind }}" class="rounded-lg border border-wp-border p-4">
                     <label class="block text-sm font-bold">{{ $label }}<input type="file" wire:model="{{ $kind }}" accept="image/png,image/jpeg,image/webp" class="mt-2 block w-full text-sm"></label>
-                    <p class="mt-2 text-xs text-zinc-500">{{ $hint }}</p>
+                    <p class="mt-2 text-xs text-(--ui-text-muted)">{{ $hint }}</p>
                     @if ($this->{$kind} && $this->{$kind}->isPreviewable())<img src="{{ $this->{$kind}->temporaryUrl() }}" alt="معاينة {{ $label }}" class="mt-3 h-28 w-full rounded-lg object-contain">
                     @elseif($path)<img src="{{ $path }}" alt="{{ $label }}" class="mt-3 h-28 w-full rounded-lg object-contain">@endif
-                    @if($path)<button type="button" wire:click="removeImage('{{ $kind }}')" class="mt-2 text-xs text-rose-600">إزالة الصورة الحالية</button>@endif
+                    @if($path)<button type="button" wire:click="removeImage('{{ $kind }}')" class="mt-2 text-xs text-(--ui-danger-text)">إزالة الصورة الحالية</button>@endif
                     <flux:error name="{{ $kind }}" />
                 </div>
             @endforeach

@@ -98,7 +98,7 @@ new class extends Component
 
 <div class="space-y-6" dir="rtl" data-payroll-adjustments>
     @if ($savedMessage)
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{{ $savedMessage }}</div>
+        <div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm font-bold text-(--ui-success-text)">{{ $savedMessage }}</div>
     @endif
 
     <flux:card class="space-y-4">
@@ -138,12 +138,12 @@ new class extends Component
                             <td class="p-2 font-mono">{{ \Illuminate\Support\Carbon::parse($row['model']->date)->toDateString() }}</td>
                             <td class="p-2">{{ $row['model']->employee?->first_name }} {{ $row['model']->employee?->last_name }}</td>
                             <td class="p-2"><flux:badge size="sm" :color="$row['kind'] === 'bonus' ? 'green' : 'red'">{{ $row['label'] }}</flux:badge></td>
-                            <td class="p-2 text-slate-600">{{ $row['model']->reason }}</td>
-                            <td class="p-2 font-bold {{ $row['kind'] === 'bonus' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $row['kind'] === 'bonus' ? '+' : '−' }}{{ number_format((float) $row['model']->amount, 2) }}</td>
+                            <td class="p-2 text-(--ui-text-secondary)">{{ $row['model']->reason }}</td>
+                            <td class="p-2 font-bold {{ $row['kind'] === 'bonus' ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }}">{{ $row['kind'] === 'bonus' ? '+' : '−' }}{{ number_format((float) $row['model']->amount, 2) }}</td>
                             <td class="p-2"><flux:button size="xs" variant="danger" wire:click="delete('{{ $row['kind'] }}', {{ $row['model']->id }})" wire:confirm="حذف هذا البند؟">حذف</flux:button></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد مكافآت أو خصومات.</td></tr>
+                        <tr><td colspan="6" class="p-4 text-center text-(--ui-text-muted)">لا توجد مكافآت أو خصومات.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -16,6 +16,8 @@
 
 /* `static` always emits every colour, because plain CSS (workspace-tabs.css…) reads them with var() too. */
 @theme static {
+    /* Text in the primary colour; lighter than the button colour in dark mode (wasla-ui.css) so it stays readable. */
+    --text-color-wp-primary: var(--color-wp-primary);
     --color-wp-primary: #1f4fd6;
     --color-wp-primary-hover: #1a40b0;
     --color-wp-primary-active: #1a378c;

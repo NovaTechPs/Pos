@@ -720,7 +720,7 @@
 
     <div data-search-nav class="p-6 space-y-6">
         <!-- Header -->
-        <div class="flex items-center justify-between border-b pb-4 dark:border-gray-700">
+        <div class="flex items-center justify-between border-b pb-4">
             <div>
                 <flux:heading size="xl">لوحة إدارة الموارد البشرية والرواتب (SPA)</flux:heading>
                 <flux:subheading>إدارة شاملة للموظفين، الحضور، المغادرات، الإجازات، السلف، وكشف الحساب المالي</flux:subheading>
@@ -728,7 +728,7 @@
         </div>
 
         <!-- Tabs Navigation -->
-        <div class="flex space-x-2 space-x-reverse border-b pb-2 dark:border-gray-700 overflow-x-auto">
+        <div class="flex space-x-2 space-x-reverse border-b pb-2 overflow-x-auto">
             <flux:button
                 :variant="$activeTab === 'employees' ? 'primary' : 'ghost'"
                 wire:click="$set('activeTab', 'employees')"
@@ -797,12 +797,12 @@
         @endif
 
         @if (in_array($activeTab, ['employees', 'attendance', 'departures', 'leaves', 'advances'], true))
-            <div class="flex flex-wrap items-end gap-3 rounded-xl border border-wp-border bg-white p-4 dark:bg-zinc-900">
+            <div class="flex flex-wrap items-end gap-3 rounded-lg border border-wp-border bg-(--ui-surface) p-4">
                 @if ($activeTab === 'employees')
-                    <label class="min-w-[200px] flex-1 text-xs">بحث الموظفين<input data-search-input wire:model.live.debounce.300ms="employeeSearchFilter" placeholder="الاسم أو رقم الموظف أو الهاتف" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"></label>
-                    <label class="text-xs">الحالة<select wire:model.live="employeeStatusFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"><option value="">الكل</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
+                    <label class="min-w-[200px] flex-1 text-xs">بحث الموظفين<input data-search-input wire:model.live.debounce.300ms="employeeSearchFilter" placeholder="الاسم أو رقم الموظف أو الهاتف" class="mt-1 w-full rounded-lg border border-wp-border bg-(--ui-surface) p-2 text-sm"></label>
+                    <label class="text-xs">الحالة<select wire:model.live="employeeStatusFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-(--ui-surface) p-2 text-sm"><option value="">الكل</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select></label>
                 @else
-                    <label class="min-w-[200px] flex-1 text-xs">الموظف<select wire:model.live="employeeListFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-white p-2 text-sm dark:bg-zinc-800"><option value="">كل الموظفين</option>@foreach ($allEmployees as $filterEmployee)<option value="{{ $filterEmployee->id }}">{{ $filterEmployee->first_name }} {{ $filterEmployee->last_name }}</option>@endforeach</select></label>
+                    <label class="min-w-[200px] flex-1 text-xs">الموظف<select wire:model.live="employeeListFilter" class="mt-1 w-full rounded-lg border border-wp-border bg-(--ui-surface) p-2 text-sm"><option value="">كل الموظفين</option>@foreach ($allEmployees as $filterEmployee)<option value="{{ $filterEmployee->id }}">{{ $filterEmployee->first_name }} {{ $filterEmployee->last_name }}</option>@endforeach</select></label>
                 @endif
                 <button type="button" wire:click="clearListFilters" class="rounded-lg border border-wp-border p-2 text-sm">مسح الفلاتر</button>
             </div>
@@ -831,7 +831,7 @@
                                 <th class="p-3">تاريخ التعيين</th><th class="p-3">إجراءات الموظف</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y dark:divide-gray-700">
+                        <tbody class="divide-y">
                             @forelse($employees as $emp)
                                 <tr data-search-option>
                                     <td class="p-3 font-mono">{{ $emp->employee_code }}</td>
@@ -847,10 +847,10 @@
                                     </td>
                                     <td class="p-3">{{ $emp->hire_date }}</td>
                                     <td class="p-3"><flux:button size="sm" data-search-open wire:click="openEmployeeTerms({{ $emp->id }})">الراتب والدوام والخدمة</flux:button>
-                                    @if ($emp->terminated_at)<span class="text-xs text-rose-600">انتهت الخدمة {{ $emp->terminated_at }}</span>@endif</td>
+                                    @if ($emp->terminated_at)<span class="text-xs text-(--ui-danger-text)">انتهت الخدمة {{ $emp->terminated_at }}</span>@endif</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="p-4 text-center text-gray-500">لا يوجد موظفين مسجلين حالياً.</td></tr>
+                                <tr><td colspan="7" class="p-4 text-center text-(--ui-text-muted)">لا يوجد موظفين مسجلين حالياً.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -908,7 +908,7 @@
                         </thead>
                         <tbody>
                             @forelse($attendances as $att)
-                                <tr class="border-b dark:border-gray-800">
+                                <tr class="border-b">
                                     <td class="p-2 font-medium">{{ $att->employee->first_name }} {{ $att->employee->last_name }}</td>
                                     <td class="p-2">{{ $att->check_in ?? '-' }}
                                         @foreach ($att->sessions as $session)
@@ -919,10 +919,10 @@
                                     <td class="p-2 font-bold text-wp-primary">
                                         {{ $att->worked_hours > 0 ? $att->worked_hours . ' ساعة' : '-' }}
                                     </td>
-                                    <td class="p-2 text-amber-600">
+                                    <td class="p-2 text-(--ui-warning-text)">
                                         {{ $att->departures_hours > 0 ? $att->departures_hours . ' ساعة' : '-' }}
                                     </td>
-                                    <td class="p-2 text-red-500">
+                                    <td class="p-2 text-(--ui-danger-text)">
                                         {{ $att->late_minutes > 0 ? $att->late_minutes . ' دقيقة' : 'لا يوجد' }}
                                     </td>
                                     <td class="p-2">
@@ -937,7 +937,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="p-4 text-center text-gray-500">لا توجد سجلات لهذا اليوم.</td></tr>
+                                <tr><td colspan="8" class="p-4 text-center text-(--ui-text-muted)">لا توجد سجلات لهذا اليوم.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -972,7 +972,7 @@
                         </thead>
                         <tbody>
                             @forelse($departures as $dep)
-                                <tr class="border-b dark:border-gray-800">
+                                <tr class="border-b">
                                     <td class="p-2 font-medium">{{ $dep->employee->first_name }} {{ $dep->employee->last_name }}</td>
                                     <td class="p-2">{{ $dep->date }}</td>
                                     <td class="p-2">{{ $dep->start_time }} - {{ $dep->end_time }}</td>
@@ -982,11 +982,11 @@
                                             {{ $dep->is_deductible ? 'نعم (مخصومة)' : 'لا (غير مخصومة)' }}
                                         </flux:badge>
                                     </td>
-                                    <td class="p-2 text-gray-500">{{ $dep->reason ?? '-' }}</td>
+                                    <td class="p-2 text-(--ui-text-muted)">{{ $dep->reason ?? '-' }}</td>
                                     <td class="p-2"><flux:badge size="sm" color="green">{{ ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض'][$dep->status] ?? $dep->status }}</flux:badge>@if ($dep->status === 'pending')<div class="mt-2 flex gap-2"><flux:button size="xs" wire:click="reviewEmployeeRequest('departure', {{ $dep->id }}, true)">اعتماد</flux:button><flux:button size="xs" variant="danger" wire:click="reviewEmployeeRequest('departure', {{ $dep->id }}, false)">رفض</flux:button></div>@endif</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="p-4 text-center text-gray-500">لا توجد مغادرات مسجلة.</td></tr>
+                                <tr><td colspan="7" class="p-4 text-center text-(--ui-text-muted)">لا توجد مغادرات مسجلة.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -1020,16 +1020,16 @@
                         </thead>
                         <tbody>
                             @forelse($leaves as $leave)
-                                <tr class="border-b dark:border-gray-800">
+                                <tr class="border-b">
                                     <td class="p-2 font-medium">{{ $leave->employee->first_name }} {{ $leave->employee->last_name }}</td>
                                     <td class="p-2"><flux:badge size="sm">{{ ['annual' => 'سنوية', 'sick' => 'مرضية', 'unpaid' => 'غير مدفوعة', 'emergency' => 'طارئة'][$leave->type] ?? $leave->type }}</flux:badge></td>
                                     <td class="p-2">{{ $leave->start_date }} إلى {{ $leave->end_date }}</td>
                                     <td class="p-2 font-bold text-wp-primary">{{ $leave->total_days }} يوم</td>
-                                    <td class="p-2 text-gray-500">{{ $leave->reason ?? '-' }}</td>
+                                    <td class="p-2 text-(--ui-text-muted)">{{ $leave->reason ?? '-' }}</td>
                                     <td class="p-2"><flux:badge size="sm" color="green">{{ ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض'][$leave->status] ?? $leave->status }}</flux:badge>@if ($leave->status === 'pending')<div class="mt-2 flex gap-2"><flux:button size="xs" wire:click="reviewEmployeeRequest('leave', {{ $leave->id }}, true)">اعتماد</flux:button><flux:button size="xs" variant="danger" wire:click="reviewEmployeeRequest('leave', {{ $leave->id }}, false)">رفض</flux:button></div>@endif</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="p-4 text-center text-gray-500">لا توجد إجازات مسجلة.</td></tr>
+                                <tr><td colspan="6" class="p-4 text-center text-(--ui-text-muted)">لا توجد إجازات مسجلة.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -1063,16 +1063,16 @@
                         </thead>
                         <tbody>
                             @forelse($advances as $adv)
-                                <tr class="border-b dark:border-gray-800">
+                                <tr class="border-b">
                                     <td class="p-2 font-medium">{{ $adv->employee->first_name }} {{ $adv->employee->last_name }}</td>
                                     <td class="p-2 font-bold">{{ number_format($adv->amount, 2) }}</td>
-                                    <td class="p-2 text-amber-600">{{ number_format($adv->installment_amount, 2) }}</td>
-                                    <td class="p-2 text-green-600">{{ number_format($adv->paid_amount, 2) }}</td>
+                                    <td class="p-2 text-(--ui-warning-text)">{{ number_format($adv->installment_amount, 2) }}</td>
+                                    <td class="p-2 text-(--ui-success-text)">{{ number_format($adv->paid_amount, 2) }}</td>
                                     <td class="p-2">{{ $adv->start_installment_date }}</td>
                                     <td class="p-2"><flux:badge size="sm">{{ $adv->status }}</flux:badge></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="p-4 text-center text-gray-500">لا توجد سلف مسجلة.</td></tr>
+                                <tr><td colspan="6" class="p-4 text-center text-(--ui-text-muted)">لا توجد سلف مسجلة.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -1093,7 +1093,7 @@
                             @endforeach
                         </flux:select>
                         <flux:input type="month" label="شهر كشف الحساب" wire:model.live="ledger_month" max="{{ now()->format('Y-m') }}" />
-                        @error('ledger_month') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                        @error('ledger_month') <span class="text-sm text-(--ui-danger-text)">{{ $message }}</span> @enderror
                     </div>
                     @if($ledgerData)
                         <flux:button variant="primary" icon="banknotes" wire:click="$set('showPaymentModal', true)">
@@ -1107,64 +1107,64 @@
                         <flux:heading size="lg">كشف الحساب المالي للموظف: {{ $ledgerData['employee']->first_name }} {{ $ledgerData['employee']->last_name }} — {{ $ledgerData['month'] }}</flux:heading>
 
                         <!-- ملخص أيام الحضور والغياب والإجازات -->
-                        <div class="grid grid-cols-4 gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center text-sm font-medium">
+                        <div class="grid grid-cols-4 gap-3 p-3 bg-(--ui-surface-alt) rounded-lg text-center text-sm font-medium">
                             <div>
-                                <span class="block text-gray-500">أجر اليوم الواحد</span>
+                                <span class="block text-(--ui-text-muted)">أجر اليوم الواحد</span>
                                 <span class="font-bold text-wp-primary">{{ $ledgerData['daily_rate'] }} شيكل</span>
                             </div>
                             <div>
-                                <span class="block text-gray-500">أيام الحضور الفعلية</span>
-                                <span class="font-bold text-green-600">{{ $ledgerData['actual_worked_days'] }} يوم</span>
+                                <span class="block text-(--ui-text-muted)">أيام الحضور الفعلية</span>
+                                <span class="font-bold text-(--ui-success-text)">{{ $ledgerData['actual_worked_days'] }} يوم</span>
                             </div>
                             <div>
-                                <span class="block text-gray-500">إجازات مدفوعة الأجر</span>
-                                <span class="font-bold text-blue-600">{{ $ledgerData['paid_leave_days'] }} يوم</span>
+                                <span class="block text-(--ui-text-muted)">إجازات مدفوعة الأجر</span>
+                                <span class="font-bold text-(--ui-primary-text)">{{ $ledgerData['paid_leave_days'] }} يوم</span>
                             </div>
                             <div>
-                                <span class="block text-gray-500">أيام غياب / عطل مخصومة</span>
-                                <span class="font-bold text-red-600">{{ $ledgerData['unpaid_absent_days'] }} يوم</span>
+                                <span class="block text-(--ui-text-muted)">أيام غياب / عطل مخصومة</span>
+                                <span class="font-bold text-(--ui-danger-text)">{{ $ledgerData['unpaid_absent_days'] }} يوم</span>
                             </div>
                         </div>
 
                         <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
-                        <table class="w-full text-right text-sm border-t dark:border-gray-700">
-                            <tbody class="divide-y dark:divide-gray-700">
+                        <table class="w-full text-right text-sm border-t">
+                            <tbody class="divide-y">
                                 <tr>
                                     <td class="p-3 font-medium">الراتب الأساسي التعاقدي</td>
                                     <td class="p-3 font-bold">{{ number_format($ledgerData['basic_salary'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-green-700 bg-green-50/50 dark:bg-green-900/10">
+                                <tr class="text-(--ui-success-text) bg-(--ui-success-soft)/50">
                                     <td class="p-3 font-medium">الراتب المكتسب (عن أيام الدوام {{ $ledgerData['actual_worked_days'] }} + الإجازات المدفوعة {{ $ledgerData['paid_leave_days'] }})</td>
                                     <td class="p-3 font-bold">{{ number_format($ledgerData['earned_salary'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-green-600">
+                                <tr class="text-(--ui-success-text)">
                                     <td class="p-3 font-medium">المكافآت والبدلات (+)</td>
                                     <td class="p-3 font-bold">+{{ number_format($ledgerData['bonuses'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-red-600">
+                                <tr class="text-(--ui-danger-text)">
                                     <td class="p-3 font-medium">الخصومات المعتمدة (تتضمن أيام الغياب ومغادرات الحضور) (-)</td>
                                     <td class="p-3 font-bold">-{{ number_format($ledgerData['deductions'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-amber-600">
+                                <tr class="text-(--ui-warning-text)">
                                     <td class="p-3 font-medium">قسط السلفة للشهر الحالي (-)</td>
                                     <td class="p-3 font-bold">-{{ number_format($ledgerData['advances'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="bg-gray-50 dark:bg-gray-800 font-bold">
+                                <tr class="bg-(--ui-surface-alt) font-bold">
                                     <td class="p-3">صافي المستحق قبل الدفعات</td>
                                     <td class="p-3 text-wp-primary">{{ number_format($ledgerData['net_due'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-blue-600">
+                                <tr class="text-(--ui-primary-text)">
                                     <td class="p-3 font-medium">دفعتنا للموظف (المسدد) (-)</td>
                                     <td class="p-3 font-bold">-{{ number_format($ledgerData['payments'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="text-amber-700 bg-amber-50/50 dark:bg-amber-900/10">
+                                <tr class="text-(--ui-warning-text) bg-(--ui-warning-soft)/50">
                                     <td class="p-3 font-medium">دفعات راتب مقدمة مرحّلة (مكسور من الشهر السابق)</td>
                                     <td class="p-3 font-bold">{{ number_format($ledgerData['carryover_balance'], 2) }} شيكل</td>
                                 </tr>
-                                <tr class="bg-wp-primary-soft dark:bg-indigo-900/30 text-lg font-extrabold">
+                                <tr class="bg-wp-primary-soft text-lg font-extrabold">
                                     <td class="p-3">المتبقي له / عليه</td>
-                                    <td class="p-3 text-wp-primary dark:text-indigo-300">{{ number_format($ledgerData['remaining'], 2) }} شيكل</td>
+                                    <td class="p-3 text-wp-primary">{{ number_format($ledgerData['remaining'], 2) }} شيكل</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1186,21 +1186,21 @@
                             </thead>
                             <tbody>
                                 @forelse($ledgerData['history'] as $pay)
-                                    <tr class="border-b dark:border-gray-800">
+                                    <tr class="border-b">
                                         <td class="p-2">{{ $pay->payment_date }}</td>
-                                        <td class="p-2 font-bold text-green-600">{{ number_format($pay->amount, 2) }} شيكل</td>
+                                        <td class="p-2 font-bold text-(--ui-success-text)">{{ number_format($pay->amount, 2) }} شيكل</td>
                                         <td class="p-2">{{ $pay->payment_method }}</td>
-                                        <td class="p-2 text-gray-500">{{ $pay->notes ?? '-' }}</td>
+                                        <td class="p-2 text-(--ui-text-muted)">{{ $pay->notes ?? '-' }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="p-4 text-center text-gray-500">لا توجد دفعات مالية مسجلة بعد.</td></tr>
+                                    <tr><td colspan="4" class="p-4 text-center text-(--ui-text-muted)">لا توجد دفعات مالية مسجلة بعد.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                         </div>
                     </flux:card>
                 @else
-                    <flux:card class="text-center p-12 text-gray-500">
+                    <flux:card class="text-center p-12 text-(--ui-text-muted)">
                         يرجى اختيار موظف من القائمة أعلاه لاستعراض كشف حسابه المالي.
                     </flux:card>
                 @endif
@@ -1219,10 +1219,10 @@
                         @foreach($periods as $period)
                             <button
                                 wire:click="$set('selectedPeriodId', {{ $period->id }})"
-                                class="w-full text-right p-3 rounded-lg border transition {{ $selectedPeriodId == $period->id ? 'border-wp-primary bg-wp-primary-soft dark:bg-indigo-900/20' : 'border-wp-border dark:border-gray-700' }}"
+                                class="w-full text-right p-3 rounded-lg border transition {{ $selectedPeriodId == $period->id ? 'border-wp-primary bg-wp-primary-soft' : 'border-wp-border' }}"
                             >
                                 <div class="font-bold text-sm">{{ $period->title }}</div>
-                                <div class="text-xs text-gray-500">{{ $period->start_date }} - {{ $period->end_date }}</div>
+                                <div class="text-xs text-(--ui-text-muted)">{{ $period->start_date }} - {{ $period->end_date }}</div>
                             </button>
                         @endforeach
                     </div>
@@ -1267,32 +1267,32 @@
                                 </thead>
                                 <tbody>
                                     @forelse($payrolls as $pr)
-                                        <tr class="border-b dark:border-gray-800">
+                                        <tr class="border-b">
                                             <td class="p-2 font-medium">
                                                 {{ $pr->employee->first_name }} {{ $pr->employee->last_name }}
                                                 @foreach($pr->items->whereNotNull('employee_payroll_carryover_id') as $carryoverItem)
-                                                    <div class="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                                                    <div class="mt-1 text-xs font-semibold text-(--ui-warning-text)">
                                                         {{ $carryoverItem->title }}: {{ number_format($carryoverItem->amount, 2) }} شيكل
                                                     </div>
                                                 @endforeach
                                             </td>
                                             <td class="p-2">{{ number_format($pr->basic_salary, 2) }}</td>
-                                            <td class="p-2 text-green-600">+{{ number_format($pr->total_allowances, 2) }}</td>
-                                            <td class="p-2 text-red-600">-{{ number_format($pr->total_deductions, 2) }}</td>
-                                            <td class="p-2 text-amber-600">-{{ number_format($pr->advance_deduction, 2) }}</td>
+                                            <td class="p-2 text-(--ui-success-text)">+{{ number_format($pr->total_allowances, 2) }}</td>
+                                            <td class="p-2 text-(--ui-danger-text)">-{{ number_format($pr->total_deductions, 2) }}</td>
+                                            <td class="p-2 text-(--ui-warning-text)">-{{ number_format($pr->advance_deduction, 2) }}</td>
                                             <td class="p-2 font-bold text-wp-primary">{{ number_format($pr->net_salary, 2) }}</td>
-                                            <td class="p-2 text-green-600">{{ number_format($pr->paid_amount, 2) }}</td>
+                                            <td class="p-2 text-(--ui-success-text)">{{ number_format($pr->paid_amount, 2) }}</td>
                                             <td class="p-2"><flux:badge size="sm" :color="$pr->payment_status === 'paid' ? 'green' : ($pr->payment_status === 'partial' ? 'amber' : 'zinc')">{{ $pr->payment_status }}</flux:badge></td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="8" class="p-4 text-center text-gray-500">اضغط "احتساب الرواتب" لتوليد البيانات.</td></tr>
+                                        <tr><td colspan="8" class="p-4 text-center text-(--ui-text-muted)">اضغط "احتساب الرواتب" لتوليد البيانات.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
                             </div>
                         </flux:card>
                     @else
-                        <flux:card class="text-center p-8 text-gray-500">
+                        <flux:card class="text-center p-8 text-(--ui-text-muted)">
                             اختر فترة راتب من القائمة الجانبية.
                         </flux:card>
                     @endif
@@ -1453,7 +1453,7 @@
                 <div class="grid grid-cols-3 gap-3">
                     <flux:input type="number" step="0.01" label="مبلغ السلفة" wire:model.live="advance_amount" placeholder="0.00" />
                     <flux:input type="number" min="1" label="عدد الأشهر" wire:model.live="advance_months" placeholder="1" />
-                    <flux:input type="number" step="0.01" label="القسط الشهري (آلي)" wire:model="installment_amount" readonly class="bg-gray-100 font-bold" />
+                    <flux:input type="number" step="0.01" label="القسط الشهري (آلي)" wire:model="installment_amount" readonly class="bg-(--ui-surface-sunken) font-bold" />
                 </div>
 
                 <flux:input type="date" label="تاريخ بداية الاقتطاع" wire:model="start_installment_date" />
@@ -1524,8 +1524,8 @@
         <flux:modal wire:model="showTermsModal" class="w-full max-w-2xl">
             <div class="space-y-4" dir="rtl">
                 <flux:heading size="lg">الراتب وجدول العمل وإنهاء الخدمة</flux:heading>
-                @if ($errors->any())<div class="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-                @if (session('success'))<p class="text-sm text-emerald-700">{{ session('success') }}</p>@endif
+                @if ($errors->any())<div class="rounded-lg bg-(--ui-danger-soft) p-3 text-sm text-(--ui-danger-text)">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+                @if (session('success'))<p class="text-sm text-(--ui-success-text)">{{ session('success') }}</p>@endif
                 <flux:input type="date" label="يسري التعديل من" wire:model="termsEffectiveFrom" />
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <flux:select label="نوع الراتب" wire:model="termsSalaryType"><option value="monthly">شهري</option><option value="daily">يومي</option><option value="hourly">بالساعة</option><option value="production">بالإنتاج</option></flux:select>
@@ -1537,17 +1537,17 @@
                     <flux:input label="اسم الدوام" wire:model="termsShiftName" /><flux:input type="number" min="0" label="فترة السماح بالدقائق" wire:model="termsGrace" />
                     <flux:input type="time" label="بداية الدوام" wire:model="termsStartTime" /><flux:input type="time" label="نهاية الدوام" wire:model="termsEndTime" />
                 </div>
-                <p class="text-xs text-slate-500">وقت نهاية يسبق البداية يعني أن الدوام ينتهي في اليوم التالي.</p>
+                <p class="text-xs text-(--ui-text-muted)">وقت نهاية يسبق البداية يعني أن الدوام ينتهي في اليوم التالي.</p>
                 <div class="flex flex-wrap gap-3">@foreach (['sat' => 'السبت', 'sun' => 'الأحد', 'mon' => 'الإثنين', 'tue' => 'الثلاثاء', 'wed' => 'الأربعاء', 'thu' => 'الخميس', 'fri' => 'الجمعة'] as $key => $day)<label class="text-sm"><input type="checkbox" wire:model="termsWorkDays" value="{{ $key }}"> {{ $day }}</label>@endforeach</div>
                 <flux:button wire:click="saveScheduleTerms">حفظ جدول الدوام</flux:button>
                 @if ($termsEmployee)
-                    <div class="max-h-48 space-y-2 overflow-auto rounded-xl bg-slate-50 p-3 text-xs">
+                    <div class="max-h-48 space-y-2 overflow-auto rounded-lg bg-(--ui-surface-alt) p-3 text-xs">
                         <p class="font-bold">تاريخ الرواتب والجداول</p>
                         @foreach ($termsEmployee->salaryHistories->sortByDesc('effective_from') as $history)<p>{{ $history->effective_from->format('Y-m-d') }} — {{ ['monthly' => 'شهري', 'daily' => 'يومي', 'hourly' => 'بالساعة', 'production' => 'بالإنتاج'][$history->salary_type] }}: {{ number_format($history->salary_type === 'hourly' ? $history->hourly_rate : $history->basic_salary, 2) }}</p>@endforeach
                         @foreach ($termsEmployee->shifts->sortByDesc('effective_from') as $shift)<p>{{ $shift->effective_from }} — {{ $shift->shift_name }}: {{ $shift->start_time }} ← {{ $shift->end_time }}</p>@endforeach
                     </div>
                 @endif
-                <div class="space-y-3 border-t border-rose-100 pt-4">
+                <div class="space-y-3 border-t border-(--ui-danger)/30 pt-4">
                     <flux:input type="date" label="آخر يوم عمل" wire:model="terminationDate" />
                     <flux:input label="سبب إنهاء الخدمة" wire:model="terminationReason" />
                     <flux:button variant="danger" wire:click="terminateEmployee" wire:confirm="سيُعطّل حساب الدخول مع الاحتفاظ بالرواتب والدوام. هل تريد المتابعة؟">إنهاء الخدمة وحفظ السجل</flux:button>

@@ -116,12 +116,12 @@ new class extends Component
 
 <div class="space-y-6" dir="rtl" data-casual-jobs>
     @if ($savedMessage)
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{{ $savedMessage }}</div>
+        <div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm font-bold text-(--ui-success-text)">{{ $savedMessage }}</div>
     @endif
 
     <flux:card class="space-y-4">
         <flux:heading size="lg">أجرة عامل مؤقت</flux:heading>
-        <p class="text-sm text-slate-500">للأعمال لمرة واحدة مثل تحميل كونتينر أو ترتيب مخزن أو تنظيف. تُدفع فوراً بسند صرف من الصندوق وتُحسب مصروفاً تشغيلياً.</p>
+        <p class="text-sm text-(--ui-text-muted)">للأعمال لمرة واحدة مثل تحميل كونتينر أو ترتيب مخزن أو تنظيف. تُدفع فوراً بسند صرف من الصندوق وتُحسب مصروفاً تشغيلياً.</p>
         <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <flux:select label="موظف مسجّل (اختياري)" wire:model.live="employeeId">
                 <option value="">عامل من الخارج</option>
@@ -147,7 +147,7 @@ new class extends Component
     <flux:card class="space-y-3">
         <div class="flex items-center justify-between">
             <flux:heading size="lg">الأعمال المؤقتة</flux:heading>
-            <span class="text-sm font-bold text-slate-600">هذا الشهر: {{ number_format($monthTotal, 2) }}</span>
+            <span class="text-sm font-bold text-(--ui-text-secondary)">هذا الشهر: {{ number_format($monthTotal, 2) }}</span>
         </div>
         <div class="app-table-scroll" role="region" aria-label="الأعمال المؤقتة" tabindex="0">
             <table class="w-full text-right text-sm">
@@ -156,14 +156,14 @@ new class extends Component
                     @forelse ($jobs as $job)
                         <tr class="border-b" wire:key="casual-job-{{ $job->id }}">
                             <td class="p-2 font-mono">{{ $job->job_date->toDateString() }}</td>
-                            <td class="p-2">{{ $job->worker_name }}@if ($job->worker_phone)<span class="block text-xs text-slate-500" dir="ltr">{{ $job->worker_phone }}</span>@endif</td>
+                            <td class="p-2">{{ $job->worker_name }}@if ($job->worker_phone)<span class="block text-xs text-(--ui-text-muted)" dir="ltr">{{ $job->worker_phone }}</span>@endif</td>
                             <td class="p-2">{{ $job->title }}</td>
                             <td class="p-2 font-bold">{{ number_format((float) $job->amount, 2) }}</td>
                             <td class="p-2 font-mono text-xs">JOB-{{ str_pad((string) $job->id, 6, '0', STR_PAD_LEFT) }}</td>
                             <td class="p-2"><flux:button size="xs" variant="danger" wire:click="delete({{ $job->id }})" wire:confirm="حذف هذا العمل وسند صرفه؟">حذف</flux:button></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد أعمال مسجلة.</td></tr>
+                        <tr><td colspan="6" class="p-4 text-center text-(--ui-text-muted)">لا توجد أعمال مسجلة.</td></tr>
                     @endforelse
                 </tbody>
             </table>

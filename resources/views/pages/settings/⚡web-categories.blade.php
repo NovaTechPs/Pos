@@ -74,10 +74,10 @@ new class extends Component
     }
 };
 ?>
-<section id="web-categories" class="rounded-lg border border-wp-border bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+<section id="web-categories" class="rounded-lg border border-wp-border bg-(--ui-surface) p-5">
     <flux:heading size="lg">أقسام الويب</flux:heading>
     <flux:text class="mt-1">تصنيفات مستقلة لواجهة المتجر. اختر قسم الويب داخل بطاقة الصنف؛ لا يتغير تصنيفه الداخلي.</flux:text>
-    @if(session('category_saved'))<p role="status" class="mt-3 text-sm text-emerald-600">{{ session('category_saved') }}</p>@endif
+    @if(session('category_saved'))<p role="status" class="mt-3 text-sm text-(--ui-success-text)">{{ session('category_saved') }}</p>@endif
     <div class="mt-4 grid gap-5 lg:grid-cols-2">
         <form wire:submit="saveCategory" class="space-y-3">
             <flux:input wire:model="name" label="اسم القسم" maxlength="100" />
@@ -90,13 +90,13 @@ new class extends Component
         </form>
         <div class="space-y-2">
             @forelse($categories as $category)
-                <div wire:key="web-category-{{ $category->id }}" class="flex items-center gap-3 rounded-xl border border-wp-border p-3 dark:border-zinc-700">
+                <div wire:key="web-category-{{ $category->id }}" class="flex items-center gap-3 rounded-lg border border-wp-border p-3">
                     @if($category->image)<img src="{{ Storage::disk('public')->url($category->image) }}" alt="" class="size-12 rounded-lg object-cover">@endif
-                    <div class="min-w-0 flex-1"><strong>{{ $category->name }}</strong><p class="text-xs text-zinc-500">ترتيب {{ $category->sort_order }} · {{ $category->is_active ? 'ظاهر' : 'مخفي' }}</p></div>
+                    <div class="min-w-0 flex-1"><strong>{{ $category->name }}</strong><p class="text-xs text-(--ui-text-muted)">ترتيب {{ $category->sort_order }} · {{ $category->is_active ? 'ظاهر' : 'مخفي' }}</p></div>
                     <flux:button size="sm" wire:click="edit({{ $category->id }})">تعديل</flux:button>
                     <flux:button size="sm" variant="danger" wire:click="delete({{ $category->id }})" wire:confirm="حذف قسم الويب؟ ستبقى الأصناف في المتجر دون هذا القسم.">حذف</flux:button>
                 </div>
-            @empty<p class="py-6 text-center text-sm text-zinc-500">أضف أول قسم لمتجرك الإلكتروني.</p>@endforelse
+            @empty<p class="py-6 text-center text-sm text-(--ui-text-muted)">أضف أول قسم لمتجرك الإلكتروني.</p>@endforelse
         </div>
     </div>
 </section>

@@ -598,15 +598,15 @@ new class extends Component
         <div
             class="flex flex-col gap-4 border-b border-wp-border pb-5
                    sm:flex-row sm:items-center sm:justify-between
-                   dark:border-zinc-800"
+"
         >
 
             <div class="flex items-center gap-3">
 
                 <div
                     class="flex h-11 w-11 shrink-0 items-center justify-center
-                           rounded-xl bg-wp-navy text-white shadow-sm
-                           dark:bg-white dark:text-zinc-900"
+                           rounded-lg bg-wp-navy text-white shadow-sm
+"
                 >
                     <flux:icon
                         name="shield-check"
@@ -650,12 +650,12 @@ new class extends Component
         @if (session()->has('message'))
 
             <div
-                class="flex items-start gap-3 rounded-xl border
-                       border-emerald-200 bg-emerald-50 px-4 py-3
-                       text-sm text-emerald-800
-                       dark:border-emerald-900/50
-                       dark:bg-emerald-950/30
-                       dark:text-emerald-300"
+                class="flex items-start gap-3 rounded-lg border
+                       border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3
+                       text-sm text-(--ui-success-text)
+
+
+"
             >
 
                 <flux:icon
@@ -675,12 +675,12 @@ new class extends Component
         @if (session()->has('error'))
 
             <div
-                class="flex items-start gap-3 rounded-xl border
-                       border-red-200 bg-red-50 px-4 py-3
-                       text-sm text-red-800
-                       dark:border-red-900/50
-                       dark:bg-red-950/30
-                       dark:text-red-300"
+                class="flex items-start gap-3 rounded-lg border
+                       border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3
+                       text-sm text-(--ui-danger-text)
+
+
+"
             >
 
                 <flux:icon
@@ -711,18 +711,18 @@ new class extends Component
 
                     <div>
 
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="text-sm text-(--ui-text-muted)">
                             إجمالي الأدوار
                         </p>
 
                         <p
                             class="mt-1 text-2xl font-bold
-                                   text-zinc-900 dark:text-white"
+                                   text-(--ui-text) dark:text-white"
                         >
                             {{ $roles->count() }}
                         </p>
 
-                        <p class="mt-1 text-xs text-zinc-500">
+                        <p class="mt-1 text-xs text-(--ui-text-muted)">
                             الأدوار المعرفة في المتجر
                         </p>
 
@@ -730,8 +730,8 @@ new class extends Component
 
                     <div
                         class="flex h-11 w-11 items-center justify-center
-                               rounded-xl bg-wp-primary-soft text-wp-primary
-                               dark:bg-blue-950/40 dark:text-blue-400"
+                               rounded-lg bg-wp-primary-soft text-wp-primary
+"
                     >
                         <flux:icon
                             name="users"
@@ -752,18 +752,18 @@ new class extends Component
 
                     <div>
 
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="text-sm text-(--ui-text-muted)">
                             إجمالي الصلاحيات
                         </p>
 
                         <p
                             class="mt-1 text-2xl font-bold
-                                   text-zinc-900 dark:text-white"
+                                   text-(--ui-text) dark:text-white"
                         >
                             {{ $totalPermissions }}
                         </p>
 
-                        <p class="mt-1 text-xs text-zinc-500">
+                        <p class="mt-1 text-xs text-(--ui-text-muted)">
                             الصلاحيات المتاحة للنظام
                         </p>
 
@@ -771,8 +771,8 @@ new class extends Component
 
                     <div
                         class="flex h-11 w-11 items-center justify-center
-                               rounded-xl bg-violet-50 text-violet-600
-                               dark:bg-violet-950/40 dark:text-violet-400"
+                               rounded-lg bg-(--ui-primary-soft) text-(--ui-primary-text)
+"
                     >
                         <flux:icon
                             name="key"
@@ -793,18 +793,18 @@ new class extends Component
 
                     <div>
 
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="text-sm text-(--ui-text-muted)">
                             الصلاحيات الموزعة
                         </p>
 
                         <p
                             class="mt-1 text-2xl font-bold
-                                   text-zinc-900 dark:text-white"
+                                   text-(--ui-text) dark:text-white"
                         >
                             {{ $assignedPermissions }}
                         </p>
 
-                        <p class="mt-1 text-xs text-zinc-500">
+                        <p class="mt-1 text-xs text-(--ui-text-muted)">
                             إجمالي الصلاحيات المرتبطة بالأدوار
                         </p>
 
@@ -812,8 +812,8 @@ new class extends Component
 
                     <div
                         class="flex h-11 w-11 items-center justify-center
-                               rounded-xl bg-emerald-50 text-emerald-600
-                               dark:bg-emerald-950/40 dark:text-emerald-400"
+                               rounded-lg bg-(--ui-success-soft) text-(--ui-success-text)
+"
                     >
                         <flux:icon
                             name="check-badge"
@@ -850,7 +850,7 @@ new class extends Component
                 </div>
 
                 <div
-                    class="text-sm text-zinc-500 dark:text-zinc-400"
+                    class="text-sm text-(--ui-text-muted)"
                 >
                     {{ $roles->count() }}
                     {{ $roles->count() === 1 ? 'دور' : 'أدوار' }}
@@ -909,10 +909,10 @@ new class extends Component
                                         <div
                                             class="flex h-10 w-10 shrink-0
                                                    items-center justify-center
-                                                   rounded-xl bg-zinc-100
-                                                   text-zinc-700
-                                                   dark:bg-zinc-800
-                                                   dark:text-zinc-300"
+                                                   rounded-lg bg-(--ui-surface-sunken)
+                                                   text-(--ui-text-secondary)
+
+"
                                         >
 
                                             <flux:icon
@@ -926,7 +926,7 @@ new class extends Component
 
                                             <div
                                                 class="font-semibold
-                                                       text-zinc-900
+                                                       text-(--ui-text)
                                                        dark:text-white"
                                             >
                                                 {{ $role->name }}
@@ -934,7 +934,7 @@ new class extends Component
 
                                             <div
                                                 class="mt-0.5 text-xs
-                                                       text-zinc-500"
+                                                       text-(--ui-text-muted)"
                                             >
                                                 #{{ $role->id }}
                                             </div>
@@ -952,8 +952,8 @@ new class extends Component
 
                                     <div
                                         class="max-w-md truncate
-                                               text-sm text-zinc-600
-                                               dark:text-zinc-400"
+                                               text-sm text-(--ui-text-secondary)
+"
                                         title="{{ $role->description }}"
                                     >
                                         {{ $role->description ?: 'لا يوجد وصف لهذا الدور.' }}
@@ -999,9 +999,9 @@ new class extends Component
                                             variant="ghost"
                                             size="sm"
                                             icon="trash"
-                                            class="text-red-500
-                                                   hover:bg-red-50
-                                                   dark:hover:bg-red-950/30"
+                                            class="text-(--ui-danger-text)
+                                                   hover:bg-(--ui-danger-soft)
+"
                                             wire:click="delete({{ $role->id }})"
                                             wire:confirm="هل أنت متأكد من حذف هذا الدور؟"
                                             title="حذف الدور"
@@ -1031,9 +1031,9 @@ new class extends Component
                                         <div
                                             class="flex h-14 w-14
                                                    items-center justify-center
-                                                   rounded-lg bg-zinc-100
-                                                   text-zinc-400
-                                                   dark:bg-zinc-800"
+                                                   rounded-lg bg-(--ui-surface-sunken)
+                                                   text-(--ui-text-muted)
+"
                                         >
 
                                             <flux:icon
@@ -1045,13 +1045,13 @@ new class extends Component
 
                                         <p
                                             class="mt-4 font-medium
-                                                   text-zinc-700
-                                                   dark:text-zinc-300"
+                                                   text-(--ui-text-secondary)
+"
                                         >
                                             لا توجد أدوار
                                         </p>
 
-                                        <p class="mt-1 text-sm text-zinc-500">
+                                        <p class="mt-1 text-sm text-(--ui-text-muted)">
 
                                             @if ($searchRole)
                                                 لا توجد نتائج مطابقة للبحث.
@@ -1121,7 +1121,7 @@ new class extends Component
 
                 <div
                     class="border-b border-wp-border pb-4
-                           dark:border-zinc-800"
+"
                 >
 
                     <div class="flex items-start gap-3">
@@ -1129,10 +1129,10 @@ new class extends Component
                         <div
                             class="flex h-10 w-10 shrink-0
                                    items-center justify-center
-                                   rounded-xl bg-zinc-100
-                                   text-zinc-700
-                                   dark:bg-zinc-800
-                                   dark:text-zinc-300"
+                                   rounded-lg bg-(--ui-surface-sunken)
+                                   text-(--ui-text-secondary)
+
+"
                         >
 
                             <flux:icon
@@ -1237,7 +1237,7 @@ new class extends Component
                             </div>
 
                             <p
-                                class="mt-1 text-xs text-zinc-500"
+                                class="mt-1 text-xs text-(--ui-text-muted)"
                             >
                                 اختر الصلاحيات التي يستطيع هذا الدور استخدامها.
                             </p>
@@ -1263,14 +1263,14 @@ new class extends Component
 
                     <div
                         class="flex flex-wrap items-center
-                               justify-between gap-2 rounded-xl
+                               justify-between gap-2 rounded-lg
                                border border-wp-border
-                               bg-zinc-50 px-3 py-2
-                               dark:border-zinc-800
-                               dark:bg-zinc-900/50"
+                               bg-(--ui-surface-alt) px-3 py-2
+
+"
                     >
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-muted)">
 
                             {{ $permissions->count() }}
                             صلاحية ظاهرة
@@ -1284,7 +1284,7 @@ new class extends Component
                             class="text-xs font-semibold
                                    text-wp-primary
                                    hover:text-wp-primary
-                                   dark:text-indigo-400"
+"
                         >
                             تحديد / إلغاء تحديد الظاهر
                         </button>
@@ -1329,11 +1329,11 @@ new class extends Component
 
                             <div
                                 wire:key="permission-group-{{ md5($group) }}"
-                                class="overflow-hidden rounded-xl
+                                class="overflow-hidden rounded-lg
                                        border border-wp-border
-                                       bg-white
-                                       dark:border-zinc-800
-                                       dark:bg-zinc-900"
+                                       bg-(--ui-surface)
+
+"
                             >
 
                                 {{-- Group Header --}}
@@ -1341,12 +1341,12 @@ new class extends Component
                                 <div
                                     class="flex flex-col gap-2
                                            border-b border-wp-border
-                                           bg-zinc-50 px-4 py-3
+                                           bg-(--ui-surface-alt) px-4 py-3
                                            sm:flex-row
                                            sm:items-center
                                            sm:justify-between
-                                           dark:border-zinc-800
-                                           dark:bg-zinc-900/70"
+
+"
                                 >
 
                                     <div class="flex items-center gap-2">
@@ -1354,10 +1354,10 @@ new class extends Component
                                         <div
                                             class="flex h-8 w-8
                                                    items-center justify-center
-                                                   rounded-lg bg-white
-                                                   text-zinc-600 shadow-sm
-                                                   dark:bg-zinc-800
-                                                   dark:text-zinc-300"
+                                                   rounded-lg bg-(--ui-surface)
+                                                   text-(--ui-text-secondary) shadow-sm
+
+"
                                         >
 
                                             <flux:icon
@@ -1371,14 +1371,14 @@ new class extends Component
 
                                             <div
                                                 class="text-sm font-semibold
-                                                       text-zinc-800
-                                                       dark:text-zinc-200"
+                                                       text-(--ui-text)
+"
                                             >
                                                 {{ $group ? __('Permission Group: '.$group) : __('General') }}
                                             </div>
 
                                             <div
-                                                class="text-xs text-zinc-500"
+                                                class="text-xs text-(--ui-text-muted)"
                                             >
                                                 {{ $selectedInGroup }}
                                                 من
@@ -1397,7 +1397,7 @@ new class extends Component
                                         class="text-xs font-semibold
                                                text-wp-primary
                                                hover:text-wp-primary
-                                               dark:text-indigo-400"
+"
                                     >
 
                                         {{ $allSelected
@@ -1434,11 +1434,11 @@ new class extends Component
                                             wire:key="permission-{{ $permission->id }}"
                                             class="group flex cursor-pointer
                                                    items-start gap-3
-                                                   rounded-xl border p-3
+                                                   rounded-lg border p-3
                                                    transition
                                                    {{ $isSelected
-                                                        ? 'border-wp-primary/40 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30'
-                                                        : 'border-wp-border bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70'
+                                                        ? 'border-wp-primary/40 bg-(--ui-primary-soft)/70'
+                                                        : 'border-wp-border bg-(--ui-surface) hover:border-(--ui-border-strong) hover:bg-(--ui-surface-alt)'
                                                    }}"
                                         >
 
@@ -1447,19 +1447,19 @@ new class extends Component
                                                 wire:model="selectedPermissions"
                                                 value="{{ $permission->id }}"
                                                 class="mt-0.5 rounded
-                                                       border-zinc-300
+                                                       border-(--ui-border-strong)
                                                        text-wp-primary
                                                        focus:ring-wp-primary
-                                                       dark:border-zinc-600
-                                                       dark:bg-zinc-800"
+
+"
                                             >
 
                                             <div class="min-w-0">
 
                                                 <div
                                                     class="text-sm font-medium
-                                                           text-zinc-800
-                                                           dark:text-zinc-200"
+                                                           text-(--ui-text)
+"
                                                 >
                                                     {{ app()->getLocale() === 'ar'
                                                         ? __($permission->display_name)
@@ -1471,7 +1471,7 @@ new class extends Component
                                                     <div
                                                         class="mt-0.5 truncate
                                                                text-xs
-                                                               text-zinc-400"
+                                                               text-(--ui-text-muted)"
                                                     >
                                                         {{ $permission->name }}
                                                     </div>
@@ -1487,20 +1487,20 @@ new class extends Component
                                 </div>
 
                                 @if ($groupPermissions->contains(fn ($permission) => str_starts_with((string) $permission->name, 'products.')) && $tenantBranches->isNotEmpty())
-                                    <div data-role-price-branches class="border-t border-wp-border p-3 dark:border-zinc-800">
-                                        <div class="mb-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">تعديل أسعار البيع حسب الفرع</div>
+                                    <div data-role-price-branches class="border-t border-wp-border p-3">
+                                        <div class="mb-2 text-xs font-semibold text-(--ui-text-secondary)">تعديل أسعار البيع حسب الفرع</div>
                                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             @foreach ($tenantBranches as $priceBranch)
                                                 @php
                                                     $branchSelected = in_array((string) $priceBranch->id, array_map('strval', $priceBranchIds), true);
                                                 @endphp
                                                 <label wire:key="role-price-branch-{{ $priceBranch->id }}"
-                                                    class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition {{ $branchSelected ? 'border-wp-primary/40 bg-indigo-50/70 dark:border-indigo-700 dark:bg-indigo-950/30' : 'border-wp-border bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/70' }}">
+                                                    class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition {{ $branchSelected ? 'border-wp-primary/40 bg-(--ui-primary-soft)/70' : 'border-wp-border bg-(--ui-surface) hover:border-(--ui-border-strong) hover:bg-(--ui-surface-alt)' }}">
                                                     <input type="checkbox" wire:model="priceBranchIds" value="{{ $priceBranch->id }}"
-                                                        class="mt-0.5 rounded border-zinc-300 text-wp-primary focus:ring-wp-primary dark:border-zinc-600 dark:bg-zinc-800">
+                                                        class="mt-0.5 rounded border-(--ui-border-strong) text-wp-primary focus:ring-wp-primary">
                                                     <div class="min-w-0">
-                                                        <div class="text-sm font-medium text-zinc-800 dark:text-zinc-200">تعديل سعر البيع — {{ $priceBranch->name }}</div>
-                                                        <div class="mt-0.5 truncate text-xs text-zinc-400">products.branch_price.{{ $priceBranch->id }}</div>
+                                                        <div class="text-sm font-medium text-(--ui-text)">تعديل سعر البيع — {{ $priceBranch->name }}</div>
+                                                        <div class="mt-0.5 truncate text-xs text-(--ui-text-muted)">products.branch_price.{{ $priceBranch->id }}</div>
                                                     </div>
                                                 </label>
                                             @endforeach
@@ -1514,19 +1514,19 @@ new class extends Component
 
                             <div
                                 class="flex flex-col items-center
-                                       justify-center rounded-xl
+                                       justify-center rounded-lg
                                        border border-dashed
-                                       border-zinc-300 py-12
+                                       border-(--ui-border-strong) py-12
                                        text-center
-                                       dark:border-zinc-700"
+"
                             >
 
                                 <div
                                     class="flex h-12 w-12
                                            items-center justify-center
-                                           rounded-xl bg-zinc-100
-                                           text-zinc-400
-                                           dark:bg-zinc-800"
+                                           rounded-lg bg-(--ui-surface-sunken)
+                                           text-(--ui-text-muted)
+"
                                 >
 
                                     <flux:icon
@@ -1538,13 +1538,13 @@ new class extends Component
 
                                 <p
                                     class="mt-3 text-sm font-medium
-                                           text-zinc-700
-                                           dark:text-zinc-300"
+                                           text-(--ui-text-secondary)
+"
                                 >
                                     لا توجد صلاحيات
                                 </p>
 
-                                <p class="mt-1 text-xs text-zinc-500">
+                                <p class="mt-1 text-xs text-(--ui-text-muted)">
                                     لا توجد صلاحيات مطابقة للبحث الحالي.
                                 </p>
 
@@ -1564,7 +1564,7 @@ new class extends Component
                            border-wp-border pt-4
                            sm:flex-row sm:items-center
                            sm:justify-end
-                           dark:border-zinc-800"
+"
                 >
 
                     <flux:button

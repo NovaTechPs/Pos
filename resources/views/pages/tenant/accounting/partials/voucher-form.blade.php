@@ -325,7 +325,7 @@
 
                                 </div>
 
-                                <div class="grid grid-cols-2 border-t border-{{ $accent }}-100 bg-white/70">
+                                <div class="grid grid-cols-2 border-t border-{{ $accent }}-100 bg-(--ui-surface)/70">
 
                                     <div class="p-3">
 
