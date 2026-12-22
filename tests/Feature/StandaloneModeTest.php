@@ -163,3 +163,41 @@ test('edge and web modes are unaffected by the standalone checks', function (str
     $this->actingAs($user)->get('/dashboard/pos')->assertOk()->assertDontSee('data-standalone-license-notice', false);
     $this->get(route('standalone.license'))->assertNotFound();
 })->with([['central', false], ['edge', true]]);
+
+test('another device on the shop network cannot open or submit the store setup', function (): void {
+    $setup = Livewire::test('pages::standalone.setup')
+        ->set('store_name', 'محل غريب')->set('owner_name', 'غريب')->set('email', 'other@example.com')
+        ->set('password', 'Secret-Password-1')->set('password_confirmation', 'Secret-Password-1');
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.30']);
+    foreach (['/login', route('standalone.setup')] as $page) {
+        $this->withHeader('X-Forwarded-For', '127.0.0.1')->get($page)->assertForbidden()
+            ->assertSee('data-standalone-main-device', false)->assertSee('المحل غير جاهز بعد')
+            ->assertDontSee('data-standalone-setup', false);
+    }
+
+    $submit = fn () => $this->withHeader('X-Livewire', '1')->postJson(Livewire::getUpdateUri(), ['components' => [[
+        'snapshot' => json_encode($setup->snapshot), 'updates' => [], 'calls' => [['method' => 'create', 'params' => [], 'metadata' => []]],
+    ]]]);
+    $submit()->assertForbidden();
+    expect(Tenant::query()->exists())->toBeFalse();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+    $submit()->assertOk();
+    expect(Tenant::query()->exists())->toBeTrue();
+});
+
+test('another device on the shop network works in the store but activates only from the main device', function (): void {
+    $owner = createStandaloneStore();
+    $this->actingAs($owner)->withServerVariables(['REMOTE_ADDR' => '192.168.1.30']);
+
+    $this->get('/dashboard/purchase-invoices')->assertOk()
+        ->assertSee('التفعيل من الجهاز الرئيسي.')->assertDontSee(route('standalone.license'), false);
+    $this->get(route('standalone.license'))->assertForbidden()
+        ->assertSee('data-standalone-main-device', false)->assertDontSee('data-machine-code', false);
+
+    $this->travel(10)->days();
+    $this->get('/dashboard/pos')->assertForbidden()->assertSee('data-standalone-main-device', false);
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->get('/dashboard/pos')
+        ->assertRedirect(route('standalone.license'));
+});

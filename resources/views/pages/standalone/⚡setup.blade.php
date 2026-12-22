@@ -27,6 +27,12 @@ new #[Layout('layouts::auth')] #[Title('إعداد المحل')] class extends C
 
     public string $password_confirmation = '';
 
+    /** Runs before every action too: only the main device itself may use this page. */
+    public function boot(): void
+    {
+        abort_unless(app(StandaloneStore::class)->onMainDevice(request()), 403);
+    }
+
     public function mount(): void
     {
         abort_unless(app(StandaloneStore::class)->needsSetup(), 404);

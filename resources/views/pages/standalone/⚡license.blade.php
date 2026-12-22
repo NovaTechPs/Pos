@@ -16,6 +16,12 @@ new #[Layout('layouts::auth')] #[Title('تفعيل الاشتراك')] class ext
 
     public ?string $successMessage = null;
 
+    /** Runs before every action too: only the main device itself may use this page. */
+    public function boot(): void
+    {
+        abort_unless(app(StandaloneStore::class)->onMainDevice(request()), 403);
+    }
+
     public function mount(): void
     {
         abort_unless(app(StandaloneStore::class)->enabled(), 404);

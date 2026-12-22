@@ -58,7 +58,11 @@
                     {{ $standaloneLicenseNotice['state'] === 'trial' ? 'فترة تجريبية' : 'الاشتراك' }}:
                     باقٍ {{ $standaloneLicenseNotice['days_left'] }} يوم (حتى {{ $standaloneLicenseNotice['expires_on']->format('Y-m-d') }}).
                 </span>
-                <a href="{{ route('standalone.license') }}" class="underline">تفعيل الاشتراك</a>
+                @if ($standaloneLicenseNotice['can_activate'])
+                    <a href="{{ route('standalone.license') }}" class="underline">تفعيل الاشتراك</a>
+                @else
+                    <span>التفعيل من الجهاز الرئيسي.</span>
+                @endif
             </div>
         @endisset
         @isset($deviceLocalPage)

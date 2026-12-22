@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\TenantRoleSeeder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,6 +28,15 @@ class StandaloneStore
     public function needsSetup(): bool
     {
         return $this->enabled() && ! Tenant::query()->exists();
+    }
+
+    /**
+     * Whether the request comes from the main device itself, not from another device on the shop's network.
+     * Reads the connection's own address, which request headers cannot change.
+     */
+    public function onMainDevice(Request $request): bool
+    {
+        return in_array($request->server('REMOTE_ADDR'), ['127.0.0.1', '::1'], true);
     }
 
     /**
