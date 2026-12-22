@@ -90,7 +90,7 @@ test('a line priced below cost turns red and plays the long alarm once', functio
         ->assertDispatched('pos-sound', type: 'below-cost')
         ->assertSee('data-pos-below-cost-line', false)
         ->assertSee('data-pos-below-cost-notice', false)
-        ->assertSee('bg-rose-600', false);
+        ->assertSee('bg-(--ui-danger)', false);
 
     $component->call('updateCartField', $lineKey, 'price', 2)
         ->assertNotDispatched('pos-sound', type: 'below-cost');

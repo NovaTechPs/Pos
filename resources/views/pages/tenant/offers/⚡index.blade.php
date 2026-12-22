@@ -265,45 +265,45 @@ new class extends Component {
 };
 ?>
 
-<flux:main dir="rtl" class="min-h-[calc(100vh-4rem)] space-y-5 bg-slate-100 p-3 sm:p-4 lg:p-6">
+<flux:main dir="rtl" class="min-h-[calc(100vh-4rem)] space-y-5 bg-(--ui-surface-sunken) p-3 sm:p-4 lg:p-6">
     <div class="mx-auto max-w-[1500px] space-y-5">
         @if (session()->has('message'))
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{{ session('message') }}</div>
+            <div class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm font-bold text-(--ui-success-text)">{{ session('message') }}</div>
         @endif
 
-        <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex flex-col gap-3 bg-slate-950 p-5 text-white sm:flex-row sm:items-center sm:justify-between">
+        <section class="overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm">
+            <div class="flex flex-col gap-3 bg-wp-navy p-5 text-white sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 class="text-xl font-black">العروض الترويجية</h1>
-                    <p class="mt-1 text-sm text-slate-300">عرض وإدارة عروض الكمية حسب الصنف والفرع.</p>
+                    <p class="mt-1 text-sm text-white/75">عرض وإدارة عروض الكمية حسب الصنف والفرع.</p>
                 </div>
                 @if ($priceEditableBranchIds !== [])
-                    <button type="button" wire:click="openCreateModal" class="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-white hover:bg-emerald-400">+ إضافة عرض</button>
+                    <button type="button" wire:click="openCreateModal" class="rounded-lg bg-(--ui-success) px-4 py-2.5 text-sm font-black text-white hover:bg-(--ui-success)">+ إضافة عرض</button>
                 @endif
             </div>
 
-            <div class="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-3">
-                <input type="search" wire:model.live.debounce.250ms="search" placeholder="ابحث باسم الصنف أو رقمه..." class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-400" />
-                <select wire:model.live="branchFilter" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">كل الفروع</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select>
-                <select wire:model.live="statusFilter" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">كل الحالات</option><option value="active">مفعّل</option><option value="inactive">معطّل</option></select>
+            <div class="grid gap-3 border-b border-(--ui-border) p-4 md:grid-cols-3">
+                <input type="search" wire:model.live.debounce.250ms="search" placeholder="ابحث باسم الصنف أو رقمه..." class="rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)" />
+                <select wire:model.live="branchFilter" class="rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm"><option value="">كل الفروع</option>@foreach ($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select>
+                <select wire:model.live="statusFilter" class="rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm"><option value="">كل الحالات</option><option value="active">مفعّل</option><option value="inactive">معطّل</option></select>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[850px] text-right text-sm">
-                    <thead class="bg-slate-900 text-xs text-white"><tr><th class="p-3">الصنف</th><th class="p-3">الفرع</th><th class="p-3">الكمية</th><th class="p-3">سعر العرض</th><th class="p-3">الفترة</th><th class="p-3">الحالة</th><th class="p-3">الإجراءات</th></tr></thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-3">الصنف</th><th class="p-3">الفرع</th><th class="p-3">الكمية</th><th class="p-3">سعر العرض</th><th class="p-3">الفترة</th><th class="p-3">الحالة</th><th class="p-3">الإجراءات</th></tr></thead>
+                    <tbody class="divide-y divide-(--ui-border)">
                         @forelse ($offers as $offer)
-                            <tr wire:key="offer-{{ $offer->id }}" class="hover:bg-slate-50">
-                                <td class="p-3"><div class="font-bold text-slate-900">{{ $offer->product?->name ?? 'صنف محذوف' }}</div><div class="font-mono text-xs text-slate-400">{{ $offer->product?->product_number }}</div></td>
+                            <tr wire:key="offer-{{ $offer->id }}" class="hover:bg-(--ui-surface-alt)">
+                                <td class="p-3"><div class="font-bold text-(--ui-text)">{{ $offer->product?->name ?? 'صنف محذوف' }}</div><div class="font-mono text-xs text-(--ui-text-muted)">{{ $offer->product?->product_number }}</div></td>
                                 <td class="p-3">{{ $offer->branch?->name }}</td>
                                 <td class="p-3">{{ number_format((float) $offer->offer_quantity, 3) }}</td>
-                                <td class="p-3 font-black text-amber-700">{{ number_format((float) $offer->offer_price, 2) }}</td>
-                                <td class="p-3 text-xs text-slate-600">{{ $offer->start_at?->format('Y-m-d H:i') ?? '—' }}<br>إلى {{ $offer->end_at?->format('Y-m-d H:i') ?? 'مفتوح' }}</td>
-                                <td class="p-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $offer->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ $offer->is_active ? 'مفعّل' : 'معطّل' }}</span></td>
-                                <td class="p-3"><div class="flex items-center gap-2">@if (in_array((int) $offer->branch_id, $priceEditableBranchIds, true))<button type="button" wire:click="edit({{ $offer->id }})" class="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">تعديل</button><button type="button" wire:click="delete({{ $offer->id }})" wire:confirm="هل تريد حذف هذا العرض؟" class="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">حذف</button>@endif</div></td>
+                                <td class="p-3 font-black text-(--ui-warning-text)">{{ number_format((float) $offer->offer_price, 2) }}</td>
+                                <td class="p-3 text-xs text-(--ui-text-secondary)">{{ $offer->start_at?->format('Y-m-d H:i') ?? '—' }}<br>إلى {{ $offer->end_at?->format('Y-m-d H:i') ?? 'مفتوح' }}</td>
+                                <td class="p-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $offer->is_active ? 'bg-(--ui-success-soft) text-(--ui-success-text)' : 'bg-(--ui-surface-sunken) text-(--ui-text-muted)' }}">{{ $offer->is_active ? 'مفعّل' : 'معطّل' }}</span></td>
+                                <td class="p-3"><div class="flex items-center gap-2">@if (in_array((int) $offer->branch_id, $priceEditableBranchIds, true))<button type="button" wire:click="edit({{ $offer->id }})" class="rounded-lg bg-(--ui-primary-soft) px-3 py-1.5 text-xs font-bold text-(--ui-primary-text)">تعديل</button><button type="button" wire:click="delete({{ $offer->id }})" wire:confirm="هل تريد حذف هذا العرض؟" class="rounded-lg bg-(--ui-danger-soft) px-3 py-1.5 text-xs font-bold text-(--ui-danger-text)">حذف</button>@endif</div></td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-12 text-center font-semibold text-slate-400">لا توجد عروض مطابقة.</td></tr>
+                            <tr><td colspan="7" class="p-12 text-center font-semibold text-(--ui-text-muted)">لا توجد عروض مطابقة.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -320,21 +320,21 @@ new class extends Component {
                 <flux:error name="offerRetailPrice" />
                 <div class="relative">
                     <label class="mb-1 block text-sm font-bold">الصنف</label>
-                    <input type="search" wire:model.live.debounce.200ms="productSearch" @disabled($offerId) placeholder="ابحث باسم الصنف أو رقمه..." class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
-                    @error('productId')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror
+                    <input type="search" wire:model.live.debounce.200ms="productSearch" @disabled($offerId) placeholder="ابحث باسم الصنف أو رقمه..." class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm" />
+                    @error('productId')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror
                     @if ($productResults->isNotEmpty())
-                        <div class="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                        <div class="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
                             @foreach ($productResults as $product)
-                                <button type="button" data-arrow-nav-item data-search-option wire:click="selectProduct({{ $product->id }})" class="block w-full border-b border-slate-100 p-3 text-right hover:bg-indigo-50"><span class="font-bold">{{ $product->name }}</span><span class="mr-2 font-mono text-xs text-slate-400">{{ $product->product_number }}</span></button>
+                                <button type="button" data-arrow-nav-item data-search-option wire:click="selectProduct({{ $product->id }})" class="block w-full border-b border-(--ui-border) p-3 text-right hover:bg-(--ui-primary-soft)"><span class="font-bold">{{ $product->name }}</span><span class="mr-2 font-mono text-xs text-(--ui-text-muted)">{{ $product->product_number }}</span></button>
                             @endforeach
                         </div>
                     @endif
                 </div>
-                <div><label class="mb-1 block text-sm font-bold">الفرع</label><select wire:model.live="branchId" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">اختر الفرع</option>@foreach ($offerBranches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select>@error('branchId')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror</div>
-                <div class="grid gap-3 sm:grid-cols-2"><div><label class="mb-1 block text-sm font-bold">كمية العرض</label><input type="number" min="0.01" step="0.001" wire:model="quantity" class="w-full rounded-xl border border-slate-200 px-3 py-2.5" />@error('quantity')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror</div><div><label class="mb-1 block text-sm font-bold">سعر العرض</label><input type="number" min="0" step="0.01" wire:model="price" class="w-full rounded-xl border border-slate-200 px-3 py-2.5" />@error('price')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror</div></div>
-                <div class="grid gap-3 sm:grid-cols-2"><div><label class="mb-1 block text-sm font-bold">بداية العرض</label><input type="datetime-local" wire:model="startAt" class="w-full rounded-xl border border-slate-200 px-3 py-2.5" />@error('startAt')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror</div><div><label class="mb-1 block text-sm font-bold">نهاية العرض</label><label class="mb-2 flex items-center gap-2 text-xs"><input type="checkbox" wire:model.live="hasEndDate" />له تاريخ انتهاء</label>@if ($hasEndDate)<input type="datetime-local" wire:model="endAt" class="w-full rounded-xl border border-slate-200 px-3 py-2.5" />@error('endAt')<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror@else<div class="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-700">العرض بدون تاريخ انتهاء</div>@endif</div></div>
+                <div><label class="mb-1 block text-sm font-bold">الفرع</label><select wire:model.live="branchId" class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm"><option value="">اختر الفرع</option>@foreach ($offerBranches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select>@error('branchId')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror</div>
+                <div class="grid gap-3 sm:grid-cols-2"><div><label class="mb-1 block text-sm font-bold">كمية العرض</label><input type="number" min="0.01" step="0.001" wire:model="quantity" class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5" />@error('quantity')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror</div><div><label class="mb-1 block text-sm font-bold">سعر العرض</label><input type="number" min="0" step="0.01" wire:model="price" class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5" />@error('price')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror</div></div>
+                <div class="grid gap-3 sm:grid-cols-2"><div><label class="mb-1 block text-sm font-bold">بداية العرض</label><input type="datetime-local" wire:model="startAt" class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5" />@error('startAt')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror</div><div><label class="mb-1 block text-sm font-bold">نهاية العرض</label><label class="mb-2 flex items-center gap-2 text-xs"><input type="checkbox" wire:model.live="hasEndDate" />له تاريخ انتهاء</label>@if ($hasEndDate)<input type="datetime-local" wire:model="endAt" class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5" />@error('endAt')<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror@else<div class="rounded-lg bg-(--ui-success-soft) p-2 text-xs text-(--ui-success-text)">العرض بدون تاريخ انتهاء</div>@endif</div></div>
                 <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" wire:model="isActive" />العرض مفعّل</label>
-                <div class="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" wire:click="closeModal" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">إلغاء</button><button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white">{{ $offerId ? 'حفظ التعديل' : 'إضافة العرض' }}</button></div>
+                <div class="flex justify-end gap-2 border-t border-(--ui-border) pt-4"><button type="button" wire:click="closeModal" class="rounded-lg border border-(--ui-border) px-4 py-2 text-sm font-bold">إلغاء</button><button type="submit" class="rounded-lg bg-(--ui-primary) px-4 py-2 text-sm font-bold text-white">{{ $offerId ? 'حفظ التعديل' : 'إضافة العرض' }}</button></div>
             </form>
         </div>
     </flux:modal>

@@ -12,51 +12,51 @@
             $recentTenants = \App\Models\Tenant::latest()->take(5)->get();
         @endphp
 
-        <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
+        <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-lg">
             <!-- الشبكة العلوية: كروت الإحصائيات -->
             <div class="grid auto-rows-min gap-4 md:grid-cols-3">
 
                 <!-- الكرت الأول -->
-                <div class="relative overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-zinc-800 p-6 shadow-sm flex flex-col justify-between">
+                <div class="relative overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <flux:subheading>إجمالي المتاجر</flux:subheading>
                         <flux:badge color="indigo" size="sm">المنصة</flux:badge>
                     </div>
                     <div class="mt-4">
                         <flux:heading size="2xl" class="font-bold">{{ $stats['total_tenants'] }}</flux:heading>
-                        <p class="text-xs text-neutral-500 mt-1">مشترك مسجل في المنصة</p>
+                        <p class="text-xs text-(--ui-text-muted) mt-1">مشترك مسجل في المنصة</p>
                     </div>
                 </div>
 
                 <!-- الكرت الثاني -->
-                <div class="relative overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-zinc-800 p-6 shadow-sm flex flex-col justify-between">
+                <div class="relative overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center justify-between">
-                        <flux:subheading class="text-emerald-600 dark:text-emerald-400">الاشتراكات النشطة</flux:subheading>
+                        <flux:subheading class="text-(--ui-success-text)">الاشتراكات النشطة</flux:subheading>
                         <flux:badge color="emerald" size="sm">{{ __('Active') }}</flux:badge>
                     </div>
                     <div class="mt-4">
-                        <flux:heading size="2xl" class="font-bold text-emerald-600 dark:text-emerald-400">{{ $stats['active_tenants'] }}</flux:heading>
-                        <p class="text-xs text-neutral-500 mt-1">متاجر باشتراك مدفوع وساري</p>
+                        <flux:heading size="2xl" class="font-bold text-(--ui-success-text)">{{ $stats['active_tenants'] }}</flux:heading>
+                        <p class="text-xs text-(--ui-text-muted) mt-1">متاجر باشتراك مدفوع وساري</p>
                     </div>
                 </div>
 
                 <!-- الكرت الثالث -->
-                <div class="relative overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-zinc-800 p-6 shadow-sm flex flex-col justify-between">
+                <div class="relative overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center justify-between">
-                        <flux:subheading class="text-amber-600 dark:text-amber-400">الفترة التجريبية</flux:subheading>
+                        <flux:subheading class="text-(--ui-warning-text)">الفترة التجريبية</flux:subheading>
                         <flux:badge color="amber" size="sm">{{ __('Trial') }}</flux:badge>
                     </div>
                     <div class="mt-4">
-                        <flux:heading size="2xl" class="font-bold text-amber-600 dark:text-amber-400">{{ $stats['trial_tenants'] }}</flux:heading>
-                        <p class="text-xs text-neutral-500 mt-1">إجمالي المستخدمين بالنظام: {{ $stats['total_users'] }}</p>
+                        <flux:heading size="2xl" class="font-bold text-(--ui-warning-text)">{{ $stats['trial_tenants'] }}</flux:heading>
+                        <p class="text-xs text-(--ui-text-muted) mt-1">إجمالي المستخدمين بالنظام: {{ $stats['total_users'] }}</p>
                     </div>
                 </div>
 
             </div>
 
             <!-- الحاوية السفلية: جدول المتاجر -->
-            <div class="relative h-full flex-1 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-zinc-800 shadow-sm flex flex-col">
-                <div class="p-4 border-b border-neutral-200 dark:border-neutral-700 flex justify-between items-center bg-neutral-50/50 dark:bg-zinc-900/50">
+            <div class="relative h-full flex-1 overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm flex flex-col">
+                <div class="p-4 border-b border-(--ui-border) flex justify-between items-center bg-(--ui-surface-alt)/50">
                     <div>
                         <flux:heading size="lg">أحدث المتاجر المشتركة</flux:heading>
                         <flux:subheading>متابعة أحدث المتاجر المسجلة في المنصة وإدارتها</flux:subheading>
@@ -69,7 +69,7 @@
                 <div class="overflow-x-auto flex-1">
                     <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full text-right text-sm">
-                        <thead class="bg-neutral-100/70 dark:bg-zinc-900 text-neutral-500 dark:text-neutral-400 border-b border-neutral-200 dark:border-neutral-700">
+                        <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                             <tr>
                                 <th class="p-4 font-medium">اسم المتجر</th>
                                 <th class="p-4 font-medium">الباقة</th>
@@ -78,10 +78,10 @@
                                 <th class="p-4 font-medium text-left">الإجراءات</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+                        <tbody class="divide-y divide-(--ui-border)">
                             @forelse($recentTenants as $tenant)
-                                <tr class="hover:bg-neutral-50/50 dark:hover:bg-zinc-700/30 transition">
-                                    <td class="p-4 font-semibold text-neutral-800 dark:text-neutral-200">{{ $tenant->name }}</td>
+                                <tr class="hover:bg-(--ui-surface-alt)/50 transition">
+                                    <td class="p-4 font-semibold text-(--ui-text)">{{ $tenant->name }}</td>
                                     <td class="p-4">
                                         <flux:badge color="indigo" size="sm">{{ __(ucfirst($tenant->plan ?? 'Basic')) }}</flux:badge>
                                     </td>
@@ -94,14 +94,14 @@
                                             <flux:badge color="red" size="sm">موقوف</flux:badge>
                                         @endif
                                     </td>
-                                    <td class="p-4 text-neutral-500 dark:text-neutral-400">{{ $tenant->created_at->format('Y-m-d') }}</td>
+                                    <td class="p-4 text-(--ui-text-muted)">{{ $tenant->created_at->format('Y-m-d') }}</td>
                                     <td class="p-4 text-left">
                                         <flux:button variant="ghost" size="sm" icon="eye">عرض</flux:button>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="p-8 text-center text-neutral-500 dark:text-neutral-400">
+                                    <td colspan="5" class="p-8 text-center text-(--ui-text-muted)">
                                         لا توجد متاجر مسجلة حالياً في المنصة.
                                     </td>
                                 </tr>

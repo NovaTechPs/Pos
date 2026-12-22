@@ -57,8 +57,8 @@
 
                 <flux:menu>
                     <div class="px-3 py-2 text-sm">
-                        <div class="font-bold text-zinc-800 dark:text-white">{{ auth()->user()->name }}</div>
-                        <div class="text-xs text-zinc-500">{{ auth()->user()->email }}</div>
+                        <div class="font-bold text-(--ui-text)">{{ auth()->user()->name }}</div>
+                        <div class="text-xs text-(--ui-text-muted)">{{ auth()->user()->email }}</div>
                     </div>
                     <flux:menu.separator />
                     <flux:menu.item :href="route('profile.edit')" icon="cog">{{ __('Settings') }}</flux:menu.item>

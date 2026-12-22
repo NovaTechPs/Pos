@@ -1470,7 +1470,7 @@ new class extends Component {
     ============================================================= --}}
     @if($showDetailsModal && $selectedOrder)
         <div
-            class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-4"
             wire:click.self="closeModal"
         >
             <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-2xl">

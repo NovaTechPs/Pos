@@ -239,7 +239,7 @@
 
 
 <div
-    class="pos-payment min-w-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm"
+    class="pos-payment min-w-0 shrink-0 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-2.5 shadow-sm"
     x-data="{ paymentSheetOpen: false }"
     x-on:keydown.escape.window="paymentSheetOpen = false"
     dir="rtl"
@@ -252,11 +252,11 @@
         <div class="pos-payment-sheet-head">
             <span class="pos-payment-sheet-handle" aria-hidden="true"></span>
             <div class="flex items-center justify-between">
-                <h3 class="flex items-center gap-2 text-base font-black text-slate-900">
-                    <flux:icon.credit-card class="size-5 text-blue-700" />
+                <h3 class="flex items-center gap-2 text-base font-black text-(--ui-text)">
+                    <flux:icon.credit-card class="size-5 text-(--ui-primary-text)" />
                     <span>تفاصيل الدفع</span>
                 </h3>
-                <button type="button" x-on:click="paymentSheetOpen = false" aria-label="إغلاق تفاصيل الدفع" class="flex size-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100">
+                <button type="button" x-on:click="paymentSheetOpen = false" aria-label="إغلاق تفاصيل الدفع" class="flex size-11 items-center justify-center rounded-lg text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)">
                     <flux:icon.x-mark class="size-5" />
                 </button>
             </div>
@@ -272,15 +272,15 @@
 
             {{-- الإجمالي --}}
 
-            <div data-pos-total-tile="subtotal" class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <div data-pos-total-tile="subtotal" class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-2">
 
-                <div class="pos-tile-label text-xs font-black text-slate-500">
+                <div class="pos-tile-label text-xs font-black text-(--ui-text-muted)">
                     الإجمالي
                 </div>
 
-                <div class="mt-1 rounded-lg bg-white px-2 py-2 text-center">
+                <div class="mt-1 rounded-lg bg-(--ui-surface) px-2 py-2 text-center">
 
-                    <span class="font-mono text-base font-black text-slate-900">
+                    <span class="font-mono text-base font-black text-(--ui-text)">
                         {{ number_format($this->subtotal, 2) }}
                     </span>
 
@@ -291,11 +291,11 @@
 
             {{-- الخصم --}}
 
-            <div data-pos-total-tile="discount" class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <div data-pos-total-tile="discount" class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-2">
 
                 <div class="flex items-center justify-between">
 
-                    <span class="pos-tile-label text-xs font-black text-slate-500">
+                    <span class="pos-tile-label text-xs font-black text-(--ui-text-muted)">
                         <flux:icon.tag class="pos-tile-icon size-4" />
                         الخصم
                     </span>
@@ -304,7 +304,7 @@
                     <button
                         type="button"
                         wire:click="$set('discount_type', 'fixed')" @disabled($invoiceLocked)
-                        class="text-xs font-black text-indigo-600"
+                        class="text-xs font-black text-(--ui-primary-text)"
                     >
                         {{ $discount_type === 'percentage' ? '%' : 'مبلغ' }}
                     </button>
@@ -317,7 +317,7 @@
                     min="0"
                     step="0.01"
                     wire:model.live.debounce.300ms="discount_amount" @disabled($invoiceLocked || ! auth()->user()?->can('pos.discount.use'))
-                    class="mt-1 h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2 text-center font-mono text-base font-black text-indigo-700 outline-none focus:border-indigo-500"
+                    class="mt-1 h-[38px] w-full rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 text-center font-mono text-base font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                     placeholder="0.00"
                 >
 
@@ -326,9 +326,9 @@
 
             {{-- التوصيل --}}
 
-            <div data-pos-total-tile="delivery" class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <div data-pos-total-tile="delivery" class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-2">
 
-                <div class="pos-tile-label text-xs font-black text-slate-500">
+                <div class="pos-tile-label text-xs font-black text-(--ui-text-muted)">
                     <flux:icon.truck class="pos-tile-icon size-4" />
                     التوصيل
                 </div>
@@ -339,7 +339,7 @@
                     step="0.01"
                     inputmode="decimal"
                     wire:model.live.debounce.300ms="delivery_fee" @disabled($invoiceLocked)
-                    class="mt-1 h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2 text-center font-mono text-base font-black text-indigo-700 outline-none focus:border-indigo-500"
+                    class="mt-1 h-[38px] w-full rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 text-center font-mono text-base font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                     placeholder="0.00"
                 >
 
@@ -348,7 +348,7 @@
                         type="button"
                         wire:click="openDeliveryDetails"
                         @disabled($invoiceLocked)
-                        class="mt-2 w-full rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                        class="mt-2 w-full rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-2 py-1.5 text-xs font-black text-(--ui-primary-text) hover:bg-(--ui-primary-soft) disabled:opacity-50"
                     >
                         🚚 بيانات التوصيل
                     </button>
@@ -359,16 +359,16 @@
 
             {{-- المطلوب --}}
 
-            <div data-pos-total-tile="net" class="rounded-xl border border-amber-200 bg-amber-50 p-2">
+            <div data-pos-total-tile="net" class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-2">
 
-                <div class="pos-tile-label text-xs font-black text-amber-700">
+                <div class="pos-tile-label text-xs font-black text-(--ui-warning-text)">
 
                     {{ $this->total < 0 ? 'المسترد' : 'الصافي للدفع' }}
 
                 </div>
 
 
-                <div class="mt-1 rounded-lg bg-white px-2 py-2 text-center">
+                <div class="mt-1 rounded-lg bg-(--ui-surface) px-2 py-2 text-center">
 
                     <input
                         type="number"
@@ -376,7 +376,7 @@
                         step="0.01"
                         inputmode="decimal"
                         wire:model.live.debounce.300ms="custom_final_total" @disabled($invoiceLocked || ! auth()->user()?->can('pos.discount.use'))
-                        class="w-full bg-transparent text-center font-mono text-base font-black text-amber-700 outline-none"
+                        class="w-full bg-transparent text-center font-mono text-base font-black text-(--ui-warning-text) outline-none"
                         placeholder="0.00"
                     >
 
@@ -387,9 +387,9 @@
 
             {{-- المدفوع --}}
 
-            <div data-pos-total-tile="paid" class="rounded-xl border border-indigo-200 bg-indigo-50 p-2">
+            <div data-pos-total-tile="paid" class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-2">
 
-                <div class="pos-tile-label text-xs font-black text-indigo-700">
+                <div class="pos-tile-label text-xs font-black text-(--ui-primary-text)">
                     <flux:icon.banknotes class="pos-tile-icon size-4" />
 
                     {{ $isReturnMode ? 'المصروف' : 'المدفوع' }}
@@ -404,7 +404,7 @@
                     step="0.01"
                     inputmode="decimal"
                     wire:model.live.debounce.300ms="paid_amount" @disabled($invoiceLocked)
-                    class="mt-1 h-[38px] w-full rounded-lg border-2 border-indigo-200 bg-white px-2 text-center font-mono text-base font-black text-indigo-800 outline-none focus:border-indigo-500"
+                    class="mt-1 h-[38px] w-full rounded-lg border-2 border-(--ui-primary)/30 bg-(--ui-surface) px-2 text-center font-mono text-base font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                     placeholder="0.00"
                 >
 
@@ -413,13 +413,13 @@
 
             {{-- الباقي --}}
 
-            <div data-pos-total-tile="change" class="rounded-xl border border-emerald-200 bg-emerald-50 p-2">
+            <div data-pos-total-tile="change" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-2">
 
                 <div
                     class="pos-tile-label text-xs font-black
                     {{ $this->remaining > 0
-                        ? 'text-rose-700'
-                        : 'text-emerald-700' }}"
+                        ? 'text-(--ui-danger-text)'
+                        : 'text-(--ui-success-text)' }}"
                 >
                     <flux:icon.wallet class="pos-tile-icon size-4" />
                     {{ $this->remaining > 0 ? 'المتبقي' : 'الباقي' }}
@@ -427,13 +427,13 @@
                 </div>
 
 
-                <div class="mt-1 rounded-lg bg-white px-2 py-2 text-center">
+                <div class="mt-1 rounded-lg bg-(--ui-surface) px-2 py-2 text-center">
 
                     <span
                         class="font-mono text-base font-black
                         {{ $this->remaining > 0
-                            ? 'text-rose-700'
-                            : 'text-emerald-700' }}"
+                            ? 'text-(--ui-danger-text)'
+                            : 'text-(--ui-success-text)' }}"
                     >
 
                         {{
@@ -459,17 +459,17 @@
              طرق الدفع
         ========================================================== --}}
 
-        <div data-pos-payment-methods class="md:order-3 lg:order-2 rounded-xl border border-slate-200 bg-slate-50 p-2 lg:col-span-3">
+        <div data-pos-payment-methods class="md:order-3 lg:order-2 rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-2 lg:col-span-3">
 
             <div class="mb-1.5 flex items-center justify-between">
 
                 <div>
 
-                    <div class="text-xs font-black text-slate-800">
+                    <div class="text-xs font-black text-(--ui-text)">
                         طريقة الدفع
                     </div>
 
-                    <div class="text-xs font-bold text-slate-500">
+                    <div class="text-xs font-bold text-(--ui-text-muted)">
 
                         {{
                             $isReturnMode
@@ -486,8 +486,8 @@
                     class="rounded-lg px-2 py-1 text-xs font-black
                     {{
                         $isReturnMode
-                            ? 'bg-rose-50 text-rose-700'
-                            : 'bg-emerald-50 text-emerald-700'
+                            ? 'bg-(--ui-danger-soft) text-(--ui-danger-text)'
+                            : 'bg-(--ui-success-soft) text-(--ui-success-text)'
                     }}"
                 >
 
@@ -510,11 +510,11 @@
                     <button
                         type="button"
                         wire:click="$set('payment_method', '{{ $value }}')" @disabled($invoiceLocked)
-                        class="rounded-xl border px-2 py-2.5 text-xs font-black transition
+                        class="rounded-lg border px-2 py-2.5 text-xs font-black transition
                             {{
                                 $payment_method === $value
-                                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50'
+                                    ? 'border-(--ui-primary) bg-(--ui-primary) text-white shadow-sm'
+                                    : 'border-(--ui-border) bg-(--ui-surface) text-(--ui-text-secondary) hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft)'
                             }}"
                     aria-pressed="{{ $payment_method === $value ? 'true' : 'false' }}">
 
@@ -531,12 +531,12 @@
 
         <div data-pos-mobile-save class="pos-mobile-save">
             <button type="button" x-on:click="saveAndPrint()" x-bind:disabled="printInProgress || {{ empty($cart) ? 'true' : 'false' }}"
-                class="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-bold text-emerald-800 disabled:opacity-40">
+                class="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-3 py-3 text-sm font-bold text-(--ui-success-text) disabled:opacity-40">
                 <flux:icon.printer class="size-5" />
                 <span>{{ $invoiceLocked ? 'طباعة' : 'حفظ وطباعة' }}</span>
             </button>
             <button type="button" data-pos-payment-apply x-on:click="paymentSheetOpen = false"
-                class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 py-3 text-sm font-bold text-white">
+                class="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-(--ui-primary-hover) px-3 py-3 text-sm font-bold text-white">
                 <flux:icon.check class="size-5" />
                 <span>تطبيق</span>
             </button>
@@ -555,26 +555,26 @@
                 : 'زبون نقدي';
         @endphp
         <div data-pos-customer-notes x-data="{ customerOpen: false }" x-bind:data-open="customerOpen ? 'true' : 'false'"
-            class="md:order-2 lg:order-1 rounded-xl border border-slate-200 bg-slate-50 p-2 lg:col-span-4">
+            class="md:order-2 lg:order-1 rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-2 lg:col-span-4">
             {{-- Phone only: the customer folds into one row that shows who the invoice is for. --}}
             <button type="button" data-pos-customer-toggle x-on:click="customerOpen = !customerOpen" x-bind:aria-expanded="customerOpen"
                 class="pos-customer-toggle">
-                <flux:icon.user class="size-5 shrink-0 text-slate-700" aria-hidden="true" />
+                <flux:icon.user class="size-5 shrink-0 text-(--ui-text-secondary)" aria-hidden="true" />
                 <span class="pos-customer-toggle-title">الزبون</span>
-                <span data-pos-customer-summary class="pos-customer-toggle-summary {{ $selectedCustomerId ? 'text-indigo-700' : 'text-slate-500' }}">{{ $customerSummary }}</span>
-                <flux:icon.chevron-down class="size-4 shrink-0 text-slate-500 transition" x-bind:class="customerOpen && 'rotate-180'" aria-hidden="true" />
+                <span data-pos-customer-summary class="pos-customer-toggle-summary {{ $selectedCustomerId ? 'text-(--ui-primary-text)' : 'text-(--ui-text-muted)' }}">{{ $customerSummary }}</span>
+                <flux:icon.chevron-down class="size-4 shrink-0 text-(--ui-text-muted) transition" x-bind:class="customerOpen && 'rotate-180'" aria-hidden="true" />
             </button>
             @if ($selectedCustomerId && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'))
-                <a class="text-xs font-bold text-indigo-700" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedCustomerId, 'party_type' => 'customer']) }}" target="_blank" rel="noopener">كشف حساب الزبون</a>
+                <a class="text-xs font-bold text-(--ui-primary-text)" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedCustomerId, 'party_type' => 'customer']) }}" target="_blank" rel="noopener">كشف حساب الزبون</a>
             @endif
             @if (filled($deliveryNotes))
-                <p class="my-2 whitespace-pre-wrap text-xs text-slate-700">ملاحظة التوصيل: {{ $deliveryNotes }}</p>
+                <p class="my-2 whitespace-pre-wrap text-xs text-(--ui-text-secondary)">ملاحظة التوصيل: {{ $deliveryNotes }}</p>
             @endif
 
 
             <div class="pos-customer-head mb-1.5 flex items-center justify-between">
 
-                <span class="pos-customer-label text-xs font-black text-slate-800">
+                <span class="pos-customer-label text-xs font-black text-(--ui-text)">
                     <flux:icon.user class="pos-tile-icon size-5" />
                     الزبون
                 </span>
@@ -587,7 +587,7 @@
                         data-pos-remove-customer
                         wire:click="clearCustomer" @disabled($invoiceLocked)
                         title="إزالة الزبون وجعل الفاتورة نقدية"
-                        class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                        class="inline-flex items-center gap-1 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-2 py-0.5 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft) disabled:opacity-50"
                     >
                         <flux:icon.x-mark class="size-3.5" />
                         <span class="md:hidden">إزالة</span>
@@ -625,10 +625,10 @@
                 <button
                     type="button"
                     wire:click="openCustomerModal" @disabled($invoiceLocked)
-                    class="pos-customer-pick pos-customer-selected w-full rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-2 text-right hover:bg-indigo-100"
+                    class="pos-customer-pick pos-customer-selected w-full rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-2 py-2 text-right hover:bg-(--ui-primary-soft)"
                 >
 
-                    <div class="truncate text-xs font-black text-indigo-800">
+                    <div class="truncate text-xs font-black text-(--ui-primary-text)">
 
                         {{ $selectedCustomer?->name ?? 'الزبون المحدد' }}
 
@@ -637,7 +637,7 @@
 
                     @if ($selectedCustomer?->phone)
 
-                        <div class="mt-0.5 text-xs font-bold text-indigo-500">
+                        <div class="mt-0.5 text-xs font-bold text-(--ui-primary-text)">
 
                             {{ $selectedCustomer->phone }}
 
@@ -645,7 +645,7 @@
 
                     @else
 
-                        <div class="mt-0.5 text-xs font-bold text-rose-500">
+                        <div class="mt-0.5 text-xs font-bold text-(--ui-danger-text)">
 
                             بدون رقم هاتف
 
@@ -660,7 +660,7 @@
                 <button
                     type="button"
                     wire:click="openCustomerModal" @disabled($invoiceLocked)
-                    class="pos-customer-pick w-full rounded-xl border border-indigo-200 bg-white px-3 py-2.5 text-xs font-black text-indigo-700 hover:bg-indigo-50"
+                    class="pos-customer-pick w-full rounded-lg border border-(--ui-primary)/30 bg-(--ui-surface) px-3 py-2.5 text-xs font-black text-(--ui-primary-text) hover:bg-(--ui-primary-soft)"
                 >
 
                     <span class="pos-customer-desktop-label">👤 إضافة زبون للفاتورة</span>
@@ -672,11 +672,11 @@
             @endif
 
             @if ($delivery_fee <= 0)
-                <label class="mt-1.5 block text-xs font-black text-slate-600" data-pos-invoice-recipient>
+                <label class="mt-1.5 block text-xs font-black text-(--ui-text-secondary)" data-pos-invoice-recipient>
                     اسم المستلم على الفاتورة
                     <input type="text" maxlength="191" autocomplete="off" wire:model.blur="invoiceRecipientName" @disabled($invoiceLocked)
                         placeholder="{{ $selectedCustomerId ? 'المستلم: اسم الزبون المحدد' : 'المستلم: زبون نقدي' }}" title="اسم المستلم على الفاتورة"
-                        class="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 disabled:bg-slate-100">
+                        class="mt-0.5 h-8 w-full rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) disabled:bg-(--ui-surface-sunken)">
                 </label>
             @endif
 
@@ -700,12 +700,12 @@
         @endphp
         <button type="button" data-pos-payment-details-row x-on:click="paymentSheetOpen = true" x-bind:aria-expanded="paymentSheetOpen" aria-controls="pos-payment-sheet-{{ $this->getId() }}"
             class="pos-payment-details-row">
-            <flux:icon.credit-card class="size-5 shrink-0 text-slate-700" aria-hidden="true" />
+            <flux:icon.credit-card class="size-5 shrink-0 text-(--ui-text-secondary)" aria-hidden="true" />
             <span class="pos-payment-details-title">تفاصيل الدفع</span>
             <span data-pos-payment-summary class="pos-payment-details-summary">
                 {{ $paymentMethodLabels[$payment_method] ?? $payment_method }} · المدفوع <span dir="ltr">{{ number_format((float) $paid_amount, 2) }}</span>
             </span>
-            <flux:icon.chevron-down class="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <flux:icon.chevron-down class="size-4 shrink-0 text-(--ui-text-muted)" aria-hidden="true" />
         </button>
 
         {{-- =========================================================
@@ -726,7 +726,7 @@
     {{-- شريط الجوال الثابت: حفظ، تفاصيل الدفع، الصافي --}}
     <div data-pos-mobile-bar class="pos-mobile-bar">
         <button type="button" data-pos-mobile-bar-save wire:click="saveOrEditInvoice" wire:loading.attr="disabled" wire:target="saveOrEditInvoice,checkoutAndPrint" @disabled(empty($cart) && !$invoiceLocked)
-            class="pos-mobile-bar-save {{ $isReturnMode ? 'bg-rose-600' : 'bg-blue-700' }}">
+            class="pos-mobile-bar-save {{ $isReturnMode ? 'bg-(--ui-danger)' : 'bg-(--ui-primary-hover)' }}">
             <flux:icon.check class="size-5 shrink-0" />
             <span>{{ $invoiceLocked ? 'تعديل الفاتورة' : 'حفظ الفاتورة' }}</span>
         </button>

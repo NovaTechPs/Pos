@@ -271,7 +271,7 @@ new class extends Component {
             <flux:table.rows>
                 @forelse($tenants as $tenant)
                     <flux:table.row key="{{ $tenant->id }}">
-                        <flux:table.cell class="font-medium text-(--ui-text) dark:text-white">
+                        <flux:table.cell class="font-medium text-(--ui-text)">
                             {{ $tenant->name }}
                         </flux:table.cell>
 
@@ -356,7 +356,7 @@ new class extends Component {
                 @forelse($selectedOwner->tenants as $t)
                     <div class="flex items-center justify-between p-3 rounded-lg border border-(--ui-border) bg-(--ui-surface-alt)">
                         <div>
-                            <div class="font-semibold text-sm text-(--ui-text) dark:text-white">{{ $t->name }}</div>
+                            <div class="font-semibold text-sm text-(--ui-text)">{{ $t->name }}</div>
                             <div class="text-xs text-(--ui-text-muted)">{{ $t->domain }}</div>
                         </div>
 

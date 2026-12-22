@@ -40,7 +40,7 @@
 <body
     @if (! $isWorkspaceFrame) data-tenant-shell @endif
     data-workspace-context="{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}"
-    class="{{ $isWorkspaceFrame ? 'workspace-frame-body' : '' }} app-responsive min-h-screen bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+    class="{{ $isWorkspaceFrame ? 'workspace-frame-body' : '' }} app-responsive min-h-screen bg-(--ui-bg) text-(--ui-text)"
 >
 
     {{-- Sidebar --}}
@@ -53,7 +53,7 @@
 
     <x-workspace-tabs :title="$pageTitle ?? null" :shell-main="true">
         @isset($standaloneLicenseNotice)
-            <div dir="rtl" data-standalone-license-notice class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+            <div dir="rtl" data-standalone-license-notice class="flex flex-wrap items-center justify-between gap-2 border-b border-(--ui-warning)/30 bg-(--ui-warning-soft) px-3 py-2 text-sm font-bold text-(--ui-warning-text)">
                 <span>
                     {{ $standaloneLicenseNotice['state'] === 'trial' ? 'فترة تجريبية' : 'الاشتراك' }}:
                     باقٍ {{ $standaloneLicenseNotice['days_left'] }} يوم (حتى {{ $standaloneLicenseNotice['expires_on']->format('Y-m-d') }}).
@@ -66,7 +66,7 @@
             </div>
         @endisset
         @isset($deviceLocalPage)
-            <div dir="rtl" data-device-local-notice class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+            <div dir="rtl" data-device-local-notice class="flex flex-wrap items-center justify-between gap-2 border-b border-(--ui-warning)/30 bg-(--ui-warning-soft) px-3 py-2 text-sm font-bold text-(--ui-warning-text)">
                 <span>تعمل هذه الصفحة على الجهاز. ما سُجل على الموقع أو على جهاز آخر قد لا يظهر هنا.</span>
                 <span class="flex gap-3">
                     <a href="{{ route('tenant.device-upload') }}" wire:navigate class="underline">ترحيل العمليات</a>

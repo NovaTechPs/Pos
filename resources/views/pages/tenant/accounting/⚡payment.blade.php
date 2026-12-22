@@ -640,8 +640,8 @@ new class extends Component
         ])
 
         @if($showDeleteModal)
-            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-wp-navy/55 p-4">
-                <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-wp-border bg-white p-5 shadow-2xl">
+            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-(--ui-overlay) p-4">
+                <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-2xl">
                     <h3 class="text-base font-bold text-wp-text">
                         حذف سند الصرف
                     </h3>

@@ -468,7 +468,7 @@ new class extends Component {
             x-data
             x-show="true"
             x-on:keydown.escape.window="$wire.closeModal()"
-            class="app-modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            class="app-modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-(--ui-overlay) p-0 sm:items-center sm:p-4"
         >
             <div wire:click.stop class="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-(--ui-surface) shadow-2xl sm:max-w-2xl sm:rounded-lg">
                 <div class="sticky top-0 z-10 border-b border-(--ui-border) bg-(--ui-surface)/95 px-5 py-4 backdrop-blur sm:px-6">

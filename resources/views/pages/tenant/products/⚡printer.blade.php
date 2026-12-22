@@ -679,7 +679,7 @@ new class extends Component
 
     <div
 
-        class="bg-white rounded-xl border border-gray-200 shadow-sm p-3 space-y-3"
+        class="bg-(--ui-surface) rounded-lg border border-(--ui-border) shadow-sm p-3 space-y-3"
 
     >
 
@@ -691,7 +691,7 @@ new class extends Component
 
         <h1
 
-            class="text-lg font-bold text-gray-800 border-b pb-2"
+            class="text-lg font-bold text-(--ui-text) border-b pb-2"
 
         >
 
@@ -759,7 +759,7 @@ new class extends Component
 
                 <label
 
-                    class="block text-sm font-medium text-gray-700 mb-1"
+                    class="block text-sm font-medium text-(--ui-text-secondary) mb-1"
 
                 >
 
@@ -789,13 +789,13 @@ new class extends Component
 
                     placeholder="اكتب اسم الصنف أو رقم الصنف أو الباركود..."
 
-                    class="w-full rounded-lg border border-gray-300 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                    class="w-full rounded-lg border border-(--ui-border-strong) p-2 text-sm focus:ring-2 focus:ring-(--ui-primary) outline-none"
 
                 >
 
                 @if(trim($productSearch) !== '')
 
-                    <div x-ref="resultsList" x-show="open" x-transition class="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl">
+                    <div x-ref="resultsList" x-show="open" x-transition class="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
 
                         @forelse($this->products as $p)
 
@@ -821,13 +821,13 @@ new class extends Component
 
                                                                 x-on:click.stop="open = false; activeIndex = -1"
 
-                                class="block w-full cursor-pointer border-b border-gray-100 px-4 py-3 text-right transition last:border-b-0 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
+                                class="block w-full cursor-pointer border-b border-(--ui-border) px-4 py-3 text-right transition last:border-b-0 hover:bg-(--ui-primary-soft) focus:bg-(--ui-primary-soft) focus:outline-none"
 
                             >
 
-                                <span class="block text-sm font-semibold text-gray-800">{{ $p->name }}</span>
+                                <span class="block text-sm font-semibold text-(--ui-text)">{{ $p->name }}</span>
 
-                                <span class="mt-1 block text-xs text-gray-500">
+                                <span class="mt-1 block text-xs text-(--ui-text-muted)">
 
                                     رقم الصنف: {{ $p->product_number ?? '—' }}
 
@@ -845,7 +845,7 @@ new class extends Component
 
                         @empty
 
-                            <div class="px-4 py-3 text-sm text-gray-500">لا يوجد منتج مطابق للبحث.</div>
+                            <div class="px-4 py-3 text-sm text-(--ui-text-muted)">لا يوجد منتج مطابق للبحث.</div>
 
                         @endforelse
 
@@ -861,7 +861,7 @@ new class extends Component
 
                 <div
 
-                    class="md:col-span-2 text-sm text-red-600"
+                    class="md:col-span-2 text-sm text-(--ui-danger-text)"
 
                 >
 
@@ -875,7 +875,7 @@ new class extends Component
 
                 <div
 
-                    class="md:col-span-2 text-sm text-red-600"
+                    class="md:col-span-2 text-sm text-(--ui-danger-text)"
 
                 >
 
@@ -895,13 +895,13 @@ new class extends Component
 
                 <div
 
-                    class="md:col-span-2 border rounded-xl overflow-hidden shadow-sm bg-gray-50"
+                    class="md:col-span-2 border rounded-lg overflow-hidden shadow-sm bg-(--ui-surface-alt)"
 
                 >
 
                     <div
 
-                        class="bg-gray-100 px-4 py-2 font-bold text-xs text-gray-700 border-b flex justify-between items-center"
+                        class="bg-(--ui-surface-sunken) px-4 py-2 font-bold text-xs text-(--ui-text-secondary) border-b flex justify-between items-center"
 
                     >
 
@@ -913,7 +913,7 @@ new class extends Component
 
                         <span
 
-                            class="text-blue-600"
+                            class="text-(--ui-primary-text)"
 
                         >
 
@@ -935,13 +935,13 @@ new class extends Component
 
                         <table
 
-                            class="w-full text-right text-xs bg-white"
+                            class="w-full text-right text-xs bg-(--ui-surface)"
 
                         >
 
                             <thead
 
-                                class="bg-gray-200 text-gray-700 sticky top-0"
+                                class="bg-(--ui-border) text-(--ui-text-secondary) sticky top-0"
 
                             >
 
@@ -989,7 +989,7 @@ new class extends Component
 
                             <tbody
 
-                                class="divide-y divide-gray-200"
+                                class="divide-y divide-(--ui-border)"
 
                             >
 
@@ -1009,7 +1009,7 @@ new class extends Component
 
                                         class="
 
-                                            hover:bg-blue-50
+                                            hover:bg-(--ui-primary-soft)
 
                                             cursor-pointer
 
@@ -1019,7 +1019,7 @@ new class extends Component
 
                                                 $selectedBarcode ===$code
 
-                                                    ? 'bg-blue-100 font-bold text-blue-900'
+                                                    ? 'bg-(--ui-primary-soft) font-bold text-(--ui-primary-text)'
 
                                                     : ''
 
@@ -1069,7 +1069,7 @@ new class extends Component
 
                                         <td
 
-                                            class="p-1.5 font-mono text-xs text-blue-700"
+                                            class="p-1.5 font-mono text-xs text-(--ui-primary-text)"
 
                                         >
 
@@ -1093,7 +1093,7 @@ new class extends Component
 
                                                 wire:model.live="selectedBarcode"
 
-                                                class="text-blue-600 focus:ring-blue-500"
+                                                class="text-(--ui-primary-text) focus:ring-(--ui-primary)"
 
                                             >
 
@@ -1129,7 +1129,7 @@ new class extends Component
 
                 <label
 
-                    class="block text-sm font-semibold text-gray-800 mb-1"
+                    class="block text-sm font-semibold text-(--ui-text) mb-1"
 
                 >
 
@@ -1155,7 +1155,7 @@ new class extends Component
 
                             wire:model.live="showName"
 
-                            class="rounded text-blue-600 focus:ring-blue-500"
+                            class="rounded text-(--ui-primary-text) focus:ring-(--ui-primary)"
 
                         >
 
@@ -1179,7 +1179,7 @@ new class extends Component
 
                             wire:model.live="showBarcode"
 
-                            class="rounded text-blue-600 focus:ring-blue-500"
+                            class="rounded text-(--ui-primary-text) focus:ring-(--ui-primary)"
 
                         >
 
@@ -1203,7 +1203,7 @@ new class extends Component
 
                             wire:model.live="showPrice"
 
-                            class="rounded text-blue-600 focus:ring-blue-500"
+                            class="rounded text-(--ui-primary-text) focus:ring-(--ui-primary)"
 
                         >
 
@@ -1227,7 +1227,7 @@ new class extends Component
 
                             wire:model.live="showSku"
 
-                            class="rounded text-blue-600 focus:ring-blue-500"
+                            class="rounded text-(--ui-primary-text) focus:ring-(--ui-primary)"
 
                         >
 
@@ -1253,7 +1253,7 @@ new class extends Component
 
                 <label
 
-                    class="block text-xs font-medium text-gray-700 mb-1"
+                    class="block text-xs font-medium text-(--ui-text-secondary) mb-1"
 
                 >
 
@@ -1271,7 +1271,7 @@ new class extends Component
 
                     wire:model.live="labelWidth"
 
-                    class="w-full rounded-lg border border-gray-300 p-1.5 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) p-1.5 text-sm"
 
                 >
 
@@ -1281,7 +1281,7 @@ new class extends Component
 
                 <label
 
-                    class="block text-xs font-medium text-gray-700 mb-1"
+                    class="block text-xs font-medium text-(--ui-text-secondary) mb-1"
 
                 >
 
@@ -1299,7 +1299,7 @@ new class extends Component
 
                     wire:model.live="labelHeight"
 
-                    class="w-full rounded-lg border border-gray-300 p-1.5 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) p-1.5 text-sm"
 
                 >
 
@@ -1323,7 +1323,7 @@ new class extends Component
 
                 <label
 
-                    class="block text-xs font-semibold text-gray-500"
+                    class="block text-xs font-semibold text-(--ui-text-muted)"
 
                 >
 
@@ -1331,7 +1331,7 @@ new class extends Component
 
                     <span
 
-                        class="font-mono text-blue-600"
+                        class="font-mono text-(--ui-primary-text)"
 
                     >
 
@@ -1343,7 +1343,7 @@ new class extends Component
 
                 <div
 
-                    class="flex justify-center bg-gray-50 p-2 rounded-xl border border-dashed border-gray-300"
+                    class="flex justify-center bg-(--ui-surface-alt) p-2 rounded-lg border border-dashed border-(--ui-border-strong)"
 
                 >
 
@@ -1439,7 +1439,7 @@ new class extends Component
 
                     wire:loading.attr="disabled"
 
-                    class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2 px-3 rounded-lg shadow transition flex items-center justify-center gap-2 cursor-pointer"
+                    class="w-full bg-(--ui-primary) hover:bg-(--ui-primary-hover) disabled:opacity-50 text-white font-bold py-2 px-3 rounded-lg shadow transition flex items-center justify-center gap-2 cursor-pointer"
 
                 >
 
@@ -1499,7 +1499,7 @@ new class extends Component
 
             <div
 
-                class="text-center py-2 text-sm text-gray-500 border-t"
+                class="text-center py-2 text-sm text-(--ui-text-muted) border-t"
 
             >
 

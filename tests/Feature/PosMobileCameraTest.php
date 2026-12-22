@@ -55,5 +55,5 @@ test('mobile search results give the product name its own dark text color so it 
 
     expect($name->length)->toBe(1)
         ->and(trim($name->item(0)->textContent))->toBe('مكنسة ارض جامبو')
-        ->and($name->item(0)->getAttribute('class'))->toContain('text-slate-900');
+        ->and($name->item(0)->getAttribute('class'))->toContain('text-(--ui-text)');
 });

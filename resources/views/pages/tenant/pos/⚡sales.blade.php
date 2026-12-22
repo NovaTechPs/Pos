@@ -5678,7 +5678,7 @@ new class extends Component {
             <p class="mt-3 text-sm leading-7 text-(--ui-text-muted)">يرجى الانتظار حتى تظهر نتيجة الحفظ. لا حاجة للضغط مرة أخرى.</p>
         </div>
     </div>
-    <div dir="rtl" class="pos-workspace bg-slate-100 font-sans select-none">
+    <div dir="rtl" class="pos-workspace bg-(--ui-surface-sunken) font-sans select-none">
         <livewire:product-history :key="'pos-product-history-singleton'" />
         <livewire:product-price-history-modal :key="'pos-price-history-singleton'" />
 
@@ -5722,7 +5722,7 @@ new class extends Component {
             @if ($errorMessage || $successMessage || $lastQuote || $this->has_below_cost_item)
                 <div data-pos-notice-strip class="pos-notice-strip flex shrink-0 flex-wrap items-start gap-1.5" dir="rtl">
                     @if ($errorMessage)
-                        <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-rose-50 text-rose-800">
+                        <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-(--ui-danger-soft) text-(--ui-danger-text)">
                             <details class="min-w-0">
                                 <summary class="cursor-pointer"><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($errorMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $errorMessage }}</p>
@@ -5731,7 +5731,7 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($successMessage)
-                        <div data-pos-notice data-message="{{ $successMessage }}" wire:key="pos-success-notice-{{ md5($successMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.successMessage === message) $wire.set('successMessage', null) }, 5000)" role="status" class="pos-notice flex items-start gap-1 bg-emerald-50 text-emerald-800">
+                        <div data-pos-notice data-message="{{ $successMessage }}" wire:key="pos-success-notice-{{ md5($successMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.successMessage === message) $wire.set('successMessage', null) }, 5000)" role="status" class="pos-notice flex items-start gap-1 bg-(--ui-success-soft) text-(--ui-success-text)">
                             <details class="min-w-0">
                                 <summary class="cursor-pointer"><flux:icon.check-circle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($successMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $successMessage }}</p>
@@ -5740,17 +5740,17 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($lastQuote)
-                        <div data-pos-notice data-pos-quote-notice wire:key="pos-quote-{{ $lastQuote['id'] }}" role="status" class="pos-notice flex flex-wrap items-center gap-2 bg-sky-50 text-sky-800">
+                        <div data-pos-notice data-pos-quote-notice wire:key="pos-quote-{{ $lastQuote['id'] }}" role="status" class="pos-notice flex flex-wrap items-center gap-2 bg-(--ui-primary-soft) text-(--ui-primary-text)">
                             <span class="font-black"><flux:icon.document-text class="inline size-4 align-text-bottom" aria-hidden="true" /> عرض سعر {{ $lastQuote['reference'] }}</span>
-                            <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" data-pos-quote-pdf class="rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-black text-red-700 hover:bg-red-100">PDF</a>
+                            <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" data-pos-quote-pdf class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-2 py-0.5 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">PDF</a>
                             <button type="button" data-pos-quote-whatsapp
                                 x-on:click="window.__posWhatsAppWindow = window.posSharesInvoiceFile?.() ? null : window.open('about:blank', '_blank')"
-                                wire:click="sendQuoteWhatsApp" class="rounded-lg border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-black text-green-700 hover:bg-green-100">واتساب</button>
+                                wire:click="sendQuoteWhatsApp" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-2 py-0.5 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">واتساب</button>
                             <button type="button" wire:click="$set('lastQuote', null)" aria-label="إغلاق عرض السعر"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                         </div>
                     @endif
                     @if ($this->has_below_cost_item)
-                        <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-rose-600 font-black text-white">
+                        <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-(--ui-danger) font-black text-white">
                             <span><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> بيع أقل من التكلفة</span>
                             <button type="button" wire:click="openCostModal" class="underline">التفاصيل</button>
                         </div>
@@ -5762,11 +5762,11 @@ new class extends Component {
                     <div class="pos-content-grid grid min-w-0 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]"
                         dir="ltr">
                         <aside id="pos-products-panel"
-                            class="pos-products min-w-0 min-h-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm {{ $this->invoiceIsLocked() ? 'opacity-70' : '' }}"
+                            class="pos-products min-w-0 min-h-0 overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm {{ $this->invoiceIsLocked() ? 'opacity-70' : '' }}"
                             dir="rtl">
                             <div class="flex h-full min-h-0 flex-col">
 
-                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-slate-200 bg-slate-50 p-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1.5">
+                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-(--ui-border) bg-(--ui-surface-alt) p-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1.5">
                                     <label data-pos-search-field class="block w-full min-w-0">
                                         <span class="sr-only">بحث الأصناف</span>
                                         <input data-pos-product-panel-search
@@ -5778,12 +5778,12 @@ new class extends Component {
                                         x-on:pos-search-results-ready.window="$nextTick(() => $el.closest('aside')?.querySelector('[data-pos-product]')?.focus())"
                                         wire:model.live.debounce.200ms="productSearchQuery" @disabled($this->invoiceIsLocked())
                                         type="search" maxlength="120" aria-describedby="pos-search-help" aria-label="البحث عن صنف بالاسم أو الرقم أو الباركود" autocomplete="off" placeholder="اسم الصنف، أي كلمات منه، رقمه أو باركوده…"
-                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                                        class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30">
                                     </label>
                                     <button type="button" data-pos-refresh-products wire:click="loadQuickProducts(true, true)"
                                         @disabled($this->invoiceIsLocked())
                                         title="تحديث قائمة الأصناف" aria-label="تحديث قائمة الأصناف"
-                                        class="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-100">
+                                        class="flex items-center justify-center rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2.5 text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)">
                                         <flux:icon.arrow-path class="size-4" aria-hidden="true" />
                                     </button>
                                     <div data-pos-price-filter class="col-span-2 mt-1.5 w-full min-w-0">
@@ -5794,24 +5794,24 @@ new class extends Component {
                                                 x-on:keydown.escape.prevent="$wire.set('productPriceSearch', '')"
                                                 x-on:keydown.enter.prevent="$wire.submitProductSearch($wire.productSearchQuery)"
                                                 aria-label="البحث بسعر البيع" aria-describedby="pos-price-help" placeholder="سعر البيع — اختياري"
-                                                class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                                            @if($productPriceSearch !== '')<button type="button" wire:click="$set('productPriceSearch', '')" @disabled($this->invoiceIsLocked()) class="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">مسح السعر</button>@endif
+                                                class="min-w-0 flex-1 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30">
+                                            @if($productPriceSearch !== '')<button type="button" wire:click="$set('productPriceSearch', '')" @disabled($this->invoiceIsLocked()) class="shrink-0 rounded-lg border border-(--ui-border) px-3 py-2 text-xs font-bold text-(--ui-text-secondary)">مسح السعر</button>@endif
                                         </div>
                                         <p id="pos-price-help" class="sr-only">يطابق سعر البيع في الفرع الحالي، ويمكن دمجه مع بحث الصنف.</p>
-                                        @error('productPriceSearch')<p role="alert" class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                        @error('productPriceSearch')<p role="alert" class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror
                                     </div>
                                     <div id="pos-search-help" class="sr-only">
                                         <span>الكلمات بأي ترتيب · يدعم اختلافات الألف والياء والتشكيل</span>
                                         <span dir="ltr">F10 بحث ·↓ اختيار · Enter إضافة · Esc مسح</span>
                                     </div>
-                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
+                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-(--ui-primary-text)">جارٍ البحث عن الأصناف…</div>
                                 </div>
 
-                                <div class="shrink-0 border-b border-slate-200 bg-white p-2">
+                                <div class="shrink-0 border-b border-(--ui-border) bg-(--ui-surface) p-2">
                                     <div class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width: thin;">
                                         <button type="button" wire:click="selectCategory(null)"
                                             @disabled($this->invoiceIsLocked()) wire:key="pos-category-all"
-                                            class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ !$selectedCategoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                            class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ !$selectedCategoryId ? 'border-(--ui-primary) bg-(--ui-primary) text-white shadow-sm' : 'border-(--ui-border) bg-(--ui-surface-alt) text-(--ui-text-secondary) hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft)' }}">
                                             الكل
                                         </button>
 
@@ -5823,14 +5823,14 @@ new class extends Component {
 
                                             <button type="button" wire:click="selectCategory({{ $categoryId }})"
                                                 @disabled($this->invoiceIsLocked()) wire:key="pos-category-{{ $categoryId }}"
-                                                class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                                class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-(--ui-primary) bg-(--ui-primary) text-white shadow-sm' : 'border-(--ui-border) bg-(--ui-surface-alt) text-(--ui-text-secondary) hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft)' }}">
                                                 {{ $categoryName }}
                                             </button>
                                         @endforeach
                                     </div>
                                 </div>
 
-                                <div data-pos-products-panel class="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-2"
+                                <div data-pos-products-panel class="min-h-0 flex-1 overflow-y-auto bg-(--ui-surface-sunken) p-2"
                                     tabindex="0">
                                     @include('pages.tenant.pos.partials.quick-product-results')
                                 </div>

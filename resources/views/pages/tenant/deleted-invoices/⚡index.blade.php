@@ -153,35 +153,35 @@ new class extends Component
             <div class="flex size-10 items-center justify-center rounded-lg bg-white/10 text-xl">🗑️</div>
             <div>
                 <h1 class="text-lg font-black leading-tight">سلة الفواتير المحذوفة</h1>
-                <p class="mt-0.5 text-xs text-slate-300">«استرجاع» يعيد الفاتورة برقمها بعد حفظها، و«نسخ» ينشئ فاتورة جديدة منها. يمكنك تغيير التاريخ قبل الحفظ.</p>
+                <p class="mt-0.5 text-xs text-white/75">«استرجاع» يعيد الفاتورة برقمها بعد حفظها، و«نسخ» ينشئ فاتورة جديدة منها. يمكنك تغيير التاريخ قبل الحفظ.</p>
             </div>
         </div>
         <span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-black">{{ number_format($invoices->count()) }} فاتورة</span>
     </div>
 
     @if ($errorMessage)
-        <div role="alert" data-bin-error class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">{{ $errorMessage }}</div>
+        <div role="alert" data-bin-error class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">{{ $errorMessage }}</div>
     @endif
     @if ($successMessage)
-        <div role="status" data-bin-success class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ $successMessage }}</div>
+        <div role="status" data-bin-success class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm font-bold text-(--ui-success-text)">{{ $successMessage }}</div>
     @endif
 
-    <section data-deleted-invoices class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        <div class="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_minmax(10rem,0.8fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)_auto] dark:border-slate-800">
-            <label class="block"><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">بحث</span><input type="search" wire:model.live.debounce.300ms="search" placeholder="رقم الفاتورة أو اسم الزبون/المورد..." class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-            <label class="block"><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">النوع</span><select wire:model.live="kind" class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">الكل</option>@foreach ($kinds as $kindKey)<option value="{{ $kindKey }}">{{ \App\Services\DeletedInvoiceBin::KINDS[$kindKey] }}</option>@endforeach</select></label>
-            <label class="block"><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">حُذفت من</span><input type="date" wire:model.live="dateFrom" class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-            <label class="block"><span class="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">إلى</span><input type="date" wire:model.live="dateTo" class="h-10 w-full rounded-lg border border-wp-border bg-white px-3 text-sm font-semibold text-slate-800 outline-none focus:border-wp-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></label>
-            <button type="button" wire:click="clearFilters" class="h-10 self-end rounded-lg border border-wp-border bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">إعادة التعيين</button>
+    <section data-deleted-invoices class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
+        <div class="grid gap-3 border-b border-(--ui-border) p-4 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_minmax(10rem,0.8fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)_auto]">
+            <label class="block"><span class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">بحث</span><input type="search" wire:model.live.debounce.300ms="search" placeholder="رقم الفاتورة أو اسم الزبون/المورد..." class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary" /></label>
+            <label class="block"><span class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">النوع</span><select wire:model.live="kind" class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary"><option value="">الكل</option>@foreach ($kinds as $kindKey)<option value="{{ $kindKey }}">{{ \App\Services\DeletedInvoiceBin::KINDS[$kindKey] }}</option>@endforeach</select></label>
+            <label class="block"><span class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">حُذفت من</span><input type="date" wire:model.live="dateFrom" class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary" /></label>
+            <label class="block"><span class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">إلى</span><input type="date" wire:model.live="dateTo" class="h-10 w-full rounded-lg border border-wp-border bg-(--ui-surface) px-3 text-sm font-semibold text-(--ui-text) outline-none focus:border-wp-primary" /></label>
+            <button type="button" wire:click="clearFilters" class="h-10 self-end rounded-lg border border-wp-border bg-(--ui-surface) px-4 text-sm font-bold text-(--ui-text-secondary) transition hover:bg-(--ui-surface-alt)">إعادة التعيين</button>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[900px] text-right text-sm">
                 <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="px-3 py-2">تاريخ الحذف</th><th class="px-3 py-2">النوع</th><th class="px-3 py-2">رقم الفاتورة</th><th class="px-3 py-2">الزبون / المورد</th><th class="px-3 py-2">الفرع</th><th class="px-3 py-2">تاريخ الفاتورة</th><th class="px-3 py-2 text-center">الإجمالي</th><th class="px-3 py-2 text-center">الإجراءات</th></tr></thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody class="divide-y divide-(--ui-border)">
                     @forelse ($invoices as $invoice)
-                        <tr data-deleted-invoice wire:key="deleted-{{ $invoice['kind'] }}-{{ $invoice['id'] }}" class="transition hover:bg-wp-primary-soft/60 dark:hover:bg-slate-800/60">
+                        <tr data-deleted-invoice wire:key="deleted-{{ $invoice['kind'] }}-{{ $invoice['id'] }}" class="transition hover:bg-wp-primary-soft/60">
                             <td class="whitespace-nowrap px-3 py-2 font-mono text-xs tabular-nums">{{ $invoice['deleted_at']?->format('Y-m-d H:i') }}</td>
-                            <td class="px-3 py-2"><span @class(['rounded-lg px-2 py-1 text-xs font-black', 'bg-sky-50 text-sky-700' => in_array($invoice['kind'], ['sale', 'pos'], true), 'bg-orange-50 text-orange-700' => $invoice['kind'] === 'purchase', 'bg-amber-50 text-amber-700' => str_ends_with($invoice['kind'], 'return')])>{{ \App\Services\DeletedInvoiceBin::KINDS[$invoice['kind']] }}</span></td>
+                            <td class="px-3 py-2"><span @class(['rounded-lg px-2 py-1 text-xs font-black', 'bg-(--ui-primary-soft) text-(--ui-primary-text)' => in_array($invoice['kind'], ['sale', 'pos'], true), 'bg-(--ui-warning-soft) text-(--ui-warning-text)' => $invoice['kind'] === 'purchase', 'bg-(--ui-warning-soft) text-(--ui-warning-text)' => str_ends_with($invoice['kind'], 'return')])>{{ \App\Services\DeletedInvoiceBin::KINDS[$invoice['kind']] }}</span></td>
                             <td class="px-3 py-2 font-mono text-xs font-black" dir="ltr">{{ $invoice['number'] }}</td>
                             <td class="px-3 py-2 font-semibold">{{ $invoice['party'] ?: '—' }}</td>
                             <td class="px-3 py-2">{{ $invoice['branch'] ?: '—' }}</td>
@@ -193,11 +193,11 @@ new class extends Component
                                 @else
                                     <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'restore') }}" wire:navigate data-restore-invoice class="rounded-lg bg-wp-primary px-3 py-1.5 text-xs font-black text-white transition hover:bg-wp-primary-hover">استرجاع</a>
                                 @endif
-                                <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-white">نسخ</a>
+                                <a href="{{ \App\Services\DeletedInvoiceBin::screenUrl($invoice['kind'], $invoice['id'], 'copy') }}" wire:navigate data-copy-invoice class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft px-3 py-1.5 text-xs font-black text-wp-primary transition hover:bg-(--ui-surface)">نسخ</a>
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="p-10 text-center text-sm font-semibold text-slate-500">لا توجد فواتير محذوفة مطابقة.</td></tr>
+                        <tr><td colspan="8" class="p-10 text-center text-sm font-semibold text-(--ui-text-muted)">لا توجد فواتير محذوفة مطابقة.</td></tr>
                     @endforelse
                 </tbody>
             </table>

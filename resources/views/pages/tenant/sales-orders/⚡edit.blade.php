@@ -224,7 +224,7 @@ new class extends Component
 
 <flux:main class="bg-wp-bg p-2! sm:p-3!" dir="rtl" data-sales-order-editor>
     <div class="mx-auto max-w-[1400px] space-y-2" x-on:keydown.f3.window.prevent="$wire.save()">
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-border bg-white px-3 py-2 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-border bg-(--ui-surface) px-3 py-2 shadow-sm">
             <div class="flex items-center gap-3">
                 <span class="flex size-9 items-center justify-center rounded-md bg-wp-primary-soft text-wp-primary"><flux:icon.clipboard-document-list class="size-5" /></span>
                 <div>
@@ -242,31 +242,31 @@ new class extends Component
         </div>
 
         @if ($errorMessage)
-            <div class="wp-alert rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700" data-order-error>{{ $errorMessage }}</div>
+            <div class="wp-alert rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2 text-sm font-bold text-(--ui-danger-text)" data-order-error>{{ $errorMessage }}</div>
         @endif
         @if ($errors->any())
-            <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{{ $errors->first() }}</div>
+            <div class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2 text-sm font-bold text-(--ui-danger-text)">{{ $errors->first() }}</div>
         @endif
 
-        <div class="grid gap-3 rounded-lg border border-wp-border bg-white p-3 shadow-sm md:grid-cols-12">
+        <div class="grid gap-3 rounded-lg border border-wp-border bg-(--ui-surface) p-3 shadow-sm md:grid-cols-12">
             <div class="relative md:col-span-6">
                 <label class="wp-label mb-1 block">الزبون</label>
                 @if ($customer)
                     <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-(--ui-success)/30 bg-wp-success-soft px-3">
                         <div class="min-w-0 flex-1 truncate text-sm font-black" data-order-customer>{{ $customer->name }}
-                            <span class="mr-1 text-xs font-semibold text-emerald-700">{{ $customer->phone ?: 'بدون هاتف' }}</span></div>
-                        <span class="font-mono text-xs font-bold text-slate-600">الرصيد: {{ number_format((float) $customer->current_balance, 2) }}</span>
-                        <button type="button" wire:click="clearCustomer" class="rounded-md px-2 py-1 text-xs font-black text-emerald-800 hover:bg-emerald-100">تغيير</button>
+                            <span class="mr-1 text-xs font-semibold text-(--ui-success-text)">{{ $customer->phone ?: 'بدون هاتف' }}</span></div>
+                        <span class="font-mono text-xs font-bold text-(--ui-text-secondary)">الرصيد: {{ number_format((float) $customer->current_balance, 2) }}</span>
+                        <button type="button" wire:click="clearCustomer" class="rounded-md px-2 py-1 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">تغيير</button>
                     </div>
                 @else
                     <input type="search" wire:model.live.debounce.200ms="customerSearch" placeholder="ابحث باسم الزبون أو هاتفه..." class="wp-input" data-order-customer-search autofocus />
                     @if ($customers->isNotEmpty())
-                        <div class="absolute right-0 top-full z-40 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                        <div class="absolute right-0 top-full z-40 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) p-1.5 shadow-xl">
                             @foreach ($customers as $result)
                                 <button type="button" wire:key="order-customer-{{ $result->id }}" wire:click="pickCustomer({{ $result->id }})"
-                                    class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <span class="truncate text-sm font-black text-slate-800">{{ $result->name }} <span class="text-xs font-semibold text-wp-text-muted">{{ $result->phone }}</span></span>
-                                    <span class="font-mono text-xs font-bold text-slate-600">{{ number_format((float) $result->current_balance, 2) }}</span>
+                                    class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <span class="truncate text-sm font-black text-(--ui-text)">{{ $result->name }} <span class="text-xs font-semibold text-wp-text-muted">{{ $result->phone }}</span></span>
+                                    <span class="font-mono text-xs font-bold text-(--ui-text-secondary)">{{ number_format((float) $result->current_balance, 2) }}</span>
                                 </button>
                             @endforeach
                         </div>
@@ -283,7 +283,7 @@ new class extends Component
             </div>
         </div>
 
-        <div class="relative rounded-lg border border-wp-border bg-white shadow-sm">
+        <div class="relative rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
             <div class="app-table-scroll overflow-x-auto rounded-lg">
                 <table class="w-full min-w-[820px] border-collapse text-right">
                     <thead>
@@ -299,7 +299,7 @@ new class extends Component
                             <th class="w-16 px-3 py-2.5 text-center">حذف</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-(--ui-border)">
                         @forelse ($lines as $index => $line)
                             @php
                                 $held = (float) ($stock[$line['product_id']] ?? 0);
@@ -307,25 +307,25 @@ new class extends Component
                             @endphp
                             <tr wire:key="order-line-{{ $line['product_id'] }}" data-order-line>
                                 <td class="px-3 py-2 text-center text-sm font-black">{{ $index + 1 }}</td>
-                                <td class="px-3 py-2 text-center font-mono text-sm text-slate-600">{{ $line['product_number'] ?: '—' }}</td>
-                                <td class="px-3 py-2 text-sm font-black text-slate-900">{{ $line['name'] }}</td>
-                                <td class="px-3 py-2 text-center font-mono text-sm font-semibold {{ $short > 0 ? 'text-rose-600' : 'text-slate-700' }}">{{ number_format($held, 2) }}</td>
+                                <td class="px-3 py-2 text-center font-mono text-sm text-(--ui-text-secondary)">{{ $line['product_number'] ?: '—' }}</td>
+                                <td class="px-3 py-2 text-sm font-black text-(--ui-text)">{{ $line['name'] }}</td>
+                                <td class="px-3 py-2 text-center font-mono text-sm font-semibold {{ $short > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-text-secondary)' }}">{{ number_format($held, 2) }}</td>
                                 <td class="px-3 py-2"><input type="number" min="0.001" step="any" wire:model.blur="lines.{{ $index }}.quantity" data-order-quantity
-                                    class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></td>
+                                    class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" /></td>
                                 <td class="px-3 py-2"><input type="number" min="0" step="0.01" wire:model.blur="lines.{{ $index }}.price"
-                                    class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></td>
-                                <td class="bg-slate-50 px-3 py-2 text-center font-mono text-sm font-black">{{ number_format((float) $line['quantity'] * (float) $line['price'], 2) }}</td>
+                                    class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" /></td>
+                                <td class="bg-(--ui-surface-alt) px-3 py-2 text-center font-mono text-sm font-black">{{ number_format((float) $line['quantity'] * (float) $line['price'], 2) }}</td>
                                 <td class="px-3 py-2 text-center">
                                     @if ($short > 0)
-                                        <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-black text-amber-800">ناقص {{ rtrim(rtrim(number_format($short, 3, '.', ''), '0'), '.') }}</span>
+                                        <span class="rounded-full bg-(--ui-warning-soft) px-2 py-1 text-xs font-black text-(--ui-warning-text)">ناقص {{ rtrim(rtrim(number_format($short, 3, '.', ''), '0'), '.') }}</span>
                                     @else
-                                        <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-black text-emerald-800">متوفر</span>
+                                        <span class="rounded-full bg-(--ui-success-soft) px-2 py-1 text-xs font-black text-(--ui-success-text)">متوفر</span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-2 text-center"><button type="button" wire:click="removeLine({{ $index }})" class="rounded-md px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label="حذف">✕</button></td>
+                                <td class="px-3 py-2 text-center"><button type="button" wire:click="removeLine({{ $index }})" class="rounded-md px-2 py-1 text-(--ui-danger-text) hover:bg-(--ui-danger-soft)" aria-label="حذف">✕</button></td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="p-8 text-center text-sm font-bold text-slate-500">ابحث عن صنف بالأسفل لإضافته للطلبية؛ يمكن طلب أصناف ليس لها مخزون الآن.</td></tr>
+                            <tr><td colspan="9" class="p-8 text-center text-sm font-bold text-(--ui-text-muted)">ابحث عن صنف بالأسفل لإضافته للطلبية؛ يمكن طلب أصناف ليس لها مخزون الآن.</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot>
@@ -334,38 +334,38 @@ new class extends Component
                             <td colspan="8" class="px-2 py-2">
                                 <input type="search" wire:model.live.debounce.150ms="productSearch" wire:keydown.enter.prevent="addFirst" data-order-product-search
                                     placeholder="اسم الصنف أو رقمه أو الباركود ثم Enter..."
-                                    class="h-9 w-full rounded-md border border-wp-border-strong bg-white px-3 text-sm font-bold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                    class="h-9 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-3 text-sm font-bold outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                             </td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
             @if ($products->isNotEmpty())
-                <div class="border-t border-slate-200 p-2">
+                <div class="border-t border-(--ui-border) p-2">
                     <table class="w-full text-right text-sm">
                         <thead class="bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
                         <tbody>
                             @foreach ($products as $product)
-                                <tr wire:key="order-product-{{ $product->product_id }}" wire:click="addProduct({{ $product->product_id }})" data-order-product-result class="cursor-pointer border-b border-slate-100 hover:bg-indigo-50">
+                                <tr wire:key="order-product-{{ $product->product_id }}" wire:click="addProduct({{ $product->product_id }})" data-order-product-result class="cursor-pointer border-b border-(--ui-border) hover:bg-(--ui-primary-soft)">
                                     <td class="p-2 font-mono">{{ $product->product_number ?: '—' }}</td>
                                     <td class="p-2 font-bold">{{ $product->name }}</td>
                                     <td class="p-2 font-mono">{{ number_format(OnlineShop::price($product, 'wholesale'), 2) }}</td>
-                                    <td class="p-2 font-mono {{ (float) $product->stock_quantity > 0 ? 'text-slate-700' : 'text-rose-600' }}">{{ number_format((float) $product->stock_quantity, 2) }}</td>
+                                    <td class="p-2 font-mono {{ (float) $product->stock_quantity > 0 ? 'text-(--ui-text-secondary)' : 'text-(--ui-danger-text)' }}">{{ number_format((float) $product->stock_quantity, 2) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             @elseif (trim($productSearch) !== '')
-                <div class="border-t border-slate-200 p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة في هذا الفرع.</div>
+                <div class="border-t border-(--ui-border) p-4 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد أصناف مطابقة في هذا الفرع.</div>
             @endif
         </div>
 
-        <div class="flex flex-wrap items-stretch overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm">
-            <div class="flex flex-1 flex-wrap divide-x divide-x-reverse divide-slate-100">
+        <div class="flex flex-wrap items-stretch overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
+            <div class="flex flex-1 flex-wrap divide-x divide-x-reverse divide-(--ui-border)">
                 <div class="flex flex-col justify-center px-4 py-1.5"><span class="text-xs font-bold text-wp-text-muted">عدد الأصناف</span><span class="font-mono text-base font-black">{{ count($lines) }}</span></div>
                 <div class="flex flex-col justify-center px-4 py-1.5"><span class="text-xs font-bold text-wp-text-muted">أصناف ناقصة</span>
-                    <span class="font-mono text-base font-black text-amber-700">{{ collect($lines)->filter(fn ($line) => (float) $line['quantity'] > (float) ($stock[$line['product_id']] ?? 0))->count() }}</span></div>
+                    <span class="font-mono text-base font-black text-(--ui-warning-text)">{{ collect($lines)->filter(fn ($line) => (float) $line['quantity'] > (float) ($stock[$line['product_id']] ?? 0))->count() }}</span></div>
             </div>
             <div class="flex min-w-52 items-center justify-between gap-3 bg-wp-navy px-4 py-1.5 text-white">
                 <span class="text-xs font-black text-[#dbe4f3]">إجمالي الطلبية</span>

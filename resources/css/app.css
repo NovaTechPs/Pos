@@ -24,7 +24,18 @@ fieldset[data-invoice-lock]:disabled button { opacity: .55; }
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark styles are for the screen only: pages always print dark text on white paper. */
+@custom-variant dark {
+    @media not print {
+        &:where(.dark, .dark *) {
+            @slot;
+        }
+    }
+}
+
+@media print {
+    :root.dark { color-scheme: light !important; }
+}
 
 [data-invoice-search-group]:not(:focus-within) [data-invoice-search-results] {
     display: none !important;
@@ -46,17 +57,17 @@ fieldset[data-invoice-lock]:disabled button { opacity: .55; }
 @theme {
     --font-sans: 'IBM Plex Sans Arabic', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+    --color-zinc-50: #f8f9fc;
+    --color-zinc-100: #f3f5f9;
+    --color-zinc-200: #dce2eb;
+    --color-zinc-300: #c3ccd9;
+    --color-zinc-400: #95a1b3;
+    --color-zinc-500: #66738a;
+    --color-zinc-600: #4f5b6e;
+    --color-zinc-700: #2c3a54;
+    --color-zinc-800: #172033;
+    --color-zinc-900: #111a2b;
+    --color-zinc-950: #0b1220;
 
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);

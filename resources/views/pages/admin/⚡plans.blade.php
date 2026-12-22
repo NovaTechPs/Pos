@@ -180,7 +180,7 @@ new class extends Component {
 <flux:main class="space-y-6">
     <!-- الهيدر العلوي -->
     <div
-        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-(--ui-border)">
         <div>
             <flux:heading size="xl" level="1">إدارة الباقات والصلاحيات</flux:heading>
             <flux:subheading>إدارة وتعديل باقات الاشتراك والميزات المتاحة المخصصة لكل خطة</flux:subheading>
@@ -215,13 +215,13 @@ new class extends Component {
             <flux:table.rows>
                 @forelse($plans as $plan)
                     <flux:table.row key="{{ $plan->id }}">
-                        <flux:table.cell class="font-medium text-zinc-900 dark:text-white">
+                        <flux:table.cell class="font-medium text-(--ui-text)">
                             {{ $plan->name }}
                         </flux:table.cell>
                         <flux:table.cell>
                             <flux:badge size="sm" color="zinc">{{ $plan->slug }}</flux:badge>
                         </flux:table.cell>
-                        <flux:table.cell class="font-semibold text-emerald-600 dark:text-emerald-400">
+                        <flux:table.cell class="font-semibold text-(--ui-success-text)">
                             ${{ number_format($plan->price, 2) }}
                         </flux:table.cell>
                         <flux:table.cell>
@@ -234,7 +234,7 @@ new class extends Component {
                                         {{ $feature->feature_key }}: {{ $feature->value }}
                                     </flux:badge>
                                 @empty
-                                    <span class="text-xs text-zinc-400">لا توجد ميزات</span>
+                                    <span class="text-xs text-(--ui-text-muted)">لا توجد ميزات</span>
                                 @endforelse
                             </div>
                         </flux:table.cell>
@@ -246,7 +246,7 @@ new class extends Component {
                                 <flux:button variant="ghost" size="sm" icon="pencil-square"
                                     wire:click="edit({{ $plan->id }})" />
                                 <flux:button variant="ghost" size="sm" icon="trash"
-                                    class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                    class="text-(--ui-danger-text) hover:bg-(--ui-danger-soft)"
                                     wire:click="delete({{ $plan->id }})"
                                     wire:confirm="هل أنت تأكد من عرض حذف هذه الباقة؟" />
                             </div>
@@ -254,7 +254,7 @@ new class extends Component {
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="7" align="center" class="py-8 text-zinc-500">
+                        <flux:table.cell colspan="7" align="center" class="py-8 text-(--ui-text-muted)">
                             لا توجد باقات مضافة بعد.
                         </flux:table.cell>
                     </flux:table.row>
@@ -310,13 +310,13 @@ new class extends Component {
             </flux:field>
 
             <!-- قسم إدارة صلاحيات وميزات الباقة -->
-            <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
+            <div class="pt-4 border-t border-(--ui-border) space-y-3">
                 <flux:heading size="sm">صلاحيات وميزات الخطة</flux:heading>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @foreach ($this->availableFeatures as $key => $feature)
                         @if ($feature['type'] === 'boolean')
-                            <div class="flex items-center p-3 border border-zinc-200 dark:border-zinc-700 rounded-xl">
+                            <div class="flex items-center p-3 border border-(--ui-border) rounded-lg">
                                 <flux:checkbox wire:model="selectedFeatures.{{ $key }}"
                                     :label="$feature['label']" />
                             </div>
@@ -331,7 +331,7 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--ui-border)">
                 <flux:button variant="ghost" wire:click="closeModal">إلغاء</flux:button>
                 <flux:button type="submit" variant="primary">حفظ البيانات والصلاحيات</flux:button>
             </div>

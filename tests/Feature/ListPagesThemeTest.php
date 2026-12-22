@@ -340,3 +340,31 @@ test('the wholesale pages, invoice pages and every dialog take their colours and
             ->not->toMatch('/\bbg-black\/|backdrop-blur/', basename($file));
     }
 });
+
+test('the POS screen, offers, orders, visits, admin pages and layouts take their colours from the Wasla UI tokens', function (): void {
+    $tenant = resource_path('views/pages/tenant');
+    $files = [
+        "{$tenant}/pos/⚡sales.blade.php",
+        ...array_map(fn (string $part): string => "{$tenant}/pos/partials/{$part}.blade.php", ['cart', 'toolbar', 'payment', 'invoice-actions', 'connection-status', 'mobile-header', 'quick-product-results', 'stock-badge']),
+        ...array_map(fn (string $page): string => "{$tenant}/{$page}/⚡index.blade.php", ['offers', 'customer-orders', 'customer-visits', 'deleted-invoices', 'sales-orders', 'device-upload']),
+        "{$tenant}/stores/⚡online.blade.php",
+        ...glob(resource_path('views/pages/admin/*.blade.php')),
+        ...array_map(fn (string $layout): string => resource_path("views/layouts/{$layout}.blade.php"), ['pos', 'tenant', 'admin']),
+    ];
+
+    foreach ($files as $file) {
+        expect(file_get_contents($file))
+            ->not->toMatch('/(?<![\w\-\/])(?:bg|text|border|divide|ring)-(?:slate|zinc|gray|neutral|stone|blue|indigo|green|emerald|red|rose|amber|violet|fuchsia|sky)-\d{2,3}\b/', basename(dirname($file)).'/'.basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border)-/', basename(dirname($file)).'/'.basename($file));
+    }
+
+    expect(file_get_contents(resource_path('css/pos.css')))->toContain('var(--ui-surface)', 'var(--ui-primary)')
+        ->not->toMatch('/#(?!fff\b)[0-9a-f]{6}\b/i');
+});
+
+test('dark mode styles apply to the screen only, so pages print dark text on white paper', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/app.css')));
+
+    expect($css)->toMatch('/@custom-variant dark \{\s*@media not print \{\s*&:where\(\.dark, \.dark \*\)/')
+        ->toContain(':root.dark { color-scheme: light !important; }');
+});
