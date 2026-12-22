@@ -475,6 +475,16 @@ class ReportingService
     }
 
     /**
+     * The wording around the invoice number in the notes the system writes on an invoice's voucher.
+     *
+     * @var list<string>
+     */
+    private const AUTOMATIC_VOUCHER_NOTES = [
+        'سند قبض مرتبط بفاتورة المبيعات ', 'سند صرف مرتبط بفاتورة المشتريات ', 'سند قبض لفاتورة ', 'سند قبض للفاتورة #',
+        'دفعة على الفاتورة رقم: ', ' — تمت معالجته تلقائياً كسند قبض تاريخي.',
+    ];
+
+    /**
      * Every document that moves a party balance. With $acrossBranches the movements of every branch
      * count, so a customer owes one balance wherever an invoice or voucher was saved.
      */
@@ -491,29 +501,36 @@ class ReportingService
         $orders = $branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
             ->whereIn('orders.type', ['pos', 'wholesale', 'online', 'return'])->whereIn('orders.customer_id', clone $partyIds)
             ->leftJoinSub($linkedOrderReceipts, 'order_paid', 'order_paid.order_id', '=', 'orders.id')
-            ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, CASE WHEN orders.type = 'return' THEN 'مردود مبيعات' ELSE 'فاتورة مبيعات' END as description, CASE WHEN orders.type = 'return' THEN -(CASE WHEN ABS(orders.total) > orders.delivery_fee THEN ABS(orders.total) - orders.delivery_fee ELSE 0 END) ELSE (CASE WHEN orders.total > orders.delivery_fee THEN orders.total - orders.delivery_fee ELSE 0 END) END as amount, 1 as source_order, orders.id as source_id, orders.notes as notes");
+            ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, CASE WHEN orders.type = 'return' THEN 'مردود مبيعات' ELSE 'فاتورة مبيعات' END as description, CASE WHEN orders.type = 'return' THEN -(CASE WHEN ABS(orders.total) > orders.delivery_fee THEN ABS(orders.total) - orders.delivery_fee ELSE 0 END) ELSE (CASE WHEN orders.total > orders.delivery_fee THEN orders.total - orders.delivery_fee ELSE 0 END) END as amount, 1 as source_order, orders.id as source_id, orders.notes as notes, NULL as linked_invoice, NULL as linked_source, NULL as linked_id");
         // What was paid on a sale invoice itself, without a receipt voucher, appears as its own line after the invoice.
         $invoiceNet = 'CASE WHEN orders.total > orders.delivery_fee THEN orders.total - orders.delivery_fee ELSE 0 END';
         $orderPaid = $branch($this->table('orders'), 'orders.branch_id')->where('orders.status', 'completed')
             ->whereIn('orders.type', ['pos', 'wholesale', 'online'])->whereIn('orders.customer_id', clone $partyIds)
             ->leftJoinSub(clone $linkedOrderReceipts, 'order_paid', 'order_paid.order_id', '=', 'orders.id')
             ->whereRaw("({$unlinkedPaid}) > 0")
-            ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, 'سند قبض' as description, -(CASE WHEN ({$unlinkedPaid}) < ({$invoiceNet}) THEN ({$unlinkedPaid}) ELSE ({$invoiceNet}) END) as amount, 6 as source_order, orders.id as source_id, NULL as notes");
+            ->selectRaw("orders.customer_id as party_id, COALESCE(orders.invoice_date, orders.created_at) as event_date, orders.invoice_number as reference, 'سند قبض' as description, -(CASE WHEN ({$unlinkedPaid}) < ({$invoiceNet}) THEN ({$unlinkedPaid}) ELSE ({$invoiceNet}) END) as amount, 6 as source_order, orders.id as source_id, NULL as notes, orders.invoice_number as linked_invoice, 1 as linked_source, orders.id as linked_id");
         $linkedPurchasePayments = $this->table('payments')->whereNotNull('purchase_id')->select('purchase_id')
             ->selectRaw("SUM(CASE WHEN type = 'payment' THEN amount ELSE -amount END) as linked_paid")->groupBy('purchase_id');
         $purchases = $branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
             ->leftJoinSub($linkedPurchasePayments, 'purchase_paid', 'purchase_paid.purchase_id', '=', 'purchases.id')
-            ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'فاتورة مشتريات' as description, -ABS(total) as amount, 3 as source_order, purchases.id as source_id, purchases.notes as notes");
+            ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'فاتورة مشتريات' as description, -ABS(total) as amount, 3 as source_order, purchases.id as source_id, purchases.notes as notes, NULL as linked_invoice, NULL as linked_source, NULL as linked_id");
         // What was paid on a purchase invoice itself, without a payment voucher, appears as its own line after the invoice.
         $purchaseUnlinkedPaid = 'CASE WHEN purchases.paid_amount > COALESCE(purchase_paid.linked_paid, 0) THEN purchases.paid_amount - COALESCE(purchase_paid.linked_paid, 0) ELSE 0 END';
         $purchasePaid = $branch($this->table('purchases'), 'purchases.branch_id')->whereIn('supplier_id', clone $partyIds)
             ->leftJoinSub(clone $linkedPurchasePayments, 'purchase_paid', 'purchase_paid.purchase_id', '=', 'purchases.id')
             ->whereRaw("({$purchaseUnlinkedPaid}) > 0")
-            ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'سند صرف' as description, CASE WHEN ({$purchaseUnlinkedPaid}) < ABS(purchases.total) THEN ({$purchaseUnlinkedPaid}) ELSE ABS(purchases.total) END as amount, 7 as source_order, purchases.id as source_id, NULL as notes");
+            ->selectRaw("supplier_id as party_id, COALESCE(purchases.invoice_date, purchases.created_at) as event_date, reference_number as reference, 'سند صرف' as description, CASE WHEN ({$purchaseUnlinkedPaid}) < ABS(purchases.total) THEN ({$purchaseUnlinkedPaid}) ELSE ABS(purchases.total) END as amount, 7 as source_order, purchases.id as source_id, NULL as notes, purchases.reference_number as linked_invoice, 3 as linked_source, purchases.id as linked_id");
         $returns = $branch($this->table('purchase_returns'), 'purchase_returns.branch_id')->whereIn('supplier_id', clone $partyIds)
-            ->selectRaw("supplier_id as party_id, created_at as event_date, reference_number as reference, 'مردود مشتريات' as description, ABS(total) as amount, 4 as source_order, id as source_id, purchase_returns.notes as notes");
+            ->selectRaw("supplier_id as party_id, created_at as event_date, reference_number as reference, 'مردود مشتريات' as description, ABS(total) as amount, 4 as source_order, id as source_id, purchase_returns.notes as notes, NULL as linked_invoice, NULL as linked_source, NULL as linked_id");
         // A voucher saved without a branch belongs to the branch of the invoice it pays, otherwise to its party's branch.
         $voucherParty = 'COALESCE(payments.party_id, paid_order.customer_id, paid_purchase.supplier_id)';
+        $linkedInvoice = 'COALESCE(paid_order.invoice_number, paid_purchase.reference_number)';
+        // The note written automatically on an invoice's voucher only repeats the invoice number, which has its own column.
+        $noteInvoice = 'payments.notes';
+        foreach (self::AUTOMATIC_VOUCHER_NOTES as $text) {
+            $noteInvoice = "REPLACE({$noteInvoice}, '{$text}', '')";
+        }
+        $voucherNotes = "CASE WHEN TRIM({$noteInvoice}) = {$linkedInvoice} THEN NULL ELSE payments.notes END";
         $payments = $this->table('payments')
             ->leftJoin('orders as paid_order', function ($join): void {
                 $join->on('paid_order.id', '=', 'payments.order_id')->where('paid_order.tenant_id', $this->tenantId);
@@ -526,11 +543,11 @@ class ReportingService
             })
             ->when($this->branchId && ! $acrossBranches, fn (Builder $q): Builder => $q->whereRaw('COALESCE(payments.branch_id, paid_purchase.branch_id, paid_order.branch_id, voucher_party.branch_id) = ?', [$this->branchId]))
             ->whereIn(DB::raw($voucherParty), clone $partyIds)
-            ->selectRaw("{$voucherParty} as party_id, COALESCE(payments.payment_date, payments.created_at) as event_date, voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END as description, CASE WHEN payments.type = 'receipt' THEN -ABS(amount) ELSE ABS(amount) END as amount, 5 as source_order, payments.id as source_id, payments.notes as notes");
+            ->selectRaw("{$voucherParty} as party_id, COALESCE(payments.payment_date, payments.created_at) as event_date, voucher_number as reference, CASE WHEN payments.type = 'receipt' THEN 'سند قبض' ELSE 'سند صرف' END as description, CASE WHEN payments.type = 'receipt' THEN -ABS(amount) ELSE ABS(amount) END as amount, 5 as source_order, payments.id as source_id, {$voucherNotes} as notes, {$linkedInvoice} as linked_invoice, CASE WHEN paid_order.id IS NOT NULL THEN 1 WHEN paid_purchase.id IS NOT NULL THEN 3 END as linked_source, COALESCE(paid_order.id, paid_purchase.id) as linked_id");
 
         // Credit and debit notes: a debit note debits the account, a credit note credits it; no cash moves.
         $accountNotes = $branch($this->table('account_notes'), 'account_notes.branch_id')->whereIn('party_id', clone $partyIds)
-            ->selectRaw("party_id, note_date as event_date, note_number as reference, CASE WHEN type = 'debit' THEN 'إشعار مدين' ELSE 'إشعار دائن' END as description, CASE WHEN type = 'debit' THEN ABS(amount) ELSE -ABS(amount) END as amount, 8 as source_order, id as source_id, account_notes.notes as notes");
+            ->selectRaw("party_id, note_date as event_date, note_number as reference, CASE WHEN type = 'debit' THEN 'إشعار مدين' ELSE 'إشعار دائن' END as description, CASE WHEN type = 'debit' THEN ABS(amount) ELSE -ABS(amount) END as amount, 8 as source_order, id as source_id, account_notes.notes as notes, NULL as linked_invoice, NULL as linked_source, NULL as linked_id");
 
         return DB::query()->fromSub($orders->unionAll($orderPaid)->unionAll($purchases)->unionAll($purchasePaid)->unionAll($returns)->unionAll($payments)->unionAll($accountNotes), 'events');
     }
@@ -538,7 +555,7 @@ class ReportingService
     /** @return ReportDefinition */
     private function statement(): array
     {
-        $columns = ['event_date' => 'التاريخ', 'reference' => 'المستند', 'description' => 'البيان', 'notes' => 'ملاحظات', 'debit' => 'مدين', 'credit' => 'دائن', 'balance' => 'الرصيد'];
+        $columns = ['event_date' => 'التاريخ', 'reference' => 'المستند', 'description' => 'البيان', 'linked_invoice' => 'فاتورة مرتبطة', 'notes' => 'ملاحظات', 'debit' => 'مدين', 'credit' => 'دائن', 'balance' => 'الرصيد'];
         if (empty($this->filters['party_id'])) {
             return $this->definition(DB::query()->fromSub($this->partyEvents(), 'ledger')->whereRaw('1 = 0'), $columns, [], ['اختر الطرف لعرض كشف الحساب.']);
         }
@@ -550,7 +567,7 @@ class ReportingService
         $opening += (float) (clone $events)->where('event_date', '<', $this->filters['from'].' 00:00:00')->sum('amount');
         $period = $this->period(clone $events, 'event_date');
         $sums = (clone $period)->selectRaw('COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) as debit, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) as credit')->first();
-        $query = $period->select('event_date', 'reference', 'description', 'notes', 'source_order', 'source_id')
+        $query = $period->select('event_date', 'reference', 'description', 'linked_invoice', 'linked_source', 'linked_id', 'notes', 'source_order', 'source_id')
             ->selectRaw('CASE WHEN amount > 0 THEN amount ELSE 0 END as debit, CASE WHEN amount < 0 THEN -amount ELSE 0 END as credit')
             ->selectRaw('? + SUM(amount) OVER (ORDER BY event_date, source_order, source_id ROWS UNBOUNDED PRECEDING) as balance', [$opening])
             ->orderBy('event_date')->orderBy('source_order')->orderBy('source_id');

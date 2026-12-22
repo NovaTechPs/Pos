@@ -77,7 +77,7 @@ class ReportPrintController extends Controller
             'lineHeaders' => ['مدين', 'دائن', 'الرصيد'],
             'lines' => $rows->take(self::THERMAL_ROW_LIMIT)->map(fn (object $row): array => [
                 'name' => trim(($row->description ?? '').' '.($row->reference ?? '')),
-                'extra' => trim(substr((string) ($row->event_date ?? ''), 0, 10).(! empty($row->notes) ? ' — '.$row->notes : '')),
+                'extra' => trim(substr((string) ($row->event_date ?? ''), 0, 10).(! empty($row->linked_invoice) ? ' — فاتورة '.$row->linked_invoice : '').(! empty($row->notes) ? ' — '.$row->notes : '')),
                 'values' => [$money($row->debit ?? 0), $money($row->credit ?? 0), $money($row->balance ?? 0)],
             ])->all(),
             'totals' => collect($data['definition']['summary'])->map(fn (mixed $value, string $label): array => [

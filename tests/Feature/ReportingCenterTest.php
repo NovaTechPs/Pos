@@ -1499,3 +1499,44 @@ test('a name typed in one report search is not left in the next report', functio
 it('labels a reversed sale as a sales return', function () {
     expect(ReportingService::formatCell('source_type', 'sale_reversal'))->toBe('مردود مبيعات');
 });
+
+test('the statement shows the invoice of each voucher in its own column apart from the notes', function (): void {
+    $order = ($this->makeOrder)(['invoice_number' => 'A2-325', 'notes' => 'ملاحظة الفاتورة']);
+    ($this->makePayment)(['order_id' => $order->id, 'voucher_number' => 'RC-1', 'notes' => 'سند قبض مرتبط بفاتورة المبيعات A2-325']);
+    ($this->makePayment)(['order_id' => $order->id, 'voucher_number' => 'RC-2', 'notes' => 'سند قبض للفاتورة #A2-325']);
+    ($this->makePayment)(['order_id' => $order->id, 'voucher_number' => 'RC-3', 'notes' => 'دفعة من احمد']);
+    ($this->makePayment)(['voucher_number' => 'RC-4', 'notes' => 'هوفي 7 صوبات']);
+    $filters = array_replace($this->filters, ['party_id' => $this->customer->id]);
+
+    $definition = (new ReportingService($this->user))->prepare('statement', $filters);
+    $rows = $definition['query']->get()->keyBy('reference');
+
+    expect($definition['columns'])->toMatchArray(['linked_invoice' => 'فاتورة مرتبطة', 'notes' => 'ملاحظات'])
+        ->and($rows->map(fn (object $row): array => [$row->linked_invoice, $row->notes])->all())->toBe([
+            'A2-325' => [null, 'ملاحظة الفاتورة'],
+            'RC-1' => ['A2-325', null],
+            'RC-2' => ['A2-325', null],
+            'RC-3' => ['A2-325', 'دفعة من احمد'],
+            'RC-4' => [null, 'هوفي 7 صوبات'],
+        ]);
+
+    $searched = (new ReportingService($this->user))->prepare('statement', $filters + ['column_filters' => ['linked_invoice' => 'A2-325']]);
+    expect($searched['query']->pluck('reference')->all())->toBe(['RC-1', 'RC-2', 'RC-3']);
+
+    Livewire::test('pages::tenant.reports.center')->set('report', 'statement')
+        ->set('from', $filters['from'])->set('to', $filters['to'])->call('selectReportParty', $this->customer->id)->call('applyFilters')
+        ->assertSee('فاتورة مرتبطة')->assertSeeHtml('data-statement-linked-invoice')
+        ->assertSeeHtml('openStatementDocument(1, '.$order->id.')')
+        ->assertDontSee('سند قبض مرتبط بفاتورة المبيعات');
+});
+
+test('the statement links a supplier voucher to its purchase invoice', function (): void {
+    $purchase = Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'PUR-9', 'total' => 200, 'paid_amount' => 80, 'created_at' => '2026-10-12 10:00:00']);
+    ($this->makePayment)(['type' => 'payment', 'party_id' => $this->supplier->id, 'purchase_id' => $purchase->id, 'voucher_number' => 'PV-1', 'notes' => 'سند صرف مرتبط بفاتورة المشتريات PUR-9']);
+
+    $rows = (new ReportingService($this->user))->prepare('statement', array_replace($this->filters, ['party_id' => $this->supplier->id]))['query']->get()->keyBy('source_order');
+
+    expect($rows[3]->linked_invoice)->toBeNull()
+        ->and([$rows[5]->linked_invoice, (int) $rows[5]->linked_source, (int) $rows[5]->linked_id, $rows[5]->notes])->toBe(['PUR-9', 3, $purchase->id, null])
+        ->and([$rows[7]->linked_invoice, (int) $rows[7]->linked_id])->toBe(['PUR-9', $purchase->id]);
+});
