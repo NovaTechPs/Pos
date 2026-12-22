@@ -131,6 +131,11 @@ fieldset[data-invoice-lock]:disabled button { opacity: .55; }
     --color-blue-950: var(--theme-primary-800);
 }
 
+/* Links and accent text need the light shade of the store's colour to be readable on dark surfaces. */
+:root.dark[data-theme] {
+    --color-accent-content: var(--theme-primary-300);
+}
+
 @layer theme {
     .dark {
         --color-accent: var(--theme-primary-500);

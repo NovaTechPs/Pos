@@ -70,7 +70,7 @@ new #[Layout('layouts::auth')] #[Title('تفعيل الاشتراك')] class ext
     <div class="flex flex-col gap-2">
         <flux:label>رمز الجهاز</flux:label>
         <div class="flex items-center gap-2">
-            <code class="flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-center font-mono text-lg tracking-widest dark:border-zinc-700 dark:bg-zinc-800" dir="ltr" data-machine-code>{{ $machineCode }}</code>
+            <code class="flex-1 rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-2 text-center font-mono text-lg tracking-widest" dir="ltr" data-machine-code>{{ $machineCode }}</code>
             <flux:button icon="clipboard" x-data x-on:click="navigator.clipboard.writeText('{{ $machineCode }}'); $el.blur()" aria-label="نسخ" />
         </div>
     </div>
@@ -78,7 +78,7 @@ new #[Layout('layouts::auth')] #[Title('تفعيل الاشتراك')] class ext
     <form wire:submit="activate" class="flex flex-col gap-4">
         <flux:textarea wire:model="code" label="كود التفعيل" rows="3" dir="ltr" class="font-mono" required />
         @if ($successMessage)
-            <p class="text-sm font-bold text-green-700 dark:text-green-400" role="status">{{ $successMessage }}</p>
+            <p class="text-sm font-bold text-(--ui-success-text)" role="status">{{ $successMessage }}</p>
         @endif
         <flux:button variant="primary" type="submit" class="w-full">تفعيل</flux:button>
     </form>

@@ -284,3 +284,37 @@ test('Flux tables share the head of the other tables and keep room at the card e
         ->toContain('[data-flux-table] [data-flux-column] { background: var(--ui-table-head);')
         ->toContain('[data-flux-table] :is([data-flux-column], [data-flux-cell]):first-child { padding-inline-start: 0.75rem; }');
 });
+
+test('the login page shows the WaslaPOS logo above one card in the identity colours', function (): void {
+    auth()->logout();
+
+    $this->get(route('login'))->assertOk()
+        ->assertSee('data-wasla-logo="full-color"', false)
+        ->assertSee('data-auth-card', false)
+        ->assertSee('bg-(--ui-bg)', false)
+        ->assertDontSee('dark:from-neutral-950', false)
+        ->assertSee('data-login-progress', false)
+        ->assertSee('data-login-remember', false);
+});
+
+test('the sign in and standalone setup pages take their colours from the Wasla UI tokens', function (): void {
+    $files = [
+        ...glob(resource_path('views/pages/auth/*.blade.php')),
+        ...glob(resource_path('views/pages/standalone/*.blade.php')),
+        resource_path('views/layouts/auth/simple.blade.php'),
+        resource_path('views/components/passkey-verify.blade.php'),
+        resource_path('views/components/auth-session-status.blade.php'),
+    ];
+
+    expect(count($files))->toBeGreaterThan(10);
+    foreach ($files as $file) {
+        expect(file_get_contents($file))->not->toMatch('/(?<![\w\-\/])(?:bg|text|border)-(?:slate|zinc|gray|neutral|stone|blue|green|red)-\d{2,3}\b/', basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border|from|to)-/', basename($file));
+    }
+});
+
+test('links stay readable in dark mode with every store colour', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/app.css')));
+
+    expect($css)->toContain(":root.dark[data-theme] {\n    --color-accent-content: var(--theme-primary-300);\n}");
+});

@@ -3,15 +3,15 @@
     <head>
         @include('layouts.partials.head')
     </head>
-    <body class="app-responsive min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-sm flex-col gap-2">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <img src="{{ asset('wasla-logo.svg') }}" class="mb-1 h-12 w-auto" alt="WaslaPOS">
+    <body class="app-responsive min-h-screen bg-(--ui-bg) text-(--ui-text) antialiased">
+        <div class="flex min-h-svh flex-col items-center justify-center p-4 sm:p-6 md:p-10">
+            <div class="flex w-full max-w-md flex-col gap-6">
+                <a href="{{ route('home') }}" class="flex justify-center rounded-lg" wire:navigate>
+                    <x-wasla-logo :size="44" :tagline="app()->getLocale() === 'ar'" />
                 </a>
-                <div class="flex flex-col gap-6">
+                <main class="flex flex-col gap-6 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-sm) sm:p-8" data-auth-card>
                     {{ $slot }}
-                </div>
+                </main>
             </div>
         </div>
 
