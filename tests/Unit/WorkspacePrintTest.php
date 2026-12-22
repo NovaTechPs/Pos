@@ -25,6 +25,12 @@ test('the print shortcut prints the open page tab and leaves other keys to the b
     assert.equal(printWorkspacePage(press(), {...frame, contentDocument: {readyState: 'loading'}}), false);
     assert.deepEqual([printed, stopped], [3, 4]);
 
+    let shellPrints = [];
+    const desktop = {waslaDesktop: {}, print: options => shellPrints.push(options)};
+    assert.equal(printWorkspacePage(press(), {tagName: 'DIV'}, desktop), true, 'The desktop app has no print shortcut of its own');
+    assert.deepEqual(shellPrints, [{wholePage: true}]);
+    assert.equal(printWorkspacePage(press(), undefined, desktop), false);
+
     const values = {};
     const style = {width: '', height: '', setProperty: (name, value) => values[name] = value};
     fitWorkspaceFrameToPaper({tagName: 'IFRAME', style, contentDocument: {documentElement: {scrollHeight: 1800}}});

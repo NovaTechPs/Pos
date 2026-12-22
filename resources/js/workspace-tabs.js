@@ -240,21 +240,27 @@ export function openTopnavSearch(event, shellDocument) {
 
 /**
  * Ctrl+P (⌘P on a Mac) prints the open page tab. The browser would print the shell around it, which cuts the
- * page to the size of its frame. The first tab is part of the shell itself, so the browser prints that one.
+ * page to the size of its frame. The first tab is part of the shell itself, so the browser prints that one;
+ * the desktop app has no print shortcut of its own, so it is printed here. "wholePage" asks the desktop app
+ * for sheet margins, which receipts and labels must not have; browsers ignore it.
  * The physical P key counts too, so it works with an Arabic keyboard layout. Returns true when it printed.
  */
-export function printWorkspacePage(event, frame) {
+export function printWorkspacePage(event, frame, shell = globalThis) {
     const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
         && (event.code === 'KeyP' || event.key?.toLowerCase() === 'p');
-    if (!shortcut || event.isComposing || frame?.tagName !== 'IFRAME') return false;
-    let page;
-    try {
-        if (!frame.contentDocument || frame.contentDocument.readyState === 'loading') return false;
-        page = frame.contentWindow;
-    } catch { return false; }
+    if (!shortcut || event.isComposing || !frame) return false;
+    let page = shell;
+    if (frame.tagName !== 'IFRAME') {
+        if (!shell.waslaDesktop) return false;
+    } else {
+        try {
+            if (!frame.contentDocument || frame.contentDocument.readyState === 'loading') return false;
+            page = frame.contentWindow;
+        } catch { return false; }
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat) page.print();
+    if (!event.repeat) page.print({ wholePage: true });
 
     return true;
 }

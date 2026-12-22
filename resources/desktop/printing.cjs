@@ -69,7 +69,7 @@ async function printSnapshot({ BrowserWindow, owner, origin, preferences, reques
         await job.webContents.executeJavaScript(`Promise.all([document.fonts.ready, ...Array.from(document.images, image => image.complete ? Promise.resolve() : new Promise(resolve => { image.onload = image.onerror = resolve; }))])`);
         return await new Promise((resolve, reject) => {
             job.webContents.print({ silent: true, printBackground: true, usePrinterDefaultPageSize: true,
-                deviceName: printer, margins: { marginType: 'none' } }, (success, reason) => {
+                deviceName: printer, margins: { marginType: request.wholePage === true ? 'default' : 'none' } }, (success, reason) => {
                 if (success) resolve(true);
                 else reject(new Error(reason || 'تعذرت طباعة المستند.'));
             });
