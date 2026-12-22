@@ -2480,7 +2480,7 @@ new class extends Component {
     private function reversePosInvoice(Order $order): float
     {
         if (config('branch-sync.mode') === 'edge') {
-            throw new \DomainException('حذف الفواتير المحفوظة غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.');
+            throw new \DomainException('على هذا الجهاز افتح الفاتورة من نقطة البيع لتعديلها أو حذفها قبل رفعها؛ وبعد رفعها من النظام المركزي.');
         }
         if (! in_array($order->status, ['completed', 'pending'], true)) {
             throw new \DomainException('حالة الفاتورة لا تسمح بالحذف.');

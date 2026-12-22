@@ -334,8 +334,8 @@ new class extends Component {
 
     /** Editing, deleting and adding payments to a saved purchase. */
     /**
-     * On a desktop device (edge mode) only new purchase invoices are saved, then uploaded; changing saved
-     * ones, settlement vouchers and selling prices stay on the central system, like saved sales invoices.
+     * On a desktop device (edge mode) purchase invoices are saved, then uploaded, and may change until then;
+     * changing uploaded ones, settlement vouchers and selling prices stay on the central system, like saved sales invoices.
      */
     private function refusedOnDevice(string $message): bool
     {
@@ -346,6 +346,15 @@ new class extends Component {
         $this->dispatch('toast', type: 'error', message: $message);
 
         return true;
+    }
+
+    /** On a device the open invoice may change only until it is sent to the server; tells the user when it was. */
+    private function purchaseAlreadySent(): bool
+    {
+        $device = app(DeviceRecords::class);
+
+        return $this->currentPurchaseId && $device->enabled() && ! $device->waitingPurchase((int) $this->currentPurchaseId)
+            && $this->refusedOnDevice(DeviceRecords::PURCHASE_SENT);
     }
 
     private function mayChangePurchase(object $purchase): bool
@@ -1208,8 +1217,10 @@ new class extends Component {
 
     public function saveInvoice(bool $shouldPrint = false, bool $openSettlementModal = false): void
     {
-        if (($this->currentPurchaseId || $this->restoringPurchaseId)
-            && $this->refusedOnDevice('على هذا الجهاز تُسجَّل فاتورة مشتريات جديدة فقط. التعديل من النظام المركزي.')) {
+        if ($this->restoringPurchaseId && $this->refusedOnDevice('استرجاع فواتير المشتريات المحذوفة ونسخها من النظام المركزي.')) {
+            return;
+        }
+        if ($this->purchaseAlreadySent()) {
             return;
         }
         if ($openSettlementModal && $this->refusedOnDevice('على هذا الجهاز اكتب المبلغ المدفوع في الفاتورة نفسها، أو سجّل سند الصرف من صفحة سندات الصرف.')) {
@@ -1333,7 +1344,8 @@ new class extends Component {
         $wasEditingInvoice = $this->currentPurchaseId !== null;
 
         try {
-            $purchaseId = DB::transaction(function () use ($tenantId, $supplier, $totals, $wasEditingInvoice) {
+            $savesAsNew = ! $wasEditingInvoice || app(DeviceRecords::class)->enabled();
+            $purchaseId = DB::transaction(function () use ($tenantId, $supplier, $totals, $wasEditingInvoice, $savesAsNew) {
 
                 $purchase = null;
 
@@ -1369,6 +1381,14 @@ new class extends Component {
                     $newPaidAmount = $linkedPayments > 0
                         ? min((float) $totals['total'], $linkedPayments)
                         : min((float) $totals['total'], (float) $purchase->paid_amount);
+                    if ($savesAsNew) {
+                        // The server has not seen it and will save it once, as a new invoice with the amount
+                        // paid written on it: the payment is made again here the same way.
+                        $oldOutstanding = round((float) $purchase->total - $linkedPayments, 2);
+                        $newPaidAmount = $totals['paid'];
+                        Payment::query()->where('tenant_id', $tenantId)->where('purchase_id', $purchase->id)
+                            ->lockForUpdate()->get()->each(fn (Payment $payment) => $payment->delete());
+                    }
 
                     $previousQuantities = DB::table('purchase_items')->where('purchase_id', $purchase->id)
                         ->selectRaw('product_id, SUM(quantity + bonus_quantity) as quantity')->groupBy('product_id')
@@ -1513,7 +1533,7 @@ new class extends Component {
                     }
                 }
 
-                if (! $wasEditingInvoice && $totals['payment'] > 0) {
+                if ($savesAsNew && $totals['payment'] > 0) {
                     Payment::query()->create([
                         'tenant_id' => $tenantId,
                         'branch_id' => $this->selectedBranchId,
@@ -1535,7 +1555,7 @@ new class extends Component {
                 | لا نعدل رصيد المورد إلا بالنسبة لصافي المديونية الناتجة
                 | عن الفاتورة نفسها: total - paid_amount.
                 */
-                $newOutstanding = $wasEditingInvoice
+                $newOutstanding = ! $savesAsNew
                     ? round($totals['total'] - (float) ($newPaidAmount ?? $totals['paid']), 2)
                     : $totals['outstanding'];
 
@@ -1565,6 +1585,9 @@ new class extends Component {
 
                 if (! $wasEditingInvoice) {
                     app(DeviceRecords::class)->queuePurchase((int) $purchaseId, (float) $totals['payment'], $this->paymentMethod,
+                        (float) $this->discount, $this->discountType);
+                } elseif ($savesAsNew) {
+                    app(DeviceRecords::class)->requeuePurchase((int) $purchaseId, (float) $totals['payment'], $this->paymentMethod,
                         (float) $this->discount, $this->discountType);
                 }
 
@@ -2192,7 +2215,7 @@ new class extends Component {
      */
     public function deleteInvoice(): void
     {
-        if ($this->refusedOnDevice('احذف فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.')) {
+        if ($this->purchaseAlreadySent()) {
             return;
         }
         try {
@@ -2266,6 +2289,7 @@ new class extends Component {
                 }
 
                 $payments->each(fn (Payment $payment) => $payment->delete());
+                app(DeviceRecords::class)->forgetPurchase((int) $purchase->id);
                 \App\Models\Purchase::query()->where('tenant_id', $tenantId)->whereKey($purchase->id)->delete();
 
                 return (string) $purchase->reference_number;
@@ -2287,7 +2311,7 @@ new class extends Component {
         if (! $this->currentPurchaseId) {
             return;
         }
-        if ($this->refusedOnDevice('عدّل فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.')) {
+        if ($this->purchaseAlreadySent()) {
             return;
         }
 
@@ -2297,6 +2321,15 @@ new class extends Component {
             $this->dispatch('toast', type: 'error', message: $this->errorMessage);
 
             return;
+        }
+
+        $waiting = app(DeviceRecords::class)->waitingPurchase((int) $purchase->id)?->payload['purchase'];
+        if ($waiting !== null) {
+            // The saved invoice keeps only its total; what was typed is still in the waiting upload.
+            $this->discount = (float) $waiting['discount'];
+            $this->discountType = (string) $waiting['discount_type'];
+            $this->paidAmount = (float) $waiting['paid_amount'];
+            $this->paymentMethod = (string) $waiting['payment_method'];
         }
 
         $this->invoiceEditMode = true;

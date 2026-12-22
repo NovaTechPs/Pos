@@ -602,6 +602,15 @@ new class extends Component {
             return;
         }
 
+        $device = app(\App\Services\DeviceRecords::class);
+        $refusal = $invoice && $device->enabled() ? $device->saleRefusal($invoice) : null;
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
+            $this->dispatch('pos-sound', type: 'error');
+
+            return;
+        }
+
         $this->invoiceEditMode = true;
         $this->errorMessage = null;
         $this->successMessage = 'تم تفعيل تعديل الفاتورة. يمكنك الآن تغيير الأصناف والمبالغ ثم الضغط على «حفظ».';
@@ -1650,10 +1659,6 @@ new class extends Component {
     {
         $this->authorize('returns.create');
         $this->authorize('sales_invoices.edit');
-        if (config('branch-sync.mode') === 'edge') {
-            $this->errorMessage = 'عدّل المرتجع من النظام المركزي بعد المزامنة، مثل الفواتير المحفوظة.';
-            return;
-        }
         $order = Order::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
             ->where('type', 'return')->whereNull('original_order_id')
             ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->with('items.product')->find($orderId);
@@ -1669,6 +1674,11 @@ new class extends Component {
         $shift = Shift::query()->where('tenant_id', $this->tenantId())->find($order->shift_id);
         if (! $shift || $shift->status !== 'open' || (int) $shift->opened_by !== (int) auth()->id()) {
             $this->errorMessage = 'يمكن تعديل المرتجع داخل شيفتك المفتوح فقط.';
+            return;
+        }
+        $refusal = app(\App\Services\DeviceRecords::class)->saleRefusal($order);
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
             return;
         }
         if ($useCart) {
@@ -1704,7 +1714,6 @@ new class extends Component {
         $this->authorize('pos.sale.checkout');
         if ($this->cashReturnOrderId) {
             $this->authorize('sales_invoices.edit');
-            abort_if(config('branch-sync.mode') === 'edge', 403);
         }
         if ($fromCart && (! $this->isReturnMode || $this->invoiceIsLocked())) {
             return null;
@@ -1766,6 +1775,11 @@ new class extends Component {
                     ->where('shift_id', $shift->id)->where('type', 'return')->where('status', 'completed')
                     ->whereNull('original_order_id')->where('invoice_number', $this->cashReturnNumber)
                     ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->lockForUpdate()->findOrFail($this->cashReturnOrderId);
+                try {
+                    app(\App\Services\DeviceRecords::class)->reopenSale($editingOrder);
+                } catch (\DomainException $exception) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([$this->showCashReturnModal ? 'cashReturnQuantity' : 'cart' => $exception->getMessage()]);
+                }
                 foreach ($editingOrder->items()->get() as $oldItem) {
                     $previousCosts[$oldItem->product_id] = (float) $oldItem->cost_price;
                     if ($oldItem->returned_to_stock) {
@@ -3027,11 +3041,6 @@ new class extends Component {
         $this->successMessage = null;
         $this->showDeleteReceiptsModal = false;
 
-        if (config('branch-sync.mode') === 'edge') {
-            $this->errorMessage = 'حذف الفواتير المحفوظة غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.';
-            return;
-        }
-
         $invoice = $this->invoiceNavigationQuery()->find($this->currentInvoiceId);
         if (! $invoice) {
             $this->errorMessage = 'اختر فاتورة محفوظة وغير محذوفة أولاً.';
@@ -3039,6 +3048,11 @@ new class extends Component {
         }
         if (! $this->mayChangePosInvoice($invoice)) {
             $this->errorMessage = DataScope::refusal('pos');
+            return;
+        }
+        $refusal = app(\App\Services\DeviceRecords::class)->saleRefusal($invoice);
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
             return;
         }
         if ($invoice->type === 'return') {
@@ -3082,6 +3096,8 @@ new class extends Component {
                 if (! in_array($order->status, ['completed', 'pending'], true)) {
                     throw new \RuntimeException('حالة الفاتورة لا تسمح بالحذف.');
                 }
+                $device = app(\App\Services\DeviceRecords::class);
+                $device->reopenSale($order);
 
                 if ($order->status === 'completed') {
                     app(\App\Services\BranchStockAllocator::class)->restore($order);
@@ -3100,11 +3116,13 @@ new class extends Component {
                         'branch_id' => $payment->branch_id ?? $order->branch_id,
                         'notes' => trim(($payment->notes ? $payment->notes.' — ' : '').'كان مرتبطاً بالفاتورة المحذوفة '.$order->invoice_number),
                     ]));
+                    $linked->each(fn (Payment $payment) => $device->queueKeptReceipt($payment));
                 } else {
                     $vouchers->each(fn (Payment $payment) => $payment->delete());
                 }
                 app(\App\Services\PartyBalance::class)->moveSaleOutstanding((int) $this->tenantId(),
                     $order->customer_id ? (int) $order->customer_id : null, $outstanding, null, 0);
+                $device->forgetSale($order);
                 $order->delete();
             });
         } catch (\RuntimeException|\DomainException $exception) {
@@ -3114,6 +3132,7 @@ new class extends Component {
 
         $this->clearCartState();
         $this->invalidateActiveShiftCache();
+        $this->refreshBranchSyncStatus();
         $this->loadHeldInvoices();
         $this->loadQuickProducts();
         $this->successMessage = $deleteReceipts === false
@@ -3142,6 +3161,9 @@ new class extends Component {
                 if (! $order) {
                     throw new \RuntimeException('المرتجع محذوف أو غير متاح.');
                 }
+                $device = app(\App\Services\DeviceRecords::class);
+                $device->reopenSale($order);
+                $device->forgetSale($order);
                 app(\App\Services\SalesReturnDeletion::class)->delete($order);
             });
         } catch (\RuntimeException|\DomainException $exception) {
@@ -3151,6 +3173,7 @@ new class extends Component {
 
         $this->clearCartState();
         $this->invalidateActiveShiftCache();
+        $this->refreshBranchSyncStatus();
         $this->loadQuickProducts(true);
         $this->successMessage = "تم حذف المرتجع {$return->invoice_number} وعكس أثره على المخزون والرصيد والصندوق.";
         $this->dispatch('toast', type: 'success', message: 'تم حذف المرتجع '.$return->invoice_number.'.');
@@ -4131,12 +4154,6 @@ new class extends Component {
 
         $editingInvoiceId = $this->editingInvoiceId ?: ($this->currentInvoiceId ? (int) $this->currentInvoiceId : null);
 
-        if (config('branch-sync.mode') === 'edge' && $editingInvoiceId) {
-            $this->errorMessage = 'لا يمكن تعديل فاتورة محفوظة أثناء وضع الفرع المحلي. سجّل مرتجعًا ثم فاتورة جديدة. / Saved invoices cannot be edited in local mode; record a return and a new sale.';
-
-            return null;
-        }
-
         $shift = $this->activeShift();
         if (!$shift) {
             $this->checkActiveShift();
@@ -4245,6 +4262,8 @@ new class extends Component {
                         ->where('original_order_id', $order->id)->exists()) {
                         throw new \DomainException('لا يمكن تعديل فاتورة مرتبطة بمرتجع؛ سجّل مرتجعاً جديداً أو أنشئ فاتورة جديدة.');
                     }
+
+                    app(\App\Services\DeviceRecords::class)->reopenSale($order);
 
                     $previousCustomerId = $order->customer_id ? (int) $order->customer_id : null;
                     $previousOutstanding = app(\App\Services\PartyBalance::class)->saleOutstanding($order);
@@ -4771,61 +4790,44 @@ new class extends Component {
             'notes' => $payment->notes,
         ] : null;
 
-        if (app(DesktopPosConnection::class)->enabled()) {
-            $shared = json_decode((string) TenantSetting::get((int) $order->tenant_id, 'desktop_shared_stock_'.$order->branch_id, '{}'), true) ?: [];
-            foreach ($items as $item) {
-                if (array_key_exists($item['product_id'], $shared) && ($item['quantity'] > 0 || $item['restock'])) {
-                    $shared[$item['product_id']] -= $item['quantity'];
-                }
-            }
-            TenantSetting::set((int) $order->tenant_id, 'desktop_shared_stock_'.$order->branch_id, json_encode($shared, JSON_THROW_ON_ERROR));
-        }
-
-        BranchSyncOperation::query()->create([
-            'tenant_id' => $order->tenant_id,
-            'branch_id' => $order->branch_id,
-            'operation_uuid' => (string) Str::uuid(),
-            'operation_type' => 'sale.upsert',
-            'status' => 'pending',
-            'payload' => [
-                'order' => [
-                    'sync_uuid' => $order->sync_uuid,
-                    'invoice_number' => $order->invoice_number,
-                    'created_at' => $order->created_at->toISOString(),
-                    'created_by' => $order->created_by,
-                    'customer_id' => $order->customer_id,
-                    'customer_name' => $order->customer_name ?: 'زبون نقدي',
-                    'customer_phone' => $order->customer_phone,
-                    'customer_address' => $order->customer_address,
-                    'type' => $order->type,
-                    'source' => $order->source,
-                    'sale_kind' => $order->sale_kind,
-                    'subtotal' => (float) $order->subtotal,
-                    'tax_amount' => (float) $order->tax_amount,
-                    'discount_type' => $order->discount_type,
-                    'discount_rate' => (float) $order->discount_rate,
-                    'discount' => (float) $order->discount,
-                    'delivery_fee' => (float) $order->delivery_fee,
-                    'delivery_party_id' => $order->delivery_party_id,
-                    'total' => (float) $order->total,
-                    'total_cost' => (float) $order->total_cost,
-                    'total_profit' => (float) $order->total_profit,
-                    'paid_amount' => (float) $order->paid_amount,
-                    'payment_method' => $order->payment_method,
-                    'payment_status' => $order->payment_status,
-                    'notes' => $order->notes,
-                ],
-                'shift' => [
-                    'sync_uuid' => $shift->sync_uuid,
-                    'status' => 'open',
-                    'opening_cash' => (float) $shift->opening_cash,
-                    'opened_at' => $shift->opened_at->toISOString(),
-                    'opened_by' => $shift->opened_by,
-                    'notes' => $shift->notes,
-                ],
-                'items' => $items,
-                'payment' => $paymentData,
+        app(\App\Services\DeviceRecords::class)->queueSale($order, [
+            'order' => [
+                'sync_uuid' => $order->sync_uuid,
+                'invoice_number' => $order->invoice_number,
+                'created_at' => $order->created_at->toISOString(),
+                'created_by' => $order->created_by,
+                'customer_id' => $order->customer_id,
+                'customer_name' => $order->customer_name ?: 'زبون نقدي',
+                'customer_phone' => $order->customer_phone,
+                'customer_address' => $order->customer_address,
+                'type' => $order->type,
+                'source' => $order->source,
+                'sale_kind' => $order->sale_kind,
+                'subtotal' => (float) $order->subtotal,
+                'tax_amount' => (float) $order->tax_amount,
+                'discount_type' => $order->discount_type,
+                'discount_rate' => (float) $order->discount_rate,
+                'discount' => (float) $order->discount,
+                'delivery_fee' => (float) $order->delivery_fee,
+                'delivery_party_id' => $order->delivery_party_id,
+                'total' => (float) $order->total,
+                'total_cost' => (float) $order->total_cost,
+                'total_profit' => (float) $order->total_profit,
+                'paid_amount' => (float) $order->paid_amount,
+                'payment_method' => $order->payment_method,
+                'payment_status' => $order->payment_status,
+                'notes' => $order->notes,
             ],
+            'shift' => [
+                'sync_uuid' => $shift->sync_uuid,
+                'status' => 'open',
+                'opening_cash' => (float) $shift->opening_cash,
+                'opened_at' => $shift->opened_at->toISOString(),
+                'opened_by' => $shift->opened_by,
+                'notes' => $shift->notes,
+            ],
+            'items' => $items,
+            'payment' => $paymentData,
         ]);
     }
 

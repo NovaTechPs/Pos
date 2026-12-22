@@ -29,6 +29,8 @@ class DeviceRecords
 
     private const LAST_LOCAL_ID = 8_999_999_999_999_999;
 
+    public const PURCHASE_SENT = 'هذه الفاتورة وصلت إلى السيرفر أو أُرسلت إليه؛ عدّلها أو احذفها من النظام المركزي.';
+
     public const UPLOAD_MODE = 'desktop_upload_mode';
 
     /** Only the Windows app: a local branch server keeps working as it did. */
@@ -379,7 +381,19 @@ class DeviceRecords
         if (! $this->enabled()) {
             return;
         }
-        $payload = ['voucher' => [
+        $payload = $this->voucherPayload($voucher);
+        $waiting = $this->unsent((int) $voucher->tenant_id, 'voucher.created', 'payload->voucher->voucher_number', $voucher->voucher_number);
+        if (! $waiting && ! $voucher->wasRecentlyCreated) {
+            throw ValidationException::withMessages(['voucherNumber' => 'رُحّل هذا السند؛ عدّله من النظام المركزي.']);
+        }
+        $waiting ? $this->rewrite($waiting, $payload)
+            : $this->queue((int) $voucher->tenant_id, $branchId, 'voucher.created', $payload);
+    }
+
+    /** @return array{voucher: array<string, mixed>} */
+    private function voucherPayload(Payment $voucher): array
+    {
+        return ['voucher' => [
             'voucher_number' => $voucher->voucher_number,
             'type' => $voucher->type,
             'party_id' => $voucher->party_id ? (int) $voucher->party_id : null,
@@ -391,12 +405,6 @@ class DeviceRecords
             'notes' => $voucher->notes,
             'created_by' => $voucher->created_by ? (int) $voucher->created_by : null,
         ]];
-        $waiting = $this->unsent((int) $voucher->tenant_id, 'voucher.created', 'payload->voucher->voucher_number', $voucher->voucher_number);
-        if (! $waiting && ! $voucher->wasRecentlyCreated) {
-            throw ValidationException::withMessages(['voucherNumber' => 'رُحّل هذا السند؛ عدّله من النظام المركزي.']);
-        }
-        $waiting ? $this->rewrite($waiting, $payload)
-            : $this->queue((int) $voucher->tenant_id, $branchId, 'voucher.created', $payload);
     }
 
     /** Whether a saved voucher may still be changed on this device: it was made here and not sent yet. */
@@ -487,7 +495,16 @@ class DeviceRecords
             return;
         }
         $purchase = DB::table('purchases')->where('id', $purchaseId)->first();
-        $this->queue((int) $purchase->tenant_id, (int) $purchase->branch_id, 'purchase.created', ['purchase' => [
+        $this->queue((int) $purchase->tenant_id, (int) $purchase->branch_id, 'purchase.created',
+            $this->purchasePayload($purchaseId, $payment, $paymentMethod, $discount, $discountType));
+    }
+
+    /** @return array{purchase: array<string, mixed>} */
+    private function purchasePayload(int $purchaseId, float $payment, string $paymentMethod, float $discount, string $discountType): array
+    {
+        $purchase = DB::table('purchases')->where('id', $purchaseId)->first();
+
+        return ['purchase' => [
             'sync_uuid' => (string) $purchase->sync_uuid,
             'reference_number' => (string) $purchase->reference_number,
             'invoice_date' => (string) $purchase->invoice_date,
@@ -510,7 +527,174 @@ class DeviceRecords
                     'total' => (float) $item->subtotal,
                     'expiry_date' => $item->expiry_date,
                 ])->all(),
-        ]]);
+        ]];
+    }
+
+    /** Puts an edited purchase invoice in place of the one still waiting to be uploaded. */
+    public function requeuePurchase(int $purchaseId, float $payment, string $paymentMethod, float $discount, string $discountType): void
+    {
+        $waiting = $this->waitingPurchase($purchaseId);
+        if (! $waiting) {
+            throw new \DomainException(self::PURCHASE_SENT);
+        }
+        $this->rewrite($waiting, $this->purchasePayload($purchaseId, $payment, $paymentMethod, $discount, $discountType));
+        $this->uploadNewRecordsBefore($waiting);
+    }
+
+    /** The waiting upload of a purchase invoice saved here, while it may still change on the device. */
+    public function waitingPurchase(int $purchaseId): ?BranchSyncOperation
+    {
+        $purchase = DB::table('purchases')->where('id', $purchaseId)->first(['tenant_id', 'sync_uuid']);
+
+        return $this->enabled() && $purchase?->sync_uuid
+            ? $this->unsent((int) $purchase->tenant_id, 'purchase.created', 'payload->purchase->sync_uuid', (string) $purchase->sync_uuid) : null;
+    }
+
+    /** Takes a deleted purchase invoice out of the waiting operations. Call it inside the deleting transaction. */
+    public function forgetPurchase(int $purchaseId): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+        $waiting = $this->waitingPurchase($purchaseId);
+        if (! $waiting) {
+            throw new \DomainException(self::PURCHASE_SENT);
+        }
+        $waiting->delete();
+    }
+
+    /** Why a saved POS invoice or cash return cannot be changed or deleted on this device; null when it can. */
+    public function saleRefusal(Order $sale): ?string
+    {
+        if (config('branch-sync.mode') !== 'edge') {
+            return null;
+        }
+        if (! $this->enabled()) {
+            return 'تعديل الفواتير المحفوظة وحذفها غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.';
+        }
+        if (! $this->waitingSale($sale)) {
+            return 'هذه الفاتورة وصلت إلى السيرفر أو أُرسلت إليه؛ عدّلها أو احذفها من النظام المركزي.';
+        }
+        // The closing already waits with the drawer's totals, which counted this invoice.
+        if ($sale->shift_id && DB::table('shifts')->where('id', $sale->shift_id)->value('status') !== 'open') {
+            return 'لا يمكن على هذا الجهاز تعديل فاتورة من وردية مغلقة أو حذفها.';
+        }
+        // Its voucher is uploaded by itself and names this invoice and its customer.
+        if (BranchSyncOperation::query()->where('tenant_id', $sale->tenant_id)->where('operation_type', 'voucher.created')
+            ->where('payload->voucher->order_sync_uuid', (string) $sale->sync_uuid)->exists()) {
+            return 'على هذه الفاتورة سند قبض مستقل. احذف السند من صفحة سندات القبض أولاً.';
+        }
+
+        return null;
+    }
+
+    private function waitingSale(Order $sale): ?BranchSyncOperation
+    {
+        return $this->unsent((int) $sale->tenant_id, 'sale.upsert', 'payload->order->sync_uuid', (string) $sale->sync_uuid);
+    }
+
+    /**
+     * Before an invoice waiting to be uploaded is changed or deleted, gives back the shared stock it took.
+     * Call it inside the transaction that changes it, then queueSale() or forgetSale().
+     */
+    public function reopenSale(Order $sale): void
+    {
+        $refusal = $this->saleRefusal($sale);
+        if ($refusal !== null) {
+            throw new \DomainException($refusal);
+        }
+        if ($this->enabled()) {
+            $this->moveSharedStock($sale, $this->waitingSale($sale)->payload['items'] ?? [], 1);
+        }
+    }
+
+    /** Takes a deleted invoice, already reopened, out of the waiting operations: the server never hears of it. */
+    public function forgetSale(Order $sale): void
+    {
+        if ($this->enabled()) {
+            $this->waitingSale($sale)?->delete();
+        }
+    }
+
+    /**
+     * Queues a POS invoice or cash return, or puts its edited version in place of the one still waiting.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function queueSale(Order $sale, array $payload): void
+    {
+        if ($this->enabled()) {
+            $this->moveSharedStock($sale, $payload['items'], -1);
+        }
+        if ($sale->wasRecentlyCreated) {
+            $this->queue((int) $sale->tenant_id, (int) $sale->branch_id, 'sale.upsert', $payload);
+
+            return;
+        }
+        $waiting = $this->waitingSale($sale);
+        if (! $waiting) {
+            throw new \DomainException('هذه الفاتورة وصلت إلى السيرفر أو أُرسلت إليه؛ عدّلها أو احذفها من النظام المركزي.');
+        }
+        $this->rewrite($waiting, $payload);
+        $this->uploadNewRecordsBefore($waiting);
+    }
+
+    /**
+     * Queues the receipt a deleted invoice left behind as a voucher of its own: it was to be uploaded inside
+     * the invoice, which no longer goes.
+     */
+    public function queueKeptReceipt(Payment $receipt): void
+    {
+        if ($this->enabled()) {
+            $this->queue((int) $receipt->tenant_id, (int) $receipt->branch_id, 'voucher.created', $this->voucherPayload($receipt));
+        }
+    }
+
+    /**
+     * What the store can still sell from all its branches, as this device last knew it.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function moveSharedStock(Order $sale, array $items, int $direction): void
+    {
+        $key = 'desktop_shared_stock_'.$sale->branch_id;
+        $shared = json_decode((string) TenantSetting::get((int) $sale->tenant_id, $key, '{}'), true) ?: [];
+        foreach ($items as $item) {
+            if (array_key_exists($item['product_id'], $shared) && ($item['quantity'] > 0 || ($item['restock'] ?? true))) {
+                $shared[$item['product_id']] += $direction * $item['quantity'];
+            }
+        }
+        TenantSetting::set((int) $sale->tenant_id, $key, json_encode($shared, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * An edited invoice keeps its place in the queue, but may now name a customer or product made here after
+     * it. Those are moved just before it, because the server must know them first.
+     */
+    private function uploadNewRecordsBefore(BranchSyncOperation $operation): void
+    {
+        $payload = $operation->payload;
+        $document = $payload['order'] ?? $payload['purchase'] ?? [];
+        $parties = array_filter([$document['customer_id'] ?? null, $document['delivery_party_id'] ?? null, $document['supplier_id'] ?? null], self::isLocalId(...));
+        $products = array_filter(array_column($payload['items'] ?? $document['items'] ?? [], 'product_id'), self::isLocalId(...));
+        $neverSent = fn () => BranchSyncOperation::query()->where('tenant_id', $operation->tenant_id)
+            ->where('status', 'pending')->whereNull('received_at');
+        $needed = $parties === [] && $products === [] ? [] : $neverSent()->where('id', '>', $operation->id)
+            ->whereIn('operation_type', ['party.created', 'product.created'])->orderBy('id')->get()
+            ->filter(fn (BranchSyncOperation $later): bool => $later->operation_type === 'party.created'
+                ? in_array((int) $later->payload['party']['id'], $parties, true)
+                : in_array((int) $later->payload['product']['id'], $products, true))->modelKeys();
+        if ($needed === []) {
+            return;
+        }
+        $places = $neverSent()->whereBetween('id', [$operation->id, max($needed)])->orderBy('id')->pluck('id')->all();
+        $newOrder = [...$needed, ...array_values(array_diff($places, $needed))];
+        foreach ($newOrder as $id) {
+            DB::table('branch_sync_operations')->where('id', $id)->update(['id' => -$id]);
+        }
+        foreach ($newOrder as $index => $id) {
+            DB::table('branch_sync_operations')->where('id', -$id)->update(['id' => $places[$index]]);
+        }
     }
 
     /** Queues a stock in/out voucher saved on this device; the server saves it once under its number. */
