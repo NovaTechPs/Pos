@@ -123,6 +123,13 @@
     .pos-payment [data-pos-customer-notes] > .pos-customer-pick { padding-block: 0.375rem; }
 }
 
+/* responsive.css resets min-width on forms and .flex-1 items, which let the invoice search shrink to nothing
+   under the "previous" button. It keeps a usable width here and the toolbar wraps instead. */
+@media screen and (min-width: 768px) {
+    .pos-toolbar .pos-toolbar-actions > form { min-width: 16rem; }
+    .pos-toolbar .pos-toolbar-actions > form > button { flex-shrink: 0; }
+}
+
 @media screen and (max-width: 767px) {
     .pos-toolbar-actions {
         display: grid;
