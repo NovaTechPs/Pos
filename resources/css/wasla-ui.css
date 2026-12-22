@@ -226,15 +226,15 @@ html.dark,
     --ui-accent-soft: rgb(44 193 174 / 0.14);
     --ui-accent-text: #6fdccd;
 
-    --ui-success: #27a866;
-    --ui-success-hover: #2fbd75;
+    --ui-success: #1d8550;
+    --ui-success-hover: #23905a;
     --ui-success-soft: rgb(39 168 102 / 0.15);
     --ui-success-text: #6fd6a0;
     --ui-warning: #f39a38;
     --ui-warning-soft: rgb(243 154 56 / 0.15);
     --ui-warning-text: #f7b56b;
-    --ui-danger: #e35d5d;
-    --ui-danger-hover: #ec7575;
+    --ui-danger: #cc4545;
+    --ui-danger-hover: #d85252;
     --ui-danger-soft: rgb(227 93 93 / 0.15);
     --ui-danger-text: #f19b9b;
     --ui-info: #4f7dff;

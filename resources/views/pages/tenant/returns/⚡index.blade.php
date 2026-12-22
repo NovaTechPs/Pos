@@ -1391,7 +1391,7 @@ new class extends Component
                                 <span class="wp-badge wp-badge-success">مردود جديد</span>
                             @endif
                         </div>
-                        <div class="mt-0.5 font-mono text-xs font-bold text-slate-500">{{ $invoiceNumber }}</div>
+                        <div class="mt-0.5 font-mono text-xs font-bold text-(--ui-text-muted)">{{ $invoiceNumber }}</div>
                     </div>
                 </div>
 
@@ -1400,45 +1400,45 @@ new class extends Component
                         <button type="button" x-on:click="toolsOpen = ! toolsOpen" x-bind:aria-expanded="toolsOpen" aria-haspopup="menu" class="wp-btn wp-btn-secondary">
                             أدوات <flux:icon.chevron-down class="size-4" />
                         </button>
-                        <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-bold text-slate-700 shadow-xl">
-                            <button type="button" role="menuitem" x-on:click="document.getElementById('return-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات المردود
+                        <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-1.5 text-sm font-bold text-(--ui-text-secondary) shadow-xl">
+                            <button type="button" role="menuitem" x-on:click="document.getElementById('return-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                <flux:icon.chat-bubble-left-ellipsis class="size-4 text-(--ui-text-muted)" /> ملاحظات المردود
                             </button>
                             @if ($viewOnly || ($lines !== [] && $selectedPartyId))
-                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> {{ $viewOnly ? 'تنزيل PDF' : 'حفظ وتنزيل PDF' }}
+                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.document-arrow-down class="size-4 text-(--ui-text-muted)" /> {{ $viewOnly ? 'تنزيل PDF' : 'حفظ وتنزيل PDF' }}
                                 </button>
                             @endif
                             @if ($currentReturnId)
-                                <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.printer class="size-4 text-slate-500" /> طباعة المردود المحفوظ
+                                <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.printer class="size-4 text-(--ui-text-muted)" /> طباعة المردود المحفوظ
                                 </button>
-                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.receipt-percent class="size-4 text-slate-500" /> طباعة حرارية (حجم نقطة البيع)
+                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.receipt-percent class="size-4 text-(--ui-text-muted)" /> طباعة حرارية (حجم نقطة البيع)
                                 </button>
-                                <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
+                                <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     <flux:icon.share class="size-4" /> مشاركة / واتساب
                                 </button>
-                                <button type="button" role="menuitem" wire:click="copyReturn" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-duplicate class="size-4 text-slate-500" /> نسخ لفاتورة جديدة
+                                <button type="button" role="menuitem" wire:click="copyReturn" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.document-duplicate class="size-4 text-(--ui-text-muted)" /> نسخ لفاتورة جديدة
                                 </button>
                             @endif
                             @if ($selectedPartyId && \App\Services\ReportingService::canSeeStatement(auth()->user(), $isSale ? 'customer' : 'supplier'))
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedPartyId, 'party_type' => $isSale ? 'customer' : 'supplier']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
+                                <div class="my-1 border-t border-(--ui-border)"></div>
+                                <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedPartyId, 'party_type' => $isSale ? 'customer' : 'supplier']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
                                     <flux:icon.arrow-top-right-on-square class="size-4" /> كشف حساب {{ $partyLabel }}
                                 </a>
                             @endif
                             @if ($currentReturnId)
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <button type="button" role="menuitem" wire:click="deleteReturn" wire:confirm="حذف المردود وعكس أثره على المخزون والرصيد؟" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-rose-700 hover:bg-rose-50">
+                                <div class="my-1 border-t border-(--ui-border)"></div>
+                                <button type="button" role="menuitem" wire:click="deleteReturn" wire:confirm="حذف المردود وعكس أثره على المخزون والرصيد؟" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">
                                     <flux:icon.trash class="size-4" /> حذف المردود
                                 </button>
                             @endif
                         </div>
                     </div>
 
-                    <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-white">
+                    <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-(--ui-surface)">
                         <button type="button" wire:click="previousInvoice" title="المردود السابق" class="wp-btn rounded-none border-0 text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                             <flux:icon.chevron-right class="size-4" /> السابقة
                         </button>
@@ -1462,7 +1462,7 @@ new class extends Component
                     @endif
                     @if ($currentReturnId)
                         @can('returns.create')
-                            <button type="button" data-delete-return wire:click="deleteReturn" wire:confirm="حذف المردود وعكس أثره على المخزون والرصيد؟" wire:loading.attr="disabled" wire:target="deleteReturn" class="wp-btn wp-btn-secondary text-rose-700 hover:bg-rose-50">
+                            <button type="button" data-delete-return wire:click="deleteReturn" wire:confirm="حذف المردود وعكس أثره على المخزون والرصيد؟" wire:loading.attr="disabled" wire:target="deleteReturn" class="wp-btn wp-btn-secondary text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">
                                 <flux:icon.trash class="size-4" /> حذف
                             </button>
                         @endcan
@@ -1490,12 +1490,12 @@ new class extends Component
              الرسائل
         ================================================================= --}}
         @if ($errors->any())
-            <div class="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{{ $errors->first() }}</div>
+            <div class="mb-3 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">{{ $errors->first() }}</div>
         @endif
         @if ($errorMessage)
-            <div class="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
-                <div class="flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100">!</span><span>{{ $errorMessage }}</span></div>
-                <button type="button" wire:click="$set('errorMessage', null)" class="rounded-lg px-2 py-1 hover:bg-rose-100">✕</button>
+            <div class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">
+                <div class="flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-(--ui-danger-soft)">!</span><span>{{ $errorMessage }}</span></div>
+                <button type="button" wire:click="$set('errorMessage', null)" class="rounded-lg px-2 py-1 hover:bg-(--ui-danger-soft)">✕</button>
             </div>
         @endif
         <x-flash-notice :message="$successMessage" />
@@ -1504,34 +1504,34 @@ new class extends Component
              الاستعلام عن المردودات السابقة
         ================================================================= --}}
         @if ($showReturnSearch)
-            <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="return-search-title" x-on:keydown.escape.window="$wire.set('showReturnSearch', false)">
+            <div class="fixed inset-0 z-[80] flex items-center justify-center bg-(--ui-overlay) p-2 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="return-search-title" x-on:keydown.escape.window="$wire.set('showReturnSearch', false)">
                 {{-- The same look, search and columns as the invoice search. --}}
-                <div data-return-search class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                    <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+                <div data-return-search class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
+                    <div class="flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 sm:px-5">
                         <div>
-                            <h2 id="return-search-title" class="text-base font-black text-slate-900">{{ $isSale ? 'استعلام عن مردودات المبيعات السابقة' : 'استعلام عن مردودات المشتريات السابقة' }}</h2>
-                            <p class="mt-1 text-xs font-semibold text-slate-500">{{ $isSale ? 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المبيعات.' : 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المشتريات.' }}</p>
+                            <h2 id="return-search-title" class="text-base font-black text-(--ui-text)">{{ $isSale ? 'استعلام عن مردودات المبيعات السابقة' : 'استعلام عن مردودات المشتريات السابقة' }}</h2>
+                            <p class="mt-1 text-xs font-semibold text-(--ui-text-muted)">{{ $isSale ? 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المبيعات.' : 'اختر مردوداً من النتائج لفتحه في شاشة مردودات المشتريات.' }}</p>
                         </div>
-                        <button type="button" wire:click="$set('showReturnSearch', false)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-600 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+                        <button type="button" wire:click="$set('showReturnSearch', false)" class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-sm font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)" aria-label="إغلاق">✕</button>
                     </div>
-                    <div class="grid gap-2 border-b border-slate-200 p-3 sm:grid-cols-[1fr_auto] sm:p-4">
-                        <input id="return-search-input" type="search" x-init="$nextTick(() => $el.focus())" wire:model.live.debounce.250ms="returnSearch" wire:keydown.enter="searchReturn" placeholder="{{ $isSale ? 'ابحث برقم المردود أو اسم الزبون أو هاتفه...' : 'ابحث برقم المردود أو اسم المورد أو هاتفه...' }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-400 focus:bg-white" />
+                    <div class="grid gap-2 border-b border-(--ui-border) p-3 sm:grid-cols-[1fr_auto] sm:p-4">
+                        <input id="return-search-input" type="search" x-init="$nextTick(() => $el.focus())" wire:model.live.debounce.250ms="returnSearch" wire:keydown.enter="searchReturn" placeholder="{{ $isSale ? 'ابحث برقم المردود أو اسم الزبون أو هاتفه...' : 'ابحث برقم المردود أو اسم المورد أو هاتفه...' }}" class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:bg-(--ui-surface)" />
                         <button type="button" wire:click="searchReturn" class="wp-btn wp-btn-primary wp-btn-lg">فتح المطابقة الأولى</button>
                     </div>
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-                        <div class="mb-2 text-xs font-bold text-slate-500">أحدث {{ $recentReturns->count() }} مردود (حتى 100 نتيجة)</div>
+                        <div class="mb-2 text-xs font-bold text-(--ui-text-muted)">أحدث {{ $recentReturns->count() }} مردود (حتى 100 نتيجة)</div>
                         <div class="space-y-2">
                             @forelse ($recentReturns as $savedReturn)
-                                <button type="button" data-return-result wire:key="return-result-{{ $savedReturn->id }}" wire:click="loadReturn({{ $savedReturn->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50 sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
-                                    <span class="font-mono text-sm font-black text-indigo-700">{{ $isSale ? $savedReturn->invoice_number : $savedReturn->reference_number }}</span>
-                                    <span class="truncate text-sm font-bold text-slate-800">{{ $returnPartyNames[$savedReturn->{$partyColumn}] ?? '—' }}</span>
-                                    <span class="text-xs font-semibold text-slate-500">{{ \Illuminate\Support\Carbon::parse($savedReturn->created_at)->format('Y-m-d') }}</span>
-                                    <span class="hidden truncate text-xs font-semibold text-slate-500 sm:block">{{ $returnBranchNames[$savedReturn->branch_id] ?? '—' }}</span>
-                                    <span class="text-xs font-bold text-slate-700">الإجمالي: {{ number_format(abs((float) $savedReturn->total), 2) }}</span>
-                                    <span class="hidden rounded-lg bg-indigo-100 px-3 py-2 text-xs font-black text-indigo-700 sm:inline-flex">فتح</span>
+                                <button type="button" data-return-result wire:key="return-result-{{ $savedReturn->id }}" wire:click="loadReturn({{ $savedReturn->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 text-right transition hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft) sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
+                                    <span class="font-mono text-sm font-black text-(--ui-primary-text)">{{ $isSale ? $savedReturn->invoice_number : $savedReturn->reference_number }}</span>
+                                    <span class="truncate text-sm font-bold text-(--ui-text)">{{ $returnPartyNames[$savedReturn->{$partyColumn}] ?? '—' }}</span>
+                                    <span class="text-xs font-semibold text-(--ui-text-muted)">{{ \Illuminate\Support\Carbon::parse($savedReturn->created_at)->format('Y-m-d') }}</span>
+                                    <span class="hidden truncate text-xs font-semibold text-(--ui-text-muted) sm:block">{{ $returnBranchNames[$savedReturn->branch_id] ?? '—' }}</span>
+                                    <span class="text-xs font-bold text-(--ui-text-secondary)">الإجمالي: {{ number_format(abs((float) $savedReturn->total), 2) }}</span>
+                                    <span class="hidden rounded-lg bg-(--ui-primary-soft) px-3 py-2 text-xs font-black text-(--ui-primary-text) sm:inline-flex">فتح</span>
                                 </button>
                             @empty
-                                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm font-bold text-slate-500">لا توجد مردودات مطابقة للبحث.</div>
+                                <div class="rounded-lg border border-dashed border-(--ui-border-strong) p-8 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد مردودات مطابقة للبحث.</div>
                             @endforelse
                         </div>
                     </div>
@@ -1558,35 +1558,35 @@ new class extends Component
                     <div data-search-nav class="relative {{ $showBranchField ? 'xl:col-span-4' : 'xl:col-span-6' }}" x-data="{ partyOpen: true }" x-on:click.outside="partyOpen = false" x-on:keydown.escape.stop="partyOpen = false">
                         <label for="return-party-search" class="wp-label mb-1 block">{{ $partyLabel }}</label>
                         @if ($selectedPartyId)
-                            <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-[#a7dcc6] bg-wp-success-soft px-3">
-                                <flux:icon.user class="size-4 shrink-0 text-emerald-700" />
+                            <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-(--ui-success)/30 bg-wp-success-soft px-3">
+                                <flux:icon.user class="size-4 shrink-0 text-(--ui-success-text)" />
                                 <div class="min-w-0 flex-1 truncate text-sm">
-                                    <span class="font-black text-emerald-900">{{ $selectedPartyName }}</span>
-                                    <span class="mr-1 text-xs font-semibold text-emerald-700">{{ $selectedParty?->phone ?: ($isSale ? 'فاتورة مرتبطة بحساب الزبون' : 'فاتورة مرتبطة بحساب المورد') }}</span>
+                                    <span class="font-black text-(--ui-success-text)">{{ $selectedPartyName }}</span>
+                                    <span class="mr-1 text-xs font-semibold text-(--ui-success-text)">{{ $selectedParty?->phone ?: ($isSale ? 'فاتورة مرتبطة بحساب الزبون' : 'فاتورة مرتبطة بحساب المورد') }}</span>
                                 </div>
-                                <button type="button" wire:click="clearParty" title="تغيير {{ $partyLabel }}" class="shrink-0 rounded-md px-2 py-1 text-xs font-black text-emerald-800 hover:bg-emerald-100">تغيير</button>
+                                <button type="button" wire:click="clearParty" title="تغيير {{ $partyLabel }}" class="shrink-0 rounded-md px-2 py-1 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">تغيير</button>
                             </div>
                         @else
                             <div class="relative">
-                                <flux:icon.user class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                                <flux:icon.user class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-(--ui-text-muted)" />
                                 <input id="return-party-search" type="text" autofocus wire:model.live.debounce.180ms="partySearch" wire:keydown.enter.prevent="selectFirstParty" x-on:focus="partyOpen = true" x-on:input="partyOpen = true" autocomplete="off" placeholder="ابحث باسم {{ $partyLabel }} أو الهاتف..." class="wp-input pl-3 pr-9 font-bold" />
                             </div>
                             @if ($partySearch !== '' || count($partyResults))
-                                <div x-show="partyOpen" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                                <div x-show="partyOpen" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
                                     <div class="max-h-64 overflow-y-auto p-1.5">
                                         @forelse ($partyResults as $party)
-                                            <button type="button" data-search-option wire:key="return-party-{{ $party['id'] }}" wire:click="selectParty({{ $party['id'] }})" class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-right transition hover:bg-slate-50">
+                                            <button type="button" data-search-option wire:key="return-party-{{ $party['id'] }}" wire:click="selectParty({{ $party['id'] }})" class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-right transition hover:bg-(--ui-surface-alt)">
                                                 <div class="min-w-0">
-                                                    <div class="truncate text-sm font-black text-slate-800">{{ $party['name'] }}</div>
+                                                    <div class="truncate text-sm font-black text-(--ui-text)">{{ $party['name'] }}</div>
                                                     <div class="mt-0.5 text-xs font-semibold text-wp-text-muted">{{ $party['phone'] ?: 'بدون هاتف' }}</div>
                                                 </div>
                                                 <div class="text-left">
-                                                    <div class="font-mono text-xs font-black text-slate-700">{{ number_format((float) ($party['current_balance'] ?? 0), 2) }}</div>
+                                                    <div class="font-mono text-xs font-black text-(--ui-text-secondary)">{{ number_format((float) ($party['current_balance'] ?? 0), 2) }}</div>
                                                     <div class="text-xs font-bold text-wp-text-muted">الرصيد الحالي</div>
                                                 </div>
                                             </button>
                                         @empty
-                                            <div class="px-3 py-6 text-center text-xs font-bold text-slate-400">لا توجد نتائج مطابقة.</div>
+                                            <div class="px-3 py-6 text-center text-xs font-bold text-(--ui-text-muted)">لا توجد نتائج مطابقة.</div>
                                         @endforelse
                                     </div>
                                 </div>
@@ -1608,8 +1608,8 @@ new class extends Component
                     <div class="xl:col-span-2">
                         <div class="wp-label mb-1 block">الرصيد الحالي</div>
                         <div class="flex h-[var(--wp-control-height)] items-center justify-between rounded-md border border-wp-border-strong bg-wp-surface-alt px-3">
-                            <span class="font-mono text-sm font-black {{ $selectedParty && (float) $selectedParty->current_balance < 0 ? 'text-rose-600' : 'text-slate-800' }}">{{ $selectedParty ? number_format((float) $selectedParty->current_balance, 2) : '—' }}</span>
-                            <flux:icon.wallet class="size-4 text-slate-400" />
+                            <span class="font-mono text-sm font-black {{ $selectedParty && (float) $selectedParty->current_balance < 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-text)' }}">{{ $selectedParty ? number_format((float) $selectedParty->current_balance, 2) : '—' }}</span>
+                            <flux:icon.wallet class="size-4 text-(--ui-text-muted)" />
                         </div>
                     </div>
                 </div>
@@ -1619,14 +1619,14 @@ new class extends Component
                  جدول المردود مع سطر الإدخال
             ================================================================= --}}
             {{-- On desktop the card keeps room for several lines (the page scrolls on short screens), and the newest line is scrolled into view above the sticky entry row. --}}
-            <div data-return-lines-card class="relative z-30 mb-2 flex flex-col rounded-xl border border-wp-border bg-white shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
+            <div data-return-lines-card class="relative z-30 mb-2 flex flex-col rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm focus-within:z-50 xl:min-h-96 xl:flex-1"
                 x-data="{ active: 0, dropUp: false, offset: 0, maxHeight: 320,
                     /* Opens the suggestions under the name box, or above it when there is more room there, like the sales invoice. */
                     place(input) { const rect = input.getBoundingClientRect(); const card = this.$el.getBoundingClientRect(); const header = this.$el.querySelector('thead')?.getBoundingClientRect().height ?? 0; const bottom = window.innerWidth >= 1280 ? card.bottom : window.innerHeight; const below = bottom - rect.bottom - 8; const above = rect.top - card.top - header - 8; this.dropUp = above > below; this.maxHeight = Math.max(80, Math.min(360, this.dropUp ? above : below)); this.offset = this.dropUp ? card.bottom - rect.top + 4 : rect.bottom - card.top + 4; },
                     rows() { return [...(this.$refs.returnResults?.querySelectorAll('[data-return-product]') ?? [])] }, move(direction) { const rows = this.rows(); if (!rows.length) return; this.active = Math.max(0, Math.min(rows.length - 1, this.active + direction)); rows[this.active]?.scrollIntoView({ block: 'nearest' }); }, choose() { this.rows()[this.active]?.click() }, scrollLinesToNewest() { const area = this.$refs.returnLinesScroll; area?.scrollTo({ top: area.scrollHeight }); } }"
                 x-on:return-product-selected.window="$nextTick(() => { $refs.returnQuantity?.focus(); $refs.returnQuantity?.select() })"
                 x-on:return-product-added.window="$nextTick(() => { scrollLinesToNewest(); $refs.returnProductSearch?.focus({ preventScroll: true }) })">
-                <div x-ref="returnLinesScroll" data-return-lines-scroll class="app-table-scroll max-h-[62vh] min-h-0 flex-1 overflow-auto rounded-xl xl:max-h-none" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
+                <div x-ref="returnLinesScroll" data-return-lines-scroll class="app-table-scroll max-h-[62vh] min-h-0 flex-1 overflow-auto rounded-lg xl:max-h-none" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                     <table class="w-full min-w-[900px] border-collapse text-right">
                         <thead class="sticky top-0 z-20">
                             <tr data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
@@ -1641,32 +1641,32 @@ new class extends Component
                                 <th class="w-24 px-3 py-2.5 text-center">حذف</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200">
+                        <tbody class="divide-y divide-(--ui-border)">
                             @foreach ($lines as $index => $line)
-                                <tr wire:key="return-line-{{ $line['id'] }}" class="group transition hover:bg-wp-primary-soft focus-within:bg-blue-50">
-                                    <td class="border-l border-slate-100 px-3 py-2 text-center text-sm font-black text-slate-800">{{ $loop->iteration }}</td>
-                                    <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-semibold text-slate-700">{{ $line['product_number'] ?? $line['id'] }}</td>
-                                    <td class="border-l border-slate-100 px-3 py-2">
+                                <tr wire:key="return-line-{{ $line['id'] }}" class="group transition hover:bg-wp-primary-soft focus-within:bg-(--ui-primary-soft)">
+                                    <td class="border-l border-(--ui-border) px-3 py-2 text-center text-sm font-black text-(--ui-text)">{{ $loop->iteration }}</td>
+                                    <td class="border-l border-(--ui-border) px-3 py-2 text-center font-mono text-sm font-semibold text-(--ui-text-secondary)">{{ $line['product_number'] ?? $line['id'] }}</td>
+                                    <td class="border-l border-(--ui-border) px-3 py-2">
                                         <div class="flex items-center justify-between gap-2">
-                                            <span class="min-w-0 truncate text-sm font-black text-slate-900">{{ $line['name'] }}</span>
+                                            <span class="min-w-0 truncate text-sm font-black text-(--ui-text)">{{ $line['name'] }}</span>
                                             <div class="flex shrink-0 items-center gap-0.5 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-                                                <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $line['id'] }} })" class="rounded px-1.5 py-0.5 text-indigo-600 hover:bg-indigo-50">حركة الصنف</button>
-                                                <button type="button" x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $line['id'] }}, customerId: {{ $selectedPartyId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-indigo-600 hover:bg-indigo-50"><flux:icon.currency-dollar class="size-4" /></button>
+                                                <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $line['id'] }} })" class="rounded px-1.5 py-0.5 text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">حركة الصنف</button>
+                                                <button type="button" x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $line['id'] }}, customerId: {{ $selectedPartyId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-(--ui-primary-text) hover:bg-(--ui-primary-soft)"><flux:icon.currency-dollar class="size-4" /></button>
                                             </div>
                                         </div>
                                         @if ($isSale)
-                                            <select wire:model.live="lines.{{ $index }}.returned_to_stock" aria-label="حالة الصنف المرتجع" class="mt-1.5 h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-bold {{ ($line['returned_to_stock'] ?? true) ? 'text-emerald-700' : 'text-rose-700' }}">
+                                            <select wire:model.live="lines.{{ $index }}.returned_to_stock" aria-label="حالة الصنف المرتجع" class="mt-1.5 h-8 rounded-md border border-(--ui-border) bg-(--ui-surface) px-2 text-xs font-bold {{ ($line['returned_to_stock'] ?? true) ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }}">
                                                 <option value="1">سليم — يعود للمخزون</option>
                                                 <option value="0">مرتجع تالف — لا يعود للمخزون</option>
                                             </select>
                                         @endif
                                     </td>
-                                    <td class="border-l border-slate-100 px-3 py-2 text-center"><span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-black text-slate-600">{{ $line['available'] >= 99999999 ? 'مفتوح' : number_format($line['available'], 2) }}</span></td>
-                                    <td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0.01" max="{{ $line['available'] >= 99999999 ? '' : $line['available'] }}" step="0.01" aria-label="الكمية" wire:model.live.debounce.400ms="lines.{{ $index }}.quantity" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></td>
-                                    @if ($showBonus)<td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0" step="0.01" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" data-bonus-input wire:model.live.debounce.400ms="lines.{{ $index }}.bonus" class="mx-auto block h-9 w-20 rounded-md border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"></td>@endif
-                                    <td class="border-l border-slate-100 px-3 py-2"><input type="number" min="0" step="0.01" aria-label="السعر" wire:model.live.debounce.400ms="lines.{{ $index }}.price" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></td>
-                                    <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-black text-slate-900">{{ number_format((float) $line['quantity'] * (float) $line['price'], 2) }}</td>
-                                    <td class="px-3 py-2 text-center"><button type="button" wire:click="removeLine({{ $index }})" aria-label="حذف السطر" class="inline-flex size-8 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50"><flux:icon.trash class="size-4" /></button></td>
+                                    <td class="border-l border-(--ui-border) px-3 py-2 text-center"><span class="rounded-full border border-(--ui-border) bg-(--ui-surface-alt) px-2.5 py-1 font-mono text-xs font-black text-(--ui-text-secondary)">{{ $line['available'] >= 99999999 ? 'مفتوح' : number_format($line['available'], 2) }}</span></td>
+                                    <td class="border-l border-(--ui-border) px-3 py-2"><input type="number" min="0.01" max="{{ $line['available'] >= 99999999 ? '' : $line['available'] }}" step="0.01" aria-label="الكمية" wire:model.live.debounce.400ms="lines.{{ $index }}.quantity" class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"></td>
+                                    @if ($showBonus)<td class="border-l border-(--ui-border) px-3 py-2"><input type="number" min="0" step="0.01" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" data-bonus-input wire:model.live.debounce.400ms="lines.{{ $index }}.bonus" class="mx-auto block h-9 w-20 rounded-md border border-(--ui-success)/30 bg-(--ui-success-soft)/50 px-2 text-center text-sm font-bold text-(--ui-success-text) outline-none focus:border-(--ui-success) focus:ring-2 focus:ring-(--ui-success)/30"></td>@endif
+                                    <td class="border-l border-(--ui-border) px-3 py-2"><input type="number" min="0" step="0.01" aria-label="السعر" wire:model.live.debounce.400ms="lines.{{ $index }}.price" class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"></td>
+                                    <td class="border-l border-(--ui-border) px-3 py-2 text-center font-mono text-sm font-black text-(--ui-text)">{{ number_format((float) $line['quantity'] * (float) $line['price'], 2) }}</td>
+                                    <td class="px-3 py-2 text-center"><button type="button" wire:click="removeLine({{ $index }})" aria-label="حذف السطر" class="inline-flex size-8 items-center justify-center rounded-lg text-(--ui-danger-text) hover:bg-(--ui-danger-soft)"><flux:icon.trash class="size-4" /></button></td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -1678,34 +1678,34 @@ new class extends Component
                                 {{-- Like the sales invoice: the number or barcode in its own box, the name in the next one. --}}
                                 <td class="px-2 py-2">
                                     <div class="relative">
-                                        <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-4 -translate-y-1/2 text-slate-500" />
+                                        <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-4 -translate-y-1/2 text-(--ui-text-muted)" />
                                         <input id="return-product-code" x-ref="returnProductLookup" type="text" wire:model="productLookup" maxlength="100" dir="ltr" autocomplete="off"
                                             x-on:keydown.enter.prevent="if ($el.value.trim() === '') { $refs.returnProductSearch?.focus(); $refs.returnProductSearch?.select() } else { $wire.selectProductByCode() }"
                                             @disabled(! $selectedPartyId) aria-label="رقم الصنف أو الباركود" placeholder="الرقم أو الباركود"
-                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-white px-3 pr-8 text-center text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
+                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-3 pr-8 text-center text-sm font-bold text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30 disabled:cursor-not-allowed disabled:bg-(--ui-surface-sunken)" />
                                     </div>
                                 </td>
                                 <td class="px-2 py-2">
                                     <div class="relative">
-                                        <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-5 -translate-y-1/2 text-slate-500" />
-                                        <button type="button" aria-label="أسعار الصنف والتكلفة (F2)" title="أسعار الصنف والتكلفة (F2)" @disabled(! $selectedProductId) x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $selectedProductId ?? 'null' }}, customerId: {{ $selectedPartyId ?? 'null' }} })" class="absolute left-1.5 top-1/2 z-10 -translate-y-1/2 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">الأسعار F2</button>
+                                        <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-5 -translate-y-1/2 text-(--ui-text-muted)" />
+                                        <button type="button" aria-label="أسعار الصنف والتكلفة (F2)" title="أسعار الصنف والتكلفة (F2)" @disabled(! $selectedProductId) x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $selectedProductId ?? 'null' }}, customerId: {{ $selectedPartyId ?? 'null' }} })" class="absolute left-1.5 top-1/2 z-10 -translate-y-1/2 rounded-md border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-2 py-1 text-xs font-bold text-(--ui-primary-text) hover:bg-(--ui-primary-soft) disabled:cursor-not-allowed disabled:opacity-40">الأسعار F2</button>
                                         <input id="return-product-search" x-ref="returnProductSearch" type="text" wire:model.live.debounce.120ms="productSearch"
                                             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)"
                                             x-on:keydown.enter.prevent="rows().length ? choose() : $wire.addFirstProduct()" x-on:input="active = 0; place($el)" x-on:focus="place($el)"
                                             @disabled(! $selectedPartyId) autocomplete="off" aria-label="اسم الصنف"
                                             placeholder="{{ $selectedPartyId ? 'اسم الصنف ثم Enter...' : 'اختر '.$partyLabel.' أولاً' }}"
-                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-white pl-24 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100" />
+                                            class="h-9 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) pl-24 pr-10 text-sm font-bold text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30 disabled:cursor-not-allowed disabled:bg-(--ui-surface-sunken)" />
                                     </div>
                                 </td>
-                                <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-600">{{ $selectedProductId ? ($selectedProductAvailable >= 99999999 ? 'مفتوح' : number_format($selectedProductAvailable, 2)) : '—' }}</td>
+                                <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-(--ui-text-secondary)">{{ $selectedProductId ? ($selectedProductAvailable >= 99999999 ? 'مفتوح' : number_format($selectedProductAvailable, 2)) : '—' }}</td>
                                 <td class="px-2 py-2">
-                                    <input x-ref="returnQuantity" type="number" min="0.01" max="{{ $selectedProductAvailable >= 99999999 ? '' : ($selectedProductAvailable ?: '') }}" step="0.01" wire:model="selectedQuantity" aria-label="كمية الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="($refs.returnBonus ?? $refs.returnPrice)?.focus(); ($refs.returnBonus ?? $refs.returnPrice)?.select()" class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                    <input x-ref="returnQuantity" type="number" min="0.01" max="{{ $selectedProductAvailable >= 99999999 ? '' : ($selectedProductAvailable ?: '') }}" step="0.01" wire:model="selectedQuantity" aria-label="كمية الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="($refs.returnBonus ?? $refs.returnPrice)?.focus(); ($refs.returnBonus ?? $refs.returnPrice)?.select()" class="mx-auto block h-9 w-32 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                                 </td>
                                 @if ($showBonus)<td class="px-2 py-2">
-                                    <input x-ref="returnBonus" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnPrice?.focus(); $refs.returnPrice?.select()" class="mx-auto block h-9 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center text-sm font-black text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+                                    <input x-ref="returnBonus" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية ترجع مع الصنف بدون قيمة" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnPrice?.focus(); $refs.returnPrice?.select()" class="mx-auto block h-9 w-20 rounded-md border border-(--ui-success)/30 bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-success-text) outline-none focus:border-(--ui-success) focus:ring-2 focus:ring-(--ui-success)/30" />
                                 </td>@endif
                                 <td class="px-2 py-2">
-                                    <input x-ref="returnPrice" type="number" min="0" step="0.01" wire:model="selectedPrice" aria-label="سعر الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnTotal?.focus(); $refs.returnTotal?.select()" class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                    <input x-ref="returnPrice" type="number" min="0" step="0.01" wire:model="selectedPrice" aria-label="سعر الصنف المختار" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$refs.returnTotal?.focus(); $refs.returnTotal?.select()" class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                                 </td>
                                 <td class="px-2 py-2">
                                     <input x-ref="returnTotal" type="number" min="0" step="0.01" aria-label="إجمالي الصنف"
@@ -1714,7 +1714,7 @@ new class extends Component
                                         x-on:blur="$el.value = $wire.selectedProductId ? Math.max(0, Number($wire.selectedPrice) * Number($wire.selectedQuantity)).toFixed(2) : ''"
                                         x-on:input="const total = Number($event.target.value); const quantity = Number($wire.selectedQuantity); if ($event.target.value !== '' && Number.isFinite(total) && total >= 0 && Number.isFinite(quantity) && quantity > 0) { $wire.selectedPrice = Math.round(total / quantity * 100) / 100; }"
                                         x-on:focus="$event.target.select()" x-on:keydown.enter.prevent="$wire.addSelectedProduct()"
-                                        class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center font-mono text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                                        class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center font-mono text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                                 </td>
                                 <td class="px-2 py-2 text-center">
                                     <button type="button" wire:click="addSelectedProduct" wire:loading.attr="disabled" wire:target="addSelectedProduct" title="إضافة السطر (Enter)" class="wp-btn wp-btn-save h-9 px-3 text-xs">
@@ -1728,16 +1728,16 @@ new class extends Component
 
                 @if ($productSearch !== '' && ! $selectedProductId)
                     {{-- Like the sales invoice: the suggestions float under the name box (or above it when there is no room below) over the lines. --}}
-                    <div data-return-results x-bind:style="dropUp ? { bottom: offset + 'px' } : { top: offset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    <div data-return-results x-bind:style="dropUp ? { bottom: offset + 'px' } : { top: offset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
                         <div x-ref="returnResults" class="overflow-auto" x-bind:style="{ maxHeight: maxHeight + 'px' }">
                             @if (empty($productResults))
-                                <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</div>
+                                <div class="p-4 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد أصناف مطابقة أو لا توجد كمية متاحة لهذا الطرف.</div>
                             @else
                                 <table class="w-full text-right text-sm">
                                     <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المتاح للإرجاع</th></tr></thead>
                                     <tbody>
                                         @foreach ($productResults as $product)
-                                            <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50">
+                                            <tr data-product-result data-return-product wire:key="return-search-{{ $product['id'] }}" x-on:mouseenter="active = {{ $loop->index }}" x-bind:class="active === {{ $loop->index }} ? 'search-result-active' : ''" x-on:mousedown.prevent wire:click="selectProduct({{ $product['id'] }})" class="cursor-pointer border-t border-(--ui-border) hover:bg-(--ui-primary-soft)">
                                                 <td class="p-2 font-mono">{{ $product['product_number'] ?: $product['id'] }}</td>
                                                 <td class="p-2 font-bold">{{ $product['name'] }}</td>
                                                 <td class="p-2 font-mono">{{ number_format((float) ($product['price'] ?? 0), 2) }}</td>
@@ -1759,13 +1759,13 @@ new class extends Component
                 $summaryCell = 'flex min-w-0 flex-col justify-center px-3 py-1.5';
                 $summaryLabel = 'truncate text-xs font-bold text-wp-text-muted';
                 $summaryValue = 'font-mono text-base font-black tabular-nums text-wp-text';
-                $summaryInput = 'h-7 w-full min-w-16 rounded-md border border-wp-border-strong bg-white px-1.5 text-center font-mono text-sm font-black outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
-                $summarySelect = 'h-7 w-full rounded-md border border-wp-border-strong bg-white px-1 text-xs font-bold outline-none focus:border-wp-primary';
+                $summaryInput = 'h-7 w-full min-w-16 rounded-md border border-wp-border-strong bg-(--ui-surface) px-1.5 text-center font-mono text-sm font-black outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+                $summarySelect = 'h-7 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-1 text-xs font-bold outline-none focus:border-wp-primary';
             @endphp
             <div data-return-invoice-summary class="shrink-0 space-y-1 xl:mt-auto">
-                <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm sm:flex-row">
+                <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm sm:flex-row">
                     {{-- الأرقام وحقول الخصم والضريبة والدفعة --}}
-                    <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-5' : 'xl:grid-cols-8' }}">
+                    <div class="grid flex-1 grid-cols-2 divide-y divide-(--ui-border) sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-5' : 'xl:grid-cols-8' }}">
                         <div class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">عدد الأصناف</span>
                             <span class="{{ $summaryValue }}">{{ count($lines) }}</span>
@@ -1781,18 +1781,18 @@ new class extends Component
                         <div class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">الخصم</span>
                             <div class="flex gap-1">
-                                <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="discountRate" aria-label="الخصم" class="{{ $summaryInput }} text-rose-600" />
-                                <select wire:model.live="discountType" aria-label="نوع الخصم" class="h-7 shrink-0 rounded-md border border-wp-border-strong bg-white px-1 text-xs font-bold outline-none focus:border-wp-primary"><option value="fixed">مبلغ</option><option value="percentage">%</option></select>
+                                <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="discountRate" aria-label="الخصم" class="{{ $summaryInput }} text-(--ui-danger-text)" />
+                                <select wire:model.live="discountType" aria-label="نوع الخصم" class="h-7 shrink-0 rounded-md border border-wp-border-strong bg-(--ui-surface) px-1 text-xs font-bold outline-none focus:border-wp-primary"><option value="fixed">مبلغ</option><option value="percentage">%</option></select>
                             </div>
                         </div>
-                        <div class="{{ $summaryCell }} bg-rose-50/60">
-                            <span class="truncate text-xs font-bold text-rose-700">الخصم الإجمالي</span>
-                            <span class="font-mono text-base font-black tabular-nums text-rose-700">{{ number_format($totals['discount'], 2) }}</span>
+                        <div class="{{ $summaryCell }} bg-(--ui-danger-soft)/60">
+                            <span class="truncate text-xs font-bold text-(--ui-danger-text)">الخصم الإجمالي</span>
+                            <span class="font-mono text-base font-black tabular-nums text-(--ui-danger-text)">{{ number_format($totals['discount'], 2) }}</span>
                         </div>
                         @if ($showTax)
                             <label class="{{ $summaryCell }}">
                                 <span class="{{ $summaryLabel }}">نسبة الضريبة المضمنة %</span>
-                                <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="taxPercent" class="{{ $summaryInput }} text-slate-800" />
+                                <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="taxPercent" class="{{ $summaryInput }} text-(--ui-text)" />
                             </label>
                             <div class="{{ $summaryCell }}">
                                 <span class="{{ $summaryLabel }}">الضريبة المضمنة</span>
@@ -1801,7 +1801,7 @@ new class extends Component
                         @endif
                         <label class="{{ $summaryCell }}" title="{{ $isSale ? 'الدفعة المعادة للزبون' : 'الدفعة المستردة من المورد' }}">
                             <span class="{{ $summaryLabel }}">{{ $isSale ? 'الدفعة المعادة للزبون' : 'الدفعة المستردة من المورد' }}</span>
-                            <input type="number" min="0" step="0.01" wire:model.live.debounce.800ms="paidAmount" class="{{ $summaryInput }} text-slate-800" />
+                            <input type="number" min="0" step="0.01" wire:model.live.debounce.800ms="paidAmount" class="{{ $summaryInput }} text-(--ui-text)" />
                         </label>
                         <label class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">طريقة الدفع</span>
@@ -1809,7 +1809,7 @@ new class extends Component
                         </label>
                         <label for="return-notes" class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">ملاحظات</span>
-                            <input id="return-notes" type="text" wire:model="notes" placeholder="سبب المردود..." class="h-7 w-full rounded-md border border-wp-border-strong bg-white px-2 text-xs font-semibold text-wp-text outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20" />
+                            <input id="return-notes" type="text" wire:model="notes" placeholder="سبب المردود..." class="h-7 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-2 text-xs font-semibold text-wp-text outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20" />
                         </label>
                     </div>
 

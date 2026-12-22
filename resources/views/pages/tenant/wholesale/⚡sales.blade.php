@@ -2510,8 +2510,8 @@ new class extends Component {
 };
 ?>
 
-<flux:main class="p-2 sm:p-4" dir="rtl">
-    <div class="min-h-[calc(100vh-5rem)] rounded-2xl bg-zinc-50 dark:bg-zinc-950">
+<flux:main class="bg-wp-bg p-2 sm:p-4" dir="rtl">
+    <div class="min-h-[calc(100vh-5rem)]">
         <div class="mx-auto max-w-[1600px] space-y-3">
 
             {{-- ========================================================= --}}
@@ -2520,14 +2520,14 @@ new class extends Component {
 
             @if (session()->has('error'))
                 <div
-                    class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
+                    class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm text-(--ui-danger-text)">
                     {{ session('error') }}
                 </div>
             @endif
 
             @if (session()->has('message'))
                 <div
-                    class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+                    class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm text-(--ui-success-text)">
                     {{ session('message') }}
                 </div>
             @endif
@@ -2539,7 +2539,7 @@ new class extends Component {
 
             @if (!$this->branchId())
                 <div
-                    class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                    class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-4 py-3 text-sm text-(--ui-warning-text)">
                     هذا المستخدم غير مرتبط بفرع.
                     اربطه بفرع أولاً حتى يتم تسجيل المخزون والفاتورة في الفرع الصحيح.
                 </div>
@@ -2562,7 +2562,7 @@ new class extends Component {
 
                     {{-- Search --}}
                     <div
-                        class="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                        class="rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 shadow-sm">
                         <div class="flex flex-col gap-2 sm:flex-row">
 
                             <div class="flex-1">
@@ -2572,7 +2572,7 @@ new class extends Component {
                             </div>
 
                             <div
-                                class="flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                class="flex items-center gap-2 rounded-lg bg-(--ui-surface-sunken) px-3 py-2 text-xs text-(--ui-text-secondary)">
                                 <flux:icon name="building-storefront" class="size-4" />
 
                                 <span>
@@ -2586,15 +2586,15 @@ new class extends Component {
 
                     {{-- Products --}}
                     <div
-                        class="rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                        class="rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 shadow-sm">
 
                         <div class="mb-3 flex items-center justify-between">
                             <div>
-                                <h2 class="font-bold text-zinc-900 dark:text-zinc-100">
+                                <h2 class="font-bold text-(--ui-text)">
                                     أصناف الجملة
                                 </h2>
 
-                                <p class="text-xs text-zinc-500">
+                                <p class="text-xs text-(--ui-text-muted)">
                                     اختر الصنف لإضافته إلى الفاتورة.
                                     {{ $unifiedStock ? 'المخزون محسوب من جميع الفروع.' : 'الكمية محدودة بمخزون الفرع.' }}
                                 </p>
@@ -2628,33 +2628,33 @@ new class extends Component {
 
                                 <button type="button" data-search-option wire:click="addToCart({{ $product->id }})"
                                     @disabled(!$bp || (!$allowNegativeStock && $stock <= 0))
-                                    class="group rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-right transition hover:-translate-y-0.5 hover:border-indigo-400 hover:bg-white hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:bg-zinc-900">
+                                    class="group rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-3 text-right transition hover:border-(--ui-primary) hover:bg-(--ui-surface) hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50">
 
                                     <div
-                                        class="mb-2 line-clamp-2 min-h-10 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                                        class="mb-2 line-clamp-2 min-h-10 text-sm font-semibold text-(--ui-text)">
                                         {{ $product->name }}
                                     </div>
 
                                     <div
-                                        class="flex items-end justify-between gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
+                                        class="flex items-end justify-between gap-2 border-t border-(--ui-border) pt-2">
 
                                         <div>
-                                            <div class="text-[10px] text-zinc-400">
+                                            <div class="text-[10px] text-(--ui-text-muted)">
                                                 سعر الجملة
                                             </div>
 
-                                            <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                                            <div class="font-mono font-bold text-(--ui-primary-text)">
                                                 {{ number_format($price, 2) }}
                                             </div>
                                         </div>
 
                                         <div class="text-left">
-                                            <div class="text-[10px] text-zinc-400">
+                                            <div class="text-[10px] text-(--ui-text-muted)">
                                                 المخزون
                                             </div>
 
                                             <div
-                                                class="font-mono text-xs font-semibold {{ $stock <= 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                                class="font-mono text-xs font-semibold {{ $stock <= 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                                 {{ rtrim(rtrim(number_format($stock, 2), '0'), '.') }}
                                             </div>
                                         </div>
@@ -2666,7 +2666,7 @@ new class extends Component {
                             @empty
 
                                 <div
-                                    class="col-span-full rounded-xl border border-dashed border-zinc-300 py-12 text-center text-sm text-zinc-400 dark:border-zinc-700">
+                                    class="col-span-full rounded-lg border border-dashed border-(--ui-border-strong) py-12 text-center text-sm text-(--ui-text-muted)">
                                     {{ $search !== '' ? 'لا توجد أصناف مطابقة للبحث.' : 'ابدأ بالبحث عن صنف أو امسح الباركود.' }}
                                 </div>
                             @endforelse
@@ -2692,15 +2692,15 @@ new class extends Component {
 
                 <aside class="xl:col-span-5">
                     <div
-                        class="sticky top-3 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                        class="sticky top-3 overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm">
 
                         {{-- Header --}}
-                        <div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                        <div class="border-b border-(--ui-border) px-4 py-3">
 
                             <div class="flex items-center justify-between gap-3">
 
                                 <div>
-                                    <div class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                                    <div class="text-lg font-bold text-(--ui-text)">
                                         @if (str_contains((string) request()->userAgent(), 'Android'))
                                             فاتورة مبيعات
                                         @else
@@ -2708,7 +2708,7 @@ new class extends Component {
                                         @endif
                                     </div>
 
-                                    <div class="text-xs text-zinc-500">
+                                    <div class="text-xs text-(--ui-text-muted)">
                                         مستقلة عن الشيفتات
                                     </div>
                                 </div>
@@ -2735,8 +2735,8 @@ new class extends Component {
                         </div>
 
                         @if ($editingInvoiceId)
-                            <div class="border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
-                                <div class="flex items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-800/60">
+                            <div class="border-b border-(--ui-border) px-4 py-2">
+                                <div class="flex items-center justify-between gap-2 rounded-lg bg-(--ui-surface-alt) px-3 py-2 text-xs">
                                     <span class="font-bold">فاتورة سابقة</span>
                                     <div class="flex flex-wrap items-center gap-1">
                                         <flux:button size="sm" variant="subtle" wire:click="previousInvoice">السابق</flux:button>
@@ -2745,7 +2745,7 @@ new class extends Component {
                                         @if (!$invoiceEditMode)
                                             <flux:button size="sm" wire:click="editOldInvoice">تعديل</flux:button>
                                         @else
-                                            <span class="font-bold text-amber-600">وضع التعديل</span>
+                                            <span class="font-bold text-(--ui-warning-text)">وضع التعديل</span>
                                             <flux:button size="sm" variant="subtle" wire:click="cancelOldInvoiceEdit">إلغاء</flux:button>
                                         @endif
                                     </div>
@@ -2763,13 +2763,13 @@ new class extends Component {
                             <div data-search-nav class="relative" x-data="{ open: @entangle('showCustomerDropdown') }">
 
                                 <div class="mb-1 flex items-center justify-between">
-                                    <label class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                    <label class="text-xs font-medium text-(--ui-text-secondary)">
                                         الزبون
                                     </label>
 
                                     @if ($selectedCustomerId)
                                         <button type="button" wire:click="clearCustomer"
-                                            class="text-xs text-rose-500 hover:underline">
+                                            class="text-xs text-(--ui-danger-text) hover:underline">
                                             إزالة
                                         </button>
                                     @endif
@@ -2781,11 +2781,11 @@ new class extends Component {
                                     <input type="text" wire:model.live.debounce.300ms="customerSearch"
                                         wire:focus="openCustomerDropdown"
                                         placeholder="ابحث عن الزبون بالاسم أو الهاتف..."
-                                        class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
+                                        class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/20" />
 
                                     @if ($selectedCustomerId)
                                         <div
-                                            class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-emerald-500">
+                                            class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-(--ui-success-text)">
                                             ✓
                                         </div>
                                     @endif
@@ -2796,16 +2796,16 @@ new class extends Component {
                                 @if ($showCustomerDropdown)
 
                                     <div
-                                        class="absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                                        class="absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
 
                                         @if ($customerSearch === '')
                                             <button type="button" data-search-option wire:click="clearCustomer"
-                                                class="flex w-full items-center justify-between border-b border-zinc-100 px-3 py-3 text-right text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800">
+                                                class="flex w-full items-center justify-between border-b border-(--ui-border) px-3 py-3 text-right text-sm hover:bg-(--ui-surface-alt)">
                                                 <span>
                                                     زبون نقدي
                                                 </span>
 
-                                                <span class="text-xs text-zinc-400">
+                                                <span class="text-xs text-(--ui-text-muted)">
                                                     بدون حساب
                                                 </span>
                                             </button>
@@ -2814,22 +2814,22 @@ new class extends Component {
 
                                         @forelse ($customers as $customer)
                                             <button type="button" data-search-option wire:click="selectCustomer({{ $customer->id }})"
-                                                class="flex w-full items-center justify-between border-b border-zinc-100 px-3 py-3 text-right transition hover:bg-indigo-50 dark:border-zinc-800 dark:hover:bg-indigo-950/30">
+                                                class="flex w-full items-center justify-between border-b border-(--ui-border) px-3 py-3 text-right transition hover:bg-(--ui-primary-soft)">
 
                                                 <div>
-                                                    <div class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                                                    <div class="text-sm font-semibold text-(--ui-text)">
                                                         {{ $customer->name }}
                                                     </div>
 
                                                     @if ($customer->phone)
-                                                        <div class="mt-0.5 text-xs text-zinc-400">
+                                                        <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                                             {{ $customer->phone }}
                                                         </div>
                                                     @endif
                                                 </div>
 
                                                 <div
-                                                    class="font-mono text-xs font-bold {{ $customer->current_balance > 0 ? 'text-rose-500' : 'text-emerald-500' }}">
+                                                    class="font-mono text-xs font-bold {{ $customer->current_balance > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                                     {{ number_format($customer->current_balance, 2) }}
                                                 </div>
 
@@ -2837,7 +2837,7 @@ new class extends Component {
 
                                         @empty
 
-                                            <div class="px-4 py-8 text-center text-sm text-zinc-400">
+                                            <div class="px-4 py-8 text-center text-sm text-(--ui-text-muted)">
                                                 لا يوجد زباين مطابقون.
                                             </div>
                                         @endforelse
@@ -2849,13 +2849,13 @@ new class extends Component {
 
                                 @if ($selectedCustomerId)
                                     <div
-                                        class="mt-2 flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-800/60">
-                                        <span class="text-zinc-500">
+                                        class="mt-2 flex items-center justify-between rounded-lg bg-(--ui-surface-alt) px-3 py-2 text-xs">
+                                        <span class="text-(--ui-text-muted)">
                                             الرصيد السابق
                                         </span>
 
                                         <span
-                                            class="font-mono font-bold {{ $this->selectedCustomerBalance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                            class="font-mono font-bold {{ $this->selectedCustomerBalance > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                             {{ number_format($this->selectedCustomerBalance, 2) }}
                                             ₪
                                         </span>
@@ -2870,11 +2870,11 @@ new class extends Component {
                             {{-- ================================================= --}}
 
                             <div id="wholesale-cart"
-                                class="max-h-[38vh] overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+                                class="max-h-[38vh] overflow-y-auto rounded-lg border border-(--ui-border)">
 
                                 @forelse ($cart as $id => $item)
                                     <div wire:key="wholesale-cart-{{ $id }}"
-                                        class="border-b border-zinc-100 p-3 last:border-0 dark:border-zinc-800">
+                                        class="border-b border-(--ui-border) p-3 last:border-0">
 
                                         <div class="flex items-start justify-between gap-2">
 
@@ -2883,14 +2883,14 @@ new class extends Component {
                                                 <div class="flex items-center gap-1">
 
                                                     <div
-                                                        class="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                                                        class="truncate text-sm font-semibold text-(--ui-text)">
                                                         {{ $item['name'] }}
                                                     </div>
 
                                                     <button type="button"
                                                         wire:click="showLastPrice({{ $id }})"
                                                         title="سجل أسعار هذا الزبون"
-                                                        class="rounded-md p-1 text-indigo-500 transition hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/30">
+                                                        class="rounded-md p-1 text-(--ui-primary-text) transition hover:bg-(--ui-primary-soft) hover:text-(--ui-primary-text)">
                                                         <flux:icon name="clock" class="size-3.5" />
                                                     </button>
 
@@ -2899,18 +2899,18 @@ new class extends Component {
 
                                                 {{-- Price --}}
                                                 <div class="mt-2 flex items-center gap-2">
-                                                    <label class="text-[11px] text-zinc-400">
+                                                    <label class="text-[11px] text-(--ui-text-muted)">
                                                         السعر
                                                     </label>
 
                                                     <input type="number" min="0" step="0.01"
                                                         value="{{ $item['price'] }}"
                                                         wire:change="updatePrice({{ $id }}, $event.target.value)"
-                                                        class="w-24 rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1.5 text-xs font-mono dark:border-zinc-700 dark:bg-zinc-800" />
+                                                        class="w-24 rounded-lg border border-(--ui-border-strong) bg-(--ui-surface-alt) px-2 py-1.5 text-xs font-mono" />
 
                                                     @if (($item['price'] ?? 0) < ($item['cost'] ?? 0))
                                                         <span
-                                                            class="rounded-md bg-rose-50 px-1.5 py-1 text-[10px] font-bold text-rose-600 dark:bg-rose-950/30 dark:text-rose-400">
+                                                            class="rounded-md bg-(--ui-danger-soft) px-1.5 py-1 text-[10px] font-bold text-(--ui-danger-text)">
                                                             أقل من التكلفة
                                                         </span>
                                                     @endif
@@ -2922,7 +2922,7 @@ new class extends Component {
 
                                             {{-- Remove --}}
                                             <button type="button" wire:click="removeFromCart({{ $id }})"
-                                                class="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/30">
+                                                class="rounded-lg p-1.5 text-(--ui-text-muted) transition hover:bg-(--ui-danger-soft) hover:text-(--ui-danger-text)">
                                                 <flux:icon name="trash" class="size-4" />
                                             </button>
 
@@ -2933,11 +2933,11 @@ new class extends Component {
                                         <div class="mt-2 flex items-center justify-between">
 
                                             <div
-                                                class="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
+                                                class="flex items-center gap-1 rounded-lg bg-(--ui-surface-sunken) p-1">
 
                                                 <button type="button"
                                                     wire:click="updateQuantity({{ $id }}, {{ $item['quantity'] - 1 }})"
-                                                    class="size-8 rounded-md text-base font-bold transition hover:bg-white dark:hover:bg-zinc-700">
+                                                    class="size-8 rounded-md text-base font-bold transition hover:bg-(--ui-surface)">
                                                     −
                                                 </button>
 
@@ -2947,7 +2947,7 @@ new class extends Component {
 
                                                 <button type="button"
                                                     wire:click="updateQuantity({{ $id }}, {{ $item['quantity'] + 1 }})"
-                                                    class="size-8 rounded-md text-base font-bold transition hover:bg-white dark:hover:bg-zinc-700">
+                                                    class="size-8 rounded-md text-base font-bold transition hover:bg-(--ui-surface)">
                                                     +
                                                 </button>
 
@@ -2956,13 +2956,13 @@ new class extends Component {
 
                                             <div class="text-left">
 
-                                                <div class="text-[10px] text-zinc-400">
+                                                <div class="text-[10px] text-(--ui-text-muted)">
                                                     {{ number_format($item['price'], 2) }}
                                                     ×
                                                     {{ $item['quantity'] }}
                                                 </div>
 
-                                                <div class="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                <div class="font-mono font-bold text-(--ui-text)">
                                                     {{ number_format($item['price'] * $item['quantity'], 2) }}
                                                 </div>
 
@@ -2974,7 +2974,7 @@ new class extends Component {
 
                                 @empty
 
-                                    <div class="py-12 text-center text-sm text-zinc-400">
+                                    <div class="py-12 text-center text-sm text-(--ui-text-muted)">
                                         لم تتم إضافة أي أصناف.
                                     </div>
                                 @endforelse
@@ -2989,7 +2989,7 @@ new class extends Component {
                             <div class="grid grid-cols-2 gap-2">
 
                                 <div>
-                                    <label class="mb-1 block text-xs text-zinc-500">
+                                    <label class="mb-1 block text-xs text-(--ui-text-muted)">
                                         الخصم
                                     </label>
 
@@ -2997,10 +2997,10 @@ new class extends Component {
 
                                         <input type="number" min="0" step="0.01"
                                             wire:model.live.debounce.250ms="{{ $discountType === 'percentage' ? 'discountRate' : 'discountAmount' }}"
-                                            class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-mono dark:border-zinc-700 dark:bg-zinc-800" />
+                                            class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2 text-sm font-mono" />
 
                                         <select wire:model.live="discountType"
-                                            class="w-20 rounded-xl border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                                            class="w-20 rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-sm">
                                             <option value="fixed">
                                                 ₪
                                             </option>
@@ -3015,12 +3015,12 @@ new class extends Component {
 
 
                                 <div>
-                                    <label class="mb-1 block text-xs text-zinc-500">
+                                    <label class="mb-1 block text-xs text-(--ui-text-muted)">
                                         طريقة الدفع
                                     </label>
 
                                     <select wire:model.live="paymentMethod"
-                                        class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
+                                        class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2 text-sm">
                                         <option value="cash">
                                             نقداً
                                         </option>
@@ -3046,10 +3046,10 @@ new class extends Component {
                             {{-- Totals --}}
                             {{-- ================================================= --}}
 
-                            <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/60">
+                            <div class="rounded-lg bg-(--ui-surface-alt) p-3">
 
                                 <div class="flex justify-between text-sm">
-                                    <span class="text-zinc-500">
+                                    <span class="text-(--ui-text-muted)">
                                         الإجمالي قبل الخصم
                                     </span>
 
@@ -3059,23 +3059,23 @@ new class extends Component {
                                 </div>
 
                                 <div class="mt-1 flex justify-between text-sm">
-                                    <span class="text-zinc-500">
+                                    <span class="text-(--ui-text-muted)">
                                         الخصم
                                     </span>
 
-                                    <span class="font-mono text-rose-600">
+                                    <span class="font-mono text-(--ui-danger-text)">
                                         -
                                         {{ number_format($this->discount, 2) }}
                                     </span>
                                 </div>
 
                                 <div
-                                    class="mt-2 flex justify-between border-t border-zinc-200 pt-2 text-lg font-black dark:border-zinc-700">
+                                    class="mt-2 flex justify-between border-t border-(--ui-border) pt-2 text-lg font-black">
                                     <span>
                                         الصافي
                                     </span>
 
-                                    <span class="font-mono text-indigo-600 dark:text-indigo-400">
+                                    <span class="font-mono text-(--ui-primary-text)">
                                         {{ number_format($this->total, 2) }}
                                         ₪
                                     </span>
@@ -3091,12 +3091,12 @@ new class extends Component {
                             <div>
 
                                 <div class="mb-1 flex items-center justify-between">
-                                    <label class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                    <label class="text-xs font-medium text-(--ui-text-secondary)">
                                         المبلغ المدفوع
                                     </label>
 
                                     <button type="button" wire:click="setFullPayment"
-                                        class="text-xs font-semibold text-indigo-600 hover:underline">
+                                        class="text-xs font-semibold text-(--ui-primary-text) hover:underline">
                                         دفع كامل
                                     </button>
                                 </div>
@@ -3104,29 +3104,29 @@ new class extends Component {
 
                                 <input type="number" min="0" step="0.01" inputmode="decimal"
                                     wire:model.blur="paidAmount"
-                                    class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-lg font-bold font-mono dark:border-zinc-700 dark:bg-zinc-800" />
+                                    class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-lg font-bold font-mono" />
 
 
                                 {{-- Quick Payment --}}
                                 <div class="mt-2 grid grid-cols-4 gap-1.5">
 
                                     <button type="button" wire:click="setPaymentAmount(50)"
-                                        class="rounded-lg border border-zinc-200 bg-zinc-50 py-2 text-xs font-bold hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700">
+                                        class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) py-2 text-xs font-bold hover:bg-(--ui-surface)">
                                         50
                                     </button>
 
                                     <button type="button" wire:click="setPaymentAmount(100)"
-                                        class="rounded-lg border border-zinc-200 bg-zinc-50 py-2 text-xs font-bold hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700">
+                                        class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) py-2 text-xs font-bold hover:bg-(--ui-surface)">
                                         100
                                     </button>
 
                                     <button type="button" wire:click="setPaymentAmount(200)"
-                                        class="rounded-lg border border-zinc-200 bg-zinc-50 py-2 text-xs font-bold hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700">
+                                        class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) py-2 text-xs font-bold hover:bg-(--ui-surface)">
                                         200
                                     </button>
 
                                     <button type="button" wire:click="setFullPayment"
-                                        class="rounded-lg border border-indigo-200 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-300">
+                                        class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) py-2 text-xs font-bold text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
                                         كامل
                                     </button>
 
@@ -3135,12 +3135,12 @@ new class extends Component {
 
                                 <div class="mt-1 flex justify-between text-xs">
 
-                                    <span class="text-zinc-500">
+                                    <span class="text-(--ui-text-muted)">
                                         المتبقي على الحساب
                                     </span>
 
                                     <span
-                                        class="font-mono font-bold {{ $this->remaining > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                        class="font-mono font-bold {{ $this->remaining > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                         {{ number_format($this->remaining, 2) }}
                                         ₪
                                     </span>
@@ -3155,7 +3155,7 @@ new class extends Component {
                             {{-- ================================================= --}}
 
                             <textarea wire:model.live.debounce.500ms="notes" rows="2" placeholder="ملاحظات الفاتورة..."
-                                class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"></textarea>
+                                class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2 text-sm"></textarea>
 
 
                             {{-- ================================================= --}}
@@ -3163,10 +3163,10 @@ new class extends Component {
                             {{-- ================================================= --}}
 
                             <label
-                                class="flex cursor-pointer items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                                class="flex cursor-pointer items-center gap-2 text-xs text-(--ui-text-secondary)">
 
                                 <input type="checkbox" wire:model.live="sendWhatsapp"
-                                    class="rounded border-zinc-300 text-indigo-600" />
+                                    class="rounded border-(--ui-border-strong) text-(--ui-primary-text)" />
 
                                 فتح واتساب للزبون بعد الحفظ إذا كان لديه رقم
 
@@ -3221,15 +3221,15 @@ new class extends Component {
     {{-- Old Invoice Search --}}
     {{-- ================================================================ --}}
     @if ($showInvoiceSearch)
-        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" dir="rtl">
-            <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-(--ui-overlay) p-4" dir="rtl">
+            <div class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl">
                 <div class="mb-4 flex items-center justify-between">
                     <div class="text-lg font-black">تعديل فاتورة قديمة</div>
-                    <button type="button" wire:click="closeInvoiceSearch" class="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100">✕</button>
+                    <button type="button" wire:click="closeInvoiceSearch" class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">✕</button>
                 </div>
                 <input type="text" wire:model.live="invoiceSearch" wire:keydown.enter="searchOldInvoice" autofocus
                     placeholder="رقم الفاتورة مثل W-000001"
-                    class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-mono dark:border-zinc-700 dark:bg-zinc-800" />
+                    class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm font-mono" />
                 <div class="mt-4 grid grid-cols-2 gap-2">
                     <flux:button variant="subtle" wire:click="closeInvoiceSearch">إلغاء</flux:button>
                     <flux:button wire:click="searchOldInvoice">بحث</flux:button>
@@ -3242,11 +3242,11 @@ new class extends Component {
     {{-- Receipt Options: New / Old --}}
     {{-- ================================================================ --}}
     @if ($showReceiptOptions)
-        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" dir="rtl">
-            <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-(--ui-overlay) p-4" dir="rtl">
+            <div class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl">
                 <div class="mb-4 flex items-center justify-between">
                     <div class="text-lg font-black">سند قبض</div>
-                    <button type="button" wire:click="closeReceiptOptions" class="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100">✕</button>
+                    <button type="button" wire:click="closeReceiptOptions" class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">✕</button>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -3266,15 +3266,15 @@ new class extends Component {
     {{-- Old Receipt Search --}}
     {{-- ================================================================ --}}
     @if ($showReceiptSearch)
-        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" dir="rtl">
-            <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="app-modal-overlay fixed inset-0 z-[130] flex items-center justify-center bg-(--ui-overlay) p-4" dir="rtl">
+            <div class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl">
                 <div class="mb-4 flex items-center justify-between">
                     <div class="text-lg font-black">تعديل سند قبض قديم</div>
-                    <button type="button" wire:click="closeOldReceiptSearch" class="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100">✕</button>
+                    <button type="button" wire:click="closeOldReceiptSearch" class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">✕</button>
                 </div>
                 <input type="text" wire:model.live="receiptSearch" wire:keydown.enter="searchOldReceipt" autofocus
                     placeholder="رقم السند مثل REC-000001"
-                    class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-mono dark:border-zinc-700 dark:bg-zinc-800" />
+                    class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm font-mono" />
                 <div class="mt-4 grid grid-cols-2 gap-2">
                     <flux:button variant="subtle" wire:click="closeOldReceiptSearch">إلغاء</flux:button>
                     <flux:button wire:click="searchOldReceipt">بحث</flux:button>
@@ -3289,17 +3289,17 @@ new class extends Component {
 
     @include('pages.tenant.accounting.partials.receipt-customer-modal')
     @if ($showNewInvoiceConfirm)
-        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-4"
             dir="rtl">
 
             <div
-                class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+                class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl">
 
                 <div class="mb-4 text-lg font-bold">
                     بدء فاتورة جديدة؟
                 </div>
 
-                <p class="text-sm leading-6 text-zinc-500">
+                <p class="text-sm leading-6 text-(--ui-text-muted)">
                     توجد أصناف وبيانات في الفاتورة الحالية.
                     بدء فاتورة جديدة سيؤدي إلى مسح البيانات الحالية.
                 </p>
@@ -3327,22 +3327,22 @@ new class extends Component {
     {{-- ================================================================ --}}
 
     @if ($showBelowCostConfirm)
-        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-4"
             dir="rtl">
 
             <div
-                class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+                class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl">
 
-                <div class="mb-2 text-lg font-bold text-amber-600">
+                <div class="mb-2 text-lg font-bold text-(--ui-warning-text)">
                     تنبيه: البيع بأقل من التكلفة
                 </div>
 
-                <p class="text-sm leading-6 text-zinc-500">
+                <p class="text-sm leading-6 text-(--ui-text-muted)">
                     السعر الذي أدخلته أقل من تكلفة المنتج.
                     لا يمكن اعتماد هذا السعر إلا إذا كانت لديك الصلاحية المناسبة.
                 </p>
 
-                <div class="mt-4 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/20">
+                <div class="mt-4 rounded-lg bg-(--ui-warning-soft) p-3 text-sm">
                     السعر:
                     <strong>
                         {{ number_format($pendingBelowCostPrice, 2) }}
@@ -3374,13 +3374,13 @@ new class extends Component {
 
     @if ($showPriceHistoryModal)
 
-        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        <div class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-4"
             dir="rtl">
 
             <div
-                class="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+                class="w-full max-w-lg rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
 
-                <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+                <div class="flex items-center justify-between border-b border-(--ui-border) px-5 py-4">
 
                     <div>
 
@@ -3388,7 +3388,7 @@ new class extends Component {
                             سجل أسعار البيع
                         </div>
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             {{ $selectedHistoryItem['product_name'] ?? '-' }}
                             —
                             {{ $selectedHistoryItem['customer_name'] ?? '-' }}
@@ -3397,7 +3397,7 @@ new class extends Component {
                     </div>
 
                     <button type="button" wire:click="closePriceHistoryModal"
-                        class="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800">
+                        class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken) hover:text-(--ui-text-secondary)">
                         ✕
                     </button>
 
@@ -3408,13 +3408,13 @@ new class extends Component {
 
                     @if ($selectedHistoryItem['has_history'] ?? false)
 
-                        <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+                        <div class="overflow-hidden rounded-lg border border-(--ui-border)">
 
                             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
                             <table class="w-full text-right text-sm">
 
-                                <thead class="bg-zinc-50 dark:bg-zinc-800/70">
+                                <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                                     <tr>
                                         <th class="px-3 py-2">
@@ -3432,12 +3432,12 @@ new class extends Component {
 
                                 </thead>
 
-                                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                <tbody class="divide-y divide-(--ui-border)">
 
                                     @foreach ($selectedHistoryItem['history'] as $row)
                                         <tr>
 
-                                            <td class="px-3 py-2 font-mono font-bold text-emerald-600">
+                                            <td class="px-3 py-2 font-mono font-bold text-(--ui-success-text)">
                                                 {{ number_format($row['price'], 2) }}
                                             </td>
 
@@ -3445,7 +3445,7 @@ new class extends Component {
                                                 {{ rtrim(rtrim(number_format($row['quantity'], 2), '0'), '.') }}
                                             </td>
 
-                                            <td class="px-3 py-2 text-xs text-zinc-500">
+                                            <td class="px-3 py-2 text-xs text-(--ui-text-muted)">
                                                 {{ $row['date'] }}
                                             </td>
 
@@ -3459,7 +3459,7 @@ new class extends Component {
 
                         </div>
                     @else
-                        <div class="rounded-xl bg-zinc-50 py-10 text-center text-sm text-zinc-400 dark:bg-zinc-800/50">
+                        <div class="rounded-lg bg-(--ui-surface-alt) py-10 text-center text-sm text-(--ui-text-muted)">
                             @if (!$selectedCustomerId)
                                 اختر الزبون أولاً لعرض أسعار البيع السابقة.
                             @else
@@ -3483,30 +3483,30 @@ new class extends Component {
          ولكن داخل صفحة بيع الجملة مباشرة.
     ========================================================== --}}
     @if ($showReceiptForm)
-        <div class="app-modal-overlay fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/60 p-4 sm:items-center"
+        <div class="app-modal-overlay fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto overscroll-contain bg-(--ui-overlay) p-4 sm:items-center"
             wire:key="wholesale-receipt-form">
-            <div class="my-auto flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white shadow-2xl touch-pan-y dark:border-zinc-800 dark:bg-zinc-900"
+            <div class="my-auto flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto overscroll-contain rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl touch-pan-y"
                 dir="rtl" @click.stop>
-                <div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                <div class="border-b border-(--ui-border) px-4 py-3">
                     <div class="flex items-center justify-between gap-3">
                         <div>
-                            <div class="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                            <div class="text-lg font-black text-(--ui-text)">
                                 سند قبض
                             </div>
-                            <div class="mt-0.5 text-xs text-zinc-500">
+                            <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                 تسجيل مبلغ مقبوض من الزبون وتخفيض رصيده.
                             </div>
                         </div>
 
                         <button type="button" wire:click="closeReceiptForm"
-                            class="rounded-lg px-2 py-1 text-xl font-black text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                            class="rounded-lg px-2 py-1 text-xl font-black text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">
                             ×
                         </button>
                     </div>
                 </div>
 
                 {{-- أزرار التنقل والبحث فوق حقول السند مباشرة --}}
-                <div class="flex items-center justify-center gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                <div class="flex items-center justify-center gap-2 border-b border-(--ui-border) bg-(--ui-surface-alt) px-4 py-2.5">
                     <flux:button size="sm" variant="subtle" wire:click="previousReceipt">السابق</flux:button>
                     <flux:button size="sm" variant="subtle" wire:click="nextReceipt" :disabled="!$editingReceiptId || !$nextReceiptId">التالي</flux:button>
                     <flux:button size="sm" variant="subtle" wire:click="openOldReceiptSearch">بحث</flux:button>
@@ -3515,47 +3515,47 @@ new class extends Component {
                 <div class="space-y-4 p-4">
                     <div data-search-nav class="relative" x-data="{ receiptPartyOpen: false }"
                         x-on:click.outside="receiptPartyOpen = false; $wire.closeReceiptPartyDropdown()">
-                        <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                        <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                             الزبون
                         </label>
 
                         <input type="text" wire:model.live.debounce.250ms="receiptPartySearch"
                             wire:focus="openReceiptPartyDropdown" x-on:focus="receiptPartyOpen = true"
                             x-on:click="receiptPartyOpen = true" placeholder="ابحث عن الزبون بالاسم أو الهاتف..."
-                            class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                            class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/20">
 
                         @if ($receiptPartyId)
                             <button type="button" wire:click="clearReceiptParty"
-                                class="absolute left-3 top-8 text-xs font-bold text-rose-500 hover:underline">
+                                class="absolute left-3 top-8 text-xs font-bold text-(--ui-danger-text) hover:underline">
                                 إزالة
                             </button>
                         @endif
 
                         @if (!$receiptPartyId)
                             <div x-show="receiptPartyOpen" x-cloak
-                                class="absolute inset-x-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                                class="absolute inset-x-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
                                 @forelse ($this->receiptPartyResults as $party)
                                     <button type="button" data-search-option wire:click="selectReceiptParty({{ $party->id }})"
-                                        class="flex w-full items-center justify-between border-b border-zinc-100 px-3 py-3 text-right hover:bg-indigo-50 dark:border-zinc-800 dark:hover:bg-indigo-950/30">
+                                        class="flex w-full items-center justify-between border-b border-(--ui-border) px-3 py-3 text-right hover:bg-(--ui-primary-soft)">
                                         <div>
-                                            <div class="text-sm font-bold text-zinc-800 dark:text-zinc-100">
+                                            <div class="text-sm font-bold text-(--ui-text)">
                                                 {{ $party->name }}
                                             </div>
 
                                             @if ($party->phone)
-                                                <div class="mt-0.5 text-xs text-zinc-400">
+                                                <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                                     {{ $party->phone }}
                                                 </div>
                                             @endif
                                         </div>
 
                                         <div
-                                            class="font-mono text-xs font-bold {{ (float) $party->current_balance > 0 ? 'text-rose-500' : 'text-emerald-500' }}">
+                                            class="font-mono text-xs font-bold {{ (float) $party->current_balance > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                             {{ number_format((float) $party->current_balance, 2) }}
                                         </div>
                                     </button>
                                 @empty
-                                    <div class="px-4 py-6 text-center text-sm text-zinc-400">
+                                    <div class="px-4 py-6 text-center text-sm text-(--ui-text-muted)">
                                         لا يوجد زباين مطابقون.
                                     </div>
                                 @endforelse
@@ -3572,20 +3572,20 @@ new class extends Component {
 
                         @if ($receiptParty)
                             <div
-                                class="rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 dark:border-indigo-900/40 dark:bg-indigo-950/20">
+                                class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-3 py-2">
                                 <div class="flex items-center justify-between gap-3">
-                                    <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                                    <span class="text-xs font-bold text-(--ui-text-secondary)">
                                         الزبون المحدد
                                     </span>
-                                    <span class="text-sm font-black text-indigo-700 dark:text-indigo-300">
+                                    <span class="text-sm font-black text-(--ui-primary-text)">
                                         {{ $receiptParty->name }}
                                     </span>
                                 </div>
 
                                 <div class="mt-1 flex items-center justify-between gap-3 text-xs">
-                                    <span class="text-zinc-500">الرصيد الحالي</span>
+                                    <span class="text-(--ui-text-muted)">الرصيد الحالي</span>
                                     <span
-                                        class="font-mono font-black {{ (float) $receiptParty->current_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                        class="font-mono font-black {{ (float) $receiptParty->current_balance > 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-success-text)' }}">
                                         {{ number_format((float) $receiptParty->current_balance, 2) }} ₪
                                     </span>
                                 </div>
@@ -3595,39 +3595,39 @@ new class extends Component {
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                            <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                                 رقم السند
                             </label>
                             <input type="text" wire:model="receiptVoucherNumber" readonly
-                                class="w-full rounded-xl border border-zinc-200 bg-zinc-100 px-3 py-2.5 text-sm font-mono dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                                class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-sunken) px-3 py-2.5 text-sm font-mono">
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                            <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                                 التاريخ
                             </label>
                             <input type="date" wire:model="receiptPaymentDate"
-                                class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                                class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)">
                         </div>
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                        <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                             المبلغ
                         </label>
                         <input type="number" min="0.01" step="0.01" inputmode="decimal"
                             wire:model="receiptAmount" autofocus
-                            class="w-full rounded-xl border-2 border-indigo-200 bg-white px-3 py-3 text-center font-mono text-2xl font-black text-indigo-800 outline-none focus:border-indigo-500 dark:bg-zinc-800 dark:text-indigo-300"
+                            class="w-full rounded-lg border-2 border-(--ui-primary)/30 bg-(--ui-surface) px-3 py-3 text-center font-mono text-2xl font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                             placeholder="0.00">
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                        <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                             طريقة الدفع
                         </label>
 
                         <select wire:model="receiptPaymentMethod"
-                            class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                            class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)">
                             <option value="cash">نقداً</option>
                             <option value="card">بطاقة</option>
                             <option value="bank_transfer">تحويل بنكي</option>
@@ -3636,40 +3636,40 @@ new class extends Component {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                        <label class="mb-1 block text-xs font-bold text-(--ui-text-secondary)">
                             ملاحظات
                         </label>
                         <textarea wire:model="receiptNotes" rows="2"
-                            class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                            class="w-full rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)"
                             placeholder="ملاحظات اختيارية..."></textarea>
                     </div>
 
                     @error('receiptPartyId')
-                        <div class="text-xs font-bold text-rose-600">{{ $message }}</div>
+                        <div class="text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div>
                     @enderror
 
                     @error('receiptAmount')
-                        <div class="text-xs font-bold text-rose-600">{{ $message }}</div>
+                        <div class="text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div>
                     @enderror
 
                     <div class="flex flex-col-reverse gap-2 sm:flex-row">
                         <button type="button" wire:click="closeReceiptForm"
-                            class="flex-1 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            class="flex-1 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-4 py-3 text-sm font-bold text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">
                             إلغاء
                         </button>
 
                         <button type="button" wire:click="saveReceipt" wire:loading.attr="disabled"
-                            class="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                            class="flex-1 rounded-lg bg-(--ui-primary) px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-(--ui-primary-hover) disabled:cursor-not-allowed disabled:opacity-60">
                             حفظ سند القبض
                         </button>
 
                         <button type="button" wire:click="saveReceipt(false, true)" wire:loading.attr="disabled"
-                            class="flex-1 rounded-xl bg-green-600 px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60">
+                            class="flex-1 rounded-lg bg-(--ui-success) px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-(--ui-success-hover) disabled:cursor-not-allowed disabled:opacity-60">
                             واتساب
                         </button>
 
                         <button type="button" wire:click="saveReceipt(true)" wire:loading.attr="disabled"
-                            class="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+                            class="flex-1 rounded-lg bg-(--ui-success) px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-(--ui-success-hover) disabled:cursor-not-allowed disabled:opacity-60">
                             حفظ وطباعة
                         </button>
                     </div>

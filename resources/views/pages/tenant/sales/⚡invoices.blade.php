@@ -2847,7 +2847,7 @@ new class extends Component {
 
                         <div class="mt-0.5 font-mono text-xs font-bold text-wp-text-muted">{{ $invoiceNumber }}</div>
                         @if ($createdDevice)
-                            <div data-created-device class="mt-0.5 flex items-center gap-1 text-xs font-bold text-slate-500">
+                            <div data-created-device class="mt-0.5 flex items-center gap-1 text-xs font-bold text-(--ui-text-muted)">
                                 <flux:icon.device-phone-mobile class="size-3.5" /> أُنشئت من: {{ $createdDevice }}
                             </div>
                         @endif
@@ -2873,49 +2873,49 @@ new class extends Component {
                             <flux:icon.chevron-down class="size-4" />
                         </button>
 
-                        <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-bold text-slate-700 shadow-xl">
-                            <button type="button" role="menuitem" x-on:click="document.getElementById('sales-invoice-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                <flux:icon.chat-bubble-left-ellipsis class="size-4 text-slate-500" /> ملاحظات الفاتورة
+                        <div x-cloak x-show="toolsOpen" x-transition.origin.top x-on:click="toolsOpen = false" role="menu" class="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-1.5 text-sm font-bold text-(--ui-text-secondary) shadow-xl">
+                            <button type="button" role="menuitem" x-on:click="document.getElementById('sales-invoice-notes')?.focus()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                <flux:icon.chat-bubble-left-ellipsis class="size-4 text-(--ui-text-muted)" /> ملاحظات الفاتورة
                             </button>
 
                             @if ($currentOrderId || $cart !== [])
-                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.document-arrow-down class="size-4 text-slate-500" /> {{ $currentOrderId && ! $invoiceEditMode ? 'تحميل PDF' : 'حفظ وتحميل PDF' }}
+                                <button type="button" role="menuitem" data-save-and-pdf wire:click="saveAndDownloadPdf" wire:loading.attr="disabled" wire:target="saveAndDownloadPdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.document-arrow-down class="size-4 text-(--ui-text-muted)" /> {{ $currentOrderId && ! $invoiceEditMode ? 'تحميل PDF' : 'حفظ وتحميل PDF' }}
                                 </button>
                             @endif
 
                             @if ($currentOrderId)
-                                <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.printer class="size-4 text-slate-500" /> طباعة الفاتورة المحفوظة
+                                <button type="button" role="menuitem" wire:click="printCurrentInvoice" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.printer class="size-4 text-(--ui-text-muted)" /> طباعة الفاتورة المحفوظة
                                 </button>
-                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-slate-50">
-                                    <flux:icon.receipt-percent class="size-4 text-slate-500" /> طباعة حرارية (حجم نقطة البيع)
+                                <button type="button" role="menuitem" data-print-thermal wire:click="printCurrentInvoice(true)" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right hover:bg-(--ui-surface-alt)">
+                                    <flux:icon.receipt-percent class="size-4 text-(--ui-text-muted)" /> طباعة حرارية (حجم نقطة البيع)
                                 </button>
-                                <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
+                                <button type="button" role="menuitem" wire:click="shareInvoicePdf" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     <flux:icon.share class="size-4" /> واتساب PDF
                                 </button>
                             @endif
 
                             @if ($selectedCustomer && \App\Services\ReportingService::canSeeStatement(auth()->user(), 'customer'))
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <button type="button" role="menuitem" wire:click="openCustomerStatement" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
+                                <div class="my-1 border-t border-(--ui-border)"></div>
+                                <button type="button" role="menuitem" wire:click="openCustomerStatement" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
                                     <flux:icon.document-text class="size-4" /> كشف الحساب
                                 </button>
-                                <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedCustomerId, 'party_type' => 'customer']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-indigo-700 hover:bg-indigo-50">
+                                <a role="menuitem" href="{{ route('tenant.reports', ['report' => 'statement', 'party_id' => $selectedCustomerId, 'party_type' => 'customer']) }}" target="_blank" rel="noopener" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
                                     <flux:icon.arrow-top-right-on-square class="size-4" /> كشف حساب الزبون
                                 </a>
                             @endif
 
                             @if ($currentOrderId && $selectedCustomerId)
-                                <div class="my-1 border-t border-slate-100"></div>
-                                <a role="menuitem" href="{{ route('tenant.receipts', ['party_id' => $selectedCustomerId, 'order_id' => $currentOrderId, 'amount' => max(0, $grandTotal - ($currentOrderType === 'pos' ? $posDeliveryFee : 0) - $linkedReceiptAmount), 'notes' => 'سند قبض لفاتورة '.$invoiceNumber]) }}" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-emerald-700 hover:bg-emerald-50">
+                                <div class="my-1 border-t border-(--ui-border)"></div>
+                                <a role="menuitem" href="{{ route('tenant.receipts', ['party_id' => $selectedCustomerId, 'order_id' => $currentOrderId, 'amount' => max(0, $grandTotal - ($currentOrderType === 'pos' ? $posDeliveryFee : 0) - $linkedReceiptAmount), 'notes' => 'سند قبض لفاتورة '.$invoiceNumber]) }}" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     <flux:icon.banknotes class="size-4" /> إضافة سند قبض
                                 </a>
                             @endif
                         </div>
                     </div>
 
-                    <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-white">
+                    <div class="inline-flex overflow-hidden rounded-md border border-wp-border-strong bg-(--ui-surface)">
                         <button type="button" wire:click="previousInvoice" title="الفاتورة السابقة" class="wp-btn rounded-none border-0 text-wp-text hover:bg-wp-primary-soft hover:text-wp-primary">
                             <flux:icon.chevron-right class="size-4" /> السابقة
                         </button>
@@ -2980,48 +2980,48 @@ new class extends Component {
         @endif
 
         @if ($showSettlementModal)
-            <div class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.window="$wire.set('showSettlementModal', false)">
-                <section role="dialog" aria-modal="true" aria-labelledby="sales-settlement-title" class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl" dir="rtl">
-                    <h2 id="sales-settlement-title" class="text-lg font-black text-slate-900">{{ $editingSettlementId ? 'تعديل سند قبض للفاتورة' : 'سند قبض للفاتورة' }} {{ $invoiceNumber }}</h2>
+            <div class="fixed inset-0 z-[100] flex items-center justify-center bg-(--ui-overlay) p-4" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.window="$wire.set('showSettlementModal', false)">
+                <section role="dialog" aria-modal="true" aria-labelledby="sales-settlement-title" class="w-full max-w-lg rounded-lg bg-(--ui-surface) p-5 shadow-2xl" dir="rtl">
+                    <h2 id="sales-settlement-title" class="text-lg font-black text-(--ui-text)">{{ $editingSettlementId ? 'تعديل سند قبض للفاتورة' : 'سند قبض للفاتورة' }} {{ $invoiceNumber }}</h2>
                     @if ($settlementStaysOnInvoice && $invoiceReceipts->isNotEmpty())
-                        <div data-invoice-receipt-list class="mt-3 max-h-40 overflow-y-auto rounded-xl border border-slate-200">
+                        <div data-invoice-receipt-list class="mt-3 max-h-40 overflow-y-auto rounded-lg border border-(--ui-border)">
                             @foreach ($invoiceReceipts as $receipt)
-                                <div wire:key="invoice-receipt-{{ $receipt->id }}" class="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-sm last:border-0 {{ $editingSettlementId === $receipt->id ? 'bg-emerald-50' : '' }}">
-                                    <span class="font-bold text-slate-800">سند قبض #{{ $receipt->voucher_number }}</span>
-                                    <span class="font-mono font-black text-emerald-700">{{ number_format((float) $receipt->amount, 2) }}</span>
+                                <div wire:key="invoice-receipt-{{ $receipt->id }}" class="flex items-center justify-between gap-2 border-b border-(--ui-border) px-3 py-2 text-sm last:border-0 {{ $editingSettlementId === $receipt->id ? 'bg-(--ui-success-soft)' : '' }}">
+                                    <span class="font-bold text-(--ui-text)">سند قبض #{{ $receipt->voucher_number }}</span>
+                                    <span class="font-mono font-black text-(--ui-success-text)">{{ number_format((float) $receipt->amount, 2) }}</span>
                                     @can('accounting.receipt.edit')
-                                        <button type="button" wire:click="openInvoiceReceipt({{ $receipt->id }})" class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50">تعديل</button>
+                                        <button type="button" wire:click="openInvoiceReceipt({{ $receipt->id }})" class="rounded-lg border border-(--ui-border) px-2 py-1 text-xs font-bold text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">تعديل</button>
                                     @endcan
                                 </div>
                             @endforeach
                         </div>
                         @if ($editingSettlementId)
                             @can('accounting.receipt.create')
-                                <button type="button" wire:click="openInvoiceReceipt" class="mt-2 text-xs font-bold text-emerald-700 hover:underline">+ سند قبض جديد بدلاً من التعديل</button>
+                                <button type="button" wire:click="openInvoiceReceipt" class="mt-2 text-xs font-bold text-(--ui-success-text) hover:underline">+ سند قبض جديد بدلاً من التعديل</button>
                             @endcan
                         @endif
                     @endif
-                    <p class="mt-1 text-sm leading-6 text-slate-500">سيُحفظ المبلغ كاملًا كسند قبض مرتبط بهذه الفاتورة، حتى لو تجاوز إجماليها أو رصيد الزبون.</p>
-                    <label class="mt-4 block text-sm font-bold text-slate-700">مبلغ السند
-                        <input type="number" min="0.01" step="0.01" wire:model="settlementAmount" autofocus class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-lg font-black outline-none focus:border-emerald-400 focus:bg-white">
+                    <p class="mt-1 text-sm leading-6 text-(--ui-text-muted)">سيُحفظ المبلغ كاملًا كسند قبض مرتبط بهذه الفاتورة، حتى لو تجاوز إجماليها أو رصيد الزبون.</p>
+                    <label class="mt-4 block text-sm font-bold text-(--ui-text-secondary)">مبلغ السند
+                        <input type="number" min="0.01" step="0.01" wire:model="settlementAmount" autofocus class="mt-1 w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 text-lg font-black outline-none focus:border-(--ui-success) focus:bg-(--ui-surface)">
                     </label>
-                    @error('settlementAmount')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
-                    <label class="mt-3 block text-sm font-bold text-slate-600">ملاحظات السند (اختياري)
-                        <textarea wire:model="settlementNotes" rows="3" maxlength="5000" placeholder="اكتب ملاحظات السند..." class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-semibold outline-none focus:border-emerald-400 focus:bg-white"></textarea>
+                    @error('settlementAmount')<p class="mt-1 text-sm text-(--ui-danger-text)">{{ $message }}</p>@enderror
+                    <label class="mt-3 block text-sm font-bold text-(--ui-text-secondary)">ملاحظات السند (اختياري)
+                        <textarea wire:model="settlementNotes" rows="3" maxlength="5000" placeholder="اكتب ملاحظات السند..." class="mt-1 w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 font-semibold outline-none focus:border-(--ui-success) focus:bg-(--ui-surface)"></textarea>
                     </label>
-                    @error('settlementNotes')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
-                    <label class="mt-3 block text-sm font-bold text-slate-700">تاريخ السند
-                        <input type="date" data-settlement-date wire:model="settlementDate" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400 focus:bg-white">
+                    @error('settlementNotes')<p class="mt-1 text-sm text-(--ui-danger-text)">{{ $message }}</p>@enderror
+                    <label class="mt-3 block text-sm font-bold text-(--ui-text-secondary)">تاريخ السند
+                        <input type="date" data-settlement-date wire:model="settlementDate" class="mt-1 w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 font-bold outline-none focus:border-(--ui-success) focus:bg-(--ui-surface)">
                     </label>
-                    @error('settlementDate')<p class="mt-1 text-sm text-rose-600">{{ $message }}</p>@enderror
-                    <label class="mt-3 block text-sm font-bold text-slate-700">طريقة القبض
-                        <select wire:model="settlementMethod" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-bold outline-none focus:border-emerald-400">
+                    @error('settlementDate')<p class="mt-1 text-sm text-(--ui-danger-text)">{{ $message }}</p>@enderror
+                    <label class="mt-3 block text-sm font-bold text-(--ui-text-secondary)">طريقة القبض
+                        <select wire:model="settlementMethod" class="mt-1 w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 font-bold outline-none focus:border-(--ui-success)">
                             <option value="cash">نقداً</option><option value="card">بطاقة</option><option value="bank_transfer">تحويل بنكي</option><option value="cheque">شيك</option>
                         </select>
                     </label>
                     <div class="mt-5 grid grid-cols-2 gap-2">
                         <button type="button" wire:click="saveSettlementVoucher" wire:loading.attr="disabled" wire:target="saveSettlementVoucher" class="wp-btn wp-btn-save wp-btn-lg">{{ $editingSettlementId ? 'حفظ تعديل السند' : ($settlementSavesInvoice ? 'حفظ الفاتورة وسند القبض' : 'حفظ سند القبض') }}</button>
-                        <button type="button" wire:click="$set('showSettlementModal', false)" class="rounded-xl border border-slate-200 px-4 py-3 font-black text-slate-700">إلغاء</button>
+                        <button type="button" wire:click="$set('showSettlementModal', false)" class="rounded-lg border border-(--ui-border) px-4 py-3 font-black text-(--ui-text-secondary)">إلغاء</button>
                     </div>
                 </section>
             </div>
@@ -3032,13 +3032,13 @@ new class extends Component {
         ================================================================= --}}
 
         @if ($errorMessage)
-            <div class="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+            <div class="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm font-bold text-(--ui-danger-text)">
                 <div class="flex items-center gap-2">
-                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100">!</span>
+                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-(--ui-danger-soft)">!</span>
                     <span>{{ $errorMessage }}</span>
                 </div>
 
-                <button type="button" wire:click="$set('errorMessage', null)" class="rounded-lg px-2 py-1 hover:bg-rose-100">✕</button>
+                <button type="button" wire:click="$set('errorMessage', null)" class="rounded-lg px-2 py-1 hover:bg-(--ui-danger-soft)">✕</button>
             </div>
         @endif
 
@@ -3056,41 +3056,41 @@ new class extends Component {
         ================================================================= --}}
 
         @if ($showInvoiceSearch)
-            <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="sales-invoice-search-title">
-                <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                    <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+            <div class="fixed inset-0 z-[80] flex items-center justify-center bg-(--ui-overlay) p-2 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="sales-invoice-search-title">
+                <div class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
+                    <div class="flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 sm:px-5">
                         <div>
-                            <h2 id="sales-invoice-search-title" class="text-base font-black text-slate-900">استعلام عن فواتير المبيعات السابقة</h2>
-                            <p class="mt-1 text-xs font-semibold text-slate-500">اختر فاتورة من النتائج لفتحها في شاشة المبيعات.</p>
+                            <h2 id="sales-invoice-search-title" class="text-base font-black text-(--ui-text)">استعلام عن فواتير المبيعات السابقة</h2>
+                            <p class="mt-1 text-xs font-semibold text-(--ui-text-muted)">اختر فاتورة من النتائج لفتحها في شاشة المبيعات.</p>
                         </div>
-                        <button type="button" wire:click="$set('showInvoiceSearch', false)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-600 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+                        <button type="button" wire:click="$set('showInvoiceSearch', false)" class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-sm font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)" aria-label="إغلاق">✕</button>
                     </div>
 
-                    <div class="grid gap-2 border-b border-slate-200 p-3 sm:grid-cols-[1fr_13rem_auto] sm:p-4">
+                    <div class="grid gap-2 border-b border-(--ui-border) p-3 sm:grid-cols-[1fr_13rem_auto] sm:p-4">
                         @if ($invoiceBranchChoice)
-                            <select wire:model.live="invoiceBranchFilter" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold">
+                            <select wire:model.live="invoiceBranchFilter" class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 text-sm font-bold">
                                 <option value="">{{ $invoiceBranchChoices === null ? 'كل الفروع' : 'كل فروعي' }}</option>
                                 @foreach ($invoiceBranches as $branch)<option wire:key="sales-invoice-filter-branch-{{ $branch->id }}" value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach
                             </select>
                         @endif
-                        <input id="invoice-search-input" x-ref="invoiceSearch" type="search" wire:model.live.debounce.250ms="searchInvoiceQuery" wire:keydown.enter="searchInvoice" placeholder="ابحث برقم الفاتورة أو اسم الزبون أو هاتفه..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-400 focus:bg-white" />
+                        <input id="invoice-search-input" x-ref="invoiceSearch" type="search" wire:model.live.debounce.250ms="searchInvoiceQuery" wire:keydown.enter="searchInvoice" placeholder="ابحث برقم الفاتورة أو اسم الزبون أو هاتفه..." class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:bg-(--ui-surface)" />
                         <button type="button" wire:click="searchInvoice" class="wp-btn wp-btn-primary wp-btn-lg">فتح المطابقة الأولى</button>
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-                        <div class="mb-2 text-xs font-bold text-slate-500">أحدث {{ $invoiceSearchResults->count() }} فاتورة (حتى 100 نتيجة)</div>
+                        <div class="mb-2 text-xs font-bold text-(--ui-text-muted)">أحدث {{ $invoiceSearchResults->count() }} فاتورة (حتى 100 نتيجة)</div>
                         <div class="space-y-2">
                             @forelse ($invoiceSearchResults as $invoice)
-                                <button type="button" wire:key="sales-invoice-result-{{ $invoice->id }}" wire:click="openInvoiceFromSearch({{ $invoice->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white p-3 text-right transition hover:border-indigo-300 hover:bg-indigo-50 sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
-                                    <span class="font-mono text-sm font-black text-indigo-700">{{ $invoice->invoice_number }}</span>
-                                    <span class="col-span-1 truncate text-sm font-bold text-slate-800 sm:col-span-1">{{ $invoice->customer_name ?: 'زبون نقدي' }}</span>
-                                    <span class="text-xs font-semibold text-slate-500">{{ $invoice->invoice_date?->format('Y-m-d') ?? '—' }}</span>
-                                    <span class="hidden truncate text-xs font-semibold text-slate-500 sm:block">{{ $invoice->branch?->name ?? '—' }}</span>
-                                    <span class="text-xs font-bold text-slate-700">الإجمالي: {{ number_format((float) $invoice->total, 2) }}</span>
-                                    <span class="hidden rounded-lg bg-indigo-100 px-3 py-2 text-xs font-black text-indigo-700 sm:inline-flex">فتح</span>
+                                <button type="button" wire:key="sales-invoice-result-{{ $invoice->id }}" wire:click="openInvoiceFromSearch({{ $invoice->id }})" class="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 text-right transition hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft) sm:grid-cols-[1.1fr_1.3fr_1fr_0.8fr_1fr_auto] sm:gap-4">
+                                    <span class="font-mono text-sm font-black text-(--ui-primary-text)">{{ $invoice->invoice_number }}</span>
+                                    <span class="col-span-1 truncate text-sm font-bold text-(--ui-text) sm:col-span-1">{{ $invoice->customer_name ?: 'زبون نقدي' }}</span>
+                                    <span class="text-xs font-semibold text-(--ui-text-muted)">{{ $invoice->invoice_date?->format('Y-m-d') ?? '—' }}</span>
+                                    <span class="hidden truncate text-xs font-semibold text-(--ui-text-muted) sm:block">{{ $invoice->branch?->name ?? '—' }}</span>
+                                    <span class="text-xs font-bold text-(--ui-text-secondary)">الإجمالي: {{ number_format((float) $invoice->total, 2) }}</span>
+                                    <span class="hidden rounded-lg bg-(--ui-primary-soft) px-3 py-2 text-xs font-black text-(--ui-primary-text) sm:inline-flex">فتح</span>
                                 </button>
                             @empty
-                                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm font-bold text-slate-500">لا توجد فواتير مطابقة للبحث.</div>
+                                <div class="rounded-lg border border-dashed border-(--ui-border-strong) p-8 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد فواتير مطابقة للبحث.</div>
                             @endforelse
                         </div>
                     </div>
@@ -3133,17 +3133,17 @@ new class extends Component {
                     <label for="customer-search-input" class="wp-label mb-1 block">الزبون / المورد</label>
 
                     @if ($selectedCustomer)
-                        <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-[#a7dcc6] bg-wp-success-soft px-3">
-                            <flux:icon.user class="size-4 shrink-0 text-emerald-700" />
+                        <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-(--ui-success)/30 bg-wp-success-soft px-3">
+                            <flux:icon.user class="size-4 shrink-0 text-(--ui-success-text)" />
                             <div class="min-w-0 flex-1 truncate text-sm">
-                                <span class="font-black text-emerald-900">{{ $selectedCustomer->name }}</span>
-                                <span class="mr-1 text-xs font-semibold text-emerald-700">{{ $selectedCustomer->phone ?: 'بدون هاتف' }}</span>
+                                <span class="font-black text-(--ui-success-text)">{{ $selectedCustomer->name }}</span>
+                                <span class="mr-1 text-xs font-semibold text-(--ui-success-text)">{{ $selectedCustomer->phone ?: 'بدون هاتف' }}</span>
                             </div>
-                            <button type="button" wire:click="clearCustomer" title="تغيير الزبون" class="shrink-0 rounded-md px-2 py-1 text-xs font-black text-emerald-800 hover:bg-emerald-100">تغيير</button>
+                            <button type="button" wire:click="clearCustomer" title="تغيير الزبون" class="shrink-0 rounded-md px-2 py-1 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">تغيير</button>
                         </div>
                     @else
                         <div class="relative">
-                            <flux:icon.user class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                            <flux:icon.user class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-(--ui-text-muted)" />
                             <input
                                 id="customer-search-input" autofocus x-init="$nextTick(() => requestAnimationFrame(() => $el.focus({ preventScroll: true })))" x-on:focus="partySearchOpen = true" x-on:input="customerIndex = -1; refreshResultClasses(); partySearchOpen = true"
                                 x-ref="customerSearch"
@@ -3156,7 +3156,7 @@ new class extends Component {
                         </div>
 
                         @if (trim($customerSearch) !== '')
-                            <div data-invoice-search-results x-cloak x-show="partySearchOpen" x-on:click="partySearchOpen = false" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                            <div data-invoice-search-results x-cloak x-show="partySearchOpen" x-on:click="partySearchOpen = false" class="absolute right-0 top-full z-40 mt-1 w-full overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
                                 <div class="max-h-64 overflow-y-auto p-1.5">
                                     @forelse ($customerResults as $customer)
                                         <button
@@ -3165,24 +3165,24 @@ new class extends Component {
                                             data-customer-result
                                             data-result-index="{{ $loop->index }}"
                                             wire:click="selectCustomer({{ $customer->id }})"
-                                            class="group flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-right transition hover:bg-slate-50"
+                                            class="group flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-right transition hover:bg-(--ui-surface-alt)"
                                         >
                                             <div class="min-w-0">
-                                                <div class="truncate text-sm font-black text-slate-800">{{ $customer->name }}</div>
+                                                <div class="truncate text-sm font-black text-(--ui-text)">{{ $customer->name }}</div>
                                                 <div class="mt-0.5 text-xs font-semibold text-wp-text-muted">
                                                     {{ $customer->phone ?: 'بدون هاتف' }}
                                                 </div>
                                             </div>
 
                                             <div class="text-left">
-                                                <div class="font-mono text-xs font-black text-slate-700">
+                                                <div class="font-mono text-xs font-black text-(--ui-text-secondary)">
                                                     {{ number_format((float) $customer->current_balance, 2) }}
                                                 </div>
                                                 <div class="text-xs font-bold text-wp-text-muted">الرصيد الحالي</div>
                                             </div>
                                         </button>
                                     @empty
-                                        <div class="px-3 py-6 text-center text-xs font-bold text-slate-400">
+                                        <div class="px-3 py-6 text-center text-xs font-bold text-(--ui-text-muted)">
                                             لا توجد نتائج مطابقة.
                                         </div>
                                     @endforelse
@@ -3213,10 +3213,10 @@ new class extends Component {
                 <div class="xl:col-span-2">
                     <div class="wp-label mb-1 block">الرصيد الحالي</div>
                     <div class="flex h-[var(--wp-control-height)] items-center justify-between rounded-md border border-wp-border-strong bg-wp-surface-alt px-3">
-                        <span class="font-mono text-sm font-black {{ $selectedCustomer && (float) $selectedCustomer->current_balance < 0 ? 'text-rose-600' : 'text-slate-800' }}">
+                        <span class="font-mono text-sm font-black {{ $selectedCustomer && (float) $selectedCustomer->current_balance < 0 ? 'text-(--ui-danger-text)' : 'text-(--ui-text)' }}">
                             {{ $selectedCustomer ? number_format((float) $selectedCustomer->current_balance, 2) : '—' }}
                         </span>
-                        <flux:icon.wallet class="size-4 text-slate-400" />
+                        <flux:icon.wallet class="size-4 text-(--ui-text-muted)" />
                     </div>
                 </div>
             </div>
@@ -3226,8 +3226,8 @@ new class extends Component {
              جدول الفاتورة مع سطر الإدخال
         ================================================================= --}}
 
-        <div class="relative z-30 mb-2 flex flex-col rounded-xl focus-within:z-50 border border-wp-border bg-white shadow-sm xl:min-h-56 xl:flex-1" data-invoice-search-group x-data="{ productSearchOpen: true }" x-on:keydown.escape.stop="productSearchOpen = false">
-            <div class="app-table-scroll max-h-[62vh] overflow-auto rounded-xl xl:max-h-none xl:min-h-0" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
+        <div class="relative z-30 mb-2 flex flex-col rounded-lg focus-within:z-50 border border-wp-border bg-(--ui-surface) shadow-sm xl:min-h-56 xl:flex-1" data-invoice-search-group x-data="{ productSearchOpen: true }" x-on:keydown.escape.stop="productSearchOpen = false">
+            <div class="app-table-scroll max-h-[62vh] overflow-auto rounded-lg xl:max-h-none xl:min-h-0" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
                 <table data-invoice-lines class="w-full min-w-[900px] border-collapse text-right">
 
                     <thead class="sticky top-0 z-20">
@@ -3246,7 +3246,7 @@ new class extends Component {
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y-2 divide-slate-500">
+                    <tbody class="divide-y-2 divide-(--ui-border-strong)">
                         @foreach ($cart as $key => $item)
                             @php
                                 $lineQuantity = (float) $item['quantity'];
@@ -3258,40 +3258,40 @@ new class extends Component {
                             <tr
                                 data-invoice-row="{{ $loop->index }}"
                                 wire:key="invoice-item-{{ $key }}"
-                                class="group transition hover:bg-wp-primary-soft focus-within:bg-blue-50 {{ $editingCartKey === $key || $replacingCartKey === $key ? 'bg-amber-50 ring-1 ring-inset ring-amber-200' : '' }}"
+                                class="group transition hover:bg-wp-primary-soft focus-within:bg-(--ui-primary-soft) {{ $editingCartKey === $key || $replacingCartKey === $key ? 'bg-(--ui-warning-soft) ring-1 ring-inset ring-(--ui-warning)/30' : '' }}"
                             >
-                                <td class="border-l border-slate-100 px-3 py-2 text-center text-sm font-black text-slate-800">
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center text-sm font-black text-(--ui-text)">
                                     {{ $loop->iteration }}
                                 </td>
 
-                                <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-semibold text-slate-700">
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center font-mono text-sm font-semibold text-(--ui-text-secondary)">
                                     {{ $cartProductNumbers[$item['id']] ?? $item['id'] }}
                                 </td>
 
-                                <td class="border-l border-slate-100 px-3 py-2">
+                                <td class="border-l border-(--ui-border) px-3 py-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span data-line-name class="min-w-0 truncate text-sm font-black text-slate-900">{{ $item['name'] }}</span>
+                                        <span data-line-name class="min-w-0 truncate text-sm font-black text-(--ui-text)">{{ $item['name'] }}</span>
                                         <div data-line-tools class="flex shrink-0 items-center gap-0.5 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
-                                            <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-1.5 py-0.5 text-indigo-600 hover:bg-indigo-50">حركة الصنف</button>
-                                            <button type="button" wire:click="openInlineReplacement('{{ $key }}')" class="rounded px-1.5 py-0.5 text-amber-700 hover:bg-amber-50">{{ $replacingCartKey === $key ? 'اختيار بديل' : 'استبدال الصنف' }}</button>
-                                            <button type="button" data-price-history-button x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-indigo-600 hover:bg-indigo-50">
+                                            <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-1.5 py-0.5 text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">حركة الصنف</button>
+                                            <button type="button" wire:click="openInlineReplacement('{{ $key }}')" class="rounded px-1.5 py-0.5 text-(--ui-warning-text) hover:bg-(--ui-warning-soft)">{{ $replacingCartKey === $key ? 'اختيار بديل' : 'استبدال الصنف' }}</button>
+                                            <button type="button" data-price-history-button x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" title="سجل الأسعار والتكلفة" aria-label="سجل الأسعار والتكلفة" class="rounded p-0.5 text-(--ui-primary-text) hover:bg-(--ui-primary-soft)">
                                                 <flux:icon.currency-dollar class="size-4" />
                                             </button>
                                         </div>
                                     </div>
                                     @if ($replacingCartKey === $key)
-                                        <div class="mt-2 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                                        <div class="mt-2 space-y-2 rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-2.5">
                                             <div class="flex gap-2">
                                                 <input type="search" wire:model.live.debounce.180ms="replacementSearch" x-init="replacementIndex = -1; $nextTick(() => $el.focus())"
                                                     x-on:input="replacementIndex = -1; refreshResultClasses()"
                                                     x-on:keydown.arrow-down.prevent.stop="moveResult('replacement', 1)"
                                                     x-on:keydown.arrow-up.prevent.stop="moveResult('replacement', -1)"
                                                     x-on:keydown.enter.prevent.stop="clickCurrentResult('replacement')"
-                                                    x-on:keydown.escape.prevent.stop="$wire.cancelInlineReplacement()" placeholder="ابحث عن الصنف البديل بالاسم أو الرقم أو الباركود..." class="min-w-0 flex-1 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-amber-400" />
-                                                <button type="button" wire:click="cancelInlineReplacement" class="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-800">إلغاء</button>
+                                                    x-on:keydown.escape.prevent.stop="$wire.cancelInlineReplacement()" placeholder="ابحث عن الصنف البديل بالاسم أو الرقم أو الباركود..." class="min-w-0 flex-1 rounded-lg border border-(--ui-warning)/30 bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-warning)" />
+                                                <button type="button" wire:click="cancelInlineReplacement" class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-warning-text)">إلغاء</button>
                                             </div>
                                             @if (trim($replacementSearch) !== '')
-                                                <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-amber-100 bg-white p-1.5">
+                                                <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-(--ui-warning)/30 bg-(--ui-surface) p-1.5">
                                                     @forelse ($replacementProductResults as $replacementProduct)
                                                         @php
                                                             $replacementBranchProduct = $replacementProduct->branchProducts->first();
@@ -3299,12 +3299,12 @@ new class extends Component {
                                                                 ? (float) ($replacementBranchProduct?->retail_price ?? 0)
                                                                 : (float) ($replacementBranchProduct?->wholesale_price > 0 ? $replacementBranchProduct?->wholesale_price : ($replacementBranchProduct?->retail_price ?? 0));
                                                         @endphp
-                                                        <button type="button" data-replacement-result wire:key="replacement-product-{{ $key }}-{{ $replacementProduct->id }}" wire:click="replaceCartItem({{ $replacementProduct->id }})" wire:loading.attr="disabled" class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-right text-xs hover:bg-indigo-50 disabled:opacity-50">
-                                                            <span class="min-w-0 truncate font-black text-slate-800">{{ $replacementProduct->name }} <span class="font-mono font-semibold text-slate-400">({{ $replacementProduct->product_number ?? $replacementProduct->id }})</span></span>
-                                                            <span class="shrink-0 font-mono font-bold text-indigo-700">{{ number_format($replacementPrice, 2) }}</span>
+                                                        <button type="button" data-replacement-result wire:key="replacement-product-{{ $key }}-{{ $replacementProduct->id }}" wire:click="replaceCartItem({{ $replacementProduct->id }})" wire:loading.attr="disabled" class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-right text-xs hover:bg-(--ui-primary-soft) disabled:opacity-50">
+                                                            <span class="min-w-0 truncate font-black text-(--ui-text)">{{ $replacementProduct->name }} <span class="font-mono font-semibold text-(--ui-text-muted)">({{ $replacementProduct->product_number ?? $replacementProduct->id }})</span></span>
+                                                            <span class="shrink-0 font-mono font-bold text-(--ui-primary-text)">{{ number_format($replacementPrice, 2) }}</span>
                                                         </button>
                                                     @empty
-                                                        <div class="p-3 text-center text-xs font-bold text-slate-500">لا توجد أصناف مطابقة.</div>
+                                                        <div class="p-3 text-center text-xs font-bold text-(--ui-text-muted)">لا توجد أصناف مطابقة.</div>
                                                     @endforelse
                                                 </div>
                                             @endif
@@ -3312,15 +3312,15 @@ new class extends Component {
                                     @endif
                                 </td>
 
-                                <td class="border-l border-slate-100 px-3 py-2 text-center font-mono text-sm font-semibold {{ (float) ($item['stock'] ?? 0) < $lineQuantity + (float) ($item['bonus'] ?? 0) ? 'text-rose-600' : 'text-slate-600' }}">
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center font-mono text-sm font-semibold {{ (float) ($item['stock'] ?? 0) < $lineQuantity + (float) ($item['bonus'] ?? 0) ? 'text-(--ui-danger-text)' : 'text-(--ui-text-secondary)' }}">
                                     {{ number_format((float) ($item['stock'] ?? 0), 2) }}
                                 </td>
 
-                                <td class="border-l border-slate-100 px-3 py-2 text-center">
-                                    <div data-line-stepper class="mx-auto flex w-32 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
-                                        <div class="flex flex-col border-l border-slate-200">
-                                            <button type="button" tabindex="-1" wire:click="incrementItem('{{ $key }}')" aria-label="زيادة الكمية" class="flex flex-1 items-center px-1.5 text-slate-600 hover:bg-slate-100"><flux:icon.chevron-up class="size-3" /></button>
-                                            <button type="button" tabindex="-1" wire:click="decrementItem('{{ $key }}')" aria-label="إنقاص الكمية" class="flex flex-1 items-center px-1.5 text-slate-600 hover:bg-slate-100"><flux:icon.chevron-down class="size-3" /></button>
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center">
+                                    <div data-line-stepper class="mx-auto flex w-32 items-stretch overflow-hidden rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) focus-within:border-(--ui-primary) focus-within:ring-2 focus-within:ring-(--ui-primary)/30">
+                                        <div class="flex flex-col border-l border-(--ui-border)">
+                                            <button type="button" tabindex="-1" wire:click="incrementItem('{{ $key }}')" aria-label="زيادة الكمية" class="flex flex-1 items-center px-1.5 text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)"><flux:icon.chevron-up class="size-3" /></button>
+                                            <button type="button" tabindex="-1" wire:click="decrementItem('{{ $key }}')" aria-label="إنقاص الكمية" class="flex flex-1 items-center px-1.5 text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)"><flux:icon.chevron-down class="size-3" /></button>
                                         </div>
                                         <input
                                             type="number"
@@ -3332,18 +3332,18 @@ new class extends Component {
                                             data-col="0"
                                             wire:input.debounce.300ms="updateItemQuantity('{{ $key }}', $event.target.value)"
                                             aria-label="الكمية"
-                                            class="w-full min-w-0 border-0 bg-transparent px-2 py-1.5 text-center text-sm font-black text-slate-900 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                            class="w-full min-w-0 border-0 bg-transparent px-2 py-1.5 text-center text-sm font-black text-(--ui-text) outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                         />
                                     </div>
                                 </td>
 
                                 @if ($showBonus)
-                                <td class="border-l border-slate-100 px-3 py-2 text-center">
-                                    <input type="number" min="0" step="0.01" value="{{ number_format((float) ($item['bonus'] ?? 0), 2, '.', '') }}" data-grid-input data-bonus-input data-row="{{ $loop->index }}" data-col="1" wire:input.debounce.300ms="updateItemBonus('{{ $key }}', $event.target.value)" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" class="mx-auto block h-9 w-20 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2 text-center text-sm font-bold text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center">
+                                    <input type="number" min="0" step="0.01" value="{{ number_format((float) ($item['bonus'] ?? 0), 2, '.', '') }}" data-grid-input data-bonus-input data-row="{{ $loop->index }}" data-col="1" wire:input.debounce.300ms="updateItemBonus('{{ $key }}', $event.target.value)" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" class="mx-auto block h-9 w-20 rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft)/50 px-2 text-center text-sm font-bold text-(--ui-success-text) outline-none focus:border-(--ui-success) focus:ring-2 focus:ring-(--ui-success)/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                                 </td>
                                 @endif
 
-                                <td class="border-l border-slate-100 px-3 py-2 text-center">
+                                <td class="border-l border-(--ui-border) px-3 py-2 text-center">
                                     <input
                                         type="number"
                                         min="0"
@@ -3356,20 +3356,20 @@ new class extends Component {
                                         data-col="2"
                                         wire:input.debounce.300ms="updateItemPrice('{{ $key }}', $event.target.value)"
                                         aria-label="سعر الوحدة"
-                                        class="mx-auto block h-9 w-28 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        class="mx-auto block h-9 w-28 rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </td>
 
 
-                                <td class="border-l border-slate-100 bg-slate-50 px-3 py-2 text-center">
-                                    <input type="number" min="0" step="0.01" value="{{ number_format((float) $lineTotal, 2, '.', '') }}" data-grid-input data-row="{{ $loop->index }}" data-col="3" wire:input.debounce.300ms="updateItemTotal('{{ $key }}', $event.target.value)" class="mx-auto block h-9 w-28 rounded-lg border border-transparent bg-transparent px-2 text-center text-base font-black text-slate-900 outline-none hover:border-slate-300 hover:bg-white focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="إجمالي السطر" title="يمكن تعديل المجموع وسيُعاد حساب سعر الوحدة" />
+                                <td class="border-l border-(--ui-border) bg-(--ui-surface-alt) px-3 py-2 text-center">
+                                    <input type="number" min="0" step="0.01" value="{{ number_format((float) $lineTotal, 2, '.', '') }}" data-grid-input data-row="{{ $loop->index }}" data-col="3" wire:input.debounce.300ms="updateItemTotal('{{ $key }}', $event.target.value)" class="mx-auto block h-9 w-28 rounded-lg border border-transparent bg-transparent px-2 text-center text-base font-black text-(--ui-text) outline-none hover:border-(--ui-border-strong) hover:bg-(--ui-surface) focus:border-(--ui-primary) focus:bg-(--ui-surface) focus:ring-2 focus:ring-(--ui-primary)/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label="إجمالي السطر" title="يمكن تعديل المجموع وسيُعاد حساب سعر الوحدة" />
                                 </td>
 
                                 <td class="px-3 py-2 text-center">
                                     <button
                                         type="button"
                                         wire:click="removeItem('{{ $key }}')"
-                                        class="rounded-lg p-1.5 text-rose-600 transition hover:bg-rose-50"
+                                        class="rounded-lg p-1.5 text-(--ui-danger-text) transition hover:bg-(--ui-danger-soft)"
                                         title="حذف السطر"
                                         aria-label="حذف السطر"
                                     >
@@ -3391,7 +3391,7 @@ new class extends Component {
 
                             <td class="px-2 py-2">
                                 <div class="relative">
-                                    <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-4 -translate-y-1/2 text-slate-500" />
+                                    <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-4 -translate-y-1/2 text-(--ui-text-muted)" />
                                     <input
                                         id="product-code-input"
                                         x-ref="productLookup"
@@ -3403,15 +3403,15 @@ new class extends Component {
                                         inputmode="text"
                                         aria-label="رقم الصنف أو الباركود"
                                         placeholder="الرقم أو الباركود"
-                                        class="h-9 w-full rounded-md border border-wp-border-strong bg-white px-3 pr-8 text-center text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                        class="h-9 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-3 pr-8 text-center text-sm font-bold text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"
                                     />
                                 </div>
                             </td>
 
                             <td class="px-2 py-2">
                                 <div class="relative">
-                                    <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-5 -translate-y-1/2 text-slate-500" />
-                                    <button type="button" x-ref="priceHistoryTrigger" data-entry-price-history aria-label="أسعار الصنف والتكلفة (F2)" title="أسعار الصنف والتكلفة (F2)" @disabled(!$selectedProductId) x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $selectedProductId ?? 'null' }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" class="absolute left-1.5 top-1/2 z-10 -translate-y-1/2 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">الأسعار F2</button>
+                                    <flux:icon.magnifying-glass class="pointer-events-none absolute right-3 top-1/2 z-10 size-5 -translate-y-1/2 text-(--ui-text-muted)" />
+                                    <button type="button" x-ref="priceHistoryTrigger" data-entry-price-history aria-label="أسعار الصنف والتكلفة (F2)" title="أسعار الصنف والتكلفة (F2)" @disabled(!$selectedProductId) x-on:click.stop="$dispatch('open-product-price-history', { productId: {{ $selectedProductId ?? 'null' }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" class="absolute left-1.5 top-1/2 z-10 -translate-y-1/2 rounded-md border border-(--ui-primary)/30 bg-(--ui-primary-soft) px-2 py-1 text-xs font-bold text-(--ui-primary-text) hover:bg-(--ui-primary-soft) disabled:cursor-not-allowed disabled:opacity-40">الأسعار F2</button>
                                     <input
                                         id="product-name-input"
                                         x-ref="productSearch"
@@ -3421,12 +3421,12 @@ new class extends Component {
                                         autocomplete="off"
                                         aria-label="اسم الصنف"
                                         placeholder="اسم الصنف ثم Enter..."
-                                        class="h-9 w-full rounded-md border border-wp-border-strong bg-white pl-24 pr-10 text-sm font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                        class="h-9 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) pl-24 pr-10 text-sm font-bold text-(--ui-text) outline-none transition focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"
                                     />
                                 </div>
                             </td>
 
-                            <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-slate-600">
+                            <td class="px-2 py-2 text-center font-mono text-sm font-semibold text-(--ui-text-secondary)">
                                 {{ $selectedProductId ? number_format((float) $selectedStock, 2) : '—' }}
                             </td>
 
@@ -3440,13 +3440,13 @@ new class extends Component {
                                     aria-label="الكمية"
                                     x-on:focus="$event.target.select()"
                                     x-on:keydown.enter.prevent.stop="($refs.bonusInput ?? $refs.priceInput)?.focus(); ($refs.bonusInput ?? $refs.priceInput)?.select()"
-                                    class="mx-auto block h-9 w-32 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                    class="mx-auto block h-9 w-32 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"
                                 />
                             </td>
 
                             @if ($showBonus)
                             <td class="px-2 py-2">
-                                <input x-ref="bonusInput" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent.stop="$refs.priceInput?.focus(); $refs.priceInput?.select()" class="mx-auto block h-9 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center text-sm font-black text-emerald-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+                                <input x-ref="bonusInput" data-entry-bonus type="number" min="0" step="0.01" wire:model="selectedBonus" aria-label="بونص" title="كمية مجانية تخرج من المخزون ولا تُحسب في السعر" x-on:focus="$event.target.select()" x-on:keydown.enter.prevent.stop="$refs.priceInput?.focus(); $refs.priceInput?.select()" class="mx-auto block h-9 w-20 rounded-md border border-(--ui-success)/30 bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-success-text) outline-none focus:border-(--ui-success) focus:ring-2 focus:ring-(--ui-success)/30" />
                             </td>
                             @endif
 
@@ -3461,7 +3461,7 @@ new class extends Component {
                                     aria-label="سعر الوحدة"
                                     x-on:focus="$event.target.select()"
                                     x-on:keydown.enter.prevent.stop="$refs.entryTotalInput?.focus(); $refs.entryTotalInput?.select()"
-                                    class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                    class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"
                                 />
                             </td>
 
@@ -3479,7 +3479,7 @@ new class extends Component {
                                     x-on:input="const total = Number($event.target.value); const quantity = Number($wire.selectedQuantity); if ($event.target.value !== '' && Number.isFinite(total) && total >= 0 && Number.isFinite(quantity) && quantity > 0) { $wire.selectedPrice = Math.round(total / quantity * 100) / 100; }"
                                     x-on:focus="$event.target.select()"
                                     wire:keydown.enter.prevent.stop="commitRowToCart"
-                                    class="mx-auto block h-9 w-28 rounded-md border border-slate-300 bg-white px-2 text-center font-mono text-sm font-black text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                    class="mx-auto block h-9 w-28 rounded-md border border-(--ui-border-strong) bg-(--ui-surface) px-2 text-center font-mono text-sm font-black text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30"
                                 />
                             </td>
 
@@ -3503,17 +3503,17 @@ new class extends Component {
             </div>
 
             @if ($editingCartKey !== null)
-                <div class="order-first flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+                <div class="order-first flex items-center justify-between gap-2 border-b border-(--ui-warning)/30 bg-(--ui-warning-soft) px-3 py-1.5 text-xs font-bold text-(--ui-warning-text)">
                     <span>اختر الصنف البديل للسطر المحدد، ثم احفظ التعديل.</span>
-                    <button type="button" wire:click="cancelCartItemEdit" class="shrink-0 rounded px-2 py-1 text-amber-900 hover:bg-amber-100">إلغاء</button>
+                    <button type="button" wire:click="cancelCartItemEdit" class="shrink-0 rounded px-2 py-1 text-(--ui-warning-text) hover:bg-(--ui-warning-soft)">إلغاء</button>
                 </div>
             @endif
 
             @if (trim($rowSearch) !== '' && !$selectedProductId)
-                <div data-invoice-search-results x-on:click="if ($event.target.closest('[data-product-result]')) productSearchOpen = false" x-bind:style="searchDropUp ? { bottom: searchOffset + 'px' } : { top: searchOffset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                <div data-invoice-search-results x-on:click="if ($event.target.closest('[data-product-result]')) productSearchOpen = false" x-bind:style="searchDropUp ? { bottom: searchOffset + 'px' } : { top: searchOffset + 'px' }" class="absolute right-12 z-50 w-[min(46rem,calc(100%-3rem))] overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl">
                     <div class="overflow-auto" x-ref="productResults" x-bind:style="{ maxHeight: searchMaxHeight + 'px' }">
                         @if ($productResults->isEmpty())
-                            <div class="p-4 text-center text-sm font-bold text-slate-500">لا توجد أصناف مطابقة للبحث.</div>
+                            <div class="p-4 text-center text-sm font-bold text-(--ui-text-muted)">لا توجد أصناف مطابقة للبحث.</div>
                         @else
                         <table class="w-full text-right text-sm">
                             <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs text-white"><tr><th class="p-2">رقم الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">السعر</th><th class="p-2">المخزون</th></tr></thead>
@@ -3526,7 +3526,7 @@ new class extends Component {
                                             : (float) ($bp?->wholesale_price > 0 ? $bp?->wholesale_price : ($bp?->retail_price ?? 0));
                                         $stock = (float) ($bp?->stock_quantity ?? 0);
                                     @endphp
-                                    <tr wire:key="sales-product-result-{{ $product->id }}" data-product-result data-result-index="{{ $loop->index }}" x-on:mousedown.prevent wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50">
+                                    <tr wire:key="sales-product-result-{{ $product->id }}" data-product-result data-result-index="{{ $loop->index }}" x-on:mousedown.prevent wire:click="selectProduct({{ $product->id }})" wire:loading.attr="disabled" class="cursor-pointer border-t border-(--ui-border) hover:bg-(--ui-primary-soft)">
                                         <td class="p-2 font-mono">{{ $product->product_number ?? $product->id }}</td>
                                         <td class="p-2 font-bold">{{ $product->name }}</td>
                                         <td class="p-2 font-mono">{{ number_format($resultPrice, 2) }}</td>
@@ -3562,7 +3562,7 @@ new class extends Component {
             $summaryCell = 'flex min-w-0 flex-col justify-center px-3 py-1.5';
             $summaryLabel = 'text-xs font-bold text-wp-text-muted';
             $summaryValue = 'font-mono text-base font-black tabular-nums text-wp-text';
-            $summaryInput = 'h-7 w-full min-w-20 rounded-md border border-wp-border-strong bg-white px-1.5 text-center font-mono text-sm font-black outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20';
+            $summaryInput = 'h-7 w-full min-w-20 rounded-md border border-wp-border-strong bg-(--ui-surface) px-1.5 text-center font-mono text-sm font-black outline-none focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20';
         @endphp
 
         <div data-sales-invoice-summary class="shrink-0 space-y-1.5 xl:mt-auto">
@@ -3579,9 +3579,9 @@ new class extends Component {
                 </div>
             @endif
 
-            <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm sm:flex-row">
+            <div class="flex flex-col overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm sm:flex-row">
                 {{-- الأرقام وحقول الخصم والضريبة --}}
-                <div class="grid flex-1 grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-8' : 'xl:grid-cols-6' }}">
+                <div class="grid flex-1 grid-cols-2 divide-y divide-(--ui-border) sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-x-reverse {{ $showTax ? 'xl:grid-cols-8' : 'xl:grid-cols-6' }}">
                     <div class="{{ $summaryCell }}">
                         <span class="{{ $summaryLabel }}">عدد الأصناف</span>
                         <span class="{{ $summaryValue }}">{{ count($cart) }}</span>
@@ -3599,18 +3599,18 @@ new class extends Component {
                         {{-- Applied on Enter or leaving the field, so a decimal like «5.5» or «5,5» can be typed in full. --}}
                         <input type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-invoice-discount
                             wire:key="sales-invoice-discount-{{ $discount }}" value="{{ $discount + 0 }}"
-                            wire:change="setSummaryNumber('discount', $event.target.value)" class="{{ $summaryInput }} text-rose-600" />
+                            wire:change="setSummaryNumber('discount', $event.target.value)" class="{{ $summaryInput }} text-(--ui-danger-text)" />
                     </label>
-                    <div class="{{ $summaryCell }} bg-rose-50/60">
-                        <span class="text-xs font-bold text-rose-700">الخصم الإجمالي</span>
-                        <span class="font-mono text-base font-black tabular-nums text-rose-700">{{ number_format($invoiceTotalDiscount, 2) }}</span>
+                    <div class="{{ $summaryCell }} bg-(--ui-danger-soft)/60">
+                        <span class="text-xs font-bold text-(--ui-danger-text)">الخصم الإجمالي</span>
+                        <span class="font-mono text-base font-black tabular-nums text-(--ui-danger-text)">{{ number_format($invoiceTotalDiscount, 2) }}</span>
                     </div>
                     @if ($showTax)
                         <label class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">نسبة الضريبة %</span>
                             <input type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-invoice-tax-percent
                                 wire:key="sales-invoice-tax-{{ $taxPercent }}" value="{{ $taxPercent + 0 }}"
-                                wire:change="setSummaryNumber('taxPercent', $event.target.value)" class="{{ $summaryInput }} text-slate-800" />
+                                wire:change="setSummaryNumber('taxPercent', $event.target.value)" class="{{ $summaryInput }} text-(--ui-text)" />
                         </label>
                         <div class="{{ $summaryCell }}">
                             <span class="{{ $summaryLabel }}">قيمة الضريبة المضمنة</span>
@@ -3621,7 +3621,7 @@ new class extends Component {
                     <label for="sales-invoice-notes" class="{{ $summaryCell }} col-span-2 sm:col-span-3 xl:col-span-1">
                         <span class="{{ $summaryLabel }}">ملاحظات</span>
                         <input id="sales-invoice-notes" type="text" wire:model="notes" @readonly($currentOrderId && ! $invoiceEditMode) placeholder="اختياري..." title="{{ $notes }}"
-                            class="h-7 w-full rounded-md border border-wp-border-strong bg-white px-2 text-xs font-semibold text-wp-text outline-none read-only:bg-wp-surface-alt focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20" />
+                            class="h-7 w-full rounded-md border border-wp-border-strong bg-(--ui-surface) px-2 text-xs font-semibold text-wp-text outline-none read-only:bg-wp-surface-alt focus:border-wp-primary focus:ring-2 focus:ring-wp-primary/20" />
                     </label>
                 </div>
 
@@ -3672,34 +3672,34 @@ new class extends Component {
         <div id="sales-print-template" class="hidden"></div>
     </div>
     @if ($showCustomerStatementModal)
-        <div class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="كشف حساب الزبون" wire:key="sales-customer-statement-{{ $selectedCustomerId }}">
-            <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" x-on:keydown.escape.window="$wire.closeCustomerStatement()">
-                <div class="flex items-center justify-between gap-3 border-b border-slate-200 p-4">
+        <div class="fixed inset-0 z-[90] flex items-center justify-center bg-(--ui-overlay) p-3" role="dialog" aria-modal="true" aria-label="كشف حساب الزبون" wire:key="sales-customer-statement-{{ $selectedCustomerId }}">
+            <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl" x-on:keydown.escape.window="$wire.closeCustomerStatement()">
+                <div class="flex items-center justify-between gap-3 border-b border-(--ui-border) p-4">
                     <div>
-                        <h2 class="text-lg font-black text-slate-900">كشف حساب {{ $selectedCustomer?->name }}</h2>
-                        <p class="mt-1 text-xs font-semibold text-slate-500">الحركات المسجلة للزبون ورصيده الحالي.</p>
+                        <h2 class="text-lg font-black text-(--ui-text)">كشف حساب {{ $selectedCustomer?->name }}</h2>
+                        <p class="mt-1 text-xs font-semibold text-(--ui-text-muted)">الحركات المسجلة للزبون ورصيده الحالي.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         @if ($currentOrderId && $selectedCustomerId)
                             <a href="{{ route('tenant.receipts', ['party_id' => $selectedCustomerId, 'order_id' => $currentOrderId, 'amount' => max(0, $grandTotal - ($currentOrderType === 'pos' ? $posDeliveryFee : 0) - $linkedReceiptAmount), 'notes' => 'سند قبض لفاتورة '.$invoiceNumber]) }}" class="wp-btn wp-btn-save wp-btn-sm">إضافة سند قبض</a>
                         @endif
-                        <button type="button" wire:click="closeCustomerStatement" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-black text-slate-600 hover:bg-slate-50" aria-label="إغلاق">✕</button>
+                        <button type="button" wire:click="closeCustomerStatement" class="rounded-lg border border-(--ui-border) px-3 py-2 text-sm font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)" aria-label="إغلاق">✕</button>
                     </div>
                 </div>
-                <div class="grid shrink-0 gap-2 border-b border-slate-100 p-4 sm:grid-cols-3">
-                    <div class="rounded-xl bg-slate-50 p-3"><div class="text-xs font-bold text-slate-500">الرصيد الافتتاحي</div><div class="mt-1 font-mono font-black">{{ number_format($customerStatementOpeningBalance, 2) }}</div></div>
-                    <div class="rounded-xl bg-indigo-50 p-3"><div class="text-xs font-bold text-indigo-600">الرصيد الحالي المسجل</div><div class="mt-1 font-mono font-black text-indigo-800">{{ number_format($customerStatementCurrentBalance, 2) }}</div></div>
-                    <div class="rounded-xl bg-emerald-50 p-3"><div class="text-xs font-bold text-emerald-700">الرصيد المحسوب من الحركات</div><div class="mt-1 font-mono font-black text-emerald-800">{{ number_format($customerStatementCalculatedBalance, 2) }}</div></div>
+                <div class="grid shrink-0 gap-2 border-b border-(--ui-border) p-4 sm:grid-cols-3">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-3"><div class="text-xs font-bold text-(--ui-text-muted)">الرصيد الافتتاحي</div><div class="mt-1 font-mono font-black">{{ number_format($customerStatementOpeningBalance, 2) }}</div></div>
+                    <div class="rounded-lg bg-(--ui-primary-soft) p-3"><div class="text-xs font-bold text-(--ui-primary-text)">الرصيد الحالي المسجل</div><div class="mt-1 font-mono font-black text-(--ui-primary-text)">{{ number_format($customerStatementCurrentBalance, 2) }}</div></div>
+                    <div class="rounded-lg bg-(--ui-success-soft) p-3"><div class="text-xs font-bold text-(--ui-success-text)">الرصيد المحسوب من الحركات</div><div class="mt-1 font-mono font-black text-(--ui-success-text)">{{ number_format($customerStatementCalculatedBalance, 2) }}</div></div>
                 </div>
                 <div class="min-h-0 flex-1 overflow-auto">
                     <table class="w-full min-w-[680px] text-right text-sm">
                         <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-white"><tr><th class="p-3">التاريخ</th><th class="p-3">البيان</th><th class="p-3">مدين</th><th class="p-3">دائن</th><th class="p-3">الرصيد</th></tr></thead>
-                        <tbody class="divide-y divide-slate-100">
-                            <tr class="bg-slate-50 font-bold"><td class="p-3">—</td><td class="p-3">رصيد افتتاحي</td><td class="p-3">{{ $customerStatementOpeningBalance > 0 ? number_format($customerStatementOpeningBalance, 2) : '—' }}</td><td class="p-3">{{ $customerStatementOpeningBalance < 0 ? number_format(abs($customerStatementOpeningBalance), 2) : '—' }}</td><td class="p-3">{{ number_format($customerStatementOpeningBalance, 2) }}</td></tr>
+                        <tbody class="divide-y divide-(--ui-border)">
+                            <tr class="bg-(--ui-surface-alt) font-bold"><td class="p-3">—</td><td class="p-3">رصيد افتتاحي</td><td class="p-3">{{ $customerStatementOpeningBalance > 0 ? number_format($customerStatementOpeningBalance, 2) : '—' }}</td><td class="p-3">{{ $customerStatementOpeningBalance < 0 ? number_format(abs($customerStatementOpeningBalance), 2) : '—' }}</td><td class="p-3">{{ number_format($customerStatementOpeningBalance, 2) }}</td></tr>
                             @forelse ($customerStatementRows as $transaction)
                                 <tr wire:key="sales-statement-row-{{ $loop->index }}"><td class="whitespace-nowrap p-3">{{ \Illuminate\Support\Carbon::parse($transaction['date'])->format('Y-m-d H:i') }}</td><td class="p-3">{{ $transaction['description'] }}</td><td class="p-3 tabular-nums">{{ $transaction['debit'] > 0 ? number_format($transaction['debit'], 2) : '—' }}</td><td class="p-3 tabular-nums">{{ $transaction['credit'] > 0 ? number_format($transaction['credit'], 2) : '—' }}</td><td class="p-3 font-bold tabular-nums">{{ number_format($transaction['balance'], 2) }}</td></tr>
                             @empty
-                                <tr><td colspan="5" class="p-8 text-center font-semibold text-slate-400">لا توجد حركات بعد الرصيد الافتتاحي.</td></tr>
+                                <tr><td colspan="5" class="p-8 text-center font-semibold text-(--ui-text-muted)">لا توجد حركات بعد الرصيد الافتتاحي.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -3714,12 +3714,12 @@ new class extends Component {
             $linesProfit = array_sum(array_column($costLines, 'profit'));
             $hasIncludedTax = $taxAmount > 0;
             $netInvoiceDiscount = round($invoiceDiscount / (1 + $this->chargedTaxPercent() / 100), 2);
-            $costCardCell = 'max-sm:flex max-sm:flex-col max-sm:gap-0.5 max-sm:p-0 max-sm:text-sm max-sm:before:font-sans max-sm:before:text-[11px] max-sm:before:font-bold max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)]';
+            $costCardCell = 'max-sm:flex max-sm:flex-col max-sm:gap-0.5 max-sm:p-0 max-sm:text-sm max-sm:before:font-sans max-sm:before:text-[11px] max-sm:before:font-bold max-sm:before:text-(--ui-text-secondary) max-sm:before:content-[attr(data-label)]';
         @endphp
-        <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-2 sm:items-center sm:p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
+        <div data-sales-cost-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-end justify-center bg-(--ui-overlay) p-2 sm:items-center sm:p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showCostModal', false)" wire:click.self="$set('showCostModal', false)">
             {{-- Arrow keys move a highlight between the item rows; they stay inside this window instead of reaching the invoice behind it. --}}
             {{-- Colours are set explicitly so a phone in dark mode never paints white text on this white window. --}}
-            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" tabindex="-1" data-cost-modal-dialog class="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl outline-none [color-scheme:light] sm:max-h-[90vh]" dir="rtl"
+            <div role="dialog" aria-modal="true" aria-labelledby="sales-cost-title" tabindex="-1" data-cost-modal-dialog class="flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) text-(--ui-text) shadow-2xl outline-none [color-scheme:light] sm:max-h-[90vh]" dir="rtl"
                 x-data="{
                     activeLine: 0,
                     lineCount: {{ count($costLines) }},
@@ -3738,14 +3738,14 @@ new class extends Component {
                 x-on:keydown.end.prevent.stop="moveLine(lineCount - 1)"
                 x-on:keydown.arrow-left.stop
                 x-on:keydown.arrow-right.stop>
-                <div class="flex items-center justify-between bg-indigo-700 px-5 py-3 text-white">
+                <div class="flex items-center justify-between bg-wp-navy px-5 py-3 text-white">
                     <h2 id="sales-cost-title" class="text-base font-black">تحليل التكلفة والربح</h2>
                     <button type="button" wire:click="$set('showCostModal', false)" aria-label="إغلاق" class="flex size-11 items-center justify-center rounded-lg hover:bg-white/10">✕</button>
                 </div>
-                <div class="min-h-0 flex-1 overflow-auto bg-white p-3 max-sm:bg-slate-50">
+                <div class="min-h-0 flex-1 overflow-auto bg-(--ui-surface) p-3 max-sm:bg-(--ui-surface-alt)">
                     {{-- Below the sm breakpoint each item becomes a card: its number and name on top, then labelled figures. --}}
-                    <table class="pos-cost-table w-full text-right text-sm text-slate-900 max-sm:block">
-                        <thead class="sticky top-0 bg-slate-100 text-xs text-slate-700 max-sm:hidden">
+                    <table class="pos-cost-table w-full text-right text-sm text-(--ui-text) max-sm:block">
+                        <thead data-wp-table-head class="sticky top-0 bg-wp-navy text-xs font-bold text-white max-sm:hidden">
                             <tr>
                                 <th class="p-2">#</th>
                                 <th class="p-2">الصنف</th>
@@ -3760,38 +3760,38 @@ new class extends Component {
                                 <th class="p-2 text-center">نسبة الربح</th>
                             </tr>
                         </thead>
-                        <tbody x-ref="costLines" class="divide-y divide-slate-100 max-sm:block max-sm:space-y-2 max-sm:divide-y-0">
+                        <tbody x-ref="costLines" class="divide-y divide-(--ui-border) max-sm:block max-sm:space-y-2 max-sm:divide-y-0">
                             @foreach ($costLines as $line)
-                                <tr data-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer bg-white max-sm:grid max-sm:grid-cols-4 max-sm:gap-x-1 max-sm:gap-y-2 max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:p-3 max-sm:shadow-sm" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-400 max-sm:outline-0' : 'hover:bg-slate-50'" x-bind:aria-selected="activeLine === {{ $loop->index }}">
-                                    <td class="p-2 font-mono text-slate-600 max-sm:p-0 max-sm:text-xs">{{ $loop->iteration }}</td>
-                                    <td class="p-2 font-bold text-slate-900 max-sm:col-span-3 max-sm:p-0">{{ $line['name'] }}</td>
-                                    <td data-label="الكمية" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['quantity'], 2) }}</td>
-                                    @if ($showBonus)<td data-label="بونص" class="p-2 text-center font-mono text-slate-600 {{ $costCardCell }}">{{ number_format($line['bonus'], 2) }}</td>@endif
-                                    <td data-label="سعر البيع" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['price'], 2) }}</td>
-                                    <td data-label="تكلفة الوحدة" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['cost'], 2) }}</td>
-                                    <td data-label="المجموع" class="p-2 text-center font-mono text-slate-800 {{ $costCardCell }}">{{ number_format($line['line_total'], 2) }}</td>
-                                    @if ($hasIncludedTax)<td data-cost-line-net data-label="بدون ضريبة" class="p-2 text-center font-mono text-slate-700 {{ $costCardCell }}">{{ number_format($line['net_total'], 2) }}</td>@endif
-                                    <td data-label="إ. التكلفة" class="p-2 text-center font-mono text-rose-700 {{ $costCardCell }}">{{ number_format($line['line_cost'], 2) }}</td>
-                                    <td data-cost-line-profit data-label="الربح" class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} {{ $costCardCell }}" dir="ltr">{{ number_format($line['profit'], 2) }}</td>
-                                    <td data-label="نسبة الربح" class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} {{ $costCardCell }}" dir="ltr">{{ $line['net_total'] > 0 ? number_format($line['profit'] / $line['net_total'] * 100, 1).'%' : '—' }}</td>
+                                <tr data-cost-line x-on:click="activeLine = {{ $loop->index }}" class="cursor-pointer bg-(--ui-surface) max-sm:grid max-sm:grid-cols-4 max-sm:gap-x-1 max-sm:gap-y-2 max-sm:rounded-lg max-sm:border max-sm:border-(--ui-border) max-sm:p-3 max-sm:shadow-sm" x-bind:class="activeLine === {{ $loop->index }} ? 'bg-(--ui-primary-soft) outline outline-2 -outline-offset-2 outline-(--ui-primary) max-sm:outline-0' : 'hover:bg-(--ui-surface-alt)'" x-bind:aria-selected="activeLine === {{ $loop->index }}">
+                                    <td class="p-2 font-mono text-(--ui-text-secondary) max-sm:p-0 max-sm:text-xs">{{ $loop->iteration }}</td>
+                                    <td class="p-2 font-bold text-(--ui-text) max-sm:col-span-3 max-sm:p-0">{{ $line['name'] }}</td>
+                                    <td data-label="الكمية" class="p-2 text-center font-mono text-(--ui-text) {{ $costCardCell }}">{{ number_format($line['quantity'], 2) }}</td>
+                                    @if ($showBonus)<td data-label="بونص" class="p-2 text-center font-mono text-(--ui-text-secondary) {{ $costCardCell }}">{{ number_format($line['bonus'], 2) }}</td>@endif
+                                    <td data-label="سعر البيع" class="p-2 text-center font-mono text-(--ui-text) {{ $costCardCell }}">{{ number_format($line['price'], 2) }}</td>
+                                    <td data-label="تكلفة الوحدة" class="p-2 text-center font-mono text-(--ui-text) {{ $costCardCell }}">{{ number_format($line['cost'], 2) }}</td>
+                                    <td data-label="المجموع" class="p-2 text-center font-mono text-(--ui-text) {{ $costCardCell }}">{{ number_format($line['line_total'], 2) }}</td>
+                                    @if ($hasIncludedTax)<td data-cost-line-net data-label="بدون ضريبة" class="p-2 text-center font-mono text-(--ui-text-secondary) {{ $costCardCell }}">{{ number_format($line['net_total'], 2) }}</td>@endif
+                                    <td data-label="إ. التكلفة" class="p-2 text-center font-mono text-(--ui-danger-text) {{ $costCardCell }}">{{ number_format($line['line_cost'], 2) }}</td>
+                                    <td data-cost-line-profit data-label="الربح" class="p-2 text-center font-mono font-black {{ $line['profit'] >= 0 ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }} {{ $costCardCell }}" dir="ltr">{{ number_format($line['profit'], 2) }}</td>
+                                    <td data-label="نسبة الربح" class="p-2 text-center font-mono text-xs {{ $line['profit'] >= 0 ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }} {{ $costCardCell }}" dir="ltr">{{ $line['net_total'] > 0 ? number_format($line['profit'] / $line['net_total'] * 100, 1).'%' : '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="grid shrink-0 grid-cols-1 gap-x-6 gap-y-1.5 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 min-[420px]:grid-cols-2 sm:grid-cols-4 sm:px-5">
-                    <div class="flex justify-between gap-2"><span class="text-slate-600">إجمالي التكلفة</span><span class="font-mono text-rose-700">{{ number_format($totalCost, 2) }}</span></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-600">ربح الأصناف</span><span class="font-mono" dir="ltr">{{ number_format($linesProfit, 2) }}</span></div>
+                <div class="grid shrink-0 grid-cols-1 gap-x-6 gap-y-1.5 border-t border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-bold text-(--ui-text) min-[420px]:grid-cols-2 sm:grid-cols-4 sm:px-5">
+                    <div class="flex justify-between gap-2"><span class="text-(--ui-text-secondary)">إجمالي التكلفة</span><span class="font-mono text-(--ui-danger-text)">{{ number_format($totalCost, 2) }}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-(--ui-text-secondary)">ربح الأصناف</span><span class="font-mono" dir="ltr">{{ number_format($linesProfit, 2) }}</span></div>
                     @if ($invoiceDiscount > 0)
-                        <div class="flex justify-between gap-2"><span class="text-slate-600">− خصم إضافي{{ $hasIncludedTax ? ' (بدون ضريبة)' : '' }}</span><span class="font-mono">{{ number_format($netInvoiceDiscount, 2) }}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-(--ui-text-secondary)">− خصم إضافي{{ $hasIncludedTax ? ' (بدون ضريبة)' : '' }}</span><span class="font-mono">{{ number_format($netInvoiceDiscount, 2) }}</span></div>
                     @endif
                     @if ($hasIncludedTax)
-                        <div data-cost-modal-tax class="flex justify-between gap-2"><span class="text-slate-600">الضريبة المضمنة (للعلم)</span><span class="font-mono text-slate-600">{{ number_format($taxAmount, 2) }}</span></div>
+                        <div data-cost-modal-tax class="flex justify-between gap-2"><span class="text-(--ui-text-secondary)">الضريبة المضمنة (للعلم)</span><span class="font-mono text-(--ui-text-secondary)">{{ number_format($taxAmount, 2) }}</span></div>
                     @endif
-                    <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-slate-900">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}" dir="ltr">{{ number_format($profit, 2) }}</span></div>
+                    <div data-cost-modal-profit class="flex justify-between gap-2"><span class="text-(--ui-text)">صافي الربح</span><span class="font-mono font-black {{ $profit >= 0 ? 'text-(--ui-success-text)' : 'text-(--ui-danger-text)' }}" dir="ltr">{{ number_format($profit, 2) }}</span></div>
                 </div>
-                <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
-                    <span data-cost-modal-keys class="text-xs font-bold text-slate-600 max-sm:hidden">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
+                <div class="flex shrink-0 items-center justify-between gap-3 border-t border-(--ui-border) bg-(--ui-surface) px-5 py-3">
+                    <span data-cost-modal-keys class="text-xs font-bold text-(--ui-text-secondary) max-sm:hidden">↑ ↓ للتنقل بين الأصناف · Home / End أول وآخر صنف · Esc إغلاق</span>
                     <button type="button" wire:click="$set('showCostModal', false)" class="wp-btn wp-btn-secondary min-h-11 max-sm:w-full">إغلاق</button>
                 </div>
             </div>
@@ -3800,52 +3800,52 @@ new class extends Component {
     @include('pages.tenant.accounting.partials.receipt-customer-modal')
     {{-- Deleting an invoice with receipt vouchers: delete them too, or keep them as standalone vouchers. --}}
     @if ($showDeleteReceiptsModal)
-        <div data-delete-receipts-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showDeleteReceiptsModal', false)" wire:click.self="$set('showDeleteReceiptsModal', false)">
-            <div role="dialog" aria-modal="true" aria-labelledby="delete-receipts-title" class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl" dir="rtl">
+        <div data-delete-receipts-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-(--ui-overlay) p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showDeleteReceiptsModal', false)" wire:click.self="$set('showDeleteReceiptsModal', false)">
+            <div role="dialog" aria-modal="true" aria-labelledby="delete-receipts-title" class="w-full max-w-md rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl" dir="rtl">
                 <div class="mb-3 flex items-center justify-between">
-                    <h2 id="delete-receipts-title" class="flex items-center gap-2 text-lg font-black text-slate-900">
-                        <flux:icon.trash class="size-5 text-rose-600" /> حذف الفاتورة {{ $invoiceNumber }}
+                    <h2 id="delete-receipts-title" class="flex items-center gap-2 text-lg font-black text-(--ui-text)">
+                        <flux:icon.trash class="size-5 text-(--ui-danger-text)" /> حذف الفاتورة {{ $invoiceNumber }}
                     </h2>
-                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
+                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">✕</button>
                 </div>
-                <p class="mb-4 text-sm font-semibold text-slate-700">
+                <p class="mb-4 text-sm font-semibold text-(--ui-text-secondary)">
                     مرتبط بهذه الفاتورة {{ $linkedReceipts->count() }} سند قبض بمبلغ {{ number_format($linkedReceiptAmount, 2) }}. هل تريد حذف سندات القبض أيضاً؟
                     إذا اخترت «لا» تبقى سندات عادية للزبون غير مرتبطة بأي فاتورة.
                 </p>
                 <div class="flex flex-wrap justify-end gap-2">
-                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-black text-slate-600 hover:bg-slate-50">إلغاء</button>
-                    <button type="button" data-delete-keep-receipts wire:click="deleteInvoice(false)" wire:loading.attr="disabled" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-black text-slate-800 hover:bg-slate-50 disabled:opacity-50">لا، أبقِ السندات</button>
-                    <button type="button" data-delete-with-receipts wire:click="deleteInvoice(true)" wire:loading.attr="disabled" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-black text-white hover:bg-rose-700 disabled:opacity-50">نعم، احذف السندات</button>
+                    <button type="button" wire:click="$set('showDeleteReceiptsModal', false)" class="rounded-lg border border-(--ui-border) px-4 py-2 text-sm font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">إلغاء</button>
+                    <button type="button" data-delete-keep-receipts wire:click="deleteInvoice(false)" wire:loading.attr="disabled" class="rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-4 py-2 text-sm font-black text-(--ui-text) hover:bg-(--ui-surface-alt) disabled:opacity-50">لا، أبقِ السندات</button>
+                    <button type="button" data-delete-with-receipts wire:click="deleteInvoice(true)" wire:loading.attr="disabled" class="rounded-lg bg-(--ui-danger) px-4 py-2 text-sm font-black text-white hover:bg-(--ui-danger-hover) disabled:opacity-50">نعم، احذف السندات</button>
                 </div>
             </div>
         </div>
     @endif
     {{-- The delivery window: who and where a delivery invoice goes (its notes are typed in the summary at the bottom). --}}
     @if ($showNotesModal && ($noteDelivery = $this->currentDeliveryDetails()))
-        <div data-sales-notes-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showNotesModal', false)" wire:click.self="$set('showNotesModal', false)">
-            <div role="dialog" aria-modal="true" aria-labelledby="sales-notes-title" class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl" dir="rtl">
+        <div data-sales-notes-modal class="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center bg-(--ui-overlay) p-4" x-data x-on:keydown.escape.window.stop="$wire.set('showNotesModal', false)" wire:click.self="$set('showNotesModal', false)">
+            <div role="dialog" aria-modal="true" aria-labelledby="sales-notes-title" class="w-full max-w-lg rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xl" dir="rtl">
                 <div class="mb-3 flex items-center justify-between">
-                    <h2 id="sales-notes-title" class="flex items-center gap-2 text-lg font-black text-slate-900">
-                        <flux:icon.truck class="size-5 text-indigo-600" /> بيانات التوصيل
+                    <h2 id="sales-notes-title" class="flex items-center gap-2 text-lg font-black text-(--ui-text)">
+                        <flux:icon.truck class="size-5 text-(--ui-primary-text)" /> بيانات التوصيل
 
                     </h2>
-                    <button type="button" wire:click="$set('showNotesModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
+                    <button type="button" wire:click="$set('showNotesModal', false)" aria-label="إغلاق" class="rounded-lg p-2 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)">✕</button>
                 </div>
-                <dl data-sales-delivery-details class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm">
-                        <div><dt class="text-xs font-bold text-slate-500">المستلم</dt><dd class="font-black text-slate-900">{{ $noteDelivery['name'] ?: '—' }}</dd></div>
-                        <div><dt class="text-xs font-bold text-slate-500">الهاتف</dt><dd class="font-mono font-bold text-slate-900" dir="ltr">{{ $noteDelivery['phone'] ?: '—' }}</dd></div>
-                        <div class="col-span-2"><dt class="text-xs font-bold text-slate-500">العنوان</dt><dd class="font-bold text-slate-900">{{ $noteDelivery['address'] ?: '—' }}</dd></div>
-                        <div><dt class="text-xs font-bold text-slate-500">شركة التوصيل</dt><dd class="font-bold text-slate-900">{{ $noteDelivery['company'] ?: '—' }}</dd></div>
-                        <div><dt class="text-xs font-bold text-slate-500">رسوم التوصيل</dt><dd class="font-mono font-black text-indigo-700">{{ number_format($noteDelivery['fee'], 2) }}</dd></div>
+                <dl data-sales-delivery-details class="mb-4 grid grid-cols-2 gap-2 rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft)/60 p-3 text-sm">
+                        <div><dt class="text-xs font-bold text-(--ui-text-muted)">المستلم</dt><dd class="font-black text-(--ui-text)">{{ $noteDelivery['name'] ?: '—' }}</dd></div>
+                        <div><dt class="text-xs font-bold text-(--ui-text-muted)">الهاتف</dt><dd class="font-mono font-bold text-(--ui-text)" dir="ltr">{{ $noteDelivery['phone'] ?: '—' }}</dd></div>
+                        <div class="col-span-2"><dt class="text-xs font-bold text-(--ui-text-muted)">العنوان</dt><dd class="font-bold text-(--ui-text)">{{ $noteDelivery['address'] ?: '—' }}</dd></div>
+                        <div><dt class="text-xs font-bold text-(--ui-text-muted)">شركة التوصيل</dt><dd class="font-bold text-(--ui-text)">{{ $noteDelivery['company'] ?: '—' }}</dd></div>
+                        <div><dt class="text-xs font-bold text-(--ui-text-muted)">رسوم التوصيل</dt><dd class="font-mono font-black text-(--ui-primary-text)">{{ number_format($noteDelivery['fee'], 2) }}</dd></div>
                     </dl>
                 @if (filled($notes))
-                    <div data-sales-delivery-notes class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
-                        <div class="text-xs font-bold text-slate-500">ملاحظات الفاتورة</div>
-                        <p class="whitespace-pre-line font-semibold text-slate-800">{{ $notes }}</p>
+                    <div data-sales-delivery-notes class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-3 text-sm">
+                        <div class="text-xs font-bold text-(--ui-text-muted)">ملاحظات الفاتورة</div>
+                        <p class="whitespace-pre-line font-semibold text-(--ui-text)">{{ $notes }}</p>
                     </div>
                 @endif
                 <div class="mt-4 flex justify-end">
-                    <button type="button" wire:click="$set('showNotesModal', false)" class="rounded-lg bg-blue-700 px-5 py-2 text-sm font-black text-white hover:bg-blue-800">تم</button>
+                    <button type="button" wire:click="$set('showNotesModal', false)" class="rounded-lg bg-(--ui-primary) px-5 py-2 text-sm font-black text-white hover:bg-(--ui-primary-hover)">تم</button>
                 </div>
             </div>
         </div>
@@ -4048,14 +4048,14 @@ new class extends Component {
                 element.classList.toggle('search-result-active', index === this.productIndex);
                 element.classList.toggle('ring-1', index === this.productIndex);
                 element.classList.toggle('ring-inset', index === this.productIndex);
-                element.classList.toggle('ring-indigo-300', index === this.productIndex);
+                element.classList.toggle('ring-(--ui-primary)/30', index === this.productIndex);
             });
 
             customers.forEach((element, index) => {
                 element.classList.toggle('search-result-active', index === this.customerIndex);
                 element.classList.toggle('ring-1', index === this.customerIndex);
                 element.classList.toggle('ring-inset', index === this.customerIndex);
-                element.classList.toggle('ring-slate-300', index === this.customerIndex);
+                element.classList.toggle('ring-(--ui-border-strong)', index === this.customerIndex);
             });
         },
 

@@ -318,3 +318,25 @@ test('links stay readable in dark mode with every store colour', function (): vo
 
     expect($css)->toContain(":root.dark[data-theme] {\n    --color-accent-content: var(--theme-primary-300);\n}");
 });
+
+test('the wholesale pages, invoice pages and every dialog take their colours and backdrop from the Wasla UI tokens', function (): void {
+    $files = [
+        ...glob(resource_path('views/pages/tenant/wholesale/*.blade.php')),
+        resource_path('views/pages/tenant/sales/⚡invoices.blade.php'),
+        resource_path('views/pages/tenant/purchases/⚡invoices.blade.php'),
+        resource_path('views/pages/tenant/returns/⚡index.blade.php'),
+        ...glob(resource_path('views/pages/tenant/pos/partials/*-modal*.blade.php')),
+        resource_path('views/pages/tenant/accounting/partials/receipt-customer-modal.blade.php'),
+        resource_path('views/components/new-invoice-dialog.blade.php'),
+        resource_path('views/components/product-price-history.blade.php'),
+        resource_path('views/components/⚡product-history.blade.php'),
+    ];
+
+    expect(count($files))->toBeGreaterThan(17);
+    foreach ($files as $file) {
+        expect(file_get_contents($file))
+            ->not->toMatch('/(?<![\w\-\/])(?:bg|text|border|divide|ring)-(?:slate|zinc|gray|neutral|stone|blue|indigo|green|emerald|red|rose|amber|violet)-\d{2,3}\b/', basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border)-/', basename($file))
+            ->not->toMatch('/\bbg-black\/|backdrop-blur/', basename($file));
+    }
+});

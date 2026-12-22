@@ -751,12 +751,12 @@
     @if ($showCustomerModal)
 
         <div
-            class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-(--ui-overlay) p-4"
             wire:key="customer-modal"
         >
 
             <div
-                class="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                class="w-full max-w-lg overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl"
                 dir="rtl"
                 @click.stop
                 data-pos-customer-picker
@@ -780,15 +780,15 @@
                 x-on:keydown.escape.stop="$wire.set('showCustomerModal', false)"
             >
 
-                <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
 
                     <div>
 
-                        <div class="text-sm font-black text-slate-900">
+                        <div class="text-sm font-black text-(--ui-text)">
                             اختيار الزبون
                         </div>
 
-                        <div class="mt-0.5 text-xs font-bold text-slate-500">
+                        <div class="mt-0.5 text-xs font-bold text-(--ui-text-muted)">
                             يمكنك ترك الفاتورة بدون زبون
                         </div>
 
@@ -799,7 +799,7 @@
                         type="button"
                         wire:click="$set('showCustomerModal', false)"
                         aria-label="إغلاق اختيار الزبون"
-                        class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                        class="rounded-lg p-1.5 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)"
                     >
                         <flux:icon.x-mark class="size-5" aria-hidden="true" />
                     </button>
@@ -822,7 +822,7 @@
                         x-on:keydown.arrow-down.prevent.stop="move(1)"
                         x-on:keydown.arrow-up.prevent.stop
                         x-on:keydown.enter.prevent.stop="$root.querySelector('[data-pos-customer-result]')?.click()"
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
+                        class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 text-sm font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:bg-(--ui-surface)"
                     >
 
 
@@ -837,19 +837,19 @@
                                 wire:click="selectCustomer({{ $customer->id }})"
                                 x-on:keydown.arrow-down.prevent.stop="move(1)"
                                 x-on:keydown.arrow-up.prevent.stop="move(-1)"
-                                class="mb-1 flex w-full items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-3 text-right outline-none hover:border-indigo-100 hover:bg-indigo-50 focus:border-indigo-300 focus:bg-indigo-50 focus:ring-2 focus:ring-indigo-100"
+                                class="mb-1 flex w-full items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-3 text-right outline-none hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft) focus:border-(--ui-primary)/30 focus:bg-(--ui-primary-soft) focus:ring-2 focus:ring-(--ui-primary)/30"
                             >
 
                                 <div class="min-w-0">
 
-                                    <div class="truncate text-sm font-black text-slate-800">
+                                    <div class="truncate text-sm font-black text-(--ui-text)">
 
                                         {{ $customer->name }}
 
                                     </div>
 
 
-                                    <div class="mt-0.5 text-xs font-semibold text-slate-400">
+                                    <div class="mt-0.5 text-xs font-semibold text-(--ui-text-muted)">
 
                                         {{ $customer->phone ?: 'بدون هاتف' }}
 
@@ -858,7 +858,7 @@
                                 </div>
 
 
-                                <span class="text-indigo-600">
+                                <span class="text-(--ui-primary-text)">
                                     اختيار
                                 </span>
 
@@ -866,7 +866,7 @@
 
                         @empty
 
-                            <div role="status" class="py-8 text-center text-xs font-bold text-slate-500">
+                            <div role="status" class="py-8 text-center text-xs font-bold text-(--ui-text-muted)">
 
                                 لا يوجد زبائن مطابقون للبحث
 
@@ -888,25 +888,25 @@
     ========================================================== --}}
     @if ($showCustomerPhoneModal)
         <div
-            class="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/60 p-4"
+            class="fixed inset-0 z-[130] flex items-center justify-center bg-(--ui-overlay) p-4"
             wire:key="customer-phone-modal"
             x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))"
             x-on:keydown.escape.prevent.stop="$wire.set('showCustomerPhoneModal', false)"
         >
             <div
-                class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                class="w-full max-w-md overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl"
                 dir="rtl"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="pos-customer-phone-title"
                 @click.stop
             >
-                <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
                     <div>
-                        <h2 id="pos-customer-phone-title" class="text-sm font-black text-slate-900">الزبون لا يملك رقم هاتف</h2>
-                        <div class="mt-0.5 text-xs font-bold text-slate-500">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
+                        <h2 id="pos-customer-phone-title" class="text-sm font-black text-(--ui-text)">الزبون لا يملك رقم هاتف</h2>
+                        <div class="mt-0.5 text-xs font-bold text-(--ui-text-muted)">أضف الرقم أو افتح واتساب واختر الزبون بالاسم.</div>
                     </div>
-                    <button type="button" wire:click="$set('showCustomerPhoneModal', false)" aria-label="إغلاق نافذة رقم الهاتف" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
+                    <button type="button" wire:click="$set('showCustomerPhoneModal', false)" aria-label="إغلاق نافذة رقم الهاتف" class="rounded-lg p-1.5 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                 </div>
 
                 <div class="space-y-3 p-4">
@@ -918,11 +918,11 @@
                         inputmode="tel"
                         placeholder="رقم هاتف الزبون..."
                         autocomplete="off"
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center text-sm font-black outline-none focus:border-indigo-500 focus:bg-white"
+                        class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-3 text-center text-sm font-black outline-none focus:border-(--ui-primary) focus:bg-(--ui-surface)"
                     >
 
                     @error('customerPhoneInput')
-                        <div role="alert" class="text-xs font-bold text-rose-600">{{ $message }}</div>
+                        <div role="alert" class="text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div>
                     @enderror
 
                     <div class="grid grid-cols-2 gap-2">
@@ -930,7 +930,7 @@
                             type="button"
                             wire:click="saveCustomerPhone"
                             wire:loading.attr="disabled"
-                            class="rounded-xl bg-emerald-600 px-3 py-3 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-60"
+                            class="rounded-lg bg-(--ui-success) px-3 py-3 text-xs font-black text-white hover:bg-(--ui-success-hover) disabled:opacity-60"
                         >
                             حفظ الرقم
                         </button>
@@ -948,7 +948,7 @@
                                     '_blank'
                                 );
                             "
-                            class="rounded-xl border border-green-200 bg-green-50 px-3 py-3 text-xs font-black text-green-700 hover:bg-green-100"
+                            class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-3 py-3 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)"
                         >
                             فتح واتساب واختيار الاسم
                         </button>
@@ -957,7 +957,7 @@
                     <button
                         type="button"
                         wire:click="$set('showCustomerPhoneModal', false)"
-                        class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                        class="w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-xs font-bold text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)"
                     >
                         إلغاء
                     </button>
@@ -967,36 +967,36 @@
     @endif
 
     @if ($showDeliveryDetailsModal)
-        <div class="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="pos-delivery-title" dir="rtl">
-            <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
+        <div class="fixed inset-0 z-[110] flex items-center justify-center bg-(--ui-overlay) p-4" role="dialog" aria-modal="true" aria-labelledby="pos-delivery-title" dir="rtl">
+            <div class="w-full max-w-lg rounded-lg bg-(--ui-surface) p-5 shadow-2xl">
                 <div class="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <h2 id="pos-delivery-title" class="font-black text-slate-900">بيانات التوصيل</h2>
-                        <p class="mt-1 text-xs text-slate-500">هذه البيانات ستظهر وتحفظ مع الفاتورة.</p>
+                        <h2 id="pos-delivery-title" class="font-black text-(--ui-text)">بيانات التوصيل</h2>
+                        <p class="mt-1 text-xs text-(--ui-text-muted)">هذه البيانات ستظهر وتحفظ مع الفاتورة.</p>
                     </div>
-                    <button type="button" wire:click="$set('showDeliveryDetailsModal', false)" aria-label="إغلاق بيانات التوصيل" class="flex size-11 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
+                    <button type="button" wire:click="$set('showDeliveryDetailsModal', false)" aria-label="إغلاق بيانات التوصيل" class="flex size-11 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-secondary)"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <label class="text-xs font-black text-slate-700">الاسم
-                        <input autofocus type="text" wire:model="deliveryCustomerName" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
-                        @error('deliveryCustomerName')<span class="mt-1 block text-rose-600">{{ $message }}</span>@enderror
+                    <label class="text-xs font-black text-(--ui-text-secondary)">الاسم
+                        <input autofocus type="text" wire:model="deliveryCustomerName" class="mt-1 w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)">
+                        @error('deliveryCustomerName')<span class="mt-1 block text-(--ui-danger-text)">{{ $message }}</span>@enderror
                     </label>
-                    <label class="text-xs font-black text-slate-700">رقم الهاتف
-                        <input type="text" wire:model="deliveryCustomerPhone" inputmode="tel" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
-                        @error('deliveryCustomerPhone')<span class="mt-1 block text-rose-600">{{ $message }}</span>@enderror
+                    <label class="text-xs font-black text-(--ui-text-secondary)">رقم الهاتف
+                        <input type="text" wire:model="deliveryCustomerPhone" inputmode="tel" class="mt-1 w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)">
+                        @error('deliveryCustomerPhone')<span class="mt-1 block text-(--ui-danger-text)">{{ $message }}</span>@enderror
                     </label>
                 </div>
-                <label class="mt-3 block text-xs font-black text-slate-700">المكان / العنوان
-                    <textarea wire:model="deliveryCustomerAddress" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"></textarea>
-                    @error('deliveryCustomerAddress')<span class="mt-1 block text-rose-600">{{ $message }}</span>@enderror
+                <label class="mt-3 block text-xs font-black text-(--ui-text-secondary)">المكان / العنوان
+                    <textarea wire:model="deliveryCustomerAddress" rows="2" class="mt-1 w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)"></textarea>
+                    @error('deliveryCustomerAddress')<span class="mt-1 block text-(--ui-danger-text)">{{ $message }}</span>@enderror
                 </label>
-                <label class="mt-3 block text-xs font-black text-slate-700">ملاحظة التوصيل
-                    <textarea wire:model="deliveryNotes" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"></textarea>
-                    @error('deliveryNotes')<span class="mt-1 block text-rose-600">{{ $message }}</span>@enderror
+                <label class="mt-3 block text-xs font-black text-(--ui-text-secondary)">ملاحظة التوصيل
+                    <textarea wire:model="deliveryNotes" rows="2" class="mt-1 w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)"></textarea>
+                    @error('deliveryNotes')<span class="mt-1 block text-(--ui-danger-text)">{{ $message }}</span>@enderror
                 </label>
                 <div class="relative mt-3" x-data="{ activeDeliveryCompanyIndex: -1, deliveryCompaniesOpen: false }" x-on:click.outside="deliveryCompaniesOpen = false" x-on:keydown.escape.stop="deliveryCompaniesOpen = false">
-                    <label class="text-xs font-black text-slate-700">شركة التوصيل
+                    <label class="text-xs font-black text-(--ui-text-secondary)">شركة التوصيل
                         <input
                             type="search"
                             value="{{ $deliveryCompanySearch }}"
@@ -1007,11 +1007,11 @@
                             x-on:keydown.arrow-up.prevent="activeDeliveryCompanyIndex = Math.max(activeDeliveryCompanyIndex - 1, 0)"
                             x-on:keydown.enter.prevent="if (activeDeliveryCompanyIndex >= 0) $refs.deliveryCompanyResults.children[activeDeliveryCompanyIndex]?.click()"
                             placeholder="ابحث بالاسم أو الهاتف"
-                            @class(['mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500', 'font-black text-blue-700' => $deliveryCompanyId !== null])
+                            @class(['mt-1 w-full rounded-lg border border-(--ui-border) px-3 py-2.5 text-sm outline-none focus:border-(--ui-primary)', 'font-black text-(--ui-primary-text)' => $deliveryCompanyId !== null])
                         >
                     </label>
                     @if (trim($this->deliveryCompanySearch) !== '')
-                        <div x-cloak x-show="deliveryCompaniesOpen" x-ref="deliveryCompanyResults" class="absolute inset-x-0 top-full z-40 mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                        <div x-cloak x-show="deliveryCompaniesOpen" x-ref="deliveryCompanyResults" class="absolute inset-x-0 top-full z-40 mt-1 max-h-40 overflow-y-auto rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-xl">
                             @forelse ($this->deliveryCompanies as $company)
                                 <button
                                     type="button"
@@ -1020,22 +1020,22 @@
                                     x-on:click="deliveryCompaniesOpen = false"
                                     x-on:mouseenter="activeDeliveryCompanyIndex = {{ $loop->index }}"
                                     x-bind:class="activeDeliveryCompanyIndex === {{ $loop->index }} ? 'search-result-active' : ''"
-                                    @class(['flex w-full justify-between px-3 py-2 text-right text-sm hover:bg-blue-50', 'bg-blue-50 font-black text-blue-700' => $deliveryCompanyId === $company->id])
-                                ><span>{{ $company->name }}</span><span dir="ltr" class="text-slate-500">{{ $company->phone }}</span></button>
+                                    @class(['flex w-full justify-between px-3 py-2 text-right text-sm hover:bg-(--ui-primary-soft)', 'bg-(--ui-primary-soft) font-black text-(--ui-primary-text)' => $deliveryCompanyId === $company->id])
+                                ><span>{{ $company->name }}</span><span dir="ltr" class="text-(--ui-text-muted)">{{ $company->phone }}</span></button>
                             @empty
-                                <p class="px-3 py-2 text-xs text-slate-500">لا توجد نتائج مطابقة.</p>
+                                <p class="px-3 py-2 text-xs text-(--ui-text-muted)">لا توجد نتائج مطابقة.</p>
                             @endforelse
                         </div>
                     @endif
-                    @error('deliveryCompanyId')<span class="mt-1 block text-rose-600">اختر شركة التوصيل.</span>@enderror
+                    @error('deliveryCompanyId')<span class="mt-1 block text-(--ui-danger-text)">اختر شركة التوصيل.</span>@enderror
                 </div>
                 <div class="mt-4 grid grid-cols-2 gap-2" data-pos-delivery-actions>
                     <button type="button" wire:click="confirmDeliveryDetails('checkout')" wire:loading.attr="disabled" wire:target="confirmDeliveryDetails"
                         data-pos-delivery-save
-                        class="rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-50 disabled:opacity-50">💾 حفظ</button>
+                        class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-surface) px-4 py-3 text-sm font-black text-(--ui-primary-text) hover:bg-(--ui-primary-soft) disabled:opacity-50">💾 حفظ</button>
                     <button type="button" wire:click="confirmDeliveryDetails('checkoutAndPrint')" wire:loading.attr="disabled" wire:target="confirmDeliveryDetails"
                         data-pos-delivery-save-print
-                        class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700 disabled:opacity-50"><flux:icon.printer class="inline size-4 align-text-bottom" aria-hidden="true" /> حفظ وطباعة</button>
+                        class="rounded-lg bg-(--ui-primary) px-4 py-3 text-sm font-black text-white hover:bg-(--ui-primary-hover) disabled:opacity-50"><flux:icon.printer class="inline size-4 align-text-bottom" aria-hidden="true" /> حفظ وطباعة</button>
                 </div>
             </div>
         </div>

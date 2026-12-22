@@ -183,17 +183,17 @@
     .wp-btn-save:not(:disabled):hover { background: var(--color-wp-success-hover); }
     .wp-btn-secondary { background: var(--color-wp-surface); color: var(--color-wp-text); border-color: var(--color-wp-border-strong); }
     .wp-btn-secondary:not(:disabled):hover { background: var(--color-wp-surface-alt); border-color: var(--color-wp-primary); color: var(--color-wp-primary); }
-    .wp-btn-soft { background: var(--color-wp-primary-soft); color: var(--color-wp-primary-hover); }
-    .wp-btn-soft:not(:disabled):hover { background: #dbe7ff; }
+    .wp-btn-soft { background: var(--color-wp-primary-soft); color: var(--ui-primary-text); }
+    .wp-btn-soft:not(:disabled):hover { background: color-mix(in srgb, var(--ui-primary) 20%, transparent); }
     .wp-btn-danger { background: var(--color-wp-danger); color: #ffffff; }
     .wp-btn-danger:not(:disabled):hover { background: #991b1b; }
     /* Soft actions that still say what they do: green settles money, amber edits, red deletes. */
-    .wp-btn-success-soft { background: var(--color-wp-success-soft); color: #05664a; border-color: #a7dcc6; }
-    .wp-btn-success-soft:not(:disabled):hover { background: #d3eee2; }
-    .wp-btn-warning-soft { background: var(--color-wp-warning-soft); color: #7a3a07; border-color: #f5d59a; }
-    .wp-btn-warning-soft:not(:disabled):hover { background: #ffe9c2; }
-    .wp-btn-danger-soft { background: var(--color-wp-danger-soft); color: var(--color-wp-danger); border-color: #f3b9b9; }
-    .wp-btn-danger-soft:not(:disabled):hover { background: #fbd5d5; }
+    .wp-btn-success-soft { background: var(--color-wp-success-soft); color: var(--ui-success-text); border-color: color-mix(in srgb, var(--ui-success) 35%, transparent); }
+    .wp-btn-success-soft:not(:disabled):hover { background: color-mix(in srgb, var(--ui-success) 22%, transparent); }
+    .wp-btn-warning-soft { background: var(--color-wp-warning-soft); color: var(--ui-warning-text); border-color: color-mix(in srgb, var(--ui-warning) 45%, transparent); }
+    .wp-btn-warning-soft:not(:disabled):hover { background: color-mix(in srgb, var(--ui-warning) 25%, transparent); }
+    .wp-btn-danger-soft { background: var(--color-wp-danger-soft); color: var(--ui-danger-text); border-color: color-mix(in srgb, var(--ui-danger) 35%, transparent); }
+    .wp-btn-danger-soft:not(:disabled):hover { background: color-mix(in srgb, var(--ui-danger) 22%, transparent); }
     .wp-btn-ghost { background: transparent; color: var(--color-wp-text-muted); }
     .wp-btn-ghost:not(:disabled):hover { background: var(--color-wp-bg); color: var(--color-wp-text); }
     .wp-btn-sm { min-height: 1.75rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; }
@@ -207,7 +207,7 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; font-weight: 700; line-height: 1.25;
         background: rgb(23 36 58 / 0.08); color: inherit; border: 1px solid rgb(23 36 58 / 0.12);
     }
-    :is(.wp-btn-primary, .wp-btn-save, .wp-btn-danger) .wp-kbd { background: rgb(255 255 255 / 0.18); border-color: rgb(255 255 255 / 0.28); }
+    :is(.wp-btn-primary, .wp-btn-save, .wp-btn-danger) .wp-kbd { background: rgb(0 0 0 / 0.18); border-color: rgb(255 255 255 / 0.28); }
 
     .wp-spinner { width: 1rem; height: 1rem; border-radius: 9999px; border: 2px solid currentColor; border-inline-end-color: transparent; animation: wp-spin 700ms linear infinite; }
     @keyframes wp-spin { to { transform: rotate(360deg); } }
@@ -272,19 +272,19 @@
 
     /* ===== Badges and alerts ===== */
     .wp-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
-    .wp-badge-success { background: var(--color-wp-success-soft); color: #05664a; }
-    .wp-badge-primary { background: var(--color-wp-primary-soft); color: var(--color-wp-primary-hover); }
-    .wp-badge-warning { background: var(--color-wp-warning-soft); color: #92400e; }
-    .wp-badge-danger { background: var(--color-wp-danger-soft); color: var(--color-wp-danger); }
-    .wp-badge-neutral { background: #eef2f6; color: #475569; }
+    .wp-badge-success { background: var(--color-wp-success-soft); color: var(--ui-success-text); }
+    .wp-badge-primary { background: var(--color-wp-primary-soft); color: var(--ui-primary-text); }
+    .wp-badge-warning { background: var(--color-wp-warning-soft); color: var(--ui-warning-text); }
+    .wp-badge-danger { background: var(--color-wp-danger-soft); color: var(--ui-danger-text); }
+    .wp-badge-neutral { background: var(--ui-surface-sunken); color: var(--ui-text-secondary); }
 
     /* Inline alerts stay in the page: resources/js/livewire-flash-notices.js turns any [role="alert"] into a toast. */
     .wp-alert { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid; border-radius: var(--wp-radius); font-size: 0.8125rem; }
     .wp-alert svg { width: 1.125rem; height: 1.125rem; flex: none; margin-top: 0.0625rem; }
-    .wp-alert-success { background: var(--color-wp-success-soft); border-color: #a7dcc6; color: #05523b; }
-    .wp-alert-info { background: var(--color-wp-primary-soft); border-color: #bcd1fb; color: #173f8f; }
-    .wp-alert-warning { background: var(--color-wp-warning-soft); border-color: #f5d59a; color: #7a3a07; }
-    .wp-alert-danger { background: var(--color-wp-danger-soft); border-color: #f3b9b9; color: #8f1616; }
+    .wp-alert-success { background: var(--color-wp-success-soft); border-color: color-mix(in srgb, var(--ui-success) 35%, transparent); color: var(--ui-success-text); }
+    .wp-alert-info { background: var(--color-wp-primary-soft); border-color: color-mix(in srgb, var(--ui-primary) 35%, transparent); color: var(--ui-primary-text); }
+    .wp-alert-warning { background: var(--color-wp-warning-soft); border-color: color-mix(in srgb, var(--ui-warning) 45%, transparent); color: var(--ui-warning-text); }
+    .wp-alert-danger { background: var(--color-wp-danger-soft); border-color: color-mix(in srgb, var(--ui-danger) 35%, transparent); color: var(--ui-danger-text); }
 
     /* ===== Stat tiles ===== */
     .wp-stat { padding: 0.75rem 0.875rem; }

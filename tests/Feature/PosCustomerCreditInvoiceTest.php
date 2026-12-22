@@ -334,7 +334,7 @@ test('the cost window and the below-cost warning count fractional quantities', f
     // 2.5 kg × 4 = 10.00 cost and 25.00 − 10.00 = 15.00 profit, not 2 kg × 4 = 8.00 and 17.00.
     $component->call('updateCartField', $lineKey, 'quantity', '2.5')
         ->call('openCostModal')
-        ->assertSeeHtml('data-label="إ. التكلفة" class="p-2 text-center font-mono text-rose-700')
+        ->assertSeeHtml('data-label="إ. التكلفة" class="p-2 text-center font-mono text-(--ui-danger-text)')
         ->assertSeeHtml('max-sm:before:content-[attr(data-label)]">10.00</td>')
         ->assertSeeHtml('max-sm:before:content-[attr(data-label)]" dir="ltr">15.00</td>')
         ->assertSet('expected_profit', 15.0);

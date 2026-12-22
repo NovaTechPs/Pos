@@ -5670,12 +5670,12 @@ new class extends Component {
 };
 ?>
 <div class="pos-page" data-pos-page>
-    <div wire:ignore data-pos-save-overlay style="display: none" class="fixed inset-0 z-[9999] items-center justify-center bg-slate-950/50 p-6 backdrop-blur-sm" role="status" aria-live="polite" aria-label="جارٍ حفظ الفاتورة">
-        <div class="w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl" dir="rtl">
+    <div wire:ignore data-pos-save-overlay style="display: none" class="fixed inset-0 z-[9999] items-center justify-center bg-(--ui-overlay) p-6" role="status" aria-live="polite" aria-label="جارٍ حفظ الفاتورة">
+        <div class="w-full max-w-sm rounded-lg bg-(--ui-surface) p-8 text-center shadow-2xl" dir="rtl">
             <img src="{{ asset('wasla-logo.svg') }}" alt="وصلة" class="mx-auto mb-6 h-20 max-w-full object-contain">
-            <span aria-hidden="true" class="mx-auto mb-5 block size-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600 motion-reduce:animate-none"></span>
-            <p class="text-lg font-bold text-slate-900">جارٍ حفظ الفاتورة…</p>
-            <p class="mt-3 text-sm leading-7 text-slate-500">يرجى الانتظار حتى تظهر نتيجة الحفظ. لا حاجة للضغط مرة أخرى.</p>
+            <span aria-hidden="true" class="mx-auto mb-5 block size-10 animate-spin rounded-full border-4 border-(--ui-primary)/30 border-t-(--ui-primary) motion-reduce:animate-none"></span>
+            <p class="text-lg font-bold text-(--ui-text)">جارٍ حفظ الفاتورة…</p>
+            <p class="mt-3 text-sm leading-7 text-(--ui-text-muted)">يرجى الانتظار حتى تظهر نتيجة الحفظ. لا حاجة للضغط مرة أخرى.</p>
         </div>
     </div>
     <div dir="rtl" class="pos-workspace bg-slate-100 font-sans select-none">
@@ -6220,39 +6220,39 @@ new class extends Component {
             </div>
 
             @if ($showCustomerPaymentModal)
-                <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4"
+                <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-(--ui-overlay) p-4"
                     wire:key="sales-customer-payment-modal" x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))"
                     x-on:keydown.escape.prevent.stop="$wire.set('showCustomerPaymentModal', false)">
-                    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                    <div class="w-full max-w-md overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl"
                         dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pos-customer-payment-title" @click.stop>
-                        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
                             <div>
-                                <div id="pos-customer-payment-title" class="text-sm font-black text-slate-900">
+                                <div id="pos-customer-payment-title" class="text-sm font-black text-(--ui-text)">
                                     كم دفع الزبون؟
                                 </div>
-                                <div class="mt-0.5 text-xs font-bold text-slate-500">
+                                <div class="mt-0.5 text-xs font-bold text-(--ui-text-muted)">
                                     تُحفظ ضمن فواتير المبيعات، ويُسجّل في الشيفت المبلغ المدفوع فقط. أدخل صفرًا للبيع الآجل.
                                 </div>
                             </div>
 
                             <button type="button" wire:click="$set('showCustomerPaymentModal', false)" aria-label="إغلاق نافذة الدفع"
-                                class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-500">
+                                class="rounded-lg p-1.5 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken) focus-visible:outline-2 focus-visible:outline-(--ui-primary)">
                                 <flux:icon.x-mark class="size-5" aria-hidden="true" />
                             </button>
                         </div>
 
                         <div class="p-4">
                             <div class="mb-3 grid grid-cols-2 gap-2">
-                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                                    <div class="text-xs font-black text-slate-500">إجمالي الفاتورة</div>
-                                    <div class="mt-1 font-mono text-xl font-black text-slate-900">
+                                <div class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-3 text-center">
+                                    <div class="text-xs font-black text-(--ui-text-muted)">إجمالي الفاتورة</div>
+                                    <div class="mt-1 font-mono text-xl font-black text-(--ui-text)">
                                         {{ number_format($this->amountDue, 2) }}
                                     </div>
                                 </div>
 
-                                <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-center">
-                                    <div class="text-xs font-black text-indigo-600">المبلغ المدفوع</div>
-                                    <div class="mt-1 font-mono text-xl font-black text-indigo-700">
+                                <div class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-3 text-center">
+                                    <div class="text-xs font-black text-(--ui-primary-text)">المبلغ المدفوع</div>
+                                    <div class="mt-1 font-mono text-xl font-black text-(--ui-primary-text)">
                                         {{ number_format((float) $customerPaymentAmount, 2) }}
                                     </div>
                                 </div>
@@ -6260,56 +6260,56 @@ new class extends Component {
 
                             <div class="mb-3 grid grid-cols-3 gap-2">
                                 <button type="button" wire:click="setCustomerPaymentAmount(0)"
-                                    class="rounded-xl border border-slate-200 bg-white px-2 py-3 text-xs font-black text-slate-700 hover:border-slate-400 hover:bg-slate-50">
+                                    class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 py-3 text-xs font-black text-(--ui-text-secondary) hover:border-(--ui-border-strong) hover:bg-(--ui-surface-alt)">
                                     لم يدفع
-                                    <span class="mt-1 block font-mono text-xs text-slate-400">0.00</span>
+                                    <span class="mt-1 block font-mono text-xs text-(--ui-text-muted)">0.00</span>
                                 </button>
 
                                 <button type="button"
                                     wire:click="setCustomerPaymentAmount({{ $this->amountDue / 2 }})"
-                                    class="rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-xs font-black text-amber-800 hover:bg-amber-100">
+                                    class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-2 py-3 text-xs font-black text-(--ui-warning-text) hover:bg-(--ui-warning-soft)">
                                     جزء
-                                    <span class="mt-1 block text-xs text-amber-600">نصف المبلغ</span>
+                                    <span class="mt-1 block text-xs text-(--ui-warning-text)">نصف المبلغ</span>
                                 </button>
 
                                 <button type="button" wire:click="setCustomerPaymentAmount({{ $this->amountDue }})"
-                                    class="rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-xs font-black text-emerald-800 hover:bg-emerald-100">
+                                    class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-2 py-3 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     كامل
-                                    <span class="mt-1 block text-xs text-emerald-600">دفع كامل</span>
+                                    <span class="mt-1 block text-xs text-(--ui-success-text)">دفع كامل</span>
                                 </button>
                             </div>
 
-                            <label for="pos-customer-payment-amount" class="mb-1 block text-xs font-black text-slate-600">
+                            <label for="pos-customer-payment-amount" class="mb-1 block text-xs font-black text-(--ui-text-secondary)">
                                 أو أدخل المبلغ يدوياً
                             </label>
 
                             <input id="pos-customer-payment-amount" data-pos-dialog-initial-focus type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
                                 inputmode="decimal" wire:model.live.debounce.300ms="customerPaymentAmount"
-                                class="h-12 w-full rounded-xl border-2 border-indigo-200 bg-white px-3 text-center font-mono text-xl font-black text-indigo-800 outline-none focus:border-indigo-500"
+                                class="h-12 w-full rounded-lg border-2 border-(--ui-primary)/30 bg-(--ui-surface) px-3 text-center font-mono text-xl font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                                 autofocus>
 
                             <div
-                                class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-500">
+                                class="mt-3 rounded-lg bg-(--ui-surface-alt) px-3 py-2 text-center text-xs font-bold text-(--ui-text-muted)">
                                 المتبقي بعد الدفع:
-                                <span class="font-mono font-black text-rose-600">
+                                <span class="font-mono font-black text-(--ui-danger-text)">
                                     {{ number_format(max(0, (float) $this->amountDue - (float) $customerPaymentAmount), 2) }}
                                 </span>
                             </div>
 
                             <div class="mt-4 grid grid-cols-2 gap-2">
                                 <button type="button" wire:click="$set('showCustomerPaymentModal', false)"
-                                    class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-black text-slate-600 hover:bg-slate-50">
+                                    class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-4 py-3 text-xs font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">
                                     إلغاء
                                 </button>
 
                                 <button type="button" wire:click="confirmCustomerPayment"
-                                    class="rounded-xl bg-indigo-600 px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-indigo-700">
+                                    class="rounded-lg bg-(--ui-primary) px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-(--ui-primary-hover)">
                                     تأكيد وحفظ الفاتورة
                                 </button>
                             </div>
 
                             <button type="button" data-remove-customer-checkout wire:click="removeCustomerAndCheckout"
-                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-100">
+                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-2.5 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">
                                 <flux:icon.user-minus class="size-4" />
                                 إزالة الزبون وحفظ كفاتورة نقدية
                             </button>

@@ -165,7 +165,7 @@
                 >
 
                     @if ($isPayment && empty($purchaseId) && (! $paymentId || ! $voucherLocked))
-                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
+                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-(--ui-primary)/30 bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
                             <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>
@@ -179,7 +179,7 @@
                         </div>
                     </div>
                     @elseif (!$paymentId)
-                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
+                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-md border border-(--ui-primary)/30 bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
                             <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>

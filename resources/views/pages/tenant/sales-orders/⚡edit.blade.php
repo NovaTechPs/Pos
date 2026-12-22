@@ -252,7 +252,7 @@ new class extends Component
             <div class="relative md:col-span-6">
                 <label class="wp-label mb-1 block">الزبون</label>
                 @if ($customer)
-                    <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-[#a7dcc6] bg-wp-success-soft px-3">
+                    <div class="flex h-[var(--wp-control-height)] items-center gap-2 rounded-md border border-(--ui-success)/30 bg-wp-success-soft px-3">
                         <div class="min-w-0 flex-1 truncate text-sm font-black" data-order-customer>{{ $customer->name }}
                             <span class="mr-1 text-xs font-semibold text-emerald-700">{{ $customer->phone ?: 'بدون هاتف' }}</span></div>
                         <span class="font-mono text-xs font-bold text-slate-600">الرصيد: {{ number_format((float) $customer->current_balance, 2) }}</span>

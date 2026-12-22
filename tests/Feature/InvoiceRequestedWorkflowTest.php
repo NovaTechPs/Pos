@@ -106,7 +106,7 @@ test('invoice item rows have prominent separators', function (string $page): voi
     $component = Livewire::test('pages::tenant.'.$page.'.invoices')
         ->call('selectProduct', $this->product->id)
         ->call('commitRowToCart')
-        ->assertSee('<tbody class="divide-y-2 divide-slate-500">', false)
+        ->assertSee('<tbody class="divide-y-2 divide-(--ui-border-strong)">', false)
         ->assertSee('data-invoice-entry-row', false);
 })->with(['sales', 'purchases']);
 

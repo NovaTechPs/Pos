@@ -451,14 +451,14 @@
 </div>
 
 <template x-teleport="body">
-    <div x-cloak x-show="notesOpen" x-effect="if (notesOpen) $nextTick(() => $refs.notesInput?.focus())" x-on:keydown.escape.window="if (notesOpen) notesOpen = false" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="ملاحظات الفاتورة" dir="rtl">
-        <section x-on:click.outside="notesOpen = false" class="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl">
+    <div x-cloak x-show="notesOpen" x-effect="if (notesOpen) $nextTick(() => $refs.notesInput?.focus())" x-on:keydown.escape.window="if (notesOpen) notesOpen = false" class="fixed inset-0 z-[100] flex items-center justify-center bg-(--ui-overlay) p-4" role="dialog" aria-modal="true" aria-label="ملاحظات الفاتورة" dir="rtl">
+        <section x-on:click.outside="notesOpen = false" class="w-full max-w-lg rounded-lg bg-(--ui-surface) p-4 shadow-xl">
             <div class="mb-3 flex items-center justify-between">
-                <label for="pos-notes-{{ $this->getId() }}" class="font-bold text-slate-900">ملاحظات الفاتورة</label>
-                <button type="button" x-on:click="notesOpen = false" aria-label="إغلاق الملاحظات" class="flex size-11 items-center justify-center rounded-lg bg-slate-100"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
+                <label for="pos-notes-{{ $this->getId() }}" class="font-bold text-(--ui-text)">ملاحظات الفاتورة</label>
+                <button type="button" x-on:click="notesOpen = false" aria-label="إغلاق الملاحظات" class="flex size-11 items-center justify-center rounded-lg bg-(--ui-surface-sunken)"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
             </div>
-            <textarea x-ref="notesInput" id="pos-notes-{{ $this->getId() }}" data-pos-notes-input wire:model="notes" @disabled($this->invoiceIsLocked()) rows="4" placeholder="ملاحظة الفاتورة..." class="w-full rounded-xl border border-slate-200 p-3 text-base text-slate-900 focus:border-indigo-500"></textarea>
-            <button type="button" x-on:click="notesOpen = false" class="mt-3 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-bold text-white">تم</button>
+            <textarea x-ref="notesInput" id="pos-notes-{{ $this->getId() }}" data-pos-notes-input wire:model="notes" @disabled($this->invoiceIsLocked()) rows="4" placeholder="ملاحظة الفاتورة..." class="w-full rounded-lg border border-(--ui-border) p-3 text-base text-(--ui-text) focus:border-(--ui-primary)"></textarea>
+            <button type="button" x-on:click="notesOpen = false" class="mt-3 rounded-lg bg-(--ui-primary) px-5 py-2 text-sm font-bold text-white">تم</button>
         </section>
     </div>
 </template>

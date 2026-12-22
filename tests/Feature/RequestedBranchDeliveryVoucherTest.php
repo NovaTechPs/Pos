@@ -100,7 +100,7 @@ test('customers suppliers and mixed accounts can all be selected as delivery com
         ->assertSet('deliveryCompanyId', $customer->id)
         ->assertSet('deliveryCompanySearch', 'زبون التوصيل')
         ->assertSee('value="زبون التوصيل"', false)
-        ->assertSee('bg-blue-50', false);
+        ->assertSee('bg-(--ui-primary-soft) font-black', false);
 
     $component->set('deliveryCustomerName', 'مستلم')
         ->set('deliveryCustomerPhone', '0590000000')
