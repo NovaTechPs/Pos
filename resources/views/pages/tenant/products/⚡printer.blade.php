@@ -1573,6 +1573,24 @@ new class extends Component
                 svg.style.display = 'block';
                 svg.style.direction = 'ltr';
             },
+            /**
+             * Size the barcode in whole printer dots (203 dpi label printers), so every
+             * bar prints at an exact width. Returns null when it cannot fit at 2+ dots.
+             */
+            barcodeDots(barcode, widthMm, heightMm) {
+                const dotMm = 25.4 / 203;
+                const probe = {};
+                window.JsBarcode(probe, barcode, {format: 'CODE128'});
+                const modules = probe.encodings.reduce((total, part) => total + part.data.length, 0);
+                const moduleDots = Math.min(4, Math.floor(widthMm / dotMm / (modules + 20)));
+                const barDots = Math.min(120, Math.floor(heightMm / dotMm) - 28);
+                if (moduleDots < 2 || barDots < 24) return null;
+                return {
+                    moduleDots, barDots,
+                    widthMm: (modules + 20) * moduleDots * dotMm,
+                    heightMm: (barDots + 28) * dotMm
+                };
+            },
             refreshPreview() {
                 if (!document.getElementById('preview-barcode-wrapper')) return;
                 this.loadBarcodeLibrary().then(() => this.drawPreview()).catch(console.error);
@@ -1593,15 +1611,26 @@ new class extends Component
                 try { await this.loadBarcodeLibrary(); }
                 catch (err) { alert('تعذر تحميل مكتبة الباركود: ' + err.message); return; }
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                const titleHeight = data.name ? Math.min(8, h * 0.32) : 0;
                 try {
+                    const dots = this.barcodeDots(barcode, w - 2.4 - (data.price || data.sku ? 10.8 : 0), h - 2.7 - titleHeight);
+                    const moduleWidth = dots ? dots.moduleDots : 1.5;
                     window.JsBarcode(svg, barcode, {
-                        format: 'CODE128', width: 1.5, height: 40,
+                        format: 'CODE128', width: moduleWidth, height: dots ? dots.barDots : 40,
                         displayValue: true, textPosition: 'bottom',
-                        font: 'Arial', fontSize: 16, textMargin: 4,
-                        margin: 7, marginLeft: 15, marginRight: 15,
+                        font: 'Arial', fontSize: dots ? 20 : 16, textMargin: 4,
+                        margin: dots ? 2 : 7, marginLeft: moduleWidth * 10, marginRight: moduleWidth * 10,
                         background: '#fff', lineColor: '#000'
                     });
                     this.fitBarcode(svg);
+                    if (dots) {
+                        svg.setAttribute('shape-rendering', 'crispEdges');
+                        svg.style.width = `${dots.widthMm}mm`;
+                        svg.style.height = `${dots.heightMm}mm`;
+                        svg.style.maxWidth = 'none';
+                        svg.style.maxHeight = 'none';
+                        svg.style.flex = '0 0 auto';
+                    }
                 } catch (err) { alert('الباركود غير صالح للطباعة: ' + err.message); return; }
                 const barcodeSvg = new XMLSerializer().serializeToString(svg);
                 const name = this.escapeHtml(data.name || '');
@@ -1617,9 +1646,9 @@ new class extends Component
 html, body { width: ${w}mm; height: ${h}mm; padding: 0; margin: 0; overflow: hidden; background: #fff; }
 body { font-family: Tahoma, Arial, sans-serif; color: #000; }
 .label { width: ${w}mm; height: ${h}mm; padding: 1mm 1.2mm 1.3mm; display: flex; flex-direction: column; gap: 0.4mm; overflow: hidden; }
-.title { flex: 0 0 auto; max-height: 8mm; font-size: 8pt; font-weight: 800; line-height: 1.05; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
+.title { flex: 0 0 auto; max-height: ${titleHeight}mm; font-size: 8pt; font-weight: 800; line-height: 1.05; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
 .content { display: flex; flex: 1 1 0; min-height: 0; gap: 0.8mm; direction: rtl; align-items: stretch; }
-.barcode-box { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: stretch; justify-content: center; padding: 0 2.3mm 0 0.3mm; }
+.barcode-box { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .barcode-box svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
 .side { flex: 0 0 10mm; min-width: 10mm; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2mm; text-align: center; }
 .price { font: 900 14pt/1 Arial, sans-serif; }

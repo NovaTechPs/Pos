@@ -94,7 +94,7 @@ test('barcode printer keeps the barcode digits within the label height', functio
 
     expect($template)->toContain('textPosition:')
         ->and(preg_match_all('/fontSize:\s+15,/', $template))->toBe(1)
-        ->and(preg_match_all('/font: \'Arial\', fontSize:\s+16,/', $template))->toBe(1);
+        ->and(preg_match_all('/font: \'Arial\', fontSize: dots \? 20 : 16,/', $template))->toBe(1);
 });
 
 test('Enter moves to the next product field without submitting the form', function (): void {
