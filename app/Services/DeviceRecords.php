@@ -39,7 +39,11 @@ class DeviceRecords
         return config('app.desktop') && config('branch-sync.mode') === 'edge';
     }
 
-    /** Added to links between pages that run on the device, so they do not open the central copy. @return array<string, int> */
+    /**
+     * Added to links between pages that run on the device, so they do not open the central copy.
+     *
+     * @return array<string, int>
+     */
     public function localQuery(): array
     {
         return $this->enabled() ? ['local' => 1] : [];
@@ -179,7 +183,11 @@ class DeviceRecords
         });
     }
 
-    /** Changes a customer made here that was not uploaded yet; others are changed on the central system. */
+    /**
+     * Changes a customer made here that was not uploaded yet; others are changed on the central system.
+     *
+     * @param  array{name: string, phone?: ?string, email?: ?string, address?: ?string, tax_number?: ?string, type: string, opening_balance?: float|int|string|null}  $details
+     */
     public function updateParty(int $tenantId, int $partyId, array $details): Party
     {
         return DB::transaction(function () use ($tenantId, $partyId, $details): Party {
@@ -291,10 +299,10 @@ class DeviceRecords
     /** @return list<int> products whose prices changed here and did not reach the server yet: a catalog download keeps them */
     public function productsWithWaitingPrices(int $tenantId): array
     {
-        return BranchSyncOperation::query()->where('tenant_id', $tenantId)->where('operation_type', 'product.prices_updated')
+        return array_values(BranchSyncOperation::query()->where('tenant_id', $tenantId)->where('operation_type', 'product.prices_updated')
             ->whereIn('status', ['pending', 'conflict'])->get()
             ->map(fn (BranchSyncOperation $operation): int => (int) ($operation->payload['prices']['product_id'] ?? 0))
-            ->unique()->values()->all();
+            ->unique()->all());
     }
 
     /**
