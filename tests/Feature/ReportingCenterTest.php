@@ -586,6 +586,22 @@ test('print streams the complete report rather than just the visible page and sa
     expect($html)->toContain('PRINT-35')->toContain('&lt;script&gt;unsafe&lt;/script&gt;')->not->toContain('<script>unsafe</script>');
 });
 
+test('the printed statement leaves out totals notes and times and ends with the balance', function (): void {
+    ($this->makeOrder)(['invoice_number' => 'STATEMENT-LAST']);
+    $filters = ['report' => 'statement'] + array_replace($this->filters, ['party_id' => $this->customer->id]);
+    $closing = (new ReportingService($this->user))->prepare('statement', array_replace($this->filters, ['party_id' => $this->customer->id]))['summary']['رصيد آخر الفترة'];
+    $html = $this->get(route('tenant.reports.print', $filters))->assertOk()->streamedContent();
+
+    expect($html)->toContain('الحساب: '.e($this->customer->name))->toContain('STATEMENT-LAST')
+        ->toContain('الرصيد: <bdi dir="ltr">'.number_format((float) $closing, 2).'</bdi>')->toContain('data-rp-section="balance"')
+        ->not->toContain('إجمالي المدين')->not->toContain('فرق المطابقة')->not->toContain('تم الإنشاء')
+        ->not->toContain('data-print-section="summary"')->not->toContain('data-print-section="notes"')
+        ->toMatch('/<td data-col="event_date">\d{4}-\d{2}-\d{2}<\/td>/')->not->toMatch('/<td data-col="event_date">[^<]*:/')
+        ->and(strpos($html, 'data-print-section="balance"'))->toBeGreaterThan(strpos($html, '</tbody></table>'));
+
+    $this->get(route('tenant.reports.print', $filters + ['format' => 'pdf']))->assertOk()->streamedContent();
+});
+
 test('the printable report opens a preview that chooses its sections columns and rows before printing', function (): void {
     ($this->makeOrder)(['invoice_number' => 'PREVIEW-DEBT']);
     $html = $this->get(route('tenant.reports.print', ['report' => 'balances'] + $this->filters))->assertOk()->streamedContent();

@@ -31,12 +31,19 @@ class ReportPrintController extends Controller
             'tenantName' => DB::table('tenants')->where('id', $service->tenantId)->value('name'),
             'branchName' => $service->branchId ? DB::table('branches')->where('tenant_id', $service->tenantId)->where('id', $service->branchId)->value('name') : 'كل الفروع'];
 
+        $partyName = $request->integer('party_id') > 0
+            ? DB::table('parties')->where('tenant_id', $service->tenantId)->where('id', $request->integer('party_id'))->value('name')
+            : null;
+        $data['closingBalance'] = null;
+        if ($report === 'statement' && $definition['summary'] !== []) {
+            $data['partyName'] = $partyName;
+            $data['closingBalance'] = (float) $definition['summary']['رصيد آخر الفترة'];
+            $definition = $data['definition'] = ['summary' => [], 'notes' => []] + $definition;
+        }
+
         $paper = PrintPaper::forTenant((int) $service->tenantId);
         $thermalStatement = $report === 'statement' && PrintPaper::isThermal($paper);
         if ($request->input('format') === 'pdf' || $thermalStatement) {
-            $partyName = $request->integer('party_id') > 0
-                ? DB::table('parties')->where('tenant_id', $service->tenantId)->where('id', $request->integer('party_id'))->value('name')
-                : null;
             $data['filename'] = PdfFilename::forReport($report === 'statement' ? 'كشف حساب' : $data['title'], $partyName, $data['from'], $data['to']);
 
             return $thermalStatement
@@ -44,15 +51,28 @@ class ReportPrintController extends Controller
                 : $this->pdf($report, $data);
         }
 
-        return response()->stream(function () use ($definition, $data): void {
+        return response()->stream(function () use ($definition, $data, $report): void {
             echo view('pages.tenant.reports.print-header', $data)->render();
             foreach ($definition['query']->cursor() as $row) {
-                echo view('pages.tenant.reports.print-row', ['row' => $row, 'columns' => $definition['columns']])->render();
+                echo view('pages.tenant.reports.print-row', ['row' => $this->printableRow($report, $row), 'columns' => $definition['columns']])->render();
             }
-            echo '</tbody></table><footer data-print-section="footer">تم الإنشاء: '.e(now()->format('Y-m-d H:i')).' — '.e(config('app.timezone')).'</footer>';
+            echo '</tbody></table>';
+            echo $data['closingBalance'] === null
+                ? '<footer data-print-section="footer">تم الإنشاء: '.e(now()->format('Y-m-d H:i')).' — '.e(config('app.timezone')).'</footer>'
+                : '<div class="closing-balance" data-print-section="balance">الرصيد: <bdi dir="ltr">'.number_format($data['closingBalance'], 2).'</bdi></div>';
             echo view('pages.tenant.reports.print-preview', $data)->render();
             echo '</body></html>';
         }, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** The account statement prints the day of each movement without its time. */
+    private function printableRow(string $report, object $row): object
+    {
+        if ($report === 'statement' && isset($row->event_date)) {
+            $row->event_date = substr((string) $row->event_date, 0, 10);
+        }
+
+        return $row;
     }
 
     /**
@@ -80,9 +100,7 @@ class ReportPrintController extends Controller
                 'extra' => trim(substr((string) ($row->event_date ?? ''), 0, 10).(! empty($row->linked_invoice) ? ' — فاتورة '.$row->linked_invoice : '').(! empty($row->notes) ? ' — '.$row->notes : '')),
                 'values' => [$money($row->debit ?? 0), $money($row->credit ?? 0), $money($row->balance ?? 0)],
             ])->all(),
-            'totals' => collect($data['definition']['summary'])->map(fn (mixed $value, string $label): array => [
-                'label' => $label, 'value' => $money($value), 'final' => $label === 'رصيد آخر الفترة',
-            ])->values()->all(),
+            'totals' => $data['closingBalance'] === null ? [] : [['label' => 'الرصيد', 'value' => $money($data['closingBalance']), 'final' => true]],
             'notes' => null,
             'notices' => array_merge($data['definition']['notes'] ?? [], $rows->count() > self::THERMAL_ROW_LIMIT
                 ? ['يعرض الكشف أول '.self::THERMAL_ROW_LIMIT.' حركة فقط؛ اختر فترة أقصر لطباعة الباقي.'] : []),
@@ -102,7 +120,7 @@ class ReportPrintController extends Controller
     {
         $rows = $data['definition']['query']->limit(self::PDF_ROW_LIMIT + 1)->get();
         $data['truncated'] = $rows->count() > self::PDF_ROW_LIMIT;
-        $data['rows'] = $rows->take(self::PDF_ROW_LIMIT);
+        $data['rows'] = $rows->take(self::PDF_ROW_LIMIT)->map(fn (object $row): object => $this->printableRow($report, $row));
 
         return response()->streamDownload(function () use ($data): void {
             echo app('dompdf.wrapper')->loadView('pages.tenant.reports.pdf', $data)->setPaper('a4', 'landscape')->output();
