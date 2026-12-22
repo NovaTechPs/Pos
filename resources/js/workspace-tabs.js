@@ -239,6 +239,41 @@ export function openTopnavSearch(event, shellDocument) {
 }
 
 /**
+ * Ctrl+P (⌘P on a Mac) prints the open page tab. The browser would print the shell around it, which cuts the
+ * page to the size of its frame. The first tab is part of the shell itself, so the browser prints that one.
+ * The physical P key counts too, so it works with an Arabic keyboard layout. Returns true when it printed.
+ */
+export function printWorkspacePage(event, frame) {
+    const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+        && (event.code === 'KeyP' || event.key?.toLowerCase() === 'p');
+    if (!shortcut || event.isComposing || frame?.tagName !== 'IFRAME') return false;
+    let page;
+    try {
+        if (!frame.contentDocument || frame.contentDocument.readyState === 'loading') return false;
+        page = frame.contentWindow;
+    } catch { return false; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) page.print();
+
+    return true;
+}
+
+/** The browser's own print menu prints the shell: give the open page's frame the height its content needs on A4. */
+export function fitWorkspaceFrameToPaper(frame) {
+    if (frame?.tagName !== 'IFRAME') return;
+    const { width, height } = frame.style;
+    try {
+        frame.style.width = '700px';
+        frame.style.height = '0px';
+        const content = frame.contentDocument.documentElement.scrollHeight;
+        frame.style.setProperty('--workspace-print-height', `${content}px`);
+    } catch { /* The page is still loading: the stylesheet gives the frame one sheet. */ }
+    frame.style.width = width;
+    frame.style.height = height;
+}
+
+/**
  * Sends a key pressed in the workspace shell to the active page frame.
  *
  * When focus sits on the shell itself (nothing focused, or a tab button for F-keys),
@@ -486,6 +521,7 @@ function mountWorkspace(root) {
                     const contextMenu = event => openWorkspaceLinkInTab(event, childUrl.href, openPage);
                     const press = event => {
                         if (event.type === 'keydown' && openTopnavSearch(event, document)) return;
+                        if (event.type === 'keydown' && printWorkspacePage(event, frame)) return;
                         if (event.type === 'keydown' && cycleWorkspaceTab(event, state, id => { draw(); focusPage(id); })) return;
                         if (event.type !== 'keydown' || event.key === 'Enter') intercept(event, childUrl.href);
                     };
@@ -541,6 +577,7 @@ function mountWorkspace(root) {
     };
     const key = event => {
         if (openTopnavSearch(event, document)) return;
+        if (printWorkspacePage(event, views.get(state.active))) return;
         if (cycleWorkspaceTab(event, state, id => { draw(); focusPage(id); })) return;
         // Keys pressed while the shell has focus belong to the active page (barcode scans, F-keys).
         if (state.active !== 'initial' && forwardWorkspaceKey(event, views.get(state.active), document)) return;
@@ -564,6 +601,8 @@ function mountWorkspace(root) {
     document.addEventListener('mousedown', press, true);
     document.addEventListener('keydown', press, true);
     document.addEventListener('keydown', key, true);
+    const beforePrint = () => fitWorkspaceFrameToPaper(views.get(state.active));
+    window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('tenant-changed', contextChanged);
     window.addEventListener('branch-changed', contextChanged);
     window.addEventListener('workspace:open-page', openRequestedPage);
@@ -586,6 +625,7 @@ function mountWorkspace(root) {
         document.removeEventListener('mousedown', press, true);
         document.removeEventListener('keydown', press, true);
         document.removeEventListener('keydown', key, true);
+        window.removeEventListener('beforeprint', beforePrint);
         window.removeEventListener('tenant-changed', contextChanged);
         window.removeEventListener('branch-changed', contextChanged);
         window.removeEventListener('workspace:open-page', openRequestedPage);

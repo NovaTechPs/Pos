@@ -52,11 +52,19 @@
 }
 @media print {
     /* Paper shows the page itself: no menus, no page background, and the page takes the full width. */
-    :root { --ui-bg: #fff !important; }
+    :root { --ui-bg: #fff !important; --color-wp-bg: #fff !important; }
+    html { scrollbar-width: none; }
+    /* Screen-high pages would push an empty second sheet out of the printer. */
+    body.app-responsive, .app-responsive .min-h-screen { min-height: 0 !important; }
     body:has(> .workspace-shell) { display: block !important; }
     body > [data-flux-sidebar], body > [data-flux-sidebar-backdrop], body > [data-flux-header], body > .pos-mobile-header { display: none !important; }
     .workspace-toolbar { display: none !important; }
     .workspace-shell, .workspace-panels, .workspace-initial { height: auto !important; overflow: visible !important; }
+    /* A list that scrolls sideways on the screen fits its columns to the sheet instead of losing them. */
+    :is(.overflow-x-auto:has(> table), :has(> .app-table-scroll)) { overflow: visible !important; }
+    :is(.overflow-x-auto, .app-table-scroll) > table { width: 100% !important; min-width: 0 !important; }
+    :is(.overflow-x-auto, .app-table-scroll) > table :is(th, td) { padding: 0.25rem 0.3rem !important; font-size: 0.65rem !important; white-space: normal !important; }
+    .workspace-frame { display: block; width: 100%; height: var(--workspace-print-height, 100vh); border: 0; }
     .workspace-panels > [hidden] { display: none !important; }
 }
 
