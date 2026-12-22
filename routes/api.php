@@ -6,14 +6,17 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BranchSyncCatalogController;
 use App\Http\Controllers\Api\BranchSyncOperationController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\CustomerVisitController;
 use App\Http\Controllers\Api\EmployeeApiController;
 use App\Http\Controllers\Api\ExpenseController;
+use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\PartyStatementController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PosProductController;
+use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseInvoiceController;
 use App\Http\Controllers\Api\ReportCenterController;
 use App\Http\Controllers\Api\ReportController;
@@ -22,6 +25,9 @@ use App\Http\Controllers\Api\SaleOperationController;
 use App\Http\Controllers\Api\SalesInvoiceController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
+use App\Http\Controllers\Api\StockCountController;
+use App\Http\Controllers\Api\StockMovementController;
+use App\Http\Controllers\Api\StockVoucherController;
 use App\Http\Controllers\Api\ThemeController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\VoucherEditController;
@@ -48,10 +54,10 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::patch('/pos/invoices/{order}/receipt', [WholesaleWorkspaceController::class, 'updateInvoiceReceipt'])->middleware('can:sales_invoices.edit');
     Route::delete('/pos/invoices/{order}', [PosController::class, 'deleteInvoice'])->middleware('can:sales_invoices.delete');
     Route::get('/pos/products', [PosController::class, 'index'])->middleware(['can:pos.view', AddProductRanking::class]);
-    Route::post('/pos/products', [PosProductController::class, 'store'])->middleware(['can:pos.view', 'can:products.view', 'can:products.create']);
+    Route::post('/pos/products', [PosProductController::class, 'store'])->middleware(['can:pos.view', 'can:products.view', 'can:products.create', EnsureSaleIdempotency::class]);
     Route::get('/pos/products/{product}/edit', [PosProductController::class, 'edit'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
-    Route::put('/pos/products/{product}', [PosProductController::class, 'update'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
-    Route::post('/pos/product-barcodes', [PosProductController::class, 'attach'])->middleware(['can:pos.view', 'can:products.barcode.manage']);
+    Route::put('/pos/products/{product}', [PosProductController::class, 'update'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit', EnsureSaleIdempotency::class]);
+    Route::post('/pos/product-barcodes', [PosProductController::class, 'attach'])->middleware(['can:pos.view', 'can:products.barcode.manage', EnsureSaleIdempotency::class]);
     Route::get('/wholesale/parties', [WholesaleWorkspaceController::class, 'parties'])->middleware('can:wholesale_sales.view');
     Route::get('/wholesale/products', [WholesaleWorkspaceController::class, 'products'])->middleware(['can:wholesale_sales.view', AddProductRanking::class]);
     Route::post('/wholesale/orders', [WholesaleWorkspaceController::class, 'store'])->middleware(['can:wholesale_sales.create', EnsureSaleIdempotency::class]);
@@ -108,7 +114,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('can:customers.view');
     Route::post('/customers', [CustomerController::class, 'store'])->middleware(['can:customers.create', EnsureSaleIdempotency::class]);
     Route::get('/suppliers', [CustomerController::class, 'suppliers'])->middleware('can:suppliers.view');
-    Route::post('/suppliers', [CustomerController::class, 'storeSupplier'])->middleware('can:suppliers.create');
+    Route::post('/suppliers', [CustomerController::class, 'storeSupplier'])->middleware(['can:suppliers.create', EnsureSaleIdempotency::class]);
     Route::get('/parties/{party}/statement', [PartyStatementController::class, 'show']);
 
     Route::get('/orders/invoice/{invoiceNumber}', [ReturnController::class, 'findInvoice'])->middleware('can:returns.view');
@@ -127,7 +133,40 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/vouchers/payments', [VoucherController::class, 'storePayment'])->middleware(['can:accounting.payments.create', EnsureSaleIdempotency::class]);
 
     Route::get('/stock/transfers', [StockController::class, 'transfers'])->middleware('can:stock_transfers.view');
-    Route::post('/stock/transfers', [StockController::class, 'storeTransfer'])->middleware('can:stock_transfers.create');
+    Route::post('/stock/transfers', [StockController::class, 'storeTransfer'])->middleware(['can:stock_transfers.create', EnsureSaleIdempotency::class]);
+    Route::post('/stock/transfers/{transfer}/approve', [StockController::class, 'approveTransfer'])
+        ->whereNumber('transfer')->middleware(['can:stock_transfers.edit', EnsureSaleIdempotency::class]);
+    Route::post('/stock/transfers/{transfer}/cancel', [StockController::class, 'cancelTransfer'])
+        ->whereNumber('transfer')->middleware(['can:stock_transfers.delete', EnsureSaleIdempotency::class]);
+
+    Route::middleware('can:products.stock.adjust')->group(function (): void {
+        Route::get('/stock/vouchers', [StockVoucherController::class, 'index']);
+        Route::post('/stock/vouchers', [StockVoucherController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
+        Route::put('/stock/vouchers/{voucher}', [StockVoucherController::class, 'update'])->whereNumber('voucher')->middleware(EnsureSaleIdempotency::class);
+        Route::delete('/stock/vouchers/{voucher}', [StockVoucherController::class, 'destroy'])->whereNumber('voucher')->middleware(EnsureSaleIdempotency::class);
+        Route::get('/stock/counts', [StockCountController::class, 'index']);
+        Route::post('/stock/counts', [StockCountController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
+        Route::get('/stock/counts/{count}', [StockCountController::class, 'show'])->whereNumber('count');
+        Route::put('/stock/counts/{count}', [StockCountController::class, 'update'])->whereNumber('count')->middleware(EnsureSaleIdempotency::class);
+        Route::post('/stock/counts/{count}/approve', [StockCountController::class, 'approve'])->whereNumber('count')->middleware(EnsureSaleIdempotency::class);
+        Route::delete('/stock/counts/{count}', [StockCountController::class, 'destroy'])->whereNumber('count')->middleware(EnsureSaleIdempotency::class);
+    });
+
+    Route::get('/products', [ProductController::class, 'index'])->middleware('can:products.view');
+    Route::delete('/products/{product}', [ProductController::class, 'destroy'])
+        ->whereNumber('product')->middleware(['can:products.delete', EnsureSaleIdempotency::class]);
+    Route::get('/stock/movements', [StockMovementController::class, 'index'])->middleware('can:products.view');
+    // As on the web, whoever sets a branch's prices manages its offers.
+    Route::get('/offers', [OfferController::class, 'index'])->middleware('can:products.view');
+    Route::post('/offers', [OfferController::class, 'store'])->middleware(['can:products.view', EnsureSaleIdempotency::class]);
+    Route::put('/offers/{offer}', [OfferController::class, 'update'])->whereNumber('offer')->middleware(['can:products.view', EnsureSaleIdempotency::class]);
+    Route::delete('/offers/{offer}', [OfferController::class, 'destroy'])->whereNumber('offer')->middleware(['can:products.view', EnsureSaleIdempotency::class]);
+    Route::get('/categories', [CategoryController::class, 'index'])->middleware('can:categories.view');
+    Route::post('/categories', [CategoryController::class, 'store'])->middleware(['can:categories.create', EnsureSaleIdempotency::class]);
+    Route::put('/categories/{category}', [CategoryController::class, 'update'])
+        ->whereNumber('category')->middleware(['can:categories.edit', EnsureSaleIdempotency::class]);
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
+        ->whereNumber('category')->middleware(['can:categories.delete', EnsureSaleIdempotency::class]);
 
     Route::get('/reports/summary', [ReportController::class, 'summary'])->middleware('can:reports.analytics');
     Route::get('/reports', [ReportCenterController::class, 'index'])->middleware('can:reports.analytics');
@@ -139,11 +178,11 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/employee/profile', [EmployeeApiController::class, 'profile']);
     Route::get('/employees', [EmployeeApiController::class, 'index'])->middleware('can:employees.view');
     Route::get('/employee/attendance', [EmployeeApiController::class, 'attendanceIndex'])->middleware('can:employees.view');
-    Route::post('/employees', [EmployeeApiController::class, 'store'])->middleware('can:employees.create');
+    Route::post('/employees', [EmployeeApiController::class, 'store'])->middleware(['can:employees.create', EnsureSaleIdempotency::class]);
     Route::patch('/employees/{employee}', [EmployeeApiController::class, 'update'])->middleware('can:employees.edit');
     Route::get('/employee/advances/requests', [EmployeeApiController::class, 'advanceRequests'])->middleware('can:employees.advances.view');
-    Route::patch('/employee/advances/{advance}', [EmployeeApiController::class, 'updateAdvance'])->middleware('can:employees.advances.manage');
-    Route::post('/employee/advances/{advance}/pay', [EmployeeApiController::class, 'payAdvance'])->middleware('can:employees.advances.manage');
+    Route::patch('/employee/advances/{advance}', [EmployeeApiController::class, 'updateAdvance'])->middleware(['can:employees.advances.manage', EnsureSaleIdempotency::class]);
+    Route::post('/employee/advances/{advance}/pay', [EmployeeApiController::class, 'payAdvance'])->middleware(['can:employees.advances.manage', EnsureSaleIdempotency::class]);
     Route::post('/employee/attendance/clock', [EmployeeApiController::class, 'clock'])->middleware(EnsureSaleIdempotency::class);
     Route::post('/employee/attendance/scan', [EmployeeApiController::class, 'scanAttendance'])->middleware(['can:employees.view', 'throttle:30,1,attendance-scan']);
     Route::get('/employee/finances', [EmployeeApiController::class, 'finances']);

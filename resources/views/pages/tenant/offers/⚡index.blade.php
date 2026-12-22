@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductOffer;
+use App\Services\ProductOfferWriter;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -166,15 +167,8 @@ new class extends Component {
 
         $startAt = Carbon::parse($this->startAt);
         $endAt = $this->hasEndDate ? Carbon::parse($this->endAt) : null;
-        $overlaps = ProductOffer::query()
-            ->where('tenant_id', $tenantId)
-            ->where('branch_id', $this->branchId)
-            ->where('product_id', $this->productId)
-            ->where('is_active', true)
-            ->when($this->offerId, fn ($query) => $query->where('id', '!=', $this->offerId))
-            ->where('start_at', '<=', $endAt ?? now()->addYears(100))
-            ->where(fn ($query) => $query->whereNull('end_at')->orWhere('end_at', '>=', $startAt))
-            ->exists();
+        $writer = app(ProductOfferWriter::class);
+        $overlaps = $writer->overlaps((int) $tenantId, (int) $this->branchId, (int) $this->productId, $startAt, $endAt, $this->offerId);
 
         if ($this->isActive && $overlaps) {
             $this->addError('startAt', 'يوجد عرض آخر متداخل لنفس الصنف والفرع في هذه الفترة.');
@@ -192,20 +186,9 @@ new class extends Component {
             'is_active' => $this->isActive,
         ];
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($tenantId, $data): void {
-            if ($this->offerId) {
-                ProductOffer::query()->where('tenant_id', $tenantId)->whereKey($this->offerId)->update($data);
-                session()->flash('message', 'تم تعديل العرض بنجاح.');
-            } else {
-                ProductOffer::query()->create($data + ['tenant_id' => $tenantId, 'created_by' => auth()->id()]);
-                session()->flash('message', 'تمت إضافة العرض بنجاح.');
-            }
-
-            \App\Models\BranchProduct::query()->updateOrCreate([
-                'tenant_id' => $tenantId, 'branch_id' => $this->branchId, 'product_id' => $this->productId,
-            ], ['retail_price' => $this->offerRetailPrice]);
-            Product::query()->where('tenant_id', $tenantId)->whereKey($this->productId)->update(['is_price_unified' => false]);
-        });
+        $offer = $this->offerId ? ProductOffer::query()->where('tenant_id', $tenantId)->findOrFail($this->offerId) : null;
+        $writer->save((int) $tenantId, (int) auth()->id(), $data, $offer, $this->offerRetailPrice);
+        session()->flash('message', $offer ? 'تم تعديل العرض بنجاح.' : 'تمت إضافة العرض بنجاح.');
 
         $this->closeModal();
     }

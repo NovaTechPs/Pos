@@ -68,11 +68,15 @@ class PosProductController extends Controller
     /**
      * Saves the «تعديل المنتج» form with the same rules as the web: the current branch keeps its full prices,
      * alert and stock; the other branches the user may price change their retail price only; the rest stay as they are.
+     * Without «stock_quantity» the stock is left alone, so an edit kept without internet never undoes sales made meanwhile.
      */
     public function update(Request $request, int $product): JsonResponse
     {
         $user = $request->user();
         $tenantId = (int) $user->tenant_id;
+        if ($request->boolean('changes_only')) {
+            $this->fillUnchanged($request, $tenantId, $product);
+        }
         $data = $request->validate([
             'branch_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:255'],
@@ -86,7 +90,7 @@ class PosProductController extends Controller
             'branch_prices.*.retail_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'branch_prices.*.wholesale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'branch_prices.*.min_wholesale_quantity' => ['nullable', 'integer', 'min:1', 'max:999999999'],
-            'stock_quantity' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'stock_quantity' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'alert_quantity' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'offer' => ['nullable', 'array'],
             'offer.quantity' => ['required_with:offer', 'numeric', 'gt:0', 'max:999999999'],
@@ -113,7 +117,8 @@ class PosProductController extends Controller
 
         $rows = BranchProduct::query()->where('tenant_id', $tenantId)->where('product_id', $model->id)->get()->keyBy('branch_id');
         $current = $rows->get($branchId);
-        $stockChanged = abs((float) $data['stock_quantity'] - (float) ($current?->stock_quantity ?? 0)) >= 0.005;
+        $stockQuantity = (float) ($data['stock_quantity'] ?? $current?->stock_quantity ?? 0);
+        $stockChanged = abs($stockQuantity - (float) ($current?->stock_quantity ?? 0)) >= 0.005;
         abort_if($stockChanged && ! $user->can('products.stock.adjust'), 403, 'لا تملك صلاحية تعديل كمية المخزون.');
 
         if (! in_array($branchId, $editable, true)) {
@@ -126,7 +131,7 @@ class PosProductController extends Controller
         // Other branches: only the ones this user may price, where the product is already stocked.
         $otherBranchIds = collect($editable)->filter(fn (int $id): bool => $id !== $branchId && $rows->has($id) && $submitted->has($id))->values();
 
-        DB::transaction(function () use ($tenantId, $data, $model, $barcodes, $branchId, $currentPrices, $current, $stockChanged, $otherBranchIds, $submitted): void {
+        DB::transaction(function () use ($tenantId, $data, $model, $barcodes, $branchId, $currentPrices, $current, $stockQuantity, $stockChanged, $otherBranchIds, $submitted): void {
             Tenant::query()->whereKey($tenantId)->lockForUpdate()->firstOrFail();
             $conflicts = ProductBarcode::query()->where('tenant_id', $tenantId)->where('product_id', '!=', $model->id)
                 ->whereIn(DB::raw('LOWER(barcode)'), array_map('mb_strtolower', $barcodes))->pluck('barcode')->unique()->values();
@@ -144,14 +149,14 @@ class PosProductController extends Controller
                 'alert_quantity' => round((float) $data['alert_quantity'], 2), 'updated_at' => now()];
             if ($current) {
                 if ($stockChanged) {
-                    $payload = array_merge($payload, ['stock_quantity' => (float) $data['stock_quantity']], StockMovementContext::attributes());
+                    $payload = array_merge($payload, ['stock_quantity' => $stockQuantity], StockMovementContext::attributes());
                 }
                 DB::table('branch_products')->where('tenant_id', $tenantId)->where('branch_id', $branchId)
                     ->where('product_id', $model->id)->update($payload);
             } else {
                 DB::table('branch_products')->insert(array_merge(['tenant_id' => $tenantId, 'branch_id' => $branchId,
-                    'product_id' => $model->id, 'stock_quantity' => (float) $data['stock_quantity'], 'created_at' => now()],
-                    (float) $data['stock_quantity'] > 0 ? array_merge(StockMovementContext::attributes(), ['stock_source_type' => 'opening']) : [],
+                    'product_id' => $model->id, 'stock_quantity' => $stockQuantity, 'created_at' => now()],
+                    $stockQuantity > 0 ? array_merge(StockMovementContext::attributes(), ['stock_source_type' => 'opening']) : [],
                     $payload));
             }
 
@@ -176,6 +181,27 @@ class PosProductController extends Controller
         });
 
         return response()->json(['product' => $model->fresh()->load(['barcodes', 'branches']), 'message' => 'تم تحديث بيانات المنتج بنجاح.']);
+    }
+
+    /**
+     * An edit kept without internet («changes_only») names only the fields it changed; the others take the
+     * product's values of now, so it never puts back what someone else changed meanwhile.
+     */
+    private function fillUnchanged(Request $request, int $tenantId, int $productId): void
+    {
+        $branchId = (int) $request->validate(['branch_id' => ['required', 'integer'],
+            'branch_prices' => ['nullable', 'array'], 'branch_prices.*' => ['array']])['branch_id'];
+        $product = Product::query()->where('tenant_id', $tenantId)->with('barcodes')->findOrFail($productId);
+        $stock = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)->where('product_id', $product->id)->first();
+        $prices = (array) $request->input('branch_prices', []);
+        $prices[$branchId] = ($prices[$branchId] ?? []) + ['retail_price' => (float) ($stock?->retail_price ?? 0),
+            'wholesale_price' => (float) ($stock?->wholesale_price ?? 0),
+            'min_wholesale_quantity' => max(1, (int) ($stock?->min_wholesale_quantity ?? 1))];
+        $request->merge(['branch_prices' => $prices] + $request->all() + [
+            'name' => $product->name, 'category_id' => $product->category_id, 'web_category_id' => $product->web_category_id,
+            'cost_price' => (float) $product->cost_price, 'show_in_website' => (bool) ($product->show_in_website ?? true),
+            'barcodes' => $product->barcodes->pluck('barcode')->all(), 'alert_quantity' => (float) ($stock?->alert_quantity ?? 5),
+        ]);
     }
 
     /** @return Collection<int, Branch> */
