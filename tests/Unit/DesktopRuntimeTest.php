@@ -304,3 +304,41 @@ test('another device of a standalone store remembers the main device address it 
     expect($process->getErrorOutput())->toBe('')
         ->and($process->getOutput())->toContain('STATION_OK');
 });
+
+test('a PHP command that crashes while closing runs again, and a real failure is reported at once with all its output', function (): void {
+    $script = <<<'JAVASCRIPT'
+    const assert = require('node:assert/strict');
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+    const childProcess = require('node:child_process');
+    const spawn = childProcess.spawn;
+    // Stands in for PHP: "-c <ini> <program>" runs the program with Node.
+    childProcess.spawn = (command, args, options) => spawn(command, ['-e', args[2], args[1]], options);
+    const { runPhp } = require(process.argv[1]);
+    (async () => {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'waslapos-php-'));
+        const run = async (name, program) => {
+            const counter = path.join(root, name);
+            const result = await runPhp(process.execPath, counter, [`const fs = require('fs'); fs.appendFileSync(process.argv[1], 'x');
+                const runs = fs.readFileSync(process.argv[1], 'utf8').length; ${program}`], {}).then(output => ({ output }), error => ({ error: error.message }));
+            return { ...result, runs: fs.readFileSync(counter, 'utf8').length };
+        };
+        const crash = process.platform === 'win32' ? 0xC0000374 : null;
+        if (crash) {
+            assert.deepEqual(await run('recovers', `console.log('run ' + runs); process.exitCode = runs < 3 ? ${crash} : 0;`), { output: 'run 3\n', runs: 3 });
+            const always = await run('always', `process.exitCode = ${crash};`);
+            assert.equal(always.runs, 4);
+            assert.match(always.error, /PHP exited with 3221226356/);
+        }
+        const failed = await run('fails', `console.log('x'.repeat(200000) + 'the reason'); process.exitCode = 1;`);
+        assert.equal(failed.runs, 1);
+        assert.match(failed.error, /^PHP exited with 1: x+the reason\n$/);
+        fs.rmSync(root, { recursive: true, force: true });
+        console.log('PHP_RETRY_OK');
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    JAVASCRIPT;
+    $process = new Process(['node', '-e', $script, dirname(__DIR__, 2).'/resources/desktop/runtime.cjs']);
+    $process->mustRun();
+    expect($process->getOutput())->toContain('PHP_RETRY_OK');
+});
