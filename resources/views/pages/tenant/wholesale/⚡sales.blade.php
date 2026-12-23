@@ -694,6 +694,7 @@ new class extends Component {
                     $q->orWhere('invoice_number', 'like', "%{$digits}%");
                 }
             })
+            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(\App\Services\ScannedCode::documentNumber($query))])
             ->latest('id')
             ->first();
 

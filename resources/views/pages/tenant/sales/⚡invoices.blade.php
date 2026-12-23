@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\Product;
 use App\Services\PosProductSearch;
+use App\Services\ScannedCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -2089,7 +2090,7 @@ new class extends Component {
                     $query->orWhere('id', (int) $search);
                 }
             })
-            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [$search])
+            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(ScannedCode::documentNumber($search))])
             ->orderByDesc('invoice_date')
             ->orderByDesc('id')
             ->first();

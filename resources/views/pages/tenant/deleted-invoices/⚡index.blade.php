@@ -98,7 +98,7 @@ new class extends Component
                     ->tap(fn ($query) => $bin->constrainOrderKind($query, $kind))
                     ->tap(fn ($query) => $scope->apply($query, $user, DeletedInvoiceBin::SCOPES[$kind]))
                     ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                        ->where('invoice_number', 'like', '%'.$search.'%')->orWhere('customer_name', 'like', '%'.$search.'%')))
+                        ->whereInvoiceNumber($search, partial: true)->orWhere('customer_name', 'like', '%'.$search.'%')))
                     ->when($this->dateFrom, fn ($query) => $query->whereDate('deleted_at', '>=', $this->dateFrom))
                     ->when($this->dateTo, fn ($query) => $query->whereDate('deleted_at', '<=', $this->dateTo))
                     ->with('branch:id,name')
@@ -123,7 +123,8 @@ new class extends Component
                 ->when($kind === 'purchase', fn ($query) => $query->whereNotNull('d.deleted_at'))
                 ->tap(fn ($query) => $scope->apply($query, $user, DeletedInvoiceBin::SCOPES[$kind], 'd.branch_id', 'd.created_by'))
                 ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')->orWhere('p.name', 'like', '%'.$search.'%')))
+                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')
+                    ->orWhere('d.'.$numberColumn, 'like', '%'.\App\Services\ScannedCode::documentNumber($search).'%')->orWhere('p.name', 'like', '%'.$search.'%')))
                 ->when($this->dateFrom, fn ($query) => $query->whereDate('d.'.$deletedColumn, '>=', $this->dateFrom))
                 ->when($this->dateTo, fn ($query) => $query->whereDate('d.'.$deletedColumn, '<=', $this->dateTo))
                 ->orderByDesc('d.'.$deletedColumn)->limit(self::LIMIT)

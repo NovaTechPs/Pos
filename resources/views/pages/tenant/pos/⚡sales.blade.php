@@ -2786,14 +2786,14 @@ new class extends Component {
                     $q->orWhere('invoice_number', 'like', "%{$digitsOnly}%");
                 }
             })
-            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [$query])
+            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(ScannedCode::documentNumber($query))])
             ->latest('id')
             ->first();
 
         if (!$invoice) {
             $deleted = $this->onlyOwnInvoices(Order::onlyTrashed())
                 ->where('tenant_id', $tenantId)->where('branch_id', $branchId)->whereIn('type', ['pos', 'return'])
-                ->where('invoice_number', $query)->value('invoice_number');
+                ->whereInvoiceNumber($query)->value('invoice_number');
             $this->errorMessage = $deleted !== null
                 ? 'الفاتورة '.$deleted.' محذوفة.'
                 : "لم يتم العثور على فاتورة مطابقة: {$query}";

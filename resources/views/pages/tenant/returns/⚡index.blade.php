@@ -834,13 +834,14 @@ new class extends Component
             $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
             $query->where(function (Builder $matches) use ($search, $escaped, $numberColumn, $partyColumn): void {
                 $matches->whereRaw("{$numberColumn} LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
+                    ->orWhere($numberColumn, 'like', '%'.\App\Services\ScannedCode::documentNumber($search).'%')
                     ->orWhereIn($partyColumn, DB::table('parties')->select('id')->where('tenant_id', $this->tenantId())
                         ->where(fn (Builder $party) => $party->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
                             ->orWhereRaw("phone LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])));
                 if (ctype_digit($search)) {
                     $matches->orWhere('id', (int) $search);
                 }
-            })->orderByRaw("CASE WHEN {$numberColumn} = ? THEN 0 ELSE 1 END", [$search]);
+            })->orderByRaw("CASE WHEN {$numberColumn} = ? THEN 0 ELSE 1 END", [\App\Services\ScannedCode::documentNumber($search)]);
         })->orderByDesc('created_at')->orderByDesc('id');
     }
 

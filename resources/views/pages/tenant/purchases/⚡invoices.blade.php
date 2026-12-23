@@ -1900,7 +1900,8 @@ new class extends Component {
             ->where('tenant_id', $tenantId)
             ->tap(fn ($query) => $this->visiblePurchases($query))
             ->where(function ($q) use ($search) {
-                $q->where('reference_number', 'like', "%{$search}%");
+                $q->where('reference_number', 'like', "%{$search}%")
+                    ->orWhere('reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%');
                 $supplierIds = Party::query()
                     ->where('tenant_id', $this->tenantId())
                     ->where(function ($partyQuery) use ($search): void {
@@ -1916,7 +1917,7 @@ new class extends Component {
             });
 
         $purchaseId = $query
-            ->orderByRaw('CASE WHEN reference_number = ? THEN 0 ELSE 1 END', [$search])
+            ->orderByRaw('CASE WHEN reference_number = ? THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)])
             ->orderByDesc('id')
             ->value('id');
 
@@ -2532,6 +2533,7 @@ new class extends Component {
                 ->when($search !== '', function ($query) use ($search): void {
                     $query->where(function ($matches) use ($search): void {
                         $matches->where('p.reference_number', 'like', "%{$search}%")
+                            ->orWhere('p.reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%')
                             ->orWhere('s.name', 'like', "%{$search}%")
                             ->orWhere('s.phone', 'like', "%{$search}%");
 
