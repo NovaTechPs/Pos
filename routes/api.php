@@ -12,11 +12,14 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\CustomerVisitController;
 use App\Http\Controllers\Api\DailySettlementController;
+use App\Http\Controllers\Api\DeletedInvoiceController;
 use App\Http\Controllers\Api\EmployeeApiController;
+use App\Http\Controllers\Api\EmployeeTaskController;
 use App\Http\Controllers\Api\ExchangeRateController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\PartyStatementController;
+use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PosProductController;
 use App\Http\Controllers\Api\ProductController;
@@ -39,6 +42,7 @@ use App\Http\Controllers\Api\WholesaleWorkspaceController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Middleware\AddProductRanking;
 use App\Http\Middleware\EnsureSaleIdempotency;
+use App\Services\DeletedInvoiceBin;
 use Illuminate\Support\Facades\Route;
 
 // Each limit is named (throttle:max,minutes,name): unnamed limits share one counter per user or IP,
@@ -85,6 +89,14 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/pos/sales-invoices', [SalesInvoiceController::class, 'store'])->middleware(EnsureSaleIdempotency::class);
     Route::get('/pos/sales-invoices/search', [SalesInvoiceController::class, 'search'])->middleware('can:sales_invoices.view');
     Route::get('/pos/sales-invoices/setup', [SalesInvoiceController::class, 'setup'])->middleware('can:sales_invoices.view');
+    Route::get('/pos/sales-invoices/deleted', [DeletedInvoiceController::class, 'sales'])->middleware('can:sales_invoices.create');
+    Route::get('/pos/sales-invoices/deleted/{order}', [DeletedInvoiceController::class, 'sale'])
+        ->whereNumber('order')->middleware('can:sales_invoices.create');
+    Route::get('/deleted-invoices', [DeletedInvoiceController::class, 'index']);
+    Route::get('/deleted-invoices/{kind}/{id}', [DeletedInvoiceController::class, 'show'])
+        ->whereIn('kind', array_keys(DeletedInvoiceBin::KINDS))->whereNumber('id');
+    Route::post('/deleted-invoices/{kind}/{id}', [DeletedInvoiceController::class, 'store'])
+        ->whereIn('kind', array_keys(DeletedInvoiceBin::KINDS))->whereNumber('id')->middleware(EnsureSaleIdempotency::class);
     Route::get('/pos/sales-invoices/{order}/pdf', [SalesInvoiceController::class, 'pdf'])
         ->whereNumber('order')->middleware('can:sales_invoices.view');
     Route::post('/pos/sales-invoices/{order}/receipts', [SalesInvoiceController::class, 'settle'])->whereNumber('order')
@@ -197,6 +209,42 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/reports/products', [ReportCenterController::class, 'products'])->middleware('can:reports.analytics');
     Route::get('/reports/statement/document', [ReportCenterController::class, 'statementDocument'])->middleware('can:reports.analytics');
     Route::get('/reports/{report}', [ReportCenterController::class, 'show'])->middleware('can:reports.analytics');
+
+    Route::controller(EmployeeTaskController::class)->prefix('employee-tasks')->middleware('can:tasks.access')->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/{task}/status', 'status')->whereNumber('task')->middleware(EnsureSaleIdempotency::class);
+        Route::post('/{task}/steps/{step}', 'step')->whereNumber(['task', 'step'])->middleware(EnsureSaleIdempotency::class);
+        Route::middleware('can:tasks.manage')->group(function (): void {
+            Route::post('/', 'store')->middleware(EnsureSaleIdempotency::class);
+            Route::put('/{task}', 'update')->whereNumber('task');
+            Route::delete('/{task}', 'destroy')->whereNumber('task');
+            Route::get('/recurring', 'recurring');
+            Route::post('/recurring', 'storeRecurring')->middleware(EnsureSaleIdempotency::class);
+            Route::put('/recurring/{recurring}', 'updateRecurring')->whereNumber('recurring');
+            Route::post('/recurring/{recurring}/active', 'activateRecurring')->whereNumber('recurring');
+            Route::delete('/recurring/{recurring}', 'destroyRecurring')->whereNumber('recurring');
+        });
+    });
+
+    Route::controller(PayrollController::class)->prefix('payroll')->middleware('can:payroll.view')->group(function (): void {
+        Route::get('/employees', 'employees');
+        Route::get('/ledger', 'ledger');
+        Route::get('/periods', 'periods');
+        Route::get('/periods/{period}', 'period')->whereNumber('period');
+        Route::post('/periods', 'storePeriod')->middleware(['can:payroll.create', EnsureSaleIdempotency::class]);
+        Route::post('/periods/{period}/calculate', 'calculate')->whereNumber('period')->middleware('can:payroll.edit');
+        Route::post('/periods/{period}/approve', 'approve')->whereNumber('period')->middleware('can:payroll.edit');
+        Route::post('/periods/{period}/payments', 'pay')->whereNumber('period')->middleware(['can:payroll.pay', EnsureSaleIdempotency::class]);
+        Route::get('/adjustments', 'adjustments');
+        Route::post('/adjustments', 'storeAdjustment')->middleware(['can:payroll.edit', EnsureSaleIdempotency::class]);
+        Route::delete('/adjustments/{kind}/{id}', 'destroyAdjustment')->whereIn('kind', ['bonus', 'deduction'])->whereNumber('id')->middleware('can:payroll.edit');
+        Route::get('/requests/{type}', 'requests')->whereIn('type', ['leave', 'departure']);
+        Route::post('/requests/{type}', 'storeRequest')->whereIn('type', ['leave', 'departure'])->middleware(['can:payroll.edit', EnsureSaleIdempotency::class]);
+        Route::post('/requests/{type}/{id}', 'review')->whereIn('type', ['leave', 'departure'])->whereNumber('id')->middleware('can:payroll.edit');
+        Route::get('/casual-jobs', 'casualJobs');
+        Route::post('/casual-jobs', 'storeCasualJob')->middleware(['can:payroll.pay', EnsureSaleIdempotency::class]);
+        Route::delete('/casual-jobs/{job}', 'destroyCasualJob')->whereNumber('job')->middleware('can:payroll.edit');
+    });
 
     Route::get('/employee/profile', [EmployeeApiController::class, 'profile']);
     Route::get('/employees', [EmployeeApiController::class, 'index'])->middleware('can:employees.view');

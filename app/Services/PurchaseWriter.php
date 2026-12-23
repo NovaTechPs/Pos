@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class PurchaseWriter
 {
     /**
-     * @param  array{branch_id: int, supplier_id: int, purchase_id?: int|null, reference_number?: string|null,
+     * @param  array{branch_id: int, supplier_id: int, purchase_id?: int|null, restore_purchase_id?: int|null, reference_number?: string|null,
      *     invoice_date?: string|null, discount?: float|null, discount_type?: string|null, paid_amount?: float|null,
      *     payment_method?: string|null, notes?: string|null, sync_uuid?: string|null,
      *     items: list<array{product_id: int, quantity: float, price: float, bonus?: float|null, discount?: float|null,
@@ -52,6 +52,14 @@ class PurchaseWriter
 
         return DB::transaction(function () use ($user, $data, $tenantId, $branchId, $editingId, $cart, $invoiceDate, $notes,
             $paymentMethod, $supplier, $totals, $createdAt): int {
+            if (! $editingId && ! empty($data['restore_purchase_id'])) {
+                // The deleted original leaves the bin first, which frees its number for the restored invoice.
+                $bin = app(DeletedInvoiceBin::class);
+                if (! $bin->trashedPurchase($user, $tenantId, (int) $data['restore_purchase_id'])) {
+                    throw ValidationException::withMessages(['restore_purchase_id' => 'فاتورة المشتريات المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.']);
+                }
+                $bin->forgetRestored('purchase', $tenantId, (int) $data['restore_purchase_id']);
+            }
             $number = $this->invoiceNumber($tenantId, (string) ($data['reference_number'] ?? ''), $editingId);
             $previousQuantities = [];
             $previousBranchId = null;

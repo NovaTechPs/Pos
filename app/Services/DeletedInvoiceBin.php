@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Purchase;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -46,12 +48,77 @@ class DeletedInvoiceBin
         'purchase_return' => 'returns',
     ];
 
+    /** How many deleted invoices of each kind the list shows at most. */
+    private const LIMIT = 200;
+
     public function __construct(private DataScope $dataScope) {}
 
     /** The kinds of deleted invoices the user may bring back. @return list<string> */
     public function kindsFor(User $user): array
     {
         return array_values(array_filter(array_keys(self::KINDS), fn (string $kind): bool => $user->can(self::PERMISSIONS[$kind])));
+    }
+
+    /**
+     * The deleted invoices the user may bring back, newest deletion first.
+     *
+     * @param  array{kind?: ?string, search?: ?string, from?: ?string, to?: ?string}  $filters  the days are those of the deletion
+     * @return Collection<int, array{kind: string, id: int, number: string, party: ?string, branch: ?string, date: ?string, total: float, deleted_at: ?CarbonInterface}>
+     */
+    public function list(User $user, int $tenantId, array $filters = []): Collection
+    {
+        $search = trim($filters['search'] ?? '');
+        $from = ($filters['from'] ?? null) ?: null;
+        $to = ($filters['to'] ?? null) ?: null;
+        $wanted = $filters['kind'] ?? '';
+        $kinds = array_filter($this->kindsFor($user), fn (string $kind): bool => $wanted === '' || $wanted === $kind);
+        $rows = collect();
+
+        foreach ($kinds as $kind) {
+            if (in_array($kind, ['sale', 'pos', 'sale_return', 'pos_return'], true)) {
+                $orders = Order::onlyTrashed()
+                    ->where('tenant_id', $tenantId)
+                    ->tap(fn ($query) => $this->constrainOrderKind($query, $kind))
+                    ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind]))
+                    ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                        ->where('invoice_number', 'like', '%'.$search.'%')->orWhere('customer_name', 'like', '%'.$search.'%')))
+                    ->when($from, fn ($query) => $query->whereDate('deleted_at', '>=', $from))
+                    ->when($to, fn ($query) => $query->whereDate('deleted_at', '<=', $to))
+                    ->with('branch:id,name')
+                    ->latest('deleted_at')->limit(self::LIMIT)
+                    ->get(['id', 'branch_id', 'invoice_number', 'customer_name', 'invoice_date', 'created_at', 'total', 'deleted_at']);
+                $rows = $rows->concat($orders->map(fn (Order $order): array => [
+                    'kind' => $kind, 'id' => $order->id, 'number' => (string) $order->invoice_number, 'party' => $order->customer_name,
+                    'branch' => $order->branch?->name, 'date' => ($order->invoice_date ?? $order->created_at)?->format('Y-m-d'),
+                    'total' => abs((float) $order->total), 'deleted_at' => $order->deleted_at,
+                ]));
+
+                continue;
+            }
+
+            [$table, $numberColumn, $deletedColumn] = $kind === 'purchase'
+                ? ['purchases', 'reference_number', 'deleted_at']
+                : ['deleted_purchase_returns', 'reference_number', 'created_at'];
+            $records = DB::table($table.' as d')
+                ->leftJoin('parties as p', 'p.id', '=', 'd.supplier_id')
+                ->leftJoin('branches as b', 'b.id', '=', 'd.branch_id')
+                ->where('d.tenant_id', $tenantId)
+                ->when($kind === 'purchase', fn ($query) => $query->whereNotNull('d.deleted_at'))
+                ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind], 'd.branch_id', 'd.created_by'))
+                ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')->orWhere('p.name', 'like', '%'.$search.'%')))
+                ->when($from, fn ($query) => $query->whereDate('d.'.$deletedColumn, '>=', $from))
+                ->when($to, fn ($query) => $query->whereDate('d.'.$deletedColumn, '<=', $to))
+                ->orderByDesc('d.'.$deletedColumn)->limit(self::LIMIT)
+                ->get(['d.id', 'd.'.$numberColumn.' as number', 'p.name as party', 'b.name as branch', 'd.invoice_date', 'd.total', 'd.'.$deletedColumn.' as deleted_at']);
+            $rows = $rows->concat($records->map(fn (object $record): array => [
+                'kind' => $kind, 'id' => (int) $record->id, 'number' => (string) $record->number, 'party' => $record->party,
+                'branch' => $record->branch, 'date' => $record->invoice_date ? substr((string) $record->invoice_date, 0, 10) : null,
+                'total' => abs((float) $record->total), 'deleted_at' => $record->deleted_at ? Carbon::parse($record->deleted_at) : null,
+            ]));
+        }
+
+        return $rows->sortByDesc(fn (array $row): int => $row['deleted_at']?->getTimestamp() ?? 0)->values();
     }
 
     /** A deleted sales, POS or sales return invoice of the store that the user may see. */

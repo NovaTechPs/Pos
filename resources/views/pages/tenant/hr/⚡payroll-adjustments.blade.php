@@ -3,7 +3,7 @@
 use App\Models\Employee;
 use App\Models\EmployeeBonus;
 use App\Models\EmployeeDeduction;
-use App\Models\PayrollPeriod;
+use App\Services\PayrollDesk;
 use Livewire\Component;
 
 /*
@@ -12,7 +12,7 @@ use Livewire\Component;
  */
 new class extends Component
 {
-    public const CATEGORIES = ['negligence' => 'عقوبة إهمال', 'damage' => 'كسر أو إتلاف', 'lateness' => 'تأخير', 'other' => 'خصم آخر'];
+    public const CATEGORIES = PayrollDesk::DEDUCTIONS;
 
     public string $kind = 'deduction';
 
@@ -45,40 +45,18 @@ new class extends Component
             'date' => ['required', 'date'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
-        $employee = Employee::query()->findOrFail($this->employeeId);
-        if ($this->isLocked($employee->id, $this->date)) {
-            $this->addError('date', 'راتب هذه الفترة معتمد؛ سجّلها في فترة لاحقة.');
-
-            return;
-        }
-        $attributes = ['employee_id' => $employee->id, 'amount' => round((float) $this->amount, 2), 'date' => $this->date, 'reason' => trim($this->reason)];
-        $this->kind === 'bonus'
-            ? EmployeeBonus::query()->create($attributes)
-            : EmployeeDeduction::query()->create($attributes + ['category' => $this->category]);
+        $entry = app(PayrollDesk::class)->addAdjustment($this->kind, ['employee_id' => (int) $this->employeeId, 'amount' => (float) $this->amount,
+            'date' => $this->date, 'reason' => $this->reason, 'category' => $this->category]);
         $this->reset(['amount', 'reason']);
-        $this->savedMessage = ($this->kind === 'bonus' ? 'تمت إضافة المكافأة' : 'تم تسجيل الخصم').' على راتب '.$employee->first_name.'.';
+        $this->savedMessage = ($this->kind === 'bonus' ? 'تمت إضافة المكافأة' : 'تم تسجيل الخصم').' على راتب '.$entry->employee->first_name.'.';
     }
 
     public function delete(string $kind, int $id): void
     {
         $this->authorize('payroll.edit');
-        $entry = $kind === 'bonus' ? EmployeeBonus::query()->findOrFail($id) : EmployeeDeduction::query()->findOrFail($id);
-        if ($this->isLocked((int) $entry->employee_id, (string) $entry->date)) {
-            $this->savedMessage = null;
-            $this->addError('date', 'لا يمكن حذف بند داخل راتب معتمد.');
-
-            return;
-        }
-        $entry->delete();
+        $this->savedMessage = null;
+        app(PayrollDesk::class)->deleteAdjustment($kind, $id);
         $this->savedMessage = 'تم الحذف.';
-    }
-
-    /** An entry is locked once the employee's payroll for its date has been approved or paid. */
-    private function isLocked(int $employeeId, string $date): bool
-    {
-        return PayrollPeriod::query()->whereIn('status', ['approved', 'paid'])
-            ->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date)
-            ->whereHas('employeePayrolls', fn ($query) => $query->where('employee_id', $employeeId))->exists();
     }
 
     public function with(): array

@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class SalesInvoiceWriter
 {
     /**
-     * @param  array{branch_id: int, customer_id: int, order_id?: int|null, customer_order_id?: int|null, invoice_date?: string|null,
+     * @param  array{branch_id: int, customer_id: int, order_id?: int|null, customer_order_id?: int|null, restore_order_id?: int|null, invoice_date?: string|null,
      *     discount?: float|null, tax_percent?: float|null, paid_amount?: float|null, payment_method?: string|null,
      *     notes?: string|null, items: list<array{product_id: int, quantity: float, price: float, cost?: float|null,
      *     bonus?: float|null, discount?: float|null, total?: float|null}>}  $data
@@ -111,12 +111,21 @@ class SalesInvoiceWriter
                 ]);
                 $order->items()->delete();
             } else {
+                // A deleted invoice brought back from the bin takes its own number once its original is gone.
+                $restoredNumber = null;
+                if (! empty($data['restore_order_id'])) {
+                    $bin = app(DeletedInvoiceBin::class);
+                    $deleted = $bin->trashedOrder($user, $tenantId, (int) $data['restore_order_id'], 'sale')
+                        ?? throw ValidationException::withMessages(['restore_order_id' => 'الفاتورة المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.']);
+                    $restoredNumber = (string) $deleted->invoice_number;
+                    $bin->forgetRestored('sale', $tenantId, (int) $deleted->id);
+                }
                 $order = Order::query()->create($columns + [
                     'tenant_id' => $tenantId,
                     'branch_id' => $branchId,
                     'shift_id' => null,
                     'created_by' => $user->id,
-                    'invoice_number' => SalesInvoiceNumber::next($tenantId, $branchId),
+                    'invoice_number' => $restoredNumber ?? SalesInvoiceNumber::next($tenantId, $branchId),
                     'source' => 'api',
                     'paid_amount' => min($paidAmount, (float) $totals['total']),
                     'payment_status' => $paidAmount >= $totals['total'] && $totals['total'] > 0 ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid'),

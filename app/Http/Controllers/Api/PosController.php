@@ -17,6 +17,7 @@ use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\ApiShiftLedger;
 use App\Services\DataScope;
+use App\Services\DeletedInvoiceBin;
 use App\Services\DocumentNumber;
 use App\Services\OfflineSale;
 use App\Services\PartyBalance;
@@ -644,6 +645,8 @@ class PosController extends Controller
             'offline_shift_id' => ['nullable', 'integer', 'min:1'],
             'held_order_id' => ['nullable', 'integer'],
             'invoice_id' => ['nullable', 'integer', 'prohibits:held_order_id,offline_shift_id'],
+            // A deleted POS invoice sold again under its own number.
+            'restore_order_id' => ['nullable', 'integer', 'prohibits:invoice_id,held_order_id,offline_sold_at'],
             'branch_id' => ['required', 'integer'],
             'customer_id' => ['nullable', 'integer'],
             // The name printed on the invoice («اسم المستلم على الفاتورة»); empty uses the customer's name.
@@ -790,6 +793,15 @@ class PosController extends Controller
                 $notes = trim($notes.($notes !== '' ? "\n\n" : '').'ملاحظة التوصيل: '.$delivery['notes']);
             }
 
+            $restoredNumber = null;
+            if (! empty($validated['restore_order_id'])) {
+                $bin = app(DeletedInvoiceBin::class);
+                $deleted = $bin->trashedOrder($user, (int) $tenantId, (int) $validated['restore_order_id'], 'pos')
+                    ?? throw ValidationException::withMessages(['restore_order_id' => 'الفاتورة المحذوفة استُرجعت من قبل أو لم تعد في سلة المحذوفات.']);
+                $restoredNumber = (string) $deleted->invoice_number;
+                $bin->forgetRestored('pos', (int) $tenantId, (int) $deleted->id);
+            }
+
             $order = $editing ?? $held ?? new Order;
             $order->fill([
                 'tenant_id' => $tenantId,
@@ -801,7 +813,7 @@ class PosController extends Controller
                 'customer_phone' => $delivery['phone'] ?? $customer?->phone,
                 'customer_address' => $delivery['address'] ?? $customer?->address,
                 'delivery_party_id' => $delivery['party_id'] ?? null,
-                'invoice_number' => $editing->invoice_number ?? SalesInvoiceNumber::next((int) $tenantId, (int) $branchId),
+                'invoice_number' => $editing->invoice_number ?? $restoredNumber ?? SalesInvoiceNumber::next((int) $tenantId, (int) $branchId),
                 'type' => 'pos', 'source' => 'api', 'sale_kind' => 'retail',
                 'status' => 'completed',
                 'subtotal' => $subtotal,

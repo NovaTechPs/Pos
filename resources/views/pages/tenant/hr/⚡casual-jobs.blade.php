@@ -2,9 +2,7 @@
 
 use App\Models\CasualJob;
 use App\Models\Employee;
-use App\Models\Payment;
-use App\Services\EmployeePaymentVoucher;
-use Illuminate\Support\Facades\DB;
+use App\Services\PayrollDesk;
 use Livewire\Component;
 
 /*
@@ -59,32 +57,11 @@ new class extends Component
             'paymentMethod' => ['required', 'in:cash,bank_transfer,cheque'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
-        $user = auth()->user();
-        $tenantId = (int) $user->tenant_id;
-        $branchId = $user->activeBranchId();
-        $employeeId = $this->employeeId && Employee::query()->whereKey($this->employeeId)->exists() ? $this->employeeId : null;
-
-        DB::transaction(function () use ($user, $tenantId, $branchId, $employeeId): void {
-            $job = CasualJob::query()->create([
-                'tenant_id' => $tenantId, 'branch_id' => $branchId, 'employee_id' => $employeeId,
-                'worker_name' => trim($this->workerName), 'worker_phone' => trim($this->workerPhone) ?: null,
-                'title' => trim($this->title), 'job_date' => $this->jobDate, 'amount' => round((float) $this->amount, 2),
-                'payment_method' => $this->paymentMethod, 'notes' => trim($this->notes) ?: null, 'created_by' => $user->id,
-            ]);
-            $payment = Payment::query()->create([
-                'tenant_id' => $tenantId,
-                'branch_id' => $branchId,
-                'shift_id' => app(EmployeePaymentVoucher::class)->cashShiftId($tenantId, $branchId, $this->paymentMethod),
-                'created_by' => $user->id,
-                'type' => 'payment',
-                'voucher_number' => 'JOB-'.str_pad((string) $job->id, 6, '0', STR_PAD_LEFT),
-                'amount' => $job->amount,
-                'payment_method' => $this->paymentMethod,
-                'payment_date' => $this->jobDate,
-                'notes' => 'أجرة عمل مؤقت: '.$job->title.' — '.$job->worker_name.($job->notes ? ' — '.$job->notes : ''),
-            ]);
-            $job->update(['payment_id' => $payment->id]);
-        });
+        app(PayrollDesk::class)->addCasualJob(auth()->user(), auth()->user()->activeBranchId(), [
+            'worker_name' => $this->workerName, 'worker_phone' => $this->workerPhone, 'employee_id' => $this->employeeId,
+            'title' => $this->title, 'job_date' => $this->jobDate, 'amount' => $this->amount,
+            'payment_method' => $this->paymentMethod, 'notes' => $this->notes,
+        ]);
 
         $this->savedMessage = 'تم تسجيل أجرة '.trim($this->workerName).' ودفعها بسند صرف.';
         $this->reset(['workerName', 'workerPhone', 'employeeId', 'title', 'amount', 'notes']);
@@ -93,13 +70,7 @@ new class extends Component
     public function delete(int $jobId): void
     {
         $this->authorize('payroll.edit');
-        DB::transaction(function () use ($jobId): void {
-            $job = CasualJob::query()->lockForUpdate()->findOrFail($jobId);
-            $paymentId = $job->payment_id;
-            $job->update(['payment_id' => null]);
-            $job->delete();
-            Payment::query()->whereKey($paymentId)->first()?->delete();
-        });
+        app(PayrollDesk::class)->deleteCasualJob($jobId);
         $this->savedMessage = 'تم حذف العمل وسند صرفه.';
     }
 

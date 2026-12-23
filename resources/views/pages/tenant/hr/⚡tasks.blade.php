@@ -4,14 +4,12 @@ use App\Models\Employee;
 use App\Models\EmployeeRecurringTask;
 use App\Models\EmployeeTask;
 use App\Models\EmployeeTaskStep;
+use App\Services\EmployeeTaskBoard;
 use App\Services\RecurringTaskGenerator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -57,10 +55,7 @@ new #[Title('Employee Tasks')] class extends Component
 
     public function mount(): void
     {
-        $tenantId = (int) auth()->user()?->tenant_id;
-        if ($tenantId && Cache::add("recurring-employee-tasks:{$tenantId}:".today()->toDateString(), true, now()->endOfDay())) {
-            app(RecurringTaskGenerator::class)->generate($tenantId);
-        }
+        app(RecurringTaskGenerator::class)->generateOncePerDay((int) auth()->user()?->tenant_id);
     }
 
     public function updated(string $property): void
@@ -98,20 +93,9 @@ new #[Title('Employee Tasks')] class extends Component
     #[Computed]
     public function tasks(): LengthAwarePaginator
     {
-        return $this->visibleTasks()
+        return app(EmployeeTaskBoard::class)
+            ->filter($this->visibleTasks(), $this->statusFilter, $this->canManage ? $this->employeeFilter : null, $this->search)
             ->with(['employee:id,first_name,last_name,employee_code', 'steps'])
-            ->when($this->statusFilter === 'open', fn (Builder $query) => $query->open())
-            ->when($this->statusFilter === 'overdue', fn (Builder $query) => $query->open()->whereDate('due_date', '<', today()))
-            ->when(array_key_exists($this->statusFilter, EmployeeTask::STATUSES), fn (Builder $query) => $query->where('status', $this->statusFilter))
-            ->when($this->canManage && $this->employeeFilter, fn (Builder $query) => $query->where('employee_id', $this->employeeFilter))
-            ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
-                ->where('title', 'like', '%'.trim($this->search).'%')
-                ->orWhere('description', 'like', '%'.trim($this->search).'%')))
-            ->orderByRaw("CASE status WHEN 'in_progress' THEN 0 WHEN 'pending' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END")
-            ->orderByRaw('due_date IS NULL')
-            ->orderBy('due_date')
-            ->orderByRaw("CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END")
-            ->latest('id')
             ->paginate(20);
     }
 
@@ -136,12 +120,7 @@ new #[Title('Employee Tasks')] class extends Component
     #[Computed]
     public function summary(): array
     {
-        return [
-            'open' => $this->visibleTasks()->open()->count(),
-            'overdue' => $this->visibleTasks()->open()->whereDate('due_date', '<', today())->count(),
-            'today' => $this->visibleTasks()->open()->whereDate('due_date', today())->count(),
-            'completed_week' => $this->visibleTasks()->where('status', 'completed')->where('completed_at', '>=', now()->subDays(7))->count(),
-        ];
+        return app(EmployeeTaskBoard::class)->summary(auth()->user());
     }
 
     public function openCreate(): void
@@ -208,10 +187,6 @@ new #[Title('Employee Tasks')] class extends Component
         ]);
 
         $steps = $this->parsedSteps();
-        if (count($steps) > 30) {
-            throw ValidationException::withMessages(['stepsText' => 'الحد الأقصى 30 خطوة للمهمة.']);
-        }
-
         $attributes = [
             'employee_id' => $validated['employee_id'],
             'title' => trim($validated['title']),
@@ -219,39 +194,16 @@ new #[Title('Employee Tasks')] class extends Component
             'priority' => $validated['priority'],
         ];
 
-        DB::transaction(function () use ($isRecurring, $attributes, $validated, $steps): void {
-            if ($isRecurring) {
-                $recurringAttributes = [
-                    ...$attributes,
-                    'frequency' => $this->frequency,
-                    'weekdays' => $this->frequency === 'weekly' ? array_values(array_intersect(array_keys(EmployeeRecurringTask::WEEKDAYS), $this->weekdays)) : null,
-                    'day_of_month' => $this->frequency === 'monthly' ? $this->day_of_month : null,
-                    'steps' => $steps,
-                ];
-
-                if ($this->editingRecurringId) {
-                    EmployeeRecurringTask::query()->findOrFail($this->editingRecurringId)->update($recurringAttributes);
-                    session()->flash('message', 'تم تعديل المهمة المتكررة. التعديل يسري على المهام القادمة.');
-                } else {
-                    EmployeeRecurringTask::query()->create([...$recurringAttributes, 'starts_on' => today()->toDateString(), 'created_by' => auth()->id()]);
-                    app(RecurringTaskGenerator::class)->generate((int) auth()->user()->tenant_id);
-                    session()->flash('message', 'تمت إضافة المهمة المتكررة. ستظهر للموظف تلقائياً في أيامها.');
-                }
-
-                return;
-            }
-
-            $taskAttributes = [...$attributes, 'due_date' => $validated['due_date'] ?: null];
-            if ($this->editingTaskId) {
-                $task = EmployeeTask::query()->findOrFail($this->editingTaskId);
-                $task->update($taskAttributes);
-                session()->flash('message', 'تم تعديل المهمة.');
-            } else {
-                $task = EmployeeTask::query()->create([...$taskAttributes, 'created_by' => auth()->id()]);
-                session()->flash('message', 'تمت إضافة المهمة.');
-            }
-            $task->syncSteps($steps);
-        });
+        $board = app(EmployeeTaskBoard::class);
+        if ($isRecurring) {
+            $board->saveRecurring(auth()->user(), [...$attributes, 'frequency' => $this->frequency, 'weekdays' => $this->weekdays,
+                'day_of_month' => $this->day_of_month], $steps, $this->editingRecurringId);
+            session()->flash('message', $this->editingRecurringId ? 'تم تعديل المهمة المتكررة. التعديل يسري على المهام القادمة.'
+                : 'تمت إضافة المهمة المتكررة. ستظهر للموظف تلقائياً في أيامها.');
+        } else {
+            $board->save(auth()->user(), [...$attributes, 'due_date' => $validated['due_date'] ?: null], $steps, $this->editingTaskId);
+            session()->flash('message', $this->editingTaskId ? 'تم تعديل المهمة.' : 'تمت إضافة المهمة.');
+        }
 
         $this->showTaskModal = false;
         $this->resetForm();
@@ -259,35 +211,13 @@ new #[Title('Employee Tasks')] class extends Component
 
     public function setStatus(int $taskId, string $status): void
     {
-        abort_unless(array_key_exists($status, EmployeeTask::STATUSES), 422);
-        $task = $this->visibleTasks()->findOrFail($taskId);
-
-        if (! $this->canManage) {
-            abort_unless(in_array($status, ['pending', 'in_progress', 'completed'], true) && $task->status !== 'cancelled', 403);
-        }
-
-        if ($status === 'completed' && $task->hasUnfinishedSteps()) {
-            throw ValidationException::withMessages(["task.{$task->id}" => 'أكمل كل خطوات المهمة قبل إنهائها.']);
-        }
-
-        $task->update(['status' => $status]);
+        app(EmployeeTaskBoard::class)->setStatus(auth()->user(), $taskId, $status);
     }
 
     public function toggleStep(int $stepId): void
     {
-        $step = EmployeeTaskStep::query()->with('task')->findOrFail($stepId);
-        $task = $this->visibleTasks()->findOrFail($step->employee_task_id);
-        abort_if(in_array($task->status, ['completed', 'cancelled'], true), 403);
-
-        DB::transaction(function () use ($step, $task): void {
-            $step->update($step->isCompleted()
-                ? ['completed_at' => null, 'completed_by' => null]
-                : ['completed_at' => now(), 'completed_by' => auth()->id()]);
-
-            if ($task->status === 'pending' && $step->isCompleted()) {
-                $task->update(['status' => 'in_progress']);
-            }
-        });
+        $step = EmployeeTaskStep::query()->findOrFail($stepId);
+        app(EmployeeTaskBoard::class)->setStep(auth()->user(), $stepId, ! $step->isCompleted());
     }
 
     public function delete(int $taskId): void
@@ -301,10 +231,7 @@ new #[Title('Employee Tasks')] class extends Component
     {
         $this->authorize('tasks.manage');
         $recurringTask = EmployeeRecurringTask::query()->findOrFail($recurringTaskId);
-        $recurringTask->update(['is_active' => ! $recurringTask->is_active]);
-        if ($recurringTask->is_active) {
-            app(RecurringTaskGenerator::class)->generate((int) $recurringTask->tenant_id);
-        }
+        app(EmployeeTaskBoard::class)->activateRecurring($recurringTaskId, ! $recurringTask->is_active);
     }
 
     public function deleteRecurring(int $recurringTaskId): void
@@ -317,14 +244,7 @@ new #[Title('Employee Tasks')] class extends Component
     /** @return Builder<EmployeeTask> */
     private function visibleTasks(): Builder
     {
-        $query = EmployeeTask::query();
-        if ($this->canManage) {
-            return $query;
-        }
-
-        abort_unless($this->ownEmployeeId !== null, 403);
-
-        return $query->where('employee_id', $this->ownEmployeeId);
+        return app(EmployeeTaskBoard::class)->visibleTo(auth()->user());
     }
 
     /** @return array<int, string> */

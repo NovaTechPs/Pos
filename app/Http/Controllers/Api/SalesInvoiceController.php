@@ -133,6 +133,8 @@ class SalesInvoiceController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             // The «طلبية» this new invoice is made from; it is closed with the invoice.
             'customer_order_id' => ['nullable', 'integer', 'prohibits:order_id'],
+            // A deleted invoice saved back under its own number.
+            'restore_order_id' => ['nullable', 'integer', 'prohibits:order_id,offline_sold_at'],
         ] + OfflineSale::rules());
         $user = $request->user();
         $editing = ! empty($validated['order_id']);

@@ -9,14 +9,10 @@
     use App\Models\EmployeeLeave;
     use App\Models\EmployeeBonus;
     use App\Models\EmployeeDeduction;
-    use App\Models\EmployeePayment;
     use App\Models\EmployeeShift;
     use App\Models\PayrollPeriod;
     use App\Models\EmployeePayroll;
-    use App\Models\EmployeePayrollCarryover;
-    use App\Models\EmployeePayrollCarryoverApplication;
     use Illuminate\Support\Facades\DB;
-    use Illuminate\Validation\ValidationException;
     use Illuminate\Validation\Rule;
     use App\Services\PayrollCalculatorService;
     use Carbon\Carbon;
@@ -329,26 +325,11 @@
         {
             $this->authorize('payroll.edit');
             abort_unless(in_array($type, ['leave', 'departure'], true), 404);
-            $request = $type === 'leave' ? EmployeeLeave::findOrFail($id) : EmployeeDeparture::findOrFail($id);
-            abort_unless($request->status === 'pending', 422, 'تمت مراجعة الطلب سابقًا.');
-            if ($approved && $type === 'leave' && ($message = $this->leaveBalanceError($request->employee, $request->type, (string) $request->start_date, (float) $request->total_days))) {
-                $this->dispatch('toast', type: 'error', message: $message);
-
-                return;
+            try {
+                app(\App\Services\PayrollDesk::class)->review($type, $id, $approved);
+            } catch (\DomainException $exception) {
+                $this->dispatch('toast', type: 'error', message: $exception->getMessage());
             }
-            $request->update(['status' => $approved ? 'approved' : 'rejected', 'approved_by' => auth()->id()]);
-        }
-
-        /** Annual and sick leave cannot exceed the employee's yearly entitlement. */
-        private function leaveBalanceError(Employee $employee, string $type, string $startDate, float $days): ?string
-        {
-            $remaining = app(\App\Services\PayrollSettings::class)->remainingDays($employee, $type, $startDate);
-            if ($remaining === null || $days <= $remaining + 0.0001) {
-                return null;
-            }
-            $label = $type === 'annual' ? 'السنوية' : 'المرضية';
-
-            return "رصيد الإجازة {$label} المتبقي هذه السنة {$remaining} يوم، والطلب {$days} يوم. سجّل الباقي كإجازة غير مدفوعة.";
         }
 
         public function saveLeave()
@@ -361,31 +342,9 @@
                 'leave_type' => 'required',
             ]);
 
-            $hasAttendance = EmployeeAttendance::where('employee_id', $this->leave_employee_id)
-                ->whereBetween('date', [$this->leave_start_date, $this->leave_end_date])
-                ->whereNotNull('check_in')
-                ->exists();
-
-            if ($hasAttendance) {
-                $this->addError('leave_start_date', 'الموظف لديه تسجيل حضور في هذا اليوم! لا يمكن إدخال إجازة يوم كامل، يرجى تسجيلها كمغادرة ساعية من تبويب المغادرات.');
-                return;
-            }
-
-            $days = Carbon::parse($this->leave_start_date)->diffInDays(Carbon::parse($this->leave_end_date)) + 1;
-            if ($message = $this->leaveBalanceError(Employee::findOrFail($this->leave_employee_id), (string) $this->leave_type, $this->leave_start_date, (float) $days)) {
-                $this->addError('leave_type', $message);
-
-                return;
-            }
-
-            EmployeeLeave::create([
-                'employee_id' => $this->leave_employee_id,
-                'type' => $this->leave_type,
-                'start_date' => $this->leave_start_date,
-                'end_date' => $this->leave_end_date,
-                'total_days' => $days,
-                'status' => 'approved',
-                'reason' => $this->leave_reason,
+            app(\App\Services\PayrollDesk::class)->recordLeave([
+                'employee_id' => (int) $this->leave_employee_id, 'type' => (string) $this->leave_type,
+                'start_date' => $this->leave_start_date, 'end_date' => $this->leave_end_date, 'reason' => $this->leave_reason,
             ]);
 
             $this->reset(['leave_employee_id', 'leave_reason']);
@@ -427,82 +386,10 @@
                 'payment_method' => 'required|in:cash,bank_transfer,check',
             ]);
 
-            DB::transaction(function () {
-                $period = PayrollPeriod::query()->lockForUpdate()->findOrFail($this->payment_period_id);
-                if (!in_array($period->status, ['approved', 'paid'], true)) {
-                    throw ValidationException::withMessages([
-                        'payment_period_id' => 'يجب اعتماد مسير الراتب قبل تسجيل دفعة مرتبطة به.',
-                    ]);
-                }
-
-                $payroll = EmployeePayroll::query()
-                    ->where('payroll_period_id', $period->id)
-                    ->where('employee_id', $this->payment_employee_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (!$payroll) {
-                    throw ValidationException::withMessages([
-                        'payment_employee_id' => 'لا يوجد مسير راتب لهذا الموظف في الفترة المحددة.',
-                    ]);
-                }
-
-                $employeePayment = EmployeePayment::create([
-                    'employee_id' => $this->payment_employee_id,
-                    'employee_payroll_id' => $payroll->id,
-                    'amount' => round((float) $this->payment_amount, 2),
-                    'payment_date' => $this->payment_date,
-                    'payment_type' => 'payroll',
-                    'payment_method' => $this->payment_method,
-                    'notes' => $this->payment_notes,
-                ]);
-                // The salary also leaves the cash box: record it as a payment voucher for the cash reports.
-                app(\App\Services\EmployeePaymentVoucher::class)->record($employeePayment, $payroll->employee, $period->title);
-
-                $actuallyPaid = (float) EmployeePayment::query()
-                    ->where('employee_payroll_id', $payroll->id)
-                    ->where('payment_type', 'payroll')
-                    ->sum('amount');
-
-                $payroll->paid_amount = round($actuallyPaid, 2);
-                $payroll->payment_status = $actuallyPaid >= (float) $payroll->net_salary
-                    ? 'paid'
-                    : ($actuallyPaid > 0 ? 'partial' : 'unpaid');
-                $payroll->save();
-
-                // Anything paid above the approved net salary becomes a carryover,
-                // not a new loan/advance. Recompute the single source-payroll record.
-                $overpayment = max(0, round($actuallyPaid - (float) $payroll->net_salary, 2));
-                if ($overpayment > 0) {
-                    $carryover = EmployeePayrollCarryover::query()->firstOrNew([
-                        'source_payroll_id' => $payroll->id,
-                    ]);
-                    $alreadyApplied = $carryover->exists
-                        ? (float) $carryover->applications()->sum('amount')
-                        : 0.0;
-                    $remainingCarryover = max(0, round($overpayment - $alreadyApplied, 2));
-
-                    $carryover->employee_id = $payroll->employee_id;
-                    $carryover->amount = $overpayment;
-                    $carryover->remaining_amount = $remainingCarryover;
-                    $carryover->type = EmployeePayrollCarryover::TYPE_DEDUCTION;
-                    $carryover->reason = 'دفعة راتب مقدمة - مكسور من الشهر السابق';
-                    $carryover->status = $remainingCarryover > 0 ? 'pending' : 'applied';
-                    if ($remainingCarryover > 0) {
-                        $carryover->target_period_id = null;
-                    }
-                    $carryover->save();
-                }
-
-                $allPayrollsPaid = !EmployeePayroll::query()
-                    ->where('payroll_period_id', $period->id)
-                    ->where('payment_status', '!=', 'paid')
-                    ->exists();
-                if ($allPayrollsPaid) {
-                    $period->status = 'paid';
-                    $period->save();
-                }
-            });
+            app(\App\Services\PayrollDesk::class)->pay((int) $this->payment_period_id, (int) $this->payment_employee_id, [
+                'amount' => (float) $this->payment_amount, 'payment_date' => $this->payment_date,
+                'payment_method' => $this->payment_method, 'notes' => $this->payment_notes,
+            ]);
 
             $this->reset(['payment_employee_id', 'payment_amount', 'payment_notes']);
             $this->showPaymentModal = false;
@@ -545,94 +432,7 @@
         $this->authorize('payroll.edit');
             if (!$this->selectedPeriodId) return;
 
-            DB::transaction(function () {
-                $period = PayrollPeriod::query()->lockForUpdate()->findOrFail($this->selectedPeriodId);
-                if (in_array($period->status, ['approved', 'paid'], true)) {
-                    throw ValidationException::withMessages([
-                        'selectedPeriodId' => 'مسير هذه الفترة معتمد بالفعل ولا يمكن اعتماده مرة أخرى.',
-                    ]);
-                }
-
-                $payrolls = EmployeePayroll::query()
-                    ->where('payroll_period_id', $period->id)
-                    ->with('items')
-                    ->lockForUpdate()
-                    ->get();
-
-                if ($payrolls->isEmpty()) {
-                    throw ValidationException::withMessages([
-                        'selectedPeriodId' => 'احتسب الرواتب أولاً قبل اعتماد المسير.',
-                    ]);
-                }
-
-                foreach ($payrolls as $payroll) {
-                    if ((float) $payroll->paid_amount > 0 || $payroll->payments()->exists()) {
-                        throw ValidationException::withMessages([
-                            'selectedPeriodId' => 'لا يمكن اعتماد المسير بعد تسجيل دفعات عليه.',
-                        ]);
-                    }
-
-                    foreach ($payroll->items as $item) {
-                        if ($item->employee_advance_id) {
-                            $advance = EmployeeAdvance::query()->lockForUpdate()->find($item->employee_advance_id);
-                            if (!$advance || $advance->status !== 'active') {
-                                throw ValidationException::withMessages([
-                                    'selectedPeriodId' => 'تعذر اعتماد قسط سلفة؛ راجع السلف المرتبطة بالمسير.',
-                                ]);
-                            }
-                            $remaining = max(0, round((float) $advance->amount - (float) $advance->paid_amount, 2));
-                            if ((float) $item->amount > $remaining + 0.009) {
-                                throw ValidationException::withMessages([
-                                    'selectedPeriodId' => 'تغير رصيد إحدى السلف بعد احتساب المسير. أعد احتساب الفترة قبل الاعتماد.',
-                                ]);
-                            }
-                            $amount = min((float) $item->amount, $remaining);
-                            if ($amount <= 0) continue;
-                            $advance->paid_amount = round((float) $advance->paid_amount + $amount, 2);
-                            if ($advance->paid_amount >= (float) $advance->amount) {
-                                $advance->paid_amount = (float) $advance->amount;
-                                $advance->status = 'completed';
-                            }
-                            $advance->save();
-                        }
-
-                        if ($item->employee_payroll_carryover_id) {
-                            $carryover = EmployeePayrollCarryover::query()
-                                ->lockForUpdate()->find($item->employee_payroll_carryover_id);
-                            if (!$carryover || $carryover->status !== 'pending') continue;
-
-                            $alreadyApplied = EmployeePayrollCarryoverApplication::query()
-                                ->where('employee_payroll_carryover_id', $carryover->id)
-                                ->where('employee_payroll_id', $payroll->id)
-                                ->exists();
-                            if ($alreadyApplied) continue;
-
-                            $amount = min((float) $item->amount, (float) $carryover->remaining_amount);
-                            if ($amount <= 0) continue;
-
-                            EmployeePayrollCarryoverApplication::create([
-                                'employee_payroll_carryover_id' => $carryover->id,
-                                'employee_payroll_id' => $payroll->id,
-                                'amount' => round($amount, 2),
-                            ]);
-                            $carryover->remaining_amount = round((float) $carryover->remaining_amount - $amount, 2);
-                            $carryover->applied_amount = round((float) $carryover->applied_amount + $amount, 2);
-                            if ($carryover->remaining_amount <= 0) {
-                                $carryover->remaining_amount = 0;
-                                $carryover->status = 'applied';
-                                $carryover->target_period_id = $period->id;
-                            } else {
-                                // The remaining portion can be deducted from a later payroll.
-                                $carryover->target_period_id = null;
-                            }
-                            $carryover->save();
-                        }
-                    }
-                }
-
-                $period->status = 'approved';
-                $period->save();
-            });
+            app(\App\Services\PayrollDesk::class)->approve((int) $this->selectedPeriodId);
 
             session()->flash('success', 'تم اعتماد مسير الراتب وتثبيت أقساط السلف. ستظهر الدفعات الزائدة في الفترة التالية بالملاحظة المحددة.');
         }
@@ -671,23 +471,7 @@
                         && $this->ledger_month <= now()->format('Y-m')
                         ? $this->ledger_month
                         : now()->format('Y-m');
-                    $monthStart = Carbon::createFromFormat('Y-m-d', $selectedMonth . '-01')->startOfDay();
-                    $monthEnd = $monthStart->copy()->endOfMonth();
-                    $reportEnd = $monthEnd->greaterThan(today()) ? today() : $monthEnd;
-                    $startOfMonth = $monthStart->toDateString();
-                    $endOfMonth = $reportEnd->toDateString();
-                    $period = PayrollPeriod::where('tenant_id', $employee->tenant_id)->whereDate('start_date', $startOfMonth)->whereDate('end_date', $endOfMonth)->first()
-                        ?? new PayrollPeriod(['tenant_id' => $employee->tenant_id, 'start_date' => $startOfMonth, 'end_date' => $endOfMonth, 'status' => 'draft']);
-                    $preview = app(PayrollCalculatorService::class)->preview($employee, $period);
-                    $history = EmployeePayment::where('employee_id', $employee->id)->where('payment_type', 'payroll')->whereBetween('payment_date', [$startOfMonth, $endOfMonth])->latest()->get();
-                    $payments = (float) $history->sum('amount');
-                    $ledgerData = $preview + [
-                        'employee' => $employee, 'month' => $selectedMonth,
-                        'earned_salary' => $preview['basic_salary'], 'payments' => $payments,
-                        'remaining' => round($preview['net_due'] - $payments, 2),
-                        'carryover_balance' => (float) EmployeePayrollCarryover::where('employee_id', $employee->id)->whereIn('status', ['pending', 'partially_applied'])->sum('remaining_amount'),
-                        'history' => $history,
-                    ];
+                    $ledgerData = app(\App\Services\PayrollDesk::class)->ledger($employee, $selectedMonth);
                 }
             }
 
