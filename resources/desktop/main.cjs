@@ -448,7 +448,7 @@ async function start() {
         }
     });
     // Uploads are checked every 10 seconds. The full catalog (every product, price and customer) is downloaded
-    // every 15 minutes; while online, the point of sale already refreshes the products the cashier looks up.
+    // every 5 minutes; while online, the point of sale already refreshes the products the cashier looks up.
     // The day's local backup is refreshed at start-up and every hour.
     const backup = () => backupToday(dataRoot, destination =>
         runPhp(php, ini, [path.join(backend, 'resources/desktop/backup.php'), state.database, destination], phpOptions))
@@ -458,7 +458,7 @@ async function start() {
     syncTimer = setInterval(async () => {
         ticks++;
         if (!closing && ticks % 360 === 0) void backup();
-        if (!closing && synchronizes) await synchronize(ticks % 90 === 0);
+        if (!closing && synchronizes) await synchronize(ticks % 30 === 0);
     }, 10000);
     await setStartupStatus('جارٍ فتح نقطة البيع…');
     await window.loadURL(origin + '/dashboard/pos');
