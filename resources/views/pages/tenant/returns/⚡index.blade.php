@@ -27,6 +27,8 @@ use Livewire\Component;
 
 new class extends Component
 {
+    use \App\Concerns\ConfirmsReturnStockShortage;
+
     #[Locked]
     public ?int $currentReturnId = null;
 
@@ -740,19 +742,46 @@ new class extends Component
 
     private function returnQuery(): Builder
     {
-        $query = DB::table($this->kind === 'sale' ? 'orders' : 'purchase_returns')
-            ->where('tenant_id', $this->tenantId());
-        // The owner works in the branch chosen at the top; an employee sees what their data scope allows.
-        if (\App\Services\DataScope::unrestricted(auth()->user())) {
-            $query->where('branch_id', $this->branchId());
-        } else {
-            app(\App\Services\DataScope::class)->apply($query, auth()->user(), 'returns');
-        }
+        $query = $this->returnsInScope($this->kind === 'sale' ? 'orders' : 'purchase_returns');
         if ($this->kind === 'sale') {
             $query->where('type', 'return')->whereNull('deleted_at')->where('source', 'web')
                 ->whereNull('original_order_id')->whereNull('shift_id');
         } else {
             $query->whereNull('purchase_id');
+        }
+
+        return $query;
+    }
+
+    /** The number searched for when it belongs to a deleted return and to no saved one, otherwise null. */
+    private function deletedReturnNumber(): ?string
+    {
+        $search = $this->normalizedReturnSearch();
+        if ($search === '') {
+            return null;
+        }
+        $numbers = array_unique([$search, \App\Services\ScannedCode::documentNumber($search)]);
+        $numberColumn = $this->kind === 'sale' ? 'invoice_number' : 'reference_number';
+        if ($this->returnQuery()->whereIn($numberColumn, $numbers)->exists()) {
+            return null;
+        }
+        $deleted = $this->returnsInScope($this->kind === 'sale' ? 'orders' : 'deleted_purchase_returns');
+        if ($this->kind === 'sale') {
+            app(\App\Services\DeletedInvoiceBin::class)->constrainOrderKind($deleted->whereNotNull('deleted_at'), 'sale_return');
+        }
+
+        return $deleted->whereIn($numberColumn, $numbers)->value($numberColumn);
+    }
+
+    /** The rows of a returns table that the user may browse. */
+    private function returnsInScope(string $table): Builder
+    {
+        $query = DB::table($table)->where('tenant_id', $this->tenantId());
+        // The owner works in the branch chosen at the top; an employee sees what their data scope allows.
+        if (\App\Services\DataScope::unrestricted(auth()->user())) {
+            $query->where('branch_id', $this->branchId());
+        } else {
+            app(\App\Services\DataScope::class)->apply($query, auth()->user(), 'returns');
         }
 
         return $query;
@@ -851,6 +880,12 @@ new class extends Component
         if ($this->normalizedReturnSearch() === '') {
             return;
         }
+        $deletedNumber = $this->deletedReturnNumber();
+        if ($deletedNumber !== null) {
+            $this->errorMessage = 'المردود '.$deletedNumber.' محذوف.';
+
+            return;
+        }
         $id = $this->matchingReturns()->value('id');
         if ($id) {
             $this->loadReturn((int) $id);
@@ -898,8 +933,11 @@ new class extends Component
         return ['subtotal' => $subtotal, 'discount' => $discount, 'tax' => $tax, 'total' => $total, 'paid' => $paid, 'balance' => round($balance - $direction * ($total - $paid), 2)];
     }
 
-    /** @return array<string, array{stock: BranchProduct, delta: float}> */
-    private function stockChanges(?object $old, array $items, int $branchId): array
+    /**
+     * @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>|null  $approvedShortages  given when a sales return is being deleted, which may put stock below zero once the user agrees
+     * @return array<string, array{stock: BranchProduct, delta: float}>
+     */
+    private function stockChanges(?object $old, array $items, int $branchId, ?array $approvedShortages = null): array
     {
         $changes = [];
         $add = function (int $branch, int $product, float $delta) use (&$changes): void {
@@ -922,6 +960,16 @@ new class extends Component
             if ($this->kind !== 'sale' || ($line['returned_to_stock'] ?? true)) {
                 $add($branchId, (int) $line['id'], $direction * ((float) $line['quantity'] + max(0, (float) ($line['bonus'] ?? 0))));
             }
+        }
+        if ($approvedShortages !== null) {
+            if (! TenantSetting::getBool($this->tenantId(), 'allow_negative_stock')) {
+                \App\Services\ReturnStockShortage::refuseUnlessApproved(
+                    array_map(fn (array $change): array => ['stock' => $change['stock'], 'quantity' => -$change['delta']], array_values($changes)),
+                    $approvedShortages,
+                );
+            }
+
+            return $changes;
         }
         foreach ($changes as $change) {
             if ((float) $change['stock']->stock_quantity + $change['delta'] < -0.00001) {
@@ -1226,19 +1274,30 @@ new class extends Component
         }
     }
 
+    public function deleteShortReturn(): void
+    {
+        if ($this->shortReturnId !== null && $this->shortReturnId === $this->currentReturnId) {
+            $this->deleteReturn();
+        } else {
+            $this->cancelShortReturnDeletion();
+        }
+    }
+
     public function deleteReturn(): void
     {
         Gate::authorize('returns.create');
+        $this->errorMessage = null;
+        $approvedShortages = $this->takeApprovedReturnShortages($this->currentReturnId);
         if ($this->refusedOnDevice('احذف المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.')) {
             return;
         }
         abort_unless($this->currentReturnId, 404);
         try {
-            DB::transaction(function (): void {
+            DB::transaction(function () use ($approvedShortages): void {
                 $old = $this->returnQuery()->where('id', $this->currentReturnId)->lockForUpdate()->first();
                 abort_unless($old, 404);
                 abort_unless($this->mayChangeReturn($old), 403, \App\Services\DataScope::refusal('returns'));
-                $changes = $this->stockChanges($old, [], (int) $old->branch_id);
+                $changes = $this->stockChanges($old, [], (int) $old->branch_id, $this->kind === 'sale' ? $approvedShortages : null);
                 $costPlan = $this->purchaseReturnCostPlan($old, []);
                 $this->reverseBalance($old);
                 foreach ($changes as $change) {
@@ -1260,6 +1319,8 @@ new class extends Component
             });
             $this->startNewReturn(false);
             $this->successMessage = 'تم حذف المردود وعكس أثره على المخزون والرصيد.';
+        } catch (\App\Services\ReturnStockShortage $shortage) {
+            $this->askAboutReturnShortage((int) $this->currentReturnId, $shortage);
         } catch (DomainException $exception) {
             $this->errorMessage = $exception->getMessage();
         }
@@ -1333,6 +1394,7 @@ new class extends Component
 
         return $this->view([
             'recentReturns' => $recentReturns,
+            'deletedReturnNumber' => $this->showReturnSearch ? $this->deletedReturnNumber() : null,
             'returnPartyNames' => $returnPartyNames,
             'returnBranchNames' => $returnBranchNames,
             'partyColumn' => $partyColumn,
@@ -1500,6 +1562,7 @@ new class extends Component
             </div>
         @endif
         <x-flash-notice :message="$successMessage" />
+        <x-return-shortage-dialog :shortages="$returnShortages" />
 
         {{-- ================================================================
              الاستعلام عن المردودات السابقة
@@ -1520,6 +1583,9 @@ new class extends Component
                         <button type="button" wire:click="searchReturn" class="wp-btn wp-btn-primary wp-btn-lg">فتح المطابقة الأولى</button>
                     </div>
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+                        @if ($deletedReturnNumber !== null)
+                            <x-deleted-number-notice class="mb-3" :message="'المردود '.$deletedReturnNumber.' محذوف.'" :kind="$isSale ? 'sale_return' : 'purchase_return'" />
+                        @endif
                         <div class="mb-2 text-xs font-bold text-(--ui-text-muted)">أحدث {{ $recentReturns->count() }} مردود (حتى 100 نتيجة)</div>
                         <div class="space-y-2">
                             @forelse ($recentReturns as $savedReturn)

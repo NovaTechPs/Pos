@@ -321,13 +321,29 @@ test('return validation and failed stock changes leave saved documents and balan
     $component->set('lines.0.quantity', 2)->set('paidAmount', 100)->call('saveReturn')->assertSee('الدفعة أو الخصم أكبر');
     $stock->update(['stock_quantity' => 0]);
     if ($kind === 'sale') {
-        $component->call('deleteReturn')->assertSee('المخزون غير كافٍ');
+        $component->call('deleteReturn')->assertSeeHtml('data-return-shortage-dialog');
     } else {
         $component->set('lines.0.quantity', 3)->set('paidAmount', 0)->call('saveReturn')->assertSee('المخزون غير كافٍ');
     }
     expect((float) $party->fresh()->current_balance)->toBe(180.0)
         ->and((float) $stock->fresh()->stock_quantity)->toBe(0.0);
 })->with(['sale', 'purchase']);
+
+test('a sales return whose goods left the stock is deleted once the shortage is confirmed', function (): void {
+    extract(editableReturnFixture('sale'));
+    $component->set('lines.0.quantity', 2)->call('saveReturn');
+    $id = $component->get('lastSavedReturnId');
+    $stock->update(['stock_quantity' => 0]);
+
+    $component->call('loadReturn', $id)->call('deleteReturn')->assertSet('currentReturnId', $id)
+        ->assertSet('returnShortages', fn (array $shortages): bool => $shortages[0]['after'] == -2)
+        ->call('deleteShortReturn')->assertSet('errorMessage', null)->assertSet('currentReturnId', null)
+        ->assertDontSeeHtml('data-return-shortage-dialog');
+
+    expect(Order::query()->whereKey($id)->exists())->toBeFalse()
+        ->and((float) $stock->fresh()->stock_quantity)->toBe(-2.0)
+        ->and((float) $party->fresh()->current_balance)->toBe(200.0);
+});
 
 test('return search navigation is scoped to tenant and saved values are used for printing', function (string $kind): void {
     extract(editableReturnFixture($kind));

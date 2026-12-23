@@ -1027,6 +1027,7 @@ new class extends Component {
         return $this->view([
 
             'receipts' => $this->items,
+            'deletedVoucherNumber' => $this->showForm ? null : $this->deletedVoucherNumber($this->tableSearch),
 
         ])->layout('layouts::tenant');
 
@@ -1057,6 +1058,7 @@ new class extends Component {
                     'subtitle' => 'إدارة المقبوضات من الزباين وتحديث أرصدتهم.',
 
                     'items' => $receipts,
+                    'deletedVoucherNumber' => $deletedVoucherNumber,
 
                     'todayTotal' => $this->todayTotal,
 

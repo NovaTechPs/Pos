@@ -2064,12 +2064,35 @@ new class extends Component {
         }
     }
 
+    /** The deleted invoice carrying the number searched for, when no saved invoice carries it. */
+    private function deletedInvoiceMatch(string $search): ?Order
+    {
+        if ($search === '' || ! $this->tenantId()) {
+            return null;
+        }
+        $matches = Order::withTrashed()
+            ->where('tenant_id', $this->tenantId())
+            ->where('status', 'completed')
+            ->where(fn ($query) => $query->where('type', 'wholesale')
+                ->orWhere(fn ($pos) => $pos->where('type', 'pos')->whereNotNull('customer_id')))
+            ->tap(fn ($query) => $this->visibleInvoices($query))
+            ->whereInvoiceNumber($search)
+            ->get(['id', 'type', 'invoice_number', 'deleted_at']);
+
+        return $matches->contains(fn (Order $order): bool => ! $order->trashed()) ? null : $matches->first();
+    }
+
     public function searchInvoice(): void
     {
         $search = trim(strtr(trim($this->searchInvoiceQuery), array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), str_split('01234567890123456789'))));
         $tenantId = $this->tenantId();
 
         if ($search === '' || !$tenantId) {
+            return;
+        }
+
+        if ($deletedInvoice = $this->deletedInvoiceMatch($search)) {
+            $this->errorMessage = 'الفاتورة '.$deletedInvoice->invoice_number.' محذوفة.';
             return;
         }
 
@@ -2763,8 +2786,10 @@ new class extends Component {
         $linkedReceiptAmount = (float) $linkedReceipts->sum(fn (Payment $payment): float => (float) $payment->amount);
 
         $invoiceSearchResults = collect();
+        $deletedInvoice = null;
         if ($tenantId && $this->showInvoiceSearch) {
             $search = trim(strtr(trim($this->searchInvoiceQuery), array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), str_split('01234567890123456789'))));
+            $deletedInvoice = $this->deletedInvoiceMatch($search);
             $invoiceSearchResults = Order::query()
                 ->where('tenant_id', $tenantId)
                 ->where('status', 'completed')
@@ -2819,6 +2844,7 @@ new class extends Component {
             'invoiceBranchChoice' => $choices === null || count($choices) > 1,
             'invoiceBranchChoices' => $choices,
             'invoiceSearchResults' => $invoiceSearchResults,
+            'deletedInvoice' => $deletedInvoice,
             'productResults' => $productResults,
             'replacementProductResults' => $replacementProductResults,
             'customerResults' => $customerResults,
@@ -3127,6 +3153,9 @@ new class extends Component {
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+                        @if ($deletedInvoice)
+                            <x-deleted-number-notice class="mb-3" :message="'الفاتورة '.$deletedInvoice->invoice_number.' محذوفة.'" :kind="$deletedInvoice->type === 'pos' ? 'pos' : 'sale'" />
+                        @endif
                         <div class="mb-2 text-xs font-bold text-(--ui-text-muted)">أحدث {{ $invoiceSearchResults->count() }} فاتورة (حتى 100 نتيجة)</div>
                         <div class="space-y-2">
                             @forelse ($invoiceSearchResults as $invoice)

@@ -606,6 +606,7 @@ new class extends Component
     {
         return $this->view([
             'payments' => $this->items,
+            'deletedVoucherNumber' => $this->showForm ? null : $this->deletedVoucherNumber($this->tableSearch),
         ])->layout('layouts::tenant');
     }
 };
@@ -621,6 +622,7 @@ new class extends Component
                 'title' => 'سندات الصرف',
                 'subtitle' => 'إدارة دفعات الموردين وتحديث أرصدتهم.',
                 'items' => $payments,
+                'deletedVoucherNumber' => $deletedVoucherNumber,
                 'todayTotal' => $this->todayTotal,
                 'voucherCount' => $this->voucherCount,
                 'createLabel' => 'سند صرف',

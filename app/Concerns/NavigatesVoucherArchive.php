@@ -164,6 +164,22 @@ trait NavigatesVoucherArchive
         $this->edit($next->id);
     }
 
+    /** The number searched for when it belongs to a deleted voucher of this page and to no saved one, otherwise null. */
+    protected function deletedVoucherNumber(string $search): ?string
+    {
+        $search = trim($search);
+        if ($search === '' || ! $this->getTenantId()) {
+            return null;
+        }
+        $matches = Payment::withTrashed()->visibleTo(auth()->user())
+            ->where('tenant_id', $this->getTenantId())
+            ->where('type', $this->voucherArchiveType())
+            ->where('voucher_number', $search)
+            ->get(['id', 'voucher_number', 'deleted_at']);
+
+        return $matches->contains(fn (Payment $voucher): bool => ! $voucher->trashed()) ? null : $matches->first()?->voucher_number;
+    }
+
     public function searchVoucherArchive(): void
     {
         $digits = ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
@@ -174,6 +190,12 @@ trait NavigatesVoucherArchive
         }
         if ($search === '') {
             $this->showVoucherList('');
+
+            return;
+        }
+        $deletedNumber = $this->deletedVoucherNumber($search);
+        if ($deletedNumber !== null) {
+            $this->dispatch('toast', type: 'error', message: 'السند '.$deletedNumber.' محذوف.');
 
             return;
         }

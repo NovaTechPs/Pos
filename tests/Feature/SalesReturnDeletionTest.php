@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Shift;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\ApiShiftLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,22 +81,66 @@ test('deleting an invoice return gives the customer back the debt it credited an
         ->and($invoice->returns()->exists())->toBeFalse();
 });
 
-test('a return stays when its shift is closed or its goods were already sold again', function (string $condition): void {
+test('a return stays when its shift is closed', function (): void {
     $return = posCashReturn();
-    if ($condition === 'closed shift') {
-        $this->shift->update(['status' => 'closed']);
-    } else {
-        $this->stock->update(['stock_quantity' => 1]);
-    }
+    $this->shift->update(['status' => 'closed']);
 
     Livewire::test('pages::tenant.pos.sales')->set('currentInvoiceId', $return->id)->call('deleteInvoice')
-        ->assertSet('errorMessage', $condition === 'closed shift'
-            ? 'لا يمكن حذف مرتجع من شفت مغلق.'
-            : 'لا يمكن حذف المرتجع: الكمية المعادة استُخدمت ولم تعد متاحة في المخزون.');
+        ->assertSet('errorMessage', 'لا يمكن حذف مرتجع من شفت مغلق.');
 
     $this->assertDatabaseHas('orders', ['id' => $return->id, 'deleted_at' => null]);
     expect(Payment::query()->where('order_id', $return->id)->count())->toBe(1);
-})->with(['closed shift', 'stock used']);
+});
+
+test('the POS asks before deleting a return whose goods are no longer in stock, then deletes it below zero', function (): void {
+    $return = posCashReturn();
+    $this->stock->update(['stock_quantity' => 1]);
+
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $return->id)
+        ->assertDontSeeHtml('data-return-shortage-dialog')
+        ->call('deleteInvoice')->assertSet('errorMessage', null)
+        ->assertSeeHtml('data-return-shortage-dialog')
+        ->assertSet('returnShortages', fn (array $shortages): bool => $shortages == [
+            ['product_id' => $this->product->id, 'name' => 'لعبة', 'stock' => 1, 'returned' => 2, 'after' => -1],
+        ]);
+    $this->assertNotSoftDeleted($return);
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(1.0)
+        ->and(Payment::query()->where('order_id', $return->id)->count())->toBe(1);
+
+    $pos->call('cancelShortReturnDeletion')->assertDontSeeHtml('data-return-shortage-dialog')
+        ->call('deleteShortReturn');
+    $this->assertNotSoftDeleted($return);
+
+    $pos->call('deleteInvoice')->call('deleteShortReturn')->assertSet('errorMessage', null)
+        ->assertSet('currentInvoiceId', null)->assertDontSeeHtml('data-return-shortage-dialog');
+    $this->assertSoftDeleted($return);
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(-1.0)
+        ->and(Payment::query()->where('order_id', $return->id)->count())->toBe(0);
+});
+
+test('the POS asks again when more was sold while the shortage was being confirmed', function (): void {
+    $return = posCashReturn();
+    $this->stock->update(['stock_quantity' => 1]);
+    $pos = Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $return->id)->call('deleteInvoice');
+    $this->stock->update(['stock_quantity' => 0]);
+
+    $pos->call('deleteShortReturn')->assertSet('returnShortages', fn (array $shortages): bool => $shortages[0]['after'] == -2);
+    $this->assertNotSoftDeleted($return);
+
+    $pos->call('deleteShortReturn');
+    $this->assertSoftDeleted($return);
+    expect((float) $this->stock->fresh()->stock_quantity)->toBe(-2.0);
+});
+
+test('a store that allows negative stock deletes the return without the extra question', function (): void {
+    TenantSetting::setBool($this->tenant->id, 'allow_negative_stock', true);
+    $return = posCashReturn();
+    $this->stock->update(['stock_quantity' => 1]);
+
+    Livewire::test('pages::tenant.pos.sales')->call('loadInvoice', $return->id)->call('deleteInvoice')
+        ->assertSet('returnShortages', []);
+    $this->assertSoftDeleted($return);
+});
 
 test('the sales returns page shows a delete button for an opened return', function (): void {
     $customer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون', 'type' => 'customer']);

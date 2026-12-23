@@ -128,6 +128,7 @@ class TenantInvoicePdfController extends Controller
         $purchase = DB::table('purchases')
             ->where('tenant_id', $request->user()->tenant_id)
             ->where('id', $purchaseId)
+            ->whereNull('deleted_at')
             ->firstOrFail();
         $items = DB::table('purchase_items as pi')
             ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')

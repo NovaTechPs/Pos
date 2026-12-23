@@ -327,6 +327,13 @@ new class extends Component {
      */
     private function visiblePurchases($query, string $prefix = '')
     {
+        // These queries read the table directly, so nothing else leaves the deleted invoices out.
+        return $this->purchasesInScope($query->whereNull($prefix.'deleted_at'), $prefix);
+    }
+
+    /** Saved and deleted purchases alike, within the user's data scope and the chosen branch. */
+    private function purchasesInScope($query, string $prefix = '')
+    {
         $this->dataScope()->apply($query, auth()->user(), 'purchases', $prefix.'branch_id', $prefix.'created_by');
 
         return $query->when($this->purchaseBranchFilter, fn ($query, $branchId) => $query->where($prefix.'branch_id', $branchId));
@@ -1356,6 +1363,7 @@ new class extends Component {
                     $purchase = DB::table('purchases')
                         ->where('tenant_id', $tenantId)
                         ->where('id', $this->currentPurchaseId)
+                        ->whereNull('deleted_at')
                         ->lockForUpdate()
                         ->first();
 
@@ -1636,7 +1644,7 @@ new class extends Component {
             return;
         }
 
-        $purchase = DB::table('purchases')->where('tenant_id', $this->tenantId())->where('id', $this->currentPurchaseId)->first();
+        $purchase = DB::table('purchases')->where('tenant_id', $this->tenantId())->where('id', $this->currentPurchaseId)->whereNull('deleted_at')->first();
         abort_unless($purchase, 404);
         abort_unless($this->mayChangePurchase($purchase), 403, DataScope::refusal('purchases'));
         $linkedPayments = (float) Payment::query()
@@ -1674,6 +1682,7 @@ new class extends Component {
             $purchase = DB::table('purchases')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $this->currentPurchaseId)
+                ->whereNull('deleted_at')
                 ->lockForUpdate()
                 ->first();
             abort_unless($purchase && $purchase->supplier_id, 422);
@@ -1887,12 +1896,34 @@ new class extends Component {
         }
     }
 
+    /** The number searched for when it belongs to a deleted invoice and to no saved one, otherwise null. */
+    private function deletedPurchaseNumber(string $search): ?string
+    {
+        if ($search === '' || ! $this->tenantId()) {
+            return null;
+        }
+        $matches = DB::table('purchases')->where('tenant_id', $this->tenantId())
+            ->whereIn('reference_number', array_unique([$search, ScannedCode::documentNumber($search)]))
+            ->tap(fn ($query) => $this->purchasesInScope($query))
+            ->get(['reference_number', 'deleted_at']);
+
+        return $matches->contains(fn (object $purchase): bool => $purchase->deleted_at === null)
+            ? null
+            : $matches->first()?->reference_number;
+    }
+
     public function searchPurchase(): void
     {
         $search = trim($this->searchPurchaseQuery);
         $tenantId = $this->tenantId();
 
         if ($search === '' || !$tenantId) {
+            return;
+        }
+
+        $deletedNumber = $this->deletedPurchaseNumber($search);
+        if ($deletedNumber !== null) {
+            $this->errorMessage = 'الفاتورة '.$deletedNumber.' محذوفة.';
             return;
         }
 
@@ -2137,6 +2168,7 @@ new class extends Component {
         $purchase = DB::table('purchases')
             ->where('tenant_id', $tenantId)
             ->where('id', $this->currentPurchaseId)
+            ->whereNull('deleted_at')
             ->first();
 
         if (!$purchase) {
@@ -2316,7 +2348,7 @@ new class extends Component {
             return;
         }
 
-        $purchase = DB::table('purchases')->where('tenant_id', $this->tenantId())->where('id', $this->currentPurchaseId)->first();
+        $purchase = DB::table('purchases')->where('tenant_id', $this->tenantId())->where('id', $this->currentPurchaseId)->whereNull('deleted_at')->first();
         if (! $purchase || ! $this->mayChangePurchase($purchase)) {
             $this->errorMessage = DataScope::refusal('purchases');
             $this->dispatch('toast', type: 'error', message: $this->errorMessage);
@@ -2371,6 +2403,7 @@ new class extends Component {
         $purchase = DB::table('purchases')
             ->where('tenant_id', $tenantId)
             ->where('id', $purchaseId)
+            ->whereNull('deleted_at')
             ->first();
 
         if (! $purchase) {
@@ -2518,8 +2551,10 @@ new class extends Component {
         $totals = $this->calculateTotals();
 
         $purchaseSearchResults = collect();
+        $deletedPurchaseNumber = null;
         if ($tenantId && $this->showPurchaseSearch) {
             $search = trim(strtr(trim($this->searchPurchaseQuery), array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'), str_split('01234567890123456789'))));
+            $deletedPurchaseNumber = $this->deletedPurchaseNumber($search);
             $purchaseSearchResults = DB::table('purchases as p')
                 ->leftJoin('parties as s', function ($join): void {
                     $join->on('s.id', '=', 'p.supplier_id')->on('s.tenant_id', '=', 'p.tenant_id');
@@ -2591,6 +2626,7 @@ new class extends Component {
             'purchaseBranchChoice' => $choices === null || count($choices) > 1,
             'purchaseBranchChoices' => $choices,
             'purchaseSearchResults' => $purchaseSearchResults,
+            'deletedPurchaseNumber' => $deletedPurchaseNumber,
             'productSearchLocked' => $productSearchLocked,
             'productResults' => $productResults,
             'supplierResults' => $supplierResults,
@@ -2784,6 +2820,9 @@ new class extends Component {
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+                        @if ($deletedPurchaseNumber !== null)
+                            <x-deleted-number-notice class="mb-3" :message="'الفاتورة '.$deletedPurchaseNumber.' محذوفة.'" kind="purchase" />
+                        @endif
                         <div class="mb-2 text-xs font-bold text-(--ui-text-muted)">أحدث {{ $purchaseSearchResults->count() }} فاتورة (حتى 100 نتيجة)</div>
                         <div class="space-y-2">
                             @forelse ($purchaseSearchResults as $purchase)

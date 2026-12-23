@@ -71,6 +71,10 @@
         </div>
     </section>
 
+    @if (($deletedVoucherNumber ?? null) !== null)
+        <x-deleted-number-notice class="mb-3" :message="'السند '.$deletedVoucherNumber.' محذوف.'" />
+    @endif
+
     <section class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
         @if ($items->count())
             <div class="app-table-scroll overflow-x-auto" role="region" aria-label="جدول {{ $title }} — اسحب لعرض بقية الأعمدة" tabindex="0">

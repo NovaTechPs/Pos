@@ -20,15 +20,20 @@ class SalesReturnDeletion
 {
     public function __construct(private PartyBalance $partyBalance) {}
 
-    public function delete(Order $return): void
+    /**
+     * @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>  $approvedShortages  the shortages the user agreed to
+     *
+     * @throws ReturnStockShortage when it would put stock below zero without that approval
+     */
+    public function delete(Order $return, array $approvedShortages = []): void
     {
         if ($return->type !== 'return') {
             throw new DomainException('هذا المستند ليس مردود مبيعات.');
         }
 
-        DB::transaction(function () use ($return): void {
+        DB::transaction(function () use ($return, $approvedShortages): void {
             if ($return->status === 'completed') {
-                $this->takeBackStock($return);
+                $this->takeBackStock($return, $approvedShortages);
                 $this->restoreCustomerBalance($return);
             }
             Payment::query()->where('tenant_id', $return->tenant_id)->where('order_id', $return->id)
@@ -122,15 +127,19 @@ class SalesReturnDeletion
             ->sortKeys();
     }
 
-    private function takeBackStock(Order $return): void
+    /** @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>  $approvedShortages */
+    private function takeBackStock(Order $return, array $approvedShortages): void
     {
-        $allowNegative = TenantSetting::getBool((int) $return->tenant_id, 'allow_negative_stock');
+        $removals = [];
         foreach ($this->restockedQuantities($return) as $productId => $quantity) {
             $stock = BranchProduct::query()->where('tenant_id', $return->tenant_id)->where('branch_id', $return->branch_id)
                 ->where('product_id', $productId)->lockForUpdate()->firstOrFail();
-            if (! $allowNegative && (float) $stock->stock_quantity - $quantity < -0.00001) {
-                throw new DomainException('لا يمكن حذف المرتجع: الكمية المعادة استُخدمت ولم تعد متاحة في المخزون.');
-            }
+            $removals[] = ['stock' => $stock, 'quantity' => $quantity];
+        }
+        if (! TenantSetting::getBool((int) $return->tenant_id, 'allow_negative_stock')) {
+            ReturnStockShortage::refuseUnlessApproved($removals, $approvedShortages);
+        }
+        foreach ($removals as ['stock' => $stock, 'quantity' => $quantity]) {
             StockMovementContext::forDocument($return, fn () => $stock->decrement('stock_quantity', $quantity));
         }
     }

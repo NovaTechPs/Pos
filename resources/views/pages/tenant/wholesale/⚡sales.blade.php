@@ -699,7 +699,9 @@ new class extends Component {
             ->first();
 
         if (!$invoice) {
-            session()->flash('error', "لم يتم العثور على الفاتورة: {$query}");
+            $deleted = Order::onlyTrashed()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+                ->where('type', 'wholesale')->whereInvoiceNumber($query)->value('invoice_number');
+            session()->flash('error', $deleted !== null ? "الفاتورة {$deleted} محذوفة." : "لم يتم العثور على الفاتورة: {$query}");
             return;
         }
 
@@ -2157,7 +2159,12 @@ new class extends Component {
             ->where(function ($q) use ($query) { $q->where('voucher_number', $query)->orWhere('voucher_number', 'like', "%{$query}%"); })
             ->latest('id')->first();
 
-        if (!$receipt) { session()->flash('error', "لم يتم العثور على السند: {$query}"); return; }
+        if (!$receipt) {
+            $deleted = Payment::onlyTrashed()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
+                ->where('voucher_number', $query)->exists();
+            session()->flash('error', $deleted ? "السند {$query} محذوف." : "لم يتم العثور على السند: {$query}");
+            return;
+        }
         $this->loadOldReceipt($receipt);
         $this->showReceiptSearch = false;
     }

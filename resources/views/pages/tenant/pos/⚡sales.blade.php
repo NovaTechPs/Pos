@@ -29,6 +29,7 @@ use App\Services\ScannedCode;
 
 new class extends Component {
     use \App\Concerns\AsksAboutInvoiceReceipts;
+    use \App\Concerns\ConfirmsReturnStockShortage;
     use \App\Concerns\ConvertsInvoiceToQuote;
     #[Locked]
     public string $connectionState = 'offline';
@@ -3045,6 +3046,7 @@ new class extends Component {
         $this->errorMessage = null;
         $this->successMessage = null;
         $this->showDeleteReceiptsModal = false;
+        $approvedShortages = $this->takeApprovedReturnShortages($this->currentInvoiceId);
 
         $invoice = $this->invoiceNavigationQuery()->find($this->currentInvoiceId);
         if (! $invoice) {
@@ -3061,7 +3063,7 @@ new class extends Component {
             return;
         }
         if ($invoice->type === 'return') {
-            $this->deleteSalesReturn($invoice);
+            $this->deleteSalesReturn($invoice, $approvedShortages);
 
             return;
         }
@@ -3152,15 +3154,27 @@ new class extends Component {
         $this->dispatch('toast', type: 'success', message: 'تم حذف الفاتورة '.$invoice->invoice_number.'.');
     }
 
+    public function deleteShortReturn(): void
+    {
+        if ($this->shortReturnId !== null && $this->shortReturnId === (int) $this->currentInvoiceId) {
+            $this->deleteInvoice();
+        } else {
+            $this->cancelShortReturnDeletion();
+        }
+    }
+
     /**
      * Deletes the open saved sales return, whatever recorded it (the POS, an invoice's return, the apps):
      * the goods it put back leave the stock again, the customer owes again what it credited them, and its
-     * cash refund vouchers go with it. Like an invoice, a return of a closed shift stays.
+     * cash refund vouchers go with it. Like an invoice, a return of a closed shift stays. When stock would
+     * go below zero it asks first.
+     *
+     * @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>  $approvedShortages
      */
-    private function deleteSalesReturn(Order $return): void
+    private function deleteSalesReturn(Order $return, array $approvedShortages): void
     {
         try {
-            DB::transaction(function () use ($return): void {
+            DB::transaction(function () use ($return, $approvedShortages): void {
                 if ($return->shift_id) {
                     $shift = Shift::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
                         ->lockForUpdate()->find($return->shift_id);
@@ -3175,8 +3189,12 @@ new class extends Component {
                 $device = app(\App\Services\DeviceRecords::class);
                 $device->reopenSale($order);
                 $device->forgetSale($order);
-                app(\App\Services\SalesReturnDeletion::class)->delete($order);
+                app(\App\Services\SalesReturnDeletion::class)->delete($order, $approvedShortages);
             });
+        } catch (\App\Services\ReturnStockShortage $shortage) {
+            $this->askAboutReturnShortage((int) $return->id, $shortage);
+
+            return;
         } catch (\RuntimeException|\DomainException $exception) {
             $this->errorMessage = $exception->getMessage();
             return;
