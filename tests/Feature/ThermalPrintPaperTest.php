@@ -5,11 +5,14 @@ use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\PurchaseReturn;
 use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\PrintPaper;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
+use Illuminate\View\View as PrintedView;
 use Livewire\Livewire;
 
 /**
@@ -21,6 +24,20 @@ function thermalPageSize(string $pdf): array
     [, $left, $bottom, $right, $top] = array_map('floatval', $match[0] ?? [0, 0, 0, 0, 0]);
 
     return [round($right - $left, 2), round($top - $bottom, 2)];
+}
+
+/**
+ * @return array<string, mixed> What the thermal layout was given to print for this PDF.
+ */
+function thermalDocument(string $url): array
+{
+    $printed = [];
+    View::composer('pages.tenant.pos.partials.thermal-document-pdf', function (PrintedView $view) use (&$printed): void {
+        $printed = $view->getData();
+    });
+    test()->get($url)->assertOk()->streamedContent();
+
+    return $printed;
 }
 
 beforeEach(function (): void {
@@ -39,6 +56,15 @@ beforeEach(function (): void {
         }
 
         return route('tenant.sale-invoices.pdf', ['orderId' => $order->id]);
+    };
+    $this->returnUrl = function (string $kind, ?Party $account): string {
+        $values = ['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'subtotal' => 30, 'total' => 30, 'paid_amount' => 10];
+        $return = $kind === 'sale'
+            ? Order::create($values + ['customer_id' => $account?->id, 'customer_name' => $account->name ?? 'زبون عابر', 'invoice_number' => 'RET-1',
+                'type' => 'return', 'status' => 'completed', 'source' => 'web'])
+            : PurchaseReturn::create($values + ['supplier_id' => $account?->id, 'reference_number' => 'RET-1']);
+
+        return route('tenant.returns.pdf', ['kind' => $kind, 'returnId' => $return->id, 'paper' => '80mm']);
     };
 });
 
@@ -108,6 +134,43 @@ test('purchase invoices and returns print on the thermal roll', function (): voi
 
     expect(thermalPageSize($this->get(route('tenant.purchase-invoices.pdf', ['purchaseId' => $purchaseId]))->assertOk()->streamedContent())[0])->toBe(226.77)
         ->and(thermalPageSize($this->get(route('tenant.returns.pdf', ['kind' => 'purchase', 'returnId' => $returnId]))->assertOk()->streamedContent())[0])->toBe(226.77);
+});
+
+test('a printed return names the account and shows its balance before and after', function (string $kind, string $accountType, string $previousBalance): void {
+    $account = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب المردود', 'type' => $accountType, 'current_balance' => 200]);
+    $url = ($this->returnUrl)($kind, $account);
+
+    $printed = thermalDocument($url);
+    expect($printed['meta'][2])->toBe([$kind === 'sale' ? 'الزبون' : 'المورد', 'حساب المردود'])
+        ->and(array_column($printed['totals'], 'value', 'label'))->toBe(['المجموع' => '30.00', 'الخصم' => '0.00', 'دفعة' => '10.00',
+            'رصيد سابق' => $previousBalance, 'رصيد جديد' => '200.00']);
+
+    $account->update(['show_balance_on_invoices' => false]);
+    expect(array_column(thermalDocument($url)['totals'], 'label'))->toBe(['المجموع', 'الخصم', 'دفعة']);
+})->with([
+    'a customer returns goods' => ['sale', 'customer', '220.00'],
+    'a supplier returns goods we sold them' => ['sale', 'supplier', '180.00'],
+    'goods returned to a supplier' => ['purchase', 'supplier', '220.00'],
+    'goods returned to a customer we bought from' => ['purchase', 'customer', '180.00'],
+]);
+
+test('a printed return without an account shows the saved customer name, or a dash', function (string $kind, string $name, string $title): void {
+    $printed = thermalDocument(($this->returnUrl)($kind, null));
+
+    expect($printed['meta'][2][1])->toBe($name)
+        ->and($printed['documentTitle'])->toBe($title)
+        ->and(array_column($printed['totals'], 'label'))->toBe(['المجموع', 'الخصم', 'دفعة']);
+})->with([
+    'sale' => ['sale', 'زبون عابر', 'مردود مبيعات زبون عابر - RET-1'],
+    'purchase' => ['purchase', '—', 'مردود مشتريات مورد - RET-1'],
+]);
+
+test('a printed sale names its products, and a deleted one as unspecified', function (): void {
+    $url = ($this->saleUrl)().'?paper=80mm';
+    expect(thermalDocument($url)['lines'][0]['name'])->toBe('مكنسة ارض جامبو تركي');
+
+    $this->product->delete();
+    expect(thermalDocument($url)['lines'][0]['name'])->toBe('منتج غير محدد');
 });
 
 test('the account statement prints and exports on the thermal roll while other reports stay A4', function (): void {
