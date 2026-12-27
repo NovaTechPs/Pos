@@ -8,6 +8,7 @@ use InvalidArgumentException;
 /** Pure invoice payment arithmetic. No database writes or balance mutations. */
 final class InvoicePaymentCalculator
 {
+    /** @return array{total: string, paid_amount: string, remaining: string, payment_status: 'unpaid'|'partial'|'paid'} */
     public static function calculate(string $total, string $paid): array
     {
         $totalCents = self::cents($total);
@@ -28,6 +29,7 @@ final class InvoicePaymentCalculator
         ];
     }
 
+    /** @return array{total: string, paid_amount: string, remaining: string, payment_status: 'unpaid'|'partial'|'paid'} */
     public static function initialPayment(string $total, string $mode, ?string $partialAmount = null): array
     {
         $paid = match ($mode) {

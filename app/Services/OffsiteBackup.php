@@ -41,6 +41,9 @@ class OffsiteBackup
         try {
             $name = $directory.'/'.now()->format('Y-m-d_His').'-'.Str::lower(Str::random(6)).'.zip';
             $stream = fopen($archivePath, 'rb');
+            if ($stream === false) {
+                throw new RuntimeException('The backup archive could not be opened.');
+            }
             try {
                 if (! Storage::disk($this->diskName())->writeStream($name, $stream)) {
                     throw new RuntimeException('The backup disk refused the upload.');
@@ -74,6 +77,9 @@ class OffsiteBackup
                 throw new RuntimeException('The uploaded backup could not be read back.');
             }
             $target = fopen($localPath, 'wb');
+            if ($target === false) {
+                throw new RuntimeException('The uploaded backup could not be saved for checking.');
+            }
             try {
                 stream_copy_to_stream($source, $target);
             } finally {

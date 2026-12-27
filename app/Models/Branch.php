@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property array<string, mixed>|null $shop_branding The branch's own shop identity; null uses the store's.
+ */
 class Branch extends Model
 {
     use BelongsToTenant, SoftDeletes;

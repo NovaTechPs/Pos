@@ -38,10 +38,8 @@ class RenumberLegacySalesInvoices
                     'previous_invoice_number' => $order->invoice_number,
                 ]);
                 // Receipts generated for the invoice quote its number in their notes.
-                DB::table('payments')
-                    ->where('order_id', $order->id)
-                    ->where('notes', 'like', '%'.$order->invoice_number.'%')
-                    ->update(['notes' => DB::raw('REPLACE(notes, '.DB::getPdo()->quote($order->invoice_number).', '.DB::getPdo()->quote($number).')')]);
+                DB::update('UPDATE payments SET notes = REPLACE(notes, ?, ?) WHERE order_id = ? AND notes LIKE ?',
+                    [$order->invoice_number, $number, $order->id, '%'.$order->invoice_number.'%']);
             });
             $renumbered++;
         }

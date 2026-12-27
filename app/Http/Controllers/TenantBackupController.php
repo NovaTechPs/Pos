@@ -22,7 +22,7 @@ class TenantBackupController extends Controller
 {
     public function index(Request $request, TenantBackupService $backups): View
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($user->isSaaSAdmin() || $user->isTenantOwner(), 403);
         $tenants = Tenant::query()->when(! $user->isSaaSAdmin(), fn ($q) => $q->whereKey($user->tenant_id))->orderBy('name')->get();
         $tenant = $tenants->firstWhere('id', $request->integer('tenant_id')) ?? $tenants->first();
@@ -86,8 +86,9 @@ class TenantBackupController extends Controller
 
     public function restore(RestoreTenantBackupRequest $request, Tenant $tenant, TenantBackupService $backups): RedirectResponse
     {
+        $user = $this->staffUser($request);
         $preview = $request->session()->get('tenant_restore_preview');
-        abort_unless($preview && $preview['token'] === $request->validated('token') && $preview['tenant_id'] === $tenant->id && $preview['user_id'] === $request->user()->id && $preview['expires'] >= time(), 422, 'انتهت صلاحية المعاينة. ارفع النسخة مجدداً.');
+        abort_unless($preview && $preview['token'] === $request->validated('token') && $preview['tenant_id'] === $tenant->id && $preview['user_id'] === $user->id && $preview['expires'] >= time(), 422, 'انتهت صلاحية المعاينة. ارفع النسخة مجدداً.');
         $path = $backups->directory($tenant->id).'/incoming/'.$preview['token'].'.zip';
         $hash = is_file($path) ? hash_file('sha256', $path) : false;
         abort_unless(is_string($hash) && hash_equals($preview['sha256'], $hash), 422, 'تغير ملف النسخة. ارفعه مجدداً.');
@@ -95,7 +96,7 @@ class TenantBackupController extends Controller
             $safety = $backups->restore($path, $tenant);
             $request->session()->forget('tenant_restore_preview');
             File::delete($path);
-            if (! $request->user()->isSaaSAdmin()) {
+            if (! $user->isSaaSAdmin()) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -119,7 +120,7 @@ class TenantBackupController extends Controller
 
     private function authorizeTenant(Request $request, Tenant $tenant, string $permission): void
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($user->isSaaSAdmin() || ($user->isTenantOwner() && $user->tenant_id === $tenant->id), 403);
         Gate::authorize($permission);
     }

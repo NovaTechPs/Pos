@@ -24,7 +24,7 @@ class ReportPrintController extends Controller
         $hasBranchFilter = $request->filled('branch_id');
         $branchId = $hasBranchFilter && $request->integer('branch_id') > 0 ? $request->integer('branch_id') : null;
         $report = $request->string('report')->toString();
-        $service = new ReportingService($request->user(), $branchId, ! $hasBranchFilter, $report);
+        $service = new ReportingService($this->staffUser($request), $branchId, ! $hasBranchFilter, $report);
         $definition = $service->prepare($report, $request->only(ReportingService::FILTER_KEYS));
         $data = ['report' => $report, 'title' => ReportingService::REPORTS[$report][0], 'definition' => $definition,
             'from' => $request->string('from')->toString(), 'to' => $request->string('to')->toString(),

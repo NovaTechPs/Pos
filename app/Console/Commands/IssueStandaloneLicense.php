@@ -16,12 +16,13 @@ class IssueStandaloneLicense extends Command
     public function handle(): int
     {
         try {
-            $machineCode = StandaloneLicense::normalizeMachineCode((string) $this->argument('machine_code'));
+            $machineCode = $this->argument('machine_code');
+            $machineCode = StandaloneLicense::normalizeMachineCode(is_string($machineCode) ? $machineCode : '');
             $until = $this->option('until');
-            $expiresOn = $until !== null
-                ? CarbonImmutable::createFromFormat('!Y-m-d', (string) $until)
+            $expiresOn = is_string($until)
+                ? CarbonImmutable::createFromFormat('!Y-m-d', $until)
                 : CarbonImmutable::today()->addMonthsNoOverflow(max(1, (int) $this->option('months')));
-            if ($expiresOn === false || $expiresOn->lt(CarbonImmutable::today())) {
+            if ($expiresOn === null || $expiresOn->lt(CarbonImmutable::today())) {
                 throw new RuntimeException('The last day must be a date from today on, as YYYY-MM-DD.');
             }
             $code = StandaloneLicense::issue($machineCode, $expiresOn);

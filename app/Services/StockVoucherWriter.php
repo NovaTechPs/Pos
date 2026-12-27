@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\StockVoucher;
 use App\Models\StockVoucherItem;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ class StockVoucherWriter
                 $reversalDirection = $existingVoucher->type === 'in' ? -1 : 1;
                 foreach ($existingVoucher->items as $oldItem) {
                     $stock = $stocks->get($oldItem->product_id);
-                    abort_unless($stock, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
+                    abort_unless($stock !== null, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
                     $delta = $reversalDirection * (float) $oldItem->quantity;
                     abort_if((float) $stock->stock_quantity + $delta < -0.0005, 422, 'لا يمكن تعديل السند لأن الرصيد الحالي لا يسمح بعكس كمية الإخراج.');
                     StockMovementContext::voucher('stock_voucher_reversal', $existingVoucher->voucher_number, fn () => $stock->increment('stock_quantity', $delta));
@@ -86,7 +87,7 @@ class StockVoucherWriter
                         'type' => $type, 'notes' => $notes, 'created_by' => $user->id,
                     ]);
                     if ($createdAt) {
-                        $stockVoucher->created_at = $createdAt;
+                        $stockVoucher->created_at = CarbonImmutable::instance($createdAt);
                     }
                     $stockVoucher->save();
                 }
@@ -99,7 +100,7 @@ class StockVoucherWriter
                     $type === 'in'
                         ? $stock->increment('stock_quantity', $quantity)
                         : $stock->decrement('stock_quantity', $quantity);
-                }, $existingVoucher?->voucher_number ?? $voucherNumber);
+                }, $existingVoucher->voucher_number ?? $voucherNumber);
             }
 
             $this->applyCostPlan($tenantId, $costPlan);
@@ -121,7 +122,7 @@ class StockVoucherWriter
 
             foreach ($voucher->items as $item) {
                 $stock = $stocks->get($item->product_id);
-                abort_unless($stock, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
+                abort_unless($stock !== null, 422, 'تعذر العثور على مخزون أحد أصناف السند.');
                 $delta = $direction * (float) $item->quantity;
                 abort_if((float) $stock->stock_quantity + $delta < -0.0005, 422, 'لا يمكن حذف السند لأن الرصيد الحالي لا يسمح بعكس كمية الإخراج.');
                 StockMovementContext::voucher('stock_voucher_reversal', $voucher->voucher_number, fn () => $stock->increment('stock_quantity', $delta));

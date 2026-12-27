@@ -112,12 +112,12 @@ class AuthController extends Controller
     /** The employee's code for previous invoices, as the manager last set it (null: none). */
     public function invoicePin(Request $request): JsonResponse
     {
-        return response()->json(['invoice_pin' => $request->user()->invoicePinForApp()]);
+        return response()->json(['invoice_pin' => $this->staffUser($request)->invoicePinForApp()]);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $this->staffUser($request)->currentAccessToken()->delete();
 
         return response()->json([
             'message' => 'Logged out successfully',

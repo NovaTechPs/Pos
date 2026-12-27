@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\AuditLog;
 use App\Models\BranchProduct;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ class AuditObserver
     {
         $request = request();
         $user = auth()->user();
-        $isSystemAdmin = $user?->isSaaSAdmin() ?? false;
+        $isSystemAdmin = $user instanceof User && $user->isSaaSAdmin();
         $session = $request->hasSession() ? $request->session() : null;
         $sensitiveKeys = collect(array_merge(array_keys($oldValues ?? []), array_keys($newValues ?? [])))
             ->filter(fn (string $key): bool => Str::contains(Str::lower($key), [
@@ -83,7 +84,7 @@ class AuditObserver
                 ?: $user?->tenant_id
                 ?: $model->getAttribute('tenant_id')
                 ?: ($model instanceof Tenant ? $model->getKey() : null)),
-            'branch_id' => $isSystemAdmin ? null : ($session?->get('active_branch_id') ?: $user?->branch_id ?: $model->getAttribute('branch_id')),
+            'branch_id' => $isSystemAdmin ? null : ($session?->get('active_branch_id') ?: ($user instanceof User ? $user->branch_id : null) ?: $model->getAttribute('branch_id')),
             'user_id' => $user?->id,
             'action' => $action,
             'module' => class_basename($model),

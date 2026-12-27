@@ -15,7 +15,7 @@ class ShiftController extends Controller
 {
     public function active(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $branchId = $request->integer('branch_id') ?: $user->branch_id;
         abort_if(! $branchId, 422, 'حدد الفرع لعرض الوردية.');
         $shift = Shift::query()->where('tenant_id', $user->tenant_id)->where('branch_id', $branchId)
@@ -63,7 +63,7 @@ class ShiftController extends Controller
             // closed and no expected cash, which the server works out from what reached it.
             'offline_sold_at' => ['nullable', 'date'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $candidate = Shift::query()->where('tenant_id', $user->tenant_id)
             ->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->where('branch_id', $user->branch_id))
             ->whereKey((int) $validated['shift_id'])->firstOrFail();
@@ -74,7 +74,7 @@ class ShiftController extends Controller
             $summary = ApiShiftLedger::summary($shift);
             // Never before it opened, whatever the device clock said.
             $closedAt = OfflineSale::soldAt($validated) ?? now();
-            if ($shift->opened_at && $closedAt->lessThan($shift->opened_at)) {
+            if ($closedAt->lessThan($shift->opened_at)) {
                 $closedAt = $shift->opened_at;
             }
             abort_if(isset($validated['expected_cash']) && abs((float) $validated['expected_cash'] - $summary['expected_cash']) > 0.005,

@@ -82,13 +82,14 @@ class EmployeeApiController extends Controller
             'employee_code' => ['required', 'string', 'max:191'],
         ]);
 
+        $user = $this->staffUser($request);
         $employee = Employee::query()
-            ->where(function ($query) use ($request): void {
-                $query->where('tenant_id', $request->user()->tenant_id)
-                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $request->user()->tenant_id));
+            ->where(function ($query) use ($user): void {
+                $query->where('tenant_id', $user->tenant_id)
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $user->tenant_id));
             })
             ->where('employee_code', $validated['employee_code'])
-            ->when($request->user()->branch_id && ! $request->user()->isTenantOwner(), fn ($query) => $query->where('branch_id', $request->user()->branch_id))
+            ->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->where('branch_id', $user->branch_id))
             ->where('is_active', true)
             ->first();
 
@@ -154,12 +155,13 @@ class EmployeeApiController extends Controller
 
     public function attendanceIndex(Request $request): JsonResponse
     {
+        $user = $this->staffUser($request);
         $attendance = EmployeeAttendance::query()->with('employee')
-            ->whereHas('employee', function ($query) use ($request): void {
-                $query->where('tenant_id', $request->user()->tenant_id)
-                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $request->user()->tenant_id));
+            ->whereHas('employee', function ($query) use ($user): void {
+                $query->where('tenant_id', $user->tenant_id)
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $user->tenant_id));
             })
-            ->when($request->user()->branch_id && ! $request->user()->isTenantOwner(), fn ($query) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('branch_id', $request->user()->branch_id)))
+            ->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('branch_id', $user->branch_id)))
             ->when($request->filled('date'), fn ($query) => $query->whereDate('date', $request->date('date')))
             ->when($request->filled('from'), fn ($query) => $query->whereDate('date', '>=', $request->date('from')))
             ->when($request->filled('to'), fn ($query) => $query->whereDate('date', '<=', $request->date('to')))
@@ -170,10 +172,11 @@ class EmployeeApiController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $employees = Employee::query()->where(function ($query) use ($request): void {
-            $query->where('tenant_id', $request->user()->tenant_id)
-                ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $request->user()->tenant_id));
-        })->when($request->user()->branch_id && ! $request->user()->isTenantOwner(), fn ($query) => $query->where('branch_id', $request->user()->branch_id))
+        $user = $this->staffUser($request);
+        $employees = Employee::query()->where(function ($query) use ($user): void {
+            $query->where('tenant_id', $user->tenant_id)
+                ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $user->tenant_id));
+        })->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->where('branch_id', $user->branch_id))
             ->latest()->paginate(min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json(['employees' => $employees]);
@@ -181,14 +184,15 @@ class EmployeeApiController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $user = $this->staffUser($request);
         $data = $request->validate([
-            'employee_code' => ['required', 'string', 'max:100', Rule::unique('employees', 'employee_code')->where('tenant_id', $request->user()->tenant_id)],
+            'employee_code' => ['required', 'string', 'max:100', Rule::unique('employees', 'employee_code')->where('tenant_id', $user->tenant_id)],
             'first_name' => ['required', 'string', 'max:100'], 'last_name' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:50'], 'employment_type' => ['required', 'in:full_time,part_time,contract,daily'],
             'salary_type' => ['required', 'in:monthly,hourly,daily,production'], 'basic_salary' => ['nullable', 'numeric', 'min:0'],
             'hourly_rate' => ['nullable', 'numeric', 'min:0'], 'hire_date' => ['required', 'date'], 'branch_id' => ['nullable', 'integer'],
         ]);
-        $employee = Employee::create($data + ['tenant_id' => $request->user()->tenant_id, 'branch_id' => $request->user()->branch_id, 'is_active' => true]);
+        $employee = Employee::create($data + ['tenant_id' => $user->tenant_id, 'branch_id' => $user->branch_id, 'is_active' => true]);
 
         return response()->json(['employee' => $employee], 201);
     }
@@ -210,10 +214,11 @@ class EmployeeApiController extends Controller
 
     public function advanceRequests(Request $request): JsonResponse
     {
-        $advances = EmployeeAdvance::query()->with('employee')->whereHas('employee', function ($query) use ($request): void {
-            $query->where('tenant_id', $request->user()->tenant_id)
-                ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $request->user()->tenant_id));
-        })->when($request->user()->branch_id && ! $request->user()->isTenantOwner(), fn ($query) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('branch_id', $request->user()->branch_id)))
+        $user = $this->staffUser($request);
+        $advances = EmployeeAdvance::query()->with('employee')->whereHas('employee', function ($query) use ($user): void {
+            $query->where('tenant_id', $user->tenant_id)
+                ->orWhereHas('user', fn ($userQuery) => $userQuery->where('tenant_id', $user->tenant_id));
+        })->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('branch_id', $user->branch_id)))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->latest()->paginate(min(100, max(1, $request->integer('per_page', 20))));
 
@@ -271,8 +276,9 @@ class EmployeeApiController extends Controller
 
     private function assertEmployeeTenant(Request $request, Employee $employee): void
     {
-        abort_unless((int) $employee->tenant_id === (int) $request->user()->tenant_id || (int) $employee->user?->tenant_id === (int) $request->user()->tenant_id, 404);
-        abort_unless(! $request->user()->branch_id || $request->user()->isTenantOwner() || (int) $employee->branch_id === (int) $request->user()->branch_id, 404);
+        $user = $this->staffUser($request);
+        abort_unless((int) $employee->tenant_id === (int) $user->tenant_id || (int) $employee->user?->tenant_id === (int) $user->tenant_id, 404);
+        abort_unless(! $user->branch_id || $user->isTenantOwner() || (int) $employee->branch_id === (int) $user->branch_id, 404);
     }
 
     private function currentEmployee(Request $request): ?Employee

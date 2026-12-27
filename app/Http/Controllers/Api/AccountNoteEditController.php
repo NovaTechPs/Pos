@@ -18,7 +18,7 @@ class AccountNoteEditController extends Controller
 {
     public function show(Request $request, int $note): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($user->can('accounting.notes.view'), 403);
 
         return response()->json(['note' => $this->present($user, $this->find($user, $note))]);
@@ -26,7 +26,7 @@ class AccountNoteEditController extends Controller
 
     public function update(Request $request, int $note, AccountNoteWriter $writer): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($user->can('accounting.notes.edit'), 403, 'لا تملك صلاحية تعديل الإشعارات.');
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:99999999'],
@@ -66,7 +66,7 @@ class AccountNoteEditController extends Controller
             'note_number' => $note->note_number,
             'party' => $note->party?->name,
             'amount' => round((float) $note->amount, 2),
-            'note_date' => $note->note_date?->toDateString(),
+            'note_date' => $note->note_date->toDateString(),
             'notes' => $note->notes,
             'editable' => $editable,
             'refusal' => $editable ? null : 'لا تملك صلاحية تعديل الإشعارات.',
