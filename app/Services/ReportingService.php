@@ -486,7 +486,7 @@ class ReportingService
         return $this->table('parties')->when($this->branchId, fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('parties.branch_id', $this->branchId)->orWhereNull('parties.branch_id')))
             ->when($this->filters['party_type'] !== 'all', fn (Builder $q): Builder => $q->where('type', $this->filters['party_type']))
             ->when(! empty($this->filters['party_id']), fn (Builder $q): Builder => $q->where('id', $this->filters['party_id']))
-            ->when(trim($this->filters['search'] ?? '') !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('name', 'like', '%'.$this->filters['search'].'%')->orWhere('code', 'like', '%'.$this->filters['search'].'%')->orWhere('phone', 'like', '%'.$this->filters['search'].'%')));
+            ->when(trim($this->filters['search'] ?? '') !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->whereLike('name', '%'.$this->filters['search'].'%')->orWhereLike('code', '%'.$this->filters['search'].'%')->orWhereLike('phone', '%'.$this->filters['search'].'%')));
     }
 
     /**
@@ -880,7 +880,7 @@ class ReportingService
     private function productFilters(Builder $query, string $idColumn): void
     {
         $query->when(! empty($this->filters['product_id']), fn (Builder $q): Builder => $q->where($idColumn, $this->filters['product_id']))
-            ->when(trim($this->filters['search'] ?? '') !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('products.name', 'like', '%'.$this->filters['search'].'%')->orWhere('products.product_number', 'like', '%'.$this->filters['search'].'%')->orWhereExists(fn (Builder $codes): Builder => $codes->selectRaw('1')->from('product_barcodes')->whereColumn('product_barcodes.product_id', 'products.id')->where('product_barcodes.tenant_id', $this->tenantId)->where('product_barcodes.barcode', 'like', '%'.$this->filters['search'].'%'))));
+            ->when(trim($this->filters['search'] ?? '') !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->whereLike('products.name', '%'.$this->filters['search'].'%')->orWhereLike('products.product_number', '%'.$this->filters['search'].'%')->orWhereExists(fn (Builder $codes): Builder => $codes->selectRaw('1')->from('product_barcodes')->whereColumn('product_barcodes.product_id', 'products.id')->where('product_barcodes.tenant_id', $this->tenantId)->whereLike('product_barcodes.barcode', '%'.$this->filters['search'].'%'))));
     }
 
     private function employeeQuery(string $table): Builder
@@ -1287,7 +1287,7 @@ class ReportingService
             ->when(! empty($this->filters['voucher_type']), fn (Builder $q): Builder => $q->where('voucher_type', $this->filters['voucher_type']))
             ->when(! empty($this->filters['payment_method']), fn (Builder $q): Builder => $q->where('payment_method', $this->filters['payment_method']))
             ->when(! empty($this->filters['party_id']), fn (Builder $q): Builder => $q->where('party_id', $this->filters['party_id']))
-            ->when($search !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('reference', 'like', '%'.$search.'%')->orWhere('notes', 'like', '%'.$search.'%')->orWhere('party_name', 'like', '%'.$search.'%')));
+            ->when($search !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->whereLike('reference', '%'.$search.'%')->orWhereLike('notes', '%'.$search.'%')->orWhereLike('party_name', '%'.$search.'%')));
     }
 
     /** @return ReportDefinition */
@@ -1388,7 +1388,7 @@ class ReportingService
         $search = trim($this->filters['search'] ?? '');
         $query = $this->expenseVouchers()
             ->when(! empty($this->filters['payment_method']), fn (Builder $q): Builder => $q->where('payments.payment_method', $this->filters['payment_method']))
-            ->when($search !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->where('payments.notes', 'like', '%'.$search.'%')->orWhere('payments.voucher_number', 'like', '%'.$search.'%')->orWhere('payments.expense_category', 'like', '%'.$search.'%')))
+            ->when($search !== '', fn (Builder $q): Builder => $q->where(fn (Builder $q): Builder => $q->whereLike('payments.notes', '%'.$search.'%')->orWhereLike('payments.voucher_number', '%'.$search.'%')->orWhereLike('payments.expense_category', '%'.$search.'%')))
             ->leftJoin('branches', function ($join): void {
                 $join->on('branches.id', '=', 'payments.branch_id')->where('branches.tenant_id', $this->tenantId);
             })

@@ -691,7 +691,7 @@ new class extends Component {
                 $q->whereInvoiceNumber($query, partial: true);
 
                 if ($digits !== '') {
-                    $q->orWhere('invoice_number', 'like', "%{$digits}%");
+                    $q->orWhereLike('invoice_number', "%{$digits}%");
                 }
             })
             ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(\App\Services\ScannedCode::documentNumber($query))])
@@ -2156,13 +2156,13 @@ new class extends Component {
         if (!$tenantId || $query === '') { session()->flash('error', 'اكتب رقم السند أولاً.'); return; }
 
         $receipt = Payment::query()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
-            ->where(function ($q) use ($query) { $q->where('voucher_number', $query)->orWhere('voucher_number', 'like', "%{$query}%"); })
+            ->where(function ($q) use ($query) { $q->where('voucher_number', $query)->orWhereLike('voucher_number', "%{$query}%"); })
             ->latest('id')->first();
 
         if (!$receipt) {
             $deleted = Payment::onlyTrashed()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
-                ->where('voucher_number', $query)->exists();
-            session()->flash('error', $deleted ? "السند {$query} محذوف." : "لم يتم العثور على السند: {$query}");
+                ->whereRaw('LOWER(voucher_number) = LOWER(?)', [$query])->value('voucher_number');
+            session()->flash('error', $deleted !== null ? "السند {$deleted} محذوف." : "لم يتم العثور على السند: {$query}");
             return;
         }
         $this->loadOldReceipt($receipt);
@@ -2456,9 +2456,9 @@ new class extends Component {
                     $like = "%{$term}%";
 
                     $query->where(function ($sub) use ($like) {
-                        $sub->where('name', 'like', $like)
-                            ->orWhere('product_number', 'like', $like)
-                            ->orWhereHas('barcodes', fn($barcode) => $barcode->where('barcode', 'like', $like));
+                        $sub->whereLike('name', $like)
+                            ->orWhereLike('product_number', $like)
+                            ->orWhereHas('barcodes', fn($barcode) => $barcode->whereLike('barcode', $like));
                     });
                 },
                 fn($query) => $query->whereRaw('1 = 0'),
@@ -2493,7 +2493,7 @@ new class extends Component {
                 $like = "%{$customerTerm}%";
 
                 $query->where(function ($sub) use ($like) {
-                    $sub->where('name', 'like', $like)->orWhere('phone', 'like', $like);
+                    $sub->whereLike('name', $like)->orWhereLike('phone', $like);
                 });
             })
 

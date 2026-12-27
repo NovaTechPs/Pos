@@ -139,11 +139,9 @@ new class extends Component {
 
                 $query->where(function ($q) use ($search) {
 
-                    $q->where(
+                    $q->whereLike(
 
                         'voucher_number',
-
-                        'like',
 
                         "%{$search}%"
 
@@ -151,13 +149,13 @@ new class extends Component {
 
                         $partyQuery
 
-                            ->where('name', 'like', "%{$search}%")
+                            ->whereLike('name', "%{$search}%")
 
-                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhereLike('phone', "%{$search}%")
 
-                            ->orWhere('tax_number', 'like', "%{$search}%");
+                            ->orWhereLike('tax_number', "%{$search}%");
 
-                    })->orWhere('notes', 'like', "%{$search}%");
+                    })->orWhereLike('notes', "%{$search}%");
 
                 });
 
@@ -284,11 +282,11 @@ new class extends Component {
 
                 $query->where(function ($q) use ($search) {
 
-                    $q->where('name', 'like', "%{$search}%")
+                    $q->whereLike('name', "%{$search}%")
 
-                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhereLike('phone', "%{$search}%")
 
-                        ->orWhere('tax_number', 'like', "%{$search}%");
+                        ->orWhereLike('tax_number', "%{$search}%");
 
                 });
 

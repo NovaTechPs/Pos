@@ -1903,7 +1903,7 @@ new class extends Component {
             return null;
         }
         $matches = DB::table('purchases')->where('tenant_id', $this->tenantId())
-            ->whereIn('reference_number', array_unique([$search, ScannedCode::documentNumber($search)]))
+            ->whereRaw('LOWER(reference_number) IN (LOWER(?), LOWER(?))', [$search, ScannedCode::documentNumber($search)])
             ->tap(fn ($query) => $this->purchasesInScope($query))
             ->get(['reference_number', 'deleted_at']);
 
@@ -1931,13 +1931,13 @@ new class extends Component {
             ->where('tenant_id', $tenantId)
             ->tap(fn ($query) => $this->visiblePurchases($query))
             ->where(function ($q) use ($search) {
-                $q->where('reference_number', 'like', "%{$search}%")
-                    ->orWhere('reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%');
+                $q->whereLike('reference_number', "%{$search}%")
+                    ->orWhereLike('reference_number', '%'.ScannedCode::documentNumber($search).'%');
                 $supplierIds = Party::query()
                     ->where('tenant_id', $this->tenantId())
                     ->where(function ($partyQuery) use ($search): void {
-                        $partyQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        $partyQuery->whereLike('name', "%{$search}%")
+                            ->orWhereLike('phone', "%{$search}%");
                     })
                     ->select('id');
                 $q->orWhereIn('supplier_id', $supplierIds);
@@ -1949,6 +1949,7 @@ new class extends Component {
 
         $purchaseId = $query
             ->orderByRaw('CASE WHEN reference_number = ? THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)])
+            ->orderByRaw('CASE WHEN LOWER(reference_number) = LOWER(?) THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)])
             ->orderByDesc('id')
             ->value('id');
 
@@ -2530,8 +2531,8 @@ new class extends Component {
                 ->where('is_active', true)
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($subQuery) use ($search) {
-                        $subQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        $subQuery->whereLike('name', "%{$search}%")
+                            ->orWhereLike('phone', "%{$search}%");
                     });
                 })
                 ->orderBy('name')
@@ -2567,10 +2568,10 @@ new class extends Component {
                 ->when($this->purchaseBranchFilter, fn ($query, $branchId) => $query->where('p.branch_id', (int) $branchId))
                 ->when($search !== '', function ($query) use ($search): void {
                     $query->where(function ($matches) use ($search): void {
-                        $matches->where('p.reference_number', 'like', "%{$search}%")
-                            ->orWhere('p.reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%')
-                            ->orWhere('s.name', 'like', "%{$search}%")
-                            ->orWhere('s.phone', 'like', "%{$search}%");
+                        $matches->whereLike('p.reference_number', "%{$search}%")
+                            ->orWhereLike('p.reference_number', '%'.ScannedCode::documentNumber($search).'%')
+                            ->orWhereLike('s.name', "%{$search}%")
+                            ->orWhereLike('s.phone', "%{$search}%");
 
                         if (is_numeric($search)) {
                             $matches->orWhere('p.id', (int) $search);

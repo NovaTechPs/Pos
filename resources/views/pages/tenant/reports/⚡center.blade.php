@@ -665,7 +665,7 @@ new class extends Component
                     ->orWhereIn('id', DB::table('orders')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('customer_id')->select('customer_id'))
                     ->orWhereIn('id', DB::table('purchases')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('supplier_id')->select('supplier_id'))
                     ->orWhereIn('id', DB::table('payments')->where('tenant_id', $service->tenantId)->where('branch_id', $service->branchId)->whereNull('deleted_at')->whereNotNull('party_id')->select('party_id'))))
-                ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->partySearch.'%')->orWhere('code', 'like', '%'.$this->partySearch.'%')->orWhere('phone', 'like', '%'.$this->partySearch.'%')))
+                ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('name', '%'.$this->partySearch.'%')->orWhereLike('code', '%'.$this->partySearch.'%')->orWhereLike('phone', '%'.$this->partySearch.'%')))
                 ->when($customerReport, fn ($q) => $q->whereIn('type', ['customer', 'both']))
                 ->orderBy('name')->limit(100)->get(['id', 'name', 'type']);
             if ($this->partyId && ! $parties->contains('id', $this->partyId)) {
@@ -682,7 +682,7 @@ new class extends Component
                 ->when($service->branchId, fn ($q) => $q->where(fn ($q) => $q->where('branch_id', $service->branchId)->orWhereNull('branch_id')))
                 ->whereIn('type', $statementPartyTypes)
                 ->when($this->statementBalanceFilter === 'nonzero', fn ($query) => $query->where('current_balance', '<>', 0))
-                ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->partySearch.'%')->orWhere('code', 'like', '%'.$this->partySearch.'%')->orWhere('phone', 'like', '%'.$this->partySearch.'%')))
+                ->when(trim($this->partySearch) !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('name', '%'.$this->partySearch.'%')->orWhereLike('code', '%'.$this->partySearch.'%')->orWhereLike('phone', '%'.$this->partySearch.'%')))
                 ->orderBy('name')->orderBy('id')->limit($this->statementPartiesLimit + 1)->get(['id', 'name', 'code', 'phone', 'type', 'current_balance']);
             $hasMoreStatementParties = $statementParties->count() > $this->statementPartiesLimit;
             $statementParties = $statementParties->take($this->statementPartiesLimit);

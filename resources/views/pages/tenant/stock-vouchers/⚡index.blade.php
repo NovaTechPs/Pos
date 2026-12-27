@@ -389,14 +389,14 @@ new class extends Component
                 $query->where(function ($nameQuery) use ($searchWords): void {
                     foreach ($searchWords as $word) {
                         $nameQuery->where(function ($wordQuery) use ($word): void {
-                            $wordQuery->where('search_name', 'like', '%'.$word.'%')
-                                ->orWhere('name', 'like', '%'.$word.'%');
+                            $wordQuery->whereLike('search_name', '%'.$word.'%')
+                                ->orWhereLike('name', '%'.$word.'%');
                         });
                     }
                 })
-                    ->orWhere('product_number', 'like', '%'.$normalizedSearch.'%')
+                    ->orWhereLike('product_number', '%'.$normalizedSearch.'%')
                     ->orWhereHas('barcodes', fn ($barcodeQuery) => $barcodeQuery
-                        ->where('tenant_id', $tenantId)->where('barcode', 'like', '%'.$normalizedSearch.'%'));
+                        ->where('tenant_id', $tenantId)->whereLike('barcode', '%'.$normalizedSearch.'%'));
             });
         }
         $products = $productQuery->with(['branchProducts' => fn ($query) => $query
@@ -419,10 +419,10 @@ new class extends Component
             ->when($this->historyDateTo, fn (Builder $query) => $query->whereDate('created_at', '<=', $this->historyDateTo))
             ->when($historySearch !== '', function (Builder $query) use ($historySearch): void {
                 $query->where(function (Builder $searchQuery) use ($historySearch): void {
-                    $searchQuery->where('voucher_number', 'like', '%'.$historySearch.'%')
+                    $searchQuery->whereLike('voucher_number', '%'.$historySearch.'%')
                         ->orWhereHas('items.product', function (Builder $productQuery) use ($historySearch): void {
-                            $productQuery->where('name', 'like', '%'.$historySearch.'%')
-                                ->orWhere('product_number', 'like', '%'.$historySearch.'%');
+                            $productQuery->whereLike('name', '%'.$historySearch.'%')
+                                ->orWhereLike('product_number', '%'.$historySearch.'%');
                         });
                 });
             })

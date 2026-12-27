@@ -234,19 +234,17 @@ new class extends Component
 
                     $query->where(function ($query) use ($search) {
                         $query
-                            ->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%")
+                            ->whereLike('name', "%{$search}%")
+                            ->orWhereLike('email', "%{$search}%")
                             ->orWhereHas('role', function ($roleQuery) use ($search) {
-                                $roleQuery->where(
+                                $roleQuery->whereLike(
                                     'name',
-                                    'like',
                                     "%{$search}%"
                                 );
                             })
                             ->orWhereHas('branch', function ($branchQuery) use ($search) {
-                                $branchQuery->where(
+                                $branchQuery->whereLike(
                                     'name',
-                                    'like',
                                     "%{$search}%"
                                 );
                             });

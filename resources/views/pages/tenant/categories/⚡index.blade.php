@@ -199,9 +199,9 @@ new class extends Component {
 
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery
-                        ->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('code', 'like', '%' . $search . '%')
-                        ->orWhere('description', 'like', '%' . $search . '%');
+                        ->whereLike('name', '%' . $search . '%')
+                        ->orWhereLike('code', '%' . $search . '%')
+                        ->orWhereLike('description', '%' . $search . '%');
                 });
             })
             ->when($this->statusFilter !== '', function ($query) {

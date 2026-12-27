@@ -186,7 +186,7 @@ new class extends Component
         return BranchProduct::withoutGlobalScopes()->where('branch_products.tenant_id', $this->tenantId())
             ->where('branch_products.branch_id', $this->branchId)
             ->join('products', 'products.id', '=', 'branch_products.product_id')
-            ->where(fn ($query) => $query->where('products.name', 'like', '%'.$search.'%')
+            ->where(fn ($query) => $query->whereLike('products.name', '%'.$search.'%')
                 ->orWhere('products.product_number', $search)
                 ->orWhereExists(fn ($barcodes) => $barcodes->selectRaw('1')->from('product_barcodes')
                     ->whereColumn('product_barcodes.product_id', 'products.id')->where('product_barcodes.barcode', $search)))
@@ -200,7 +200,7 @@ new class extends Component
         $customer = $this->customerId ? Party::query()->where('tenant_id', $tenantId)->find($this->customerId, ['id', 'name', 'phone', 'current_balance']) : null;
         $customers = $customer === null && trim($this->customerSearch) !== ''
             ? Party::query()->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->where('is_active', true)
-                ->where(fn ($query) => $query->where('name', 'like', '%'.trim($this->customerSearch).'%')->orWhere('phone', 'like', '%'.trim($this->customerSearch).'%'))
+                ->where(fn ($query) => $query->whereLike('name', '%'.trim($this->customerSearch).'%')->orWhereLike('phone', '%'.trim($this->customerSearch).'%'))
                 ->orderBy('name')->limit(15)->get(['id', 'name', 'phone', 'current_balance'])
             : collect();
         $productIds = array_map(fn (array $line): int => (int) $line['product_id'], $this->lines);

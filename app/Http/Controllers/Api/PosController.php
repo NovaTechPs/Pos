@@ -292,7 +292,7 @@ class PosController extends Controller
             ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->date('to')))
             ->when($request->filled('search'), fn ($query) => $query->where(function ($inner) use ($request): void {
                 $search = '%'.$request->string('search').'%';
-                $inner->whereInvoiceNumber($request->string('search')->toString(), partial: true)->orWhere('customer_name', 'like', $search);
+                $inner->whereInvoiceNumber($request->string('search')->toString(), partial: true)->orWhereLike('customer_name', $search);
             }))
             ->latest('created_at')->paginate(min(100, max(1, $request->integer('per_page', 20))));
 

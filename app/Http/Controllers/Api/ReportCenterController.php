@@ -302,9 +302,9 @@ class ReportCenterController extends Controller
         $parties = Party::query()->where('tenant_id', $this->staff($request)->tenant_id)
             ->whereIn('type', $types)
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->where('name', 'like', '%'.$search.'%')
-                ->orWhere('code', 'like', '%'.$search.'%')
-                ->orWhere('phone', 'like', '%'.$search.'%')))
+                ->whereLike('name', '%'.$search.'%')
+                ->orWhereLike('code', '%'.$search.'%')
+                ->orWhereLike('phone', '%'.$search.'%')))
             ->orderBy('name')->orderBy('id')->limit(50)
             ->get(['id', 'name', 'code', 'type', 'current_balance']);
 

@@ -389,6 +389,17 @@ test('pos search finds items by any part of their barcode in both search control
     expect(array_column($component->get('inlineSearchResults'), 'id'))->toBe([$product->id]);
 })->with(['00213', '٠٠٢١٣', '104150']);
 
+test('pos search finds a barcode with letters in either letter case, the whole barcode first', function (string $search): void {
+    $longer = searchablePosProduct($this, 'Alpha kettle', null, 'ABC-62910');
+    $exact = searchablePosProduct($this, 'Zulu kettle', null, 'ABC-6291');
+    searchablePosProduct($this, 'Paper cups', null, 'XYZ-6291');
+
+    $component = Livewire::test('pages::tenant.pos.sales')->set('productSearchQuery', $search);
+    expect(array_column($component->get('quickProducts'), 'id'))->toBe([$exact->id, $longer->id]);
+    $component->set('inlineSearchQuery', $search);
+    expect(array_column($component->get('inlineSearchResults'), 'id'))->toBe([$exact->id, $longer->id]);
+})->with(['ABC-6291', 'abc-6291']);
+
 test('pos search lists matches from the highest to the lowest stock with exact barcodes first', function (): void {
     $ids = [];
     foreach (['حليب قليل' => 2, 'حليب كثير' => 80, 'حليب متوسط' => 30] as $name => $stock) {

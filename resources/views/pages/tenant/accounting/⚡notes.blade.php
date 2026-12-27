@@ -69,7 +69,7 @@ new class extends Component
         }
 
         return Party::query()->where('tenant_id', $this->tenantId())->where('is_active', true)
-            ->where(fn ($query) => $query->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"))
+            ->where(fn ($query) => $query->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%")->orWhereLike('code', "%{$search}%"))
             ->orderBy('name')->limit(10)->get(['id', 'name', 'phone', 'type', 'current_balance']);
     }
 
@@ -86,9 +86,9 @@ new class extends Component
 
         return $this->notesQuery()->with(['party', 'creator'])
             ->when($this->typeFilter !== '', fn ($query) => $query->where('type', $this->typeFilter))
-            ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner->where('note_number', 'like', "%{$search}%")
-                ->orWhere('notes', 'like', "%{$search}%")
-                ->orWhereHas('party', fn ($party) => $party->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))))
+            ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner->whereLike('note_number', "%{$search}%")
+                ->orWhereLike('notes', "%{$search}%")
+                ->orWhereHas('party', fn ($party) => $party->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%"))))
             ->latest('note_date')->latest('id')->paginate(15);
     }
 

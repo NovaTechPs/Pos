@@ -174,7 +174,7 @@ trait NavigatesVoucherArchive
         $matches = Payment::withTrashed()->visibleTo(auth()->user())
             ->where('tenant_id', $this->getTenantId())
             ->where('type', $this->voucherArchiveType())
-            ->where('voucher_number', $search)
+            ->whereRaw('LOWER(voucher_number) = LOWER(?)', [$search])
             ->get(['id', 'voucher_number', 'deleted_at']);
 
         return $matches->contains(fn (Payment $voucher): bool => ! $voucher->trashed()) ? null : $matches->first()?->voucher_number;
@@ -202,14 +202,15 @@ trait NavigatesVoucherArchive
         $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
         $voucher = $this->voucherArchiveQuery()
             ->where(fn (Builder $query) => $query->where('voucher_number', $search)
-                ->orWhereRaw("voucher_number LIKE ? ESCAPE '!'", ['%'.$escaped.'%']))
+                ->orWhereRaw("LOWER(voucher_number) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%']))
             ->orderByRaw('CASE WHEN voucher_number = ? THEN 0 ELSE 1 END', [$search])
+            ->orderByRaw('CASE WHEN LOWER(voucher_number) = LOWER(?) THEN 0 ELSE 1 END', [$search])
             ->latest('id')->first();
         if (! $voucher) {
             $byParty = $this->voucherArchiveQuery()
                 ->whereHas('party', fn (Builder $party) => $party
-                    ->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
-                    ->orWhereRaw("phone LIKE ? ESCAPE '!'", ['%'.$escaped.'%']))
+                    ->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%'])
+                    ->orWhereRaw("LOWER(phone) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%']))
                 ->latest('id')->limit(2)->pluck('id');
             if ($byParty->isEmpty()) {
                 $this->dispatch('toast', type: 'error', message: 'لم يتم العثور على سند مطابق: '.$search);

@@ -242,8 +242,8 @@ new class extends Component {
             ->when($this->statusFilter !== '', fn ($query) => $query->where('is_active', $this->statusFilter === 'active'))
             ->when(trim($this->search) !== '', function ($query) use ($tenantId): void {
                 $search = trim($this->search);
-                $query->whereHas('product', fn ($productQuery) => $productQuery->where(fn ($match) => $match->where('name', 'like', "%{$search}%")->orWhere('product_number', 'like', "%{$search}%")
-                    ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', 'like', "%{$search}%"))));
+                $query->whereHas('product', fn ($productQuery) => $productQuery->where(fn ($match) => $match->whereLike('name', "%{$search}%")->orWhereLike('product_number', "%{$search}%")
+                    ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->whereLike('barcode', "%{$search}%"))));
             })
             ->orderByDesc('created_at')
             ->paginate(20);
@@ -252,8 +252,8 @@ new class extends Component {
         $productResults = $this->showModal && trim($this->productSearch) !== '' && !$this->productId
             ? Product::query()->where('tenant_id', $tenantId)->where(function ($query) use ($tenantId): void {
                 $search = trim($this->productSearch);
-                $query->where('name', 'like', "%{$search}%")->orWhere('product_number', 'like', "%{$search}%")
-                    ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', 'like', "%{$search}%"));
+                $query->whereLike('name', "%{$search}%")->orWhereLike('product_number', "%{$search}%")
+                    ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->whereLike('barcode', "%{$search}%"));
             })->orderBy('name')->limit(12)->get(['id', 'name', 'product_number'])
             : collect();
 

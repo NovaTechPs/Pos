@@ -257,10 +257,10 @@ new class extends Component
         return Product::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereNull('deleted_at')
             ->where(fn ($query) => $query->where(function ($names) use ($words): void {
                 foreach ($words as $word) {
-                    $names->where(fn ($wordQuery) => $wordQuery->where('search_name', 'like', '%'.$word.'%')->orWhere('name', 'like', '%'.$word.'%'));
+                    $names->where(fn ($wordQuery) => $wordQuery->whereLike('search_name', '%'.$word.'%')->orWhereLike('name', '%'.$word.'%'));
                 }
-            })->orWhere('product_number', 'like', '%'.$search.'%')
-                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', 'like', '%'.$search.'%')))
+            })->orWhereLike('product_number', '%'.$search.'%')
+                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->whereLike('barcode', '%'.$search.'%')))
             ->orderBy('name')->limit(8)->get(['id', 'name', 'product_number']);
     }
 
