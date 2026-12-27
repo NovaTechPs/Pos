@@ -701,7 +701,7 @@ test('a report opens the account card read-only and its edit button saves the de
     Livewire::test('pages::tenant.reports.center')->set('report', 'statement')
         ->set('from', $this->filters['from'])->set('to', $this->filters['to'])
         ->call('showStatementParty', $this->customer->id)
-        ->assertSeeHtml('data-statement-party-details')->assertSeeHtml('data-statement-opening-edit')
+        ->assertSeeHtml('data-statement-party-details')->assertSeeHtml('data-statement-opening-edit')->assertSeeHtml('data-statement-opening-button')
         ->call('openPartyDetails', $this->customer->id)
         ->assertSet('showPartyDetails', true)->assertSet('editingPartyDetails', false)
         ->assertSeeHtml('data-report-party-card')->assertSeeHtml('data-report-party-edit')->assertDontSeeHtml('data-report-party-form')
@@ -735,6 +735,8 @@ test('only users allowed to edit customers get the edit button on the report acc
     $staff = User::factory()->create(['tenant_id' => $this->tenant->id, 'role_id' => $role->id, 'branch_id' => null, 'is_owner' => false, 'type' => 'tenant_user']);
 
     Livewire::actingAs($staff)->test('pages::tenant.reports.center')->set('report', 'statement')
+        ->call('showStatementParty', $this->customer->id)
+        ->assertSeeHtml('data-statement-party-details')->assertDontSeeHtml('data-statement-opening-button')
         ->call('openPartyDetails', $this->customer->id, true)
         ->assertSet('editingPartyDetails', false)->assertDontSeeHtml('data-report-party-edit')
         ->call('startPartyDetailsEdit')->assertForbidden();

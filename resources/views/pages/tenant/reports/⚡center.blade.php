@@ -828,6 +828,9 @@ new class extends Component
                     <strong class="is-empty">اختر حساباً من القائمة</strong>
                 @endif
                 </div>
+                @if ($statementParty && auth()->user()->can('customers.edit') && (auth()->user()->can('customers.view') || auth()->user()->can('suppliers.view')))
+                    <flux:button type="button" size="sm" icon="pencil-square" class="mt-2" data-statement-opening-button wire:click="openPartyDetails({{ $statementParty->id }}, true)">تعديل الرصيد الافتتاحي</flux:button>
+                @endif
                 @error('partyId')<p role="alert">{{ $message }}</p>@enderror
             </div>
             <flux:input type="date" label="من تاريخ" wire:model.change="from" wire:key="report-date-from" data-report-date-from />
