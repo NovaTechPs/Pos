@@ -330,7 +330,7 @@ class TelegramNotifier
             return;
         }
         $branch = Branch::withoutGlobalScopes()->whereKey($shift->branch_id)->value('name');
-        $closedBy = User::query()->whereKey($shift->closed_by ?: $shift->user_id)->value('name');
+        $closedBy = User::query()->whereKey($shift->closed_by ?: $shift->opened_by)->value('name');
         $difference = (float) $shift->difference;
         $text = "🔒 إغلاق وردية — {$branch}\nأغلقها: {$closedBy}\nالمبيعات: ".$this->money($shift->total_sales)
             ."\nالمرتجعات: ".$this->money($shift->total_returns)
@@ -477,24 +477,51 @@ class TelegramNotifier
         if (! $party || ! $owner || ! $link->chat_id) {
             return false;
         }
-        $definition = (new ReportingService($owner, null, false, 'statement'))
-            ->prepare('statement', ['party_id' => $party->id, 'from' => $from, 'to' => $to, 'party_type' => 'all', 'balance_side' => 'all', 'stock_filter' => 'all']);
-        $rows = $definition['query']->limit(ReportPrintController::PDF_ROW_LIMIT + 1)->get();
-        if ($skipQuiet && $rows->isEmpty() && abs((float) ($definition['summary']['رصيد آخر الفترة'] ?? 0)) < 0.005) {
+        $file = $this->statementFile($owner, $party, $from, $to, $party->name.' — الرصيد الموجب مستحق عليك للمتجر، والسالب رصيد لك عند المتجر.', $skipQuiet);
+        if (! $file) {
             return false;
         }
-        // The customer sees the period figures only, not the store's reconciliation checks.
+
+        return $this->telegram->sendDocument($link->chat_id, $file['filename'], $file['pdf'],
+            "📄 {$file['store']}: كشف حسابك من {$from} إلى {$to}".$this->balanceLine($party));
+    }
+
+    /** Sends a staff member an account's statement as a PDF, for the branches they may see it in. */
+    public function staffStatement(User $viewer, Party $party, string $chatId, string $from, string $to): bool
+    {
+        $file = $this->statementFile($viewer, $party, $from, $to, $party->name.' — موجب: مستحق لنا؛ سالب: مستحق علينا.');
+
+        return $file !== null && $this->telegram->sendDocument($chatId, $file['filename'], $file['pdf'],
+            "📄 كشف حساب {$party->name}\nمن {$from} إلى {$to} — {$file['branch']}\nرصيد آخر الفترة: ".$this->money($file['closing']));
+    }
+
+    /**
+     * An account's statement as a PDF, or null with $skipQuiet when nothing moved and nothing is owed.
+     *
+     * @return array{filename: string, pdf: string, store: string, branch: string, closing: float}|null
+     */
+    private function statementFile(User $viewer, Party $party, string $from, string $to, string $note, bool $skipQuiet = false): ?array
+    {
+        $report = new ReportingService($viewer, null, false, 'statement');
+        $definition = $report->prepare('statement', ['party_id' => $party->id, 'from' => $from, 'to' => $to, 'party_type' => 'all', 'balance_side' => 'all', 'stock_filter' => 'all']);
+        $rows = $definition['query']->limit(ReportPrintController::PDF_ROW_LIMIT + 1)->get();
+        $closing = (float) ($definition['summary']['رصيد آخر الفترة'] ?? 0);
+        if ($skipQuiet && $rows->isEmpty() && abs($closing) < 0.005) {
+            return null;
+        }
+        // The period figures only, not the store's reconciliation checks.
         $definition['summary'] = array_intersect_key($definition['summary'], array_flip(['رصيد أول الفترة', 'إجمالي المدين', 'إجمالي الدائن', 'رصيد آخر الفترة']));
-        $definition['notes'] = [$party->name.' — الرصيد الموجب مستحق عليك للمتجر، والسالب رصيد لك عند المتجر.'];
-        $storeName = DB::table('tenants')->where('id', $link->tenant_id)->value('name') ?: 'المتجر';
+        $definition['notes'] = [$note];
+        $storeName = (string) (DB::table('tenants')->where('id', $party->tenant_id)->value('name') ?: 'المتجر');
+        $branchName = (string) ($report->branchId ? Branch::withoutGlobalScopes()->whereKey($report->branchId)->value('name') : 'كل الفروع');
         $filename = PdfFilename::forReport('كشف حساب', $party->name, $from, $to);
         $pdf = app('dompdf.wrapper')->loadView('pages.tenant.reports.pdf', [
             'title' => 'كشف حساب', 'definition' => $definition, 'from' => $from, 'to' => $to,
-            'tenantName' => $storeName, 'branchName' => 'كل الفروع', 'filename' => $filename,
+            'tenantName' => $storeName, 'branchName' => $branchName, 'filename' => $filename,
             'rows' => $rows->take(ReportPrintController::PDF_ROW_LIMIT), 'truncated' => $rows->count() > ReportPrintController::PDF_ROW_LIMIT,
         ])->setPaper('a4', 'landscape')->output();
 
-        return $this->telegram->sendDocument($link->chat_id, $filename, $pdf, "📄 {$storeName}: كشف حسابك من {$from} إلى {$to}".$this->balanceLine($party));
+        return ['filename' => $filename, 'pdf' => $pdf, 'store' => $storeName, 'branch' => $branchName, 'closing' => $closing];
     }
 
     /**

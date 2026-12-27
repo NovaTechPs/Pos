@@ -23,7 +23,8 @@ class TelegramSetWebhook extends Command
         $registered = $telegram->call('setWebhook', [
             'url' => $url,
             'secret_token' => config('services.telegram.webhook_secret'),
-            'allowed_updates' => ['message'],
+            // Presses on the buttons under the bot's messages arrive as callback queries.
+            'allowed_updates' => ['message', 'callback_query'],
             'drop_pending_updates' => true,
         ]);
         $telegram->call('setMyCommands', ['commands' => [

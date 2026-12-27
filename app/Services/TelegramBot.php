@@ -16,23 +16,33 @@ use stdClass;
 /**
  * Answers messages sent to the shared WaslaPOS bot: /start <token> links the chat; linked customers
  * ask for their balance, latest invoices or statement; linked staff ask for today's figures, an
- * item's stock or the biggest customer debts, as far as their permissions allow.
+ * item's stock or the biggest customer debts, and write vouchers through TelegramAssistant, as far
+ * as their permissions allow.
  */
 class TelegramBot
 {
     private const HELP = "الأوامر المتاحة:\n/balance — رصيدي\n/invoices — آخر فواتيري\n/statement — كشف حسابي PDF\n/stop — إيقاف الرسائل";
 
-    private const STAFF_HELP = "الأوامر المتاحة:\n/today — مبيعات اليوم حتى الآن\n/stock اسم الصنف أو الباركود — الكمية في كل فرع\n/debts — أكثر الزبائن ديوناً\n/stop — إيقاف الرسائل";
+    private const STAFF_HELP = "الأوامر المتاحة:\n/today — مبيعات اليوم حتى الآن\n/stock اسم الصنف أو الباركود — الكمية في كل فرع\n/debts — أكثر الزبائن ديوناً\n/stop — إيقاف الرسائل\n\n".TelegramAssistant::HELP;
 
-    public function __construct(private TelegramAlert $telegram, private TelegramNotifier $notifier) {}
+    public function __construct(private TelegramAlert $telegram, private TelegramNotifier $notifier, private TelegramAssistant $assistant) {}
 
     /** @param array<string, mixed> $update */
     public function handle(array $update): void
     {
+        if (isset($update['callback_query'])) {
+            $this->assistant->press($update['callback_query']);
+
+            return;
+        }
         $message = $update['message'] ?? null;
         $chatId = isset($message['chat']['id']) ? (string) $message['chat']['id'] : null;
         $text = trim((string) ($message['text'] ?? ''));
         if (! $chatId || $text === '' || ($message['chat']['type'] ?? 'private') !== 'private') {
+            return;
+        }
+
+        if ($this->assistant->begin($chatId, $text)) {
             return;
         }
 
@@ -47,8 +57,15 @@ class TelegramBot
             in_array($command, ['/stock', 'مخزون', 'المخزون'], true) => $this->staffAnswer($chatId, 'products.view', fn (User $user): string => $this->stock((int) $user->tenant_id, $argument)),
             in_array($command, ['/debts', 'الديون', 'ديون'], true) => $this->staffAnswer($chatId, 'customers.view', fn (User $user): string => $this->debts((int) $user->tenant_id)),
             in_array($command, ['/stop', 'إيقاف', 'ايقاف'], true) => $this->stop($chatId),
-            default => $this->telegram->sendTo($chatId, $this->staffLink($chatId) && $this->customerLinks($chatId)->isEmpty() ? self::STAFF_HELP : self::HELP),
+            default => $this->assistant->answer($chatId, $text) || $this->help($chatId),
         };
+    }
+
+    private function help(string $chatId): bool
+    {
+        return $this->staffLink($chatId)
+            ? $this->telegram->sendTo($chatId, self::STAFF_HELP.($this->customerLinks($chatId)->isEmpty() ? '' : "\n\n".self::HELP), TelegramAssistant::KEYBOARD)
+            : $this->telegram->sendTo($chatId, self::HELP);
     }
 
     /** Sends the customer their statement from the start of the month two months ago until today. */
@@ -150,7 +167,7 @@ class TelegramBot
 
         $this->telegram->sendTo($chatId, $link->party_id
             ? "✅ تم ربط حسابك لدى {$store}.\nستصلك فواتيرك وسندات القبض هنا تلقائياً.\n\n".self::HELP
-            : "✅ تم ربط حسابك في {$store}.\nستصلك الإشعارات التي اخترتها من إعدادات حسابك.\n\n".self::STAFF_HELP);
+            : "✅ تم ربط حسابك في {$store}.\nستصلك الإشعارات التي اخترتها من إعدادات حسابك.\n\n".self::STAFF_HELP, $link->party_id ? null : TelegramAssistant::KEYBOARD);
     }
 
     private function balance(string $chatId): void

@@ -44,13 +44,14 @@ class TelegramAlert
         }
     }
 
-    public function sendTo(string $chatId, string $text): bool
+    /** @param array<string, mixed>|null $replyMarkup The buttons under the message or the keyboard, in Telegram's format. */
+    public function sendTo(string $chatId, string $text, ?array $replyMarkup = null): bool
     {
         return $this->call('sendMessage', [
             'chat_id' => $chatId,
             'text' => Str::limit($text, 3900),
             'disable_web_page_preview' => true,
-        ]);
+        ] + ($replyMarkup ? ['reply_markup' => $replyMarkup] : []));
     }
 
     public function sendDocument(string $chatId, string $filename, string $contents, string $caption = ''): bool
