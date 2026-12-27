@@ -127,4 +127,8 @@
         @endforeach
         <p x-show="! names.length" class="px-3 py-3 text-center text-sm text-(--ui-text-muted)">لا يوجد نوع مصروف مطابق.</p>
     </div>
+    {{-- Reports subtract payroll payments on their own, so the same salary in both places counts twice. --}}
+    <p x-show="$wire[@js($model)] === 'رواتب'" x-cloak data-salary-expense-hint class="mt-1.5 text-xs font-semibold leading-5 text-(--ui-warning-text)">
+        إذا صُرف الراتب من شاشة «الرواتب» فلا تسجّله هنا مرة ثانية، حتى لا يُخصم من الربح مرتين.
+    </p>
 </div>
