@@ -50,18 +50,22 @@ class Order extends Model
      * Matches the invoice number, or the number an invoice carried before it was
      * renumbered into the shared sequence (old printed receipts still show it).
      * A number typed on the Arabic keyboard layout is matched as its English keys too.
+     * A part of a number is matched in either letter case, which a plain «like» does not do on PostgreSQL.
      *
      * @param  Builder<Order>  $query
      */
     public function scopeWhereInvoiceNumber(Builder $query, string $number, bool $partial = false): void
     {
-        $operator = $partial ? 'like' : '=';
         $numbers = array_unique([$number, ScannedCode::documentNumber($number)]);
-        $query->where(function (Builder $inner) use ($numbers, $operator, $partial): void {
+        $query->where(function (Builder $inner) use ($numbers, $partial): void {
             foreach ($numbers as $candidate) {
-                $value = $partial ? '%'.$candidate.'%' : $candidate;
-                $inner->orWhere($this->qualifyColumn('invoice_number'), $operator, $value)
-                    ->orWhere($this->qualifyColumn('previous_invoice_number'), $operator, $value);
+                foreach (['invoice_number', 'previous_invoice_number'] as $column) {
+                    if ($partial) {
+                        $inner->orWhereLike($this->qualifyColumn($column), '%'.$candidate.'%');
+                    } else {
+                        $inner->orWhere($this->qualifyColumn($column), $candidate);
+                    }
+                }
             }
         });
     }
