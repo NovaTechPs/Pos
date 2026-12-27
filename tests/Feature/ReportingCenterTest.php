@@ -68,7 +68,7 @@ test('product history filters actual sales and purchases by product date and bra
         ->set('from', $filters['from'])->set('to', $filters['to'])->set('branchId', $this->branch->id)
         ->set('productSearch', 'P-42')->assertSee($this->product->name)->set('productId', $this->product->id)->call('applyFilters')
         ->assertSee('HISTORY-SALE')->assertSee('HISTORY-PURCHASE')->assertSee('الكمية المشتراة')
-        ->assertSee(route('tenant.pos', ['invoice' => $sale->id]))->assertSee(route('tenant.purchase-invoices', ['invoice' => $purchase->id]))
+        ->assertSee(route('tenant.pos', ['invoice' => $sale->id]))->assertSee(route('tenant.purchase-invoices', ['purchase' => $purchase->id]))
         ->call('exportCsv')->assertFileDownloaded('report-product-history-2026-10-10-2026-10-20.csv');
     $response = $this->get(route('tenant.reports.print', ['report' => 'product-history', 'branch_id' => $this->branch->id] + $filters))
         ->assertSuccessful();
@@ -860,7 +860,7 @@ test('item movement report carries the opening balance and shows in out running 
     Livewire::test('pages::tenant.reports.center')->set('report', 'movements')
         ->set('from', $databaseDate)->set('to', $databaseDate)->set('productId', $this->product->id)->call('applyFilters')
         ->assertSee('الرصيد المدوّر')->assertSee('CARD-PURCHASE')->assertSee($this->supplier->name)
-        ->assertSee(route('tenant.purchase-invoices', ['invoice' => $purchase->id]));
+        ->assertSee(route('tenant.purchase-invoices', ['purchase' => $purchase->id]));
 });
 
 test('product report separates gifted units from paid sales', function (): void {
@@ -1557,4 +1557,22 @@ test('the statement links a supplier voucher to its purchase invoice', function 
     expect($rows[3]->linked_invoice)->toBeNull()
         ->and([$rows[5]->linked_invoice, (int) $rows[5]->linked_source, (int) $rows[5]->linked_id, $rows[5]->notes])->toBe(['PUR-9', 3, $purchase->id, null])
         ->and([$rows[7]->linked_invoice, (int) $rows[7]->linked_id])->toBe(['PUR-9', $purchase->id]);
+});
+
+test('the purchase link of the item movement report opens that invoice instead of a new one', function (): void {
+    $purchase = Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'supplier_id' => $this->supplier->id, 'reference_number' => 'LINKED-PURCHASE', 'total' => 200, 'paid_amount' => 0, 'created_at' => '2026-10-10 12:00:00']);
+    $purchase->items()->create(['product_id' => $this->product->id, 'quantity' => 10, 'unit_cost' => 20, 'subtotal' => 200]);
+
+    $html = Livewire::test('pages::tenant.reports.center')->set('report', 'product-history')
+        ->set('from', '2026-10-10')->set('to', '2026-10-20')->set('productId', $this->product->id)->call('applyFilters')
+        ->html();
+    preg_match_all('/href="([^"]*purchase-invoices\?[^"]*)"/', $html, $links);
+    expect($links[1])->toHaveCount(2);
+
+    foreach ($links[1] as $link) {
+        parse_str((string) parse_url(html_entity_decode($link), PHP_URL_QUERY), $query);
+        Livewire::withQueryParams($query)->test('pages::tenant.purchases.invoices')
+            ->assertSet('currentPurchaseId', $purchase->id)
+            ->assertSet('invoiceNumber', 'LINKED-PURCHASE');
+    }
 });

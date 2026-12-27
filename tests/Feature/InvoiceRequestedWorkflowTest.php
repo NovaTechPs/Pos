@@ -558,7 +558,7 @@ test('product history shows date quantity party and invoice links for both sales
     $purchase->items()->create(['product_id' => $this->product->id, 'quantity' => 10, 'unit_cost' => 2, 'subtotal' => 20]);
     Livewire::test('product-history')->dispatch('show-product-history', productId: $this->product->id)
         ->assertSet('showHistory', true)->assertSee('زبون الحركة')->assertSee('مورد الحركة')->assertSee('3.00')->assertSee('10.00')
-        ->assertSee(route('tenant.pos', ['invoice' => $order->id]), false)->assertSee(route('tenant.purchase-invoices', ['invoice' => $purchase->id]), false);
+        ->assertSee(route('tenant.pos', ['invoice' => $order->id]), false)->assertSee(route('tenant.purchase-invoices', ['purchase' => $purchase->id]), false);
     $purchase->delete();
     Livewire::test('product-history')->call('openHistory', $this->product->id)->assertDontSee('PUR-HISTORY');
 });

@@ -91,7 +91,7 @@ new class extends Component
                                 <td class="p-2">{{ ['pos' => 'بيع', 'wholesale' => 'بيع', 'return' => $row->returned_to_stock ? 'مرتجع سليم' : 'مرتجع تالف', 'purchase' => 'شراء'][$row->kind] }}</td>
                                 <td class="p-2">{{ $row->party_name ?: ($row->kind === 'purchase' ? 'بدون مورد' : 'زبون نقدي') }}</td>
                                 <td class="p-2">{{ number_format($row->quantity, 2) }}</td><td class="p-2">{{ number_format($row->price, 2) }}</td>
-                                <td class="p-2"><a class="font-bold text-(--ui-primary-text)" href="{{ route($row->kind === 'purchase' ? 'tenant.purchase-invoices' : ($row->kind === 'wholesale' ? 'tenant.sale-invoices' : 'tenant.pos'), ['invoice' => $row->invoice_id]) }}" target="_blank" rel="noopener">{{ $row->reference }} ↗</a></td>
+                                <td class="p-2"><a class="font-bold text-(--ui-primary-text)" href="{{ route($row->kind === 'purchase' ? 'tenant.purchase-invoices' : ($row->kind === 'wholesale' ? 'tenant.sale-invoices' : 'tenant.pos'), [($row->kind === 'purchase' ? 'purchase' : 'invoice') => $row->invoice_id]) }}" target="_blank" rel="noopener">{{ $row->reference }} ↗</a></td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="p-6 text-center">لا توجد حركة مسجلة لهذا الصنف.</td></tr>
