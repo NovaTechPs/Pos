@@ -162,6 +162,11 @@ class DataScope
     /**
      * Limits a query to the records the employee may see: «view» and «full» branches whole, «own» branches
      * only for the records they created, nothing elsewhere.
+     *
+     * @template TQuery of Builder
+     *
+     * @param  TQuery  $query
+     * @return TQuery
      */
     public function apply(Builder $query, ?User $user, string $area, string $branchColumn = 'branch_id', string $creatorColumn = 'created_by'): Builder
     {
@@ -173,7 +178,7 @@ class DataScope
         $own = array_keys(array_filter($levels, fn (string $level): bool => $level === self::OWN));
         $ownBranchLevel = $this->ownBranchLevel($user, $area, $levels);
 
-        return $query->where(function (Builder $visible) use ($whole, $own, $ownBranchLevel, $branchColumn, $creatorColumn, $user): void {
+        $query->where(function (Builder $visible) use ($whole, $own, $ownBranchLevel, $branchColumn, $creatorColumn, $user): void {
             $visible->whereRaw('1 = 0');
             if ($whole !== []) {
                 $visible->orWhereIn($branchColumn, $whole);
@@ -188,6 +193,8 @@ class DataScope
                 $visible->orWhere(fn (Builder $mine) => $mine->whereNull($branchColumn)->where($creatorColumn, $user->id));
             }
         });
+
+        return $query;
     }
 
     public function canView(?User $user, string $area, ?int $branchId, ?int $createdBy): bool

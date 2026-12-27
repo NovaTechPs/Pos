@@ -55,7 +55,7 @@ class WholesaleWorkspaceController extends Controller
             'offline_shift_id' => ['nullable', 'integer', 'min:1'],
         ] + OfflineSale::rules());
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = (int) ($user->tenant_id);
         $branchId = (int) $validated['branch_id'];
         abort_unless(Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
@@ -184,8 +184,8 @@ class WholesaleWorkspaceController extends Controller
                     'tenant_id' => $tenantId, 'branch_id' => $branchId, 'created_by' => $user->id, 'shift_id' => $shift?->id,
                     'type' => 'receipt', 'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'receipt'),
                     'party_id' => $customer?->id, 'amount' => $received, 'payment_method' => $validated['payment_method'],
-                    'order_id' => $order->id, 'notes' => $previousReceipt?->notes ?? 'دفعة على فاتورة الجملة '.$order->invoice_number,
-                    'payment_date' => $previousReceipt?->payment_date ?? $soldAt ?? now(),
+                    'order_id' => $order->id, 'notes' => $previousReceipt->notes ?? 'دفعة على فاتورة الجملة '.$order->invoice_number,
+                    'payment_date' => $previousReceipt->payment_date ?? $soldAt ?? now(),
                 ]);
             }
             if ($customer) {
@@ -238,7 +238,7 @@ class WholesaleWorkspaceController extends Controller
         $receipt = $order->payments->first();
         $order->unsetRelation('payments');
         $order->setAttribute('linked_receipt', $receipt);
-        $order->setAttribute('payment_method', $receipt?->payment_method ?? 'cash');
+        $order->setAttribute('payment_method', $receipt->payment_method ?? 'cash');
 
         return response()->json(['order' => $order,
             'previous_id' => $this->orders($request)->where('id', '<', $order->id)->max('id'),
@@ -259,7 +259,7 @@ class WholesaleWorkspaceController extends Controller
             'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless(in_array($order->type, ['pos', 'wholesale'], true), 404);
         abort_unless($order->tenant_id === $user->tenant_id && $order->branch_id === (int) $data['branch_id'] && $order->status === 'completed', 404);
         abort_unless(! $user->branch_id || $user->isTenantOwner() || $order->branch_id === $user->branch_id, 404);
@@ -278,7 +278,7 @@ class WholesaleWorkspaceController extends Controller
             $partyIds = array_filter([(int) $locked->customer_id, (int) $data['customer_id']]);
             $parties = Party::query()->where('tenant_id', $user->tenant_id)->whereIn('id', $partyIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $customer = $parties->get((int) $data['customer_id']);
-            abort_unless($customer && $customer->is_active && in_array($customer->type, ['customer', 'supplier', 'both'], true), 404);
+            abort_unless($customer && $customer->is_active, 404);
 
             $oldCustomer = $locked->customer_id ? $parties->get((int) $locked->customer_id) : null;
             $oldReceived = round((float) $receipts->sum('amount'), 2);
@@ -341,7 +341,8 @@ class WholesaleWorkspaceController extends Controller
     {
         $request->validate(['branch_id' => ['required', 'integer']]);
         $response = app(PosController::class)->wholesaleProducts($request)->getData(true);
-        $tenantId = $request->user()->tenant_id;
+        $user = $this->staffUser($request);
+        $tenantId = $user->tenant_id;
         $products = Product::where('tenant_id', $tenantId)->whereIn('id', array_column($response['products'], 'id'))->get()->keyBy('id');
         $unified = TenantSetting::getBool($tenantId, 'unified_stock', false);
         $stocks = $unified ? BranchProduct::where('tenant_id', $tenantId)->whereIn('product_id', $products->keys())
@@ -357,7 +358,7 @@ class WholesaleWorkspaceController extends Controller
         unset($product);
 
         return response()->json($response + ['workspace_version' => 1, 'allow_negative_stock' => TenantSetting::getBool($tenantId, 'allow_negative_stock', false),
-            'can_sell_below_cost' => $request->user()->hasPermission('pos.sell_below_cost')]);
+            'can_sell_below_cost' => $user->hasPermission('pos.sell_below_cost')]);
     }
 
     public function priceHistory(Request $request): JsonResponse
@@ -447,7 +448,7 @@ class WholesaleWorkspaceController extends Controller
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999999'], 'payment_date' => ['required', 'date'],
             'payment_method' => ['required', 'in:cash,card,bank_transfer,cheque'], 'notes' => ['nullable', 'string', 'max:5000'],
             'voucher_number' => ['nullable', 'string', 'max:50']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $voucher = DB::transaction(function () use ($data, $user): Payment {
             $shift = ApiShiftLedger::activeForWrite($user->tenant_id, $data['branch_id'], $user->id);
             $payment = null;

@@ -39,7 +39,7 @@ class PosController extends Controller
             'after' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = Order::query()->where('tenant_id', $user->tenant_id)
             ->where('branch_id', $validated['branch_id'])
             // Every sale shares one number sequence, so the archive walks POS, web and wholesale invoices alike.
@@ -73,7 +73,7 @@ class PosController extends Controller
             'branch_id' => ['required', 'integer'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:300'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = Order::query()->where('tenant_id', $user->tenant_id)
             ->where('branch_id', $validated['branch_id'])
             ->whereIn('type', ['pos', 'wholesale', 'online'])->where('status', 'completed')
@@ -85,7 +85,10 @@ class PosController extends Controller
         return response()->json(['orders' => $orders->values()]);
     }
 
-    /** @param  Builder<Order>  $query */
+    /**
+     * @param  Builder<Order>  $query
+     * @return Builder<Order>
+     */
     private function withInvoiceDetails(Builder $query): Builder
     {
         return $query->with([
@@ -96,12 +99,12 @@ class PosController extends Controller
         ])->withSum('payments as collected_amount', 'amount');
     }
 
-    private function presentInvoice(Order $order, $user): Order
+    private function presentInvoice(Order $order, User $user): Order
     {
         $receipt = $order->payments->first();
         $order->unsetRelation('payments');
         $order->setAttribute('linked_receipt', $receipt);
-        $order->setAttribute('payment_method', $receipt?->payment_method ?? 'cash');
+        $order->setAttribute('payment_method', $receipt->payment_method ?? 'cash');
         // Only point-of-sale invoices are edited or deleted from the POS app; the rest from the sales invoice page.
         $order->setAttribute('editable_in_pos', $order->type === 'pos' && $this->mayChangeOrder($order, $user));
 
@@ -155,7 +158,7 @@ class PosController extends Controller
 
     public function deleteInvoice(Request $request, Order $order): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($order->tenant_id === $user->tenant_id && $order->type === 'pos' && $order->status === 'completed', 404);
         abort_unless($this->mayChangeOrder($order, $user), 403, DataScope::refusal('pos'));
         abort_if(config('branch-sync.mode') === 'edge', 422, 'الحذف متاح من النظام المركزي فقط.');
@@ -202,8 +205,10 @@ class PosController extends Controller
         return $details;
     }
 
-    /** @return array{total: float, quantity: float|null, price: float|null} */
-    /** @param  \DateTimeInterface|null  $at  when the sale happened; an offline sale keeps the offer of that moment */
+    /**
+     * @param  \DateTimeInterface|null  $at  when the sale happened; an offline sale keeps the offer of that moment
+     * @return array{total: float, quantity: float|null, price: float|null}
+     */
     private function offerLineTotal(int $tenantId, int $branchId, int $productId, float $quantity, float $price, ?\DateTimeInterface $at = null): array
     {
         $moment = $at ?? now();
@@ -226,8 +231,11 @@ class PosController extends Controller
     /**
      * Limits invoices to the user's data scope: point-of-sale invoices follow «فواتير نقطة البيع», the
      * other sales (wholesale, online) follow «فواتير المبيعات».
+     *
+     * @param  Builder<Order>  $query
+     * @return Builder<Order>
      */
-    private function visibleOrders($query, User $user)
+    private function visibleOrders(Builder $query, User $user): Builder
     {
         if (DataScope::unrestricted($user)) {
             return $query;
@@ -247,7 +255,7 @@ class PosController extends Controller
 
     public function held(Request $request): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $query = Order::with('items.product')->where('tenant_id', $tenantId)
             ->where('status', 'pending')->where('type', 'pos');
@@ -273,7 +281,7 @@ class PosController extends Controller
 
     private function orderList(Request $request, string $type): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $orders = Order::query()->with(['items.product', 'party', 'branch'])
             ->where('tenant_id', $user->tenant_id)
             ->where('type', $type)
@@ -305,7 +313,7 @@ class PosController extends Controller
             'delivery_fee' => ['nullable', 'numeric', 'min:0'], 'total_amount' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $branchId = (int) $validated['branch_id'];
         $order = DB::transaction(function () use ($validated, $user, $tenantId, $branchId) {
@@ -384,7 +392,7 @@ class PosController extends Controller
 
     public function deleteHeld(Request $request, Order $order): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         abort_unless($order->status === 'pending' && $order->type === 'pos' && $order->tenant_id === $user->tenant_id, 404);
         abort_unless(! $user->branch_id || $user->isTenantOwner() || $order->branch_id === $user->branch_id, 404);
         $order->delete();
@@ -394,7 +402,7 @@ class PosController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
 
         $branchId = $request->integer('branch_id') ?: $user->branch_id;
@@ -463,7 +471,7 @@ class PosController extends Controller
         $validated = $request->validate([
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
         ]);
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $branchId = (int) $validated['branch_id'];
         abort_unless(Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
@@ -513,7 +521,7 @@ class PosController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = (int) ($user->tenant_id);
         $branchId = (int) $validated['branch_id'];
         abort_unless(Branch::query()->where('tenant_id', $tenantId)->whereKey($branchId)->exists(), 404);
@@ -671,7 +679,7 @@ class PosController extends Controller
             'delivery_party_id' => ['nullable', 'integer'],
         ] + OfflineSale::rules());
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $branchId = (int) $validated['branch_id'];
         $soldAt = OfflineSale::soldAt($validated);
@@ -868,10 +876,10 @@ class PosController extends Controller
                     'created_by' => $user->id,
                     'type' => 'receipt',
                     'voucher_number' => DocumentNumber::voucher((int) $tenantId, 'receipt'),
-                    'party_id' => $customer?->id,
+                    'party_id' => $customer->id,
                     'amount' => $receiptAmount,
                     'payment_method' => in_array($paymentMethod, ['cash', 'card', 'bank_transfer', 'cheque']) ? $paymentMethod : 'cash',
-                    'payment_date' => $previousReceipt?->payment_date ?? $soldAt ?? now(),
+                    'payment_date' => $previousReceipt->payment_date ?? $soldAt ?? now(),
                     'order_id' => $order->id,
                     'notes' => $previousReceipt?->notes,
                 ]);
@@ -916,7 +924,7 @@ class PosController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ] + OfflineSale::rules());
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         abort_unless($user->hasPermission('returns.create'), 403, 'لا تملك صلاحية تسجيل المرتجعات.');
         $tenantId = (int) $user->tenant_id;
         $branchId = (int) $validated['branch_id'];
@@ -970,7 +978,7 @@ class PosController extends Controller
             $order = new Order;
             $order->fill([
                 'tenant_id' => $tenantId, 'branch_id' => $branchId, 'shift_id' => $shift->id,
-                'created_by' => $user->id, 'customer_id' => $customer?->id, 'customer_name' => $customer?->name ?? 'زبون نقدي',
+                'created_by' => $user->id, 'customer_id' => $customer?->id, 'customer_name' => $customer->name ?? 'زبون نقدي',
                 'customer_phone' => $customer?->phone,
                 'invoice_number' => SalesInvoiceNumber::nextCashReturn((int) $tenantId, (int) $branchId), 'invoice_date' => ($soldAt ?? now())->toDateString(),
                 // «pos» like the web cash return, so the point-of-sale reports count it.
