@@ -32,6 +32,7 @@ test('products table displays product numbers in a separate column', function ()
 
     $component = Livewire::actingAs($owner)
         ->test('pages::tenant.products.index')
+        ->call('searchProducts')
         ->assertSee('رقم المنتج');
 
     $document = new DOMDocument;

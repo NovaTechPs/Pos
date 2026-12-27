@@ -98,7 +98,7 @@ test('barcode printer keeps the barcode digits within the label height', functio
 });
 
 test('Enter moves to the next product field without submitting the form', function (): void {
-    $html = Livewire::test('pages::tenant.products.index')->assertSet('showModal', false)->html();
+    $html = Livewire::test('pages::tenant.products.index')->call('searchProducts')->assertSet('showModal', false)->html();
 
     expect(substr_count($html, 'fields[index + 1]?.focus()'))->toBe(2)
         ->and($html)->toContain('if ($event.target.matches(\'textarea\')) return')

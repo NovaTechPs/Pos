@@ -21,6 +21,7 @@ test('the products page uses the WaslaPOS theme with a navy table head and green
     Product::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Theme product']);
 
     $html = Livewire::test('pages::tenant.products.index')
+        ->call('searchProducts')
         ->assertSeeHtml('space-y-4 bg-wp-bg" data-search-nav')
         ->assertSeeHtml('<thead data-wp-table-head class="bg-wp-navy">')
         ->assertSeeHtml('<tr class="text-xs font-bold text-white">')

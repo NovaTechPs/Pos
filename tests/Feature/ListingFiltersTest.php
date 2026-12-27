@@ -36,7 +36,7 @@ test('products default to product number order with blank numbers last and can s
     }
     $otherTenant = Tenant::query()->create(['name' => 'Other products tenant']);
     Product::query()->withoutGlobalScopes()->create(['tenant_id' => $otherTenant->id, 'name' => 'Outside product', 'product_number' => 'I00000001']);
-    $component = Livewire::test('pages::tenant.products.index')->assertSee('رقم الصنف تصاعديًا')
+    $component = Livewire::test('pages::tenant.products.index')->call('searchProducts')->assertSee('رقم الصنف تصاعديًا')
         ->assertViewHas('products', function ($products): bool {
             expect($products->pluck('name')->all())->toBe(['Two', 'Ten', 'No number', 'Blank']);
 
