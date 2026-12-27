@@ -17,7 +17,7 @@ class ShopInvoiceController extends Controller
     {
         $branch = $onlineShop->branch($shop);
         $account = $onlineShop->customer($branch);
-        abort_unless($account, 403);
+        abort_unless($account !== null, 403);
 
         $invoice = Order::withoutGlobalScopes()->where('tenant_id', $account->tenant_id)->where('customer_id', $account->party_id)
             ->whereNull('deleted_at')->where('status', 'completed')->whereKey($order)

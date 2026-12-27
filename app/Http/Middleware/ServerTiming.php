@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class ServerTiming
         $response = $next($request);
 
         $user = $request->user();
-        if ($user === null || (! $user->isTenantOwner() && ! $user->isSaaSAdmin())) {
+        if (! $user instanceof User || (! $user->isTenantOwner() && ! $user->isSaaSAdmin())) {
             return $response;
         }
 

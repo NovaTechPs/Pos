@@ -17,7 +17,7 @@ class VoucherController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $requestedType = $request->string('type')->toString();
         $allowed = match ($requestedType) {
             'receipt' => $user->hasPermission('accounting.receipt.view'),

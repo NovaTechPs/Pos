@@ -17,7 +17,7 @@ class ReportController extends Controller
 {
     public function summary(Request $request): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $validated = $request->validate([
             'branch_id' => ['nullable', 'integer', 'min:1'],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +18,7 @@ class CheckPlanFeature
     {
         $user = $request->user();
 
-        if (! $user || ! $user->tenant || ! $user->tenant->hasFeature($featureKey)) {
+        if (! $user instanceof User || ! $user->tenant || ! $user->tenant->hasFeature($featureKey)) {
             abort(403, 'هذه الميزة غير متاحة في خطة اشتراكك الحالية.');
         }
 

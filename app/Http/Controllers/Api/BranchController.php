@@ -11,7 +11,7 @@ class BranchController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $branches = Branch::query()->where('tenant_id', $user->tenant_id)
             ->where('type', 'branch')
             ->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->whereKey($user->branch_id))
