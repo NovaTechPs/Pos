@@ -87,6 +87,6 @@ class LocalCatalogStore
     /** @return list<string> */
     private function columnsOf(string $table): array
     {
-        return $this->columns[$table] ??= Schema::getColumnListing($table);
+        return $this->columns[$table] ??= array_values(Schema::getColumnListing($table));
     }
 }

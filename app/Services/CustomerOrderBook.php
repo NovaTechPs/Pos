@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BranchProduct;
 use App\Models\CustomerOrder;
+use App\Models\CustomerOrderItem;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\TenantSetting;
@@ -142,18 +143,18 @@ class CustomerOrderBook
      * Every line of the order with what was already invoiced, what is left, what the branch holds now
      * and what is still missing of what is left.
      *
-     * @return Collection<int, array{id: int, product_id: int, name: string, product_number: ?string, quantity: float,
+     * @return Collection<int, covariant array{id: int, product_id: int, name: string, product_number: ?string, quantity: float,
      *     price: float, total: float, delivered: float, remaining: float, available: float, short: float}>
      */
     public function lines(CustomerOrder $order): Collection
     {
         $items = $order->relationLoaded('items') ? $order->items : $order->items()->get();
         $items->loadMissing('product:id,name,product_number');
-        $productIds = $items->pluck('product_id')->map(fn ($id): int => (int) $id)->all();
+        $productIds = array_values($items->pluck('product_id')->map(fn ($id): int => (int) $id)->all());
         $available = $this->available((int) $order->tenant_id, (int) $order->branch_id, $productIds);
         $delivered = $this->delivered($order);
 
-        return $items->map(function ($item) use ($available, $delivered): array {
+        return $items->map(function (CustomerOrderItem $item) use ($available, $delivered): array {
             $quantity = (float) $item->quantity;
             $taken = $delivered[(int) $item->product_id] ?? 0.0;
             $remaining = round(max(0, $quantity - $taken), 3);
@@ -162,7 +163,7 @@ class CustomerOrderBook
             return [
                 'id' => (int) $item->id,
                 'product_id' => (int) $item->product_id,
-                'name' => (string) ($item->product?->name ?? $item->product_name ?? 'صنف'),
+                'name' => (string) ($item->product->name ?? $item->product_name ?? 'صنف'),
                 'product_number' => $item->product?->product_number,
                 'quantity' => $quantity,
                 'price' => (float) $item->unit_price,
@@ -188,8 +189,8 @@ class CustomerOrderBook
             $ids->push((int) $order->order_id);
         }
 
-        return Order::withoutGlobalScopes()->whereIn('id', $ids->unique()->all())->orderBy('id')->get(['id', 'invoice_number'])
-            ->map(fn (Order $invoice): array => ['id' => (int) $invoice->id, 'invoice_number' => $invoice->invoice_number])->all();
+        return array_values(Order::withoutGlobalScopes()->whereIn('id', $ids->unique()->all())->orderBy('id')->get(['id', 'invoice_number'])
+            ->map(fn (Order $invoice): array => ['id' => (int) $invoice->id, 'invoice_number' => $invoice->invoice_number])->all());
     }
 
     /**

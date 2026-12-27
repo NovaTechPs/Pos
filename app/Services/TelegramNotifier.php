@@ -330,7 +330,7 @@ class TelegramNotifier
             return;
         }
         $branch = Branch::withoutGlobalScopes()->whereKey($shift->branch_id)->value('name');
-        $closedBy = User::query()->whereKey($shift->closed_by ?: $shift->user_id)->value('name');
+        $closedBy = User::query()->whereKey($shift->closed_by)->value('name');
         $difference = (float) $shift->difference;
         $text = "🔒 إغلاق وردية — {$branch}\nأغلقها: {$closedBy}\nالمبيعات: ".$this->money($shift->total_sales)
             ."\nالمرتجعات: ".$this->money($shift->total_returns)

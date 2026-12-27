@@ -3,12 +3,24 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * The migration adds the id columns through a helper, which the static analysis cannot read.
+ *
+ * @property int $tenant_id
+ * @property int $employee_id
+ * @property int|null $created_by
+ * @property string $frequency One of FREQUENCIES.
+ * @property list<string>|null $weekdays Keys of WEEKDAYS.
+ * @property array<int, string>|null $steps
+ * @property CarbonImmutable $starts_on
+ */
 class EmployeeRecurringTask extends Model
 {
     use BelongsToTenant;

@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\EmployeePayment;
 use App\Models\Payment;
 use App\Models\Shift;
+use App\Models\User;
 
 /**
  * Records a salary or advance payment as a payment voucher, so the money it takes appears in
@@ -18,7 +19,7 @@ class EmployeePaymentVoucher
     {
         $tenantId = (int) $employee->tenant_id;
         $user = auth()->user();
-        $branchId = $employee->branch_id ? (int) $employee->branch_id : $user?->activeBranchId();
+        $branchId = $employee->branch_id ? (int) $employee->branch_id : ($user instanceof User ? $user->activeBranchId() : null);
         $method = match ((string) $payment->payment_method) {
             'check' => 'cheque',
             'card', 'bank_transfer', 'cheque' => (string) $payment->payment_method,

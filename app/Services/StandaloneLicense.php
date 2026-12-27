@@ -142,9 +142,8 @@ class StandaloneLicense
             || $match[1] !== $this->machineCode()) {
             return null;
         }
-        $expiresOn = CarbonImmutable::createFromFormat('!Ymd', $match[2]);
 
-        return $expiresOn === false ? null : $expiresOn;
+        return CarbonImmutable::createFromFormat('!Ymd', $match[2]);
     }
 
     /**

@@ -53,7 +53,7 @@ class CustomerVisit extends Model
     {
         return [
             'id' => $this->id,
-            'visit_date' => $this->visit_date?->toDateString(),
+            'visit_date' => $this->visit_date->toDateString(),
             'position' => $this->position,
             'outcome' => $this->outcome,
             'outcome_label' => self::OUTCOMES[$this->outcome] ?? null,

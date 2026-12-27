@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 class PartyDetailsWriter
 {
     /**
-     * @param  array{name: string, phone?: ?string, email?: ?string, address?: ?string, tax_number?: ?string, type: string, opening_balance?: float|int|string|null}  $details
+     * @param  array{name: string, phone?: ?string, email?: ?string, address?: ?string, tax_number?: ?string, type: string, opening_balance?: float|int|string|null, current_balance?: mixed, tenant_id?: mixed}  $details  the last two are ignored
      */
     public function update(int $tenantId, int $partyId, array $details): Party
     {
