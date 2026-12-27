@@ -122,6 +122,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::get('/vouchers/{voucher}', [VoucherEditController::class, 'show'])->whereNumber('voucher');
     Route::put('/vouchers/{voucher}', [VoucherEditController::class, 'update'])->whereNumber('voucher');
     // A debit or credit note opened from a report or statement, and changed there.
+    Route::get('/account-notes/parties', [AccountNoteEditController::class, 'parties']);
     Route::get('/account-notes/{note}', [AccountNoteEditController::class, 'show'])->whereNumber('note');
     Route::put('/account-notes/{note}', [AccountNoteEditController::class, 'update'])->whereNumber('note');
     Route::post('/vouchers/payments', [VoucherController::class, 'storePayment'])->middleware(['can:accounting.payments.create', EnsureSaleIdempotency::class]);
