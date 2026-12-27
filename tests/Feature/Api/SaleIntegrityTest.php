@@ -86,8 +86,8 @@ test('retail checkout keeps a customer overpayment as credit and reverses it on 
     expect((float) $customer->fresh()->current_balance)->toBe(-10.0)
         ->and(Payment::count())->toBe(1)
         ->and((float) Payment::sum('amount'))->toBe(130.0);
-    $this->getJson('/api/pos/invoices?branch_id='.$this->branch->id.'&search='.$sale->json('order.invoice_number'))
-        ->assertOk()->assertJsonPath('order.collected_amount', 130);
+    $invoice = $this->getJson('/api/pos/invoices?branch_id='.$this->branch->id.'&search='.$sale->json('order.invoice_number'))->assertOk();
+    expect((float) $invoice->json('order.collected_amount'))->toBe(130.0);
 
     $edit = array_replace($payload, ['invoice_id' => $id, 'paid_amount' => 5, 'operation_uuid' => (string) Str::uuid()]);
     $this->postJson('/api/pos/orders', $edit)->assertCreated();
@@ -191,7 +191,12 @@ test('retail checkout batches product and stock reads without changing the ledge
 })->with([false, true]);
 
 test('zero total checkout completes without inserting a zero value payment', function (bool $freeProduct): void {
-    DB::statement("CREATE TRIGGER reject_zero_payment BEFORE INSERT ON payments WHEN NEW.amount <= 0 BEGIN SELECT RAISE(ABORT, 'payments_amount_check'); END");
+    // Only SQLite needs the trigger: its payments table lost the check when a later migration rebuilt it.
+    if (DB::getDriverName() === 'sqlite') {
+        DB::statement("CREATE TRIGGER reject_zero_payment BEFORE INSERT ON payments WHEN NEW.amount <= 0 BEGIN SELECT RAISE(ABORT, 'payments_amount_check'); END");
+    }
+    expect(fn () => Payment::create(['tenant_id' => $this->tenant->id, 'type' => 'receipt', 'voucher_number' => 'ZERO', 'amount' => 0,
+        'payment_date' => now(), 'payment_method' => 'cash']))->toBeRefusedByDatabase('payments_amount_check');
     $payload = $this->payload;
     if ($freeProduct) {
         $this->stock->update(['retail_price' => 0]);

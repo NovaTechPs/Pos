@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Services\OnlineShop;
 use App\Services\StoreCustomerAddresses;
 use App\Services\StoreCustomerRegistration;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -125,9 +124,9 @@ test('address actions and checkout reject another customers address even in the 
 });
 
 test('database foreign keys reject cross store address and order ownership', function (): void {
-    expect(fn () => StoreCustomerAddress::factory()->create(['tenant_id' => $this->otherTenant->id, 'store_customer_id' => $this->customer->id]))->toThrow(QueryException::class);
+    expect(fn () => StoreCustomerAddress::factory()->create(['tenant_id' => $this->otherTenant->id, 'store_customer_id' => $this->customer->id]))->toBeRefusedByDatabase();
     $order = ($this->makeOrder)($this->customer, $this->branch, 'FK-ORDER');
-    expect(fn () => DB::table('customer_orders')->where('id', $order->id)->update(['tenant_id' => $this->otherTenant->id]))->toThrow(QueryException::class);
+    expect(fn () => DB::table('customer_orders')->where('id', $order->id)->update(['tenant_id' => $this->otherTenant->id]))->toBeRefusedByDatabase();
 });
 
 test('inactive and expired accounts cannot mutate profiles or place orders', function (): void {

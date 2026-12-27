@@ -138,6 +138,7 @@ test('production seeding creates permissions without demo accounts or tenants', 
 test('backup includes uploaded product images and removes its temporary sql file', function (): void {
     Storage::fake('public');
     Storage::disk('public')->put('products/test.jpg', 'image bytes');
+    $connection = config('database.default');
     config(['database.default' => 'mysql']);
     Process::fake(function ($process) {
         foreach ($process->command as $argument) {
@@ -158,7 +159,7 @@ test('backup includes uploaded product images and removes its temporary sql file
         $zip->close();
     } finally {
         unlink($path);
-        config(['database.default' => 'sqlite']);
+        config(['database.default' => $connection]);
     }
 });
 
@@ -181,6 +182,7 @@ test('system administrator provisioning rejects missing or weak passwords', func
 test('failed database backup removes partially written files', function (): void {
     $directory = storage_path('app/private/backups');
     $before = glob($directory.'/*') ?: [];
+    $connection = config('database.default');
     config(['database.default' => 'mysql']);
     Process::fake(function ($process) {
         foreach ($process->command as $argument) {
@@ -195,6 +197,6 @@ test('failed database backup removes partially written files', function (): void
         expect(fn () => app(SystemBackupService::class)->create())->toThrow(RuntimeException::class);
         expect(glob($directory.'/*') ?: [])->toBe($before);
     } finally {
-        config(['database.default' => 'sqlite']);
+        config(['database.default' => $connection]);
     }
 });

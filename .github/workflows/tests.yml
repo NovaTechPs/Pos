@@ -61,10 +61,72 @@ jobs:
             vendor/bin/phpstan analyse --memory-limit=1G "${php_files[@]}"
           fi
 
+  # The same tests on PostgreSQL, the live site's database: some queries work on SQLite and fail there.
+  postgres:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # Keep the major version of the live database, shown on its Info page in Render.
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: pos
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=1G
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+
+      # A few tests build small PostgreSQL databases of their own with PGlite, and are skipped without it.
+      - name: Setup PGlite
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pglite" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.5.14
+          module="$RUNNER_TEMP/pglite/node_modules/@electric-sql/pglite/dist/index.cjs"
+          test -f "$module"
+          echo "WASLA_PGLITE_MODULE=$module" >> "$GITHUB_ENV"
+
+      - name: Run tests on PostgreSQL
+        run: php artisan test --compact
+
   # Render deploys only after every test passes: turn Auto-Deploy off in Render and save the
   # service's Deploy Hook URL as the RENDER_DEPLOY_HOOK_URL repository secret.
   deploy:
-    needs: ci
+    needs: [ci, postgres]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
