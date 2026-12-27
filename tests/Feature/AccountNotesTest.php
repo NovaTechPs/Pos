@@ -80,6 +80,27 @@ test('editing a note moves the balance by the difference and deleting it restore
         ->and((new ReportingService($this->owner, null, false))->partyLedgerBalance($this->customer->id))->toBe(100.0);
 });
 
+test('editing a note changes its amount and its account by typing another name', function (): void {
+    ($this->saveNote)('debit', $this->customer, 30);
+    $note = AccountNote::query()->firstOrFail();
+    $other = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون بديل', 'type' => 'customer', 'opening_balance' => 0, 'current_balance' => 0]);
+
+    $page = Livewire::test('pages::tenant.accounting.notes')
+        ->call('edit', $note->id)->assertDispatched('account-note-editing')
+        ->set('partySearch', 'بديل')->assertSet('partyId', null)->assertSee('زبون بديل')
+        ->set('amount', '45')->call('save')->assertHasErrors('partyId');
+    expect((float) $this->customer->fresh()->current_balance)->toBe(130.0);
+
+    $page->call('selectParty', $other->id)->assertHasNoErrors()->call('save')->assertHasNoErrors();
+    $ledger = new ReportingService($this->owner, null, false);
+    expect((float) $this->customer->fresh()->current_balance)->toBe(100.0)
+        ->and((float) $other->fresh()->current_balance)->toBe(45.0)
+        ->and($ledger->partyLedgerBalance($this->customer->id))->toBe(100.0)
+        ->and($ledger->partyLedgerBalance($other->id))->toBe(45.0)
+        ->and($note->fresh()->party_id)->toBe($other->id)
+        ->and($note->fresh()->note_number)->toBe('DN-000001');
+});
+
 test('a note needs an account and a positive amount', function (): void {
     Livewire::test('pages::tenant.accounting.notes')->set('amount', '0')->call('save')->assertHasErrors(['partyId', 'amount']);
     expect(AccountNote::query()->count())->toBe(0);
