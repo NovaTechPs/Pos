@@ -6314,6 +6314,7 @@ new class extends Component {
 
                             <input id="pos-customer-payment-amount" data-pos-dialog-initial-focus type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
                                 inputmode="decimal" wire:model.live.debounce.300ms="customerPaymentAmount"
+                                x-on:keydown.enter.prevent.stop="$refs.confirmCustomerPayment.focus()"
                                 class="h-12 w-full rounded-lg border-2 border-(--ui-primary)/30 bg-(--ui-surface) px-3 text-center font-mono text-xl font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                                 autofocus>
 
@@ -6331,8 +6332,9 @@ new class extends Component {
                                     إلغاء
                                 </button>
 
-                                <button type="button" wire:click="confirmCustomerPayment"
-                                    class="rounded-lg bg-(--ui-primary) px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-(--ui-primary-hover)">
+                                <button type="button" x-ref="confirmCustomerPayment" wire:click="confirmCustomerPayment"
+                                    x-on:keydown.enter="if ($event.repeat) $event.preventDefault()"
+                                    class="rounded-lg bg-(--ui-primary) px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-(--ui-primary-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-primary)">
                                     تأكيد وحفظ الفاتورة
                                 </button>
                             </div>

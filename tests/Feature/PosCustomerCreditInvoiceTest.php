@@ -282,6 +282,11 @@ test('the customer payment dialog renders once, is labelled, and closes on escap
         ->and($html)->toContain('role="dialog"', 'aria-labelledby="pos-customer-payment-title"',
             'aria-label="إغلاق نافذة الدفع"', 'for="pos-customer-payment-amount"', 'id="pos-customer-payment-amount"');
 
+    // Enter in the amount moves to the save button; holding the key down must not save by itself.
+    expect($html)->toContain('x-on:keydown.enter.prevent.stop="$refs.confirmCustomerPayment.focus()"',
+        'x-ref="confirmCustomerPayment" wire:click="confirmCustomerPayment"',
+        'x-on:keydown.enter="if ($event.repeat) $event.preventDefault()"');
+
     // Escape on the point of sale calls cancelInvoiceDialogs, which must also dismiss the payment dialog.
     $component->call('cancelInvoiceDialogs')
         ->assertSet('showCustomerPaymentModal', false)
