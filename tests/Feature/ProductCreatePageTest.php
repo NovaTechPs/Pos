@@ -58,3 +58,23 @@ test('users who cannot add products open on the list', function (): void {
     Livewire::test('pages::tenant.products.index')
         ->assertSet('showModal', false)->assertDontSeeHtml('data-product-create-page')->assertSee('قهوة محفوظة');
 });
+
+test('the form learns which barcodes belong to another product before saving', function (): void {
+    $this->product->barcodes()->create(['tenant_id' => $this->tenant->id, 'barcode' => '0697447']);
+    $otherTenant = Tenant::query()->create(['name' => 'Other store']);
+    Product::query()->create(['tenant_id' => $otherTenant->id, 'name' => 'Hidden'])
+        ->barcodes()->create(['tenant_id' => $otherTenant->id, 'barcode' => '555']);
+
+    Livewire::test('pages::tenant.products.index')->assertSeeHtml('data-product-barcode-warnings')
+        ->assertSeeHtml('data-taken-barcodes-url="'.route('tenant.product.taken-barcodes', absolute: false).'"');
+    $this->getJson(route('tenant.product.taken-barcodes', ['barcodes' => ['0697447', '555', '123']]))
+        ->assertOk()->assertExactJson([['barcode' => '0697447', 'product' => 'قهوة محفوظة']]);
+
+    // Its own barcodes are not a conflict while a product is edited.
+    $this->getJson(route('tenant.product.taken-barcodes', ['barcodes' => ['0697447'], 'product' => $this->product->id]))
+        ->assertOk()->assertExactJson([]);
+
+    $role = Role::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'No products']);
+    $this->actingAs(User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'is_owner' => false, 'role_id' => $role->id]))
+        ->getJson(route('tenant.product.taken-barcodes', ['barcodes' => ['0697447']]))->assertForbidden();
+});

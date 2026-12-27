@@ -3,6 +3,7 @@
 use App\Http\Controllers\ReportPrintController;
 use App\Http\Controllers\ShopInvoiceController;
 use App\Http\Controllers\SystemErrorLogController;
+use App\Http\Controllers\TakenBarcodesController;
 use App\Http\Controllers\TenantBackupController;
 use App\Http\Controllers\TenantDashboardController;
 use App\Http\Controllers\TenantInvoicePdfController;
@@ -84,6 +85,7 @@ Route::middleware(['auth', 'verified'])
         Route::livewire('/product', 'pages::tenant.products.index')
             ->middleware('can:products.view')
             ->name('product');
+        Route::get('/product/taken-barcodes', TakenBarcodesController::class)->name('product.taken-barcodes');
 
         Route::livewire('/offers', 'pages::tenant.offers.index')
             ->middleware('can:products.view')

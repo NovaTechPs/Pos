@@ -187,6 +187,7 @@
                     {{-- Barcodes --}}
 
                     <section class="rounded-xl border border-(--ui-border) p-3" data-product-barcodes
+                        data-taken-barcodes-url="{{ route('tenant.product.taken-barcodes', absolute: false) }}"
                         x-data="productBarcodeFields($wire)"
                         x-on:product-barcode-focus.window="focusBarcode($event.detail.index)"
                         x-on:keydown="onKey($event)">
@@ -196,6 +197,12 @@
                             <flux:button type="button" size="xs" variant="subtle" icon="plus" wire:click="addBarcodeField">
                                 إضافة باركود
                             </flux:button>
+                        </div>
+
+                        {{-- Not role="alert": livewire-flash-notices.js would hide it and show a toast once. --}}
+                        <div wire:ignore role="status" aria-live="assertive" data-product-barcode-warnings>
+                            <p x-cloak x-show="warnings().length > 0" x-text="warnings().join('\n')"
+                                class="mb-1.5 whitespace-pre-line rounded-lg border border-(--ui-danger-text) px-2 py-1.5 text-xs font-semibold text-(--ui-danger-text)"></p>
                         </div>
 
                         <div class="grid max-h-36 gap-1.5 overflow-y-auto sm:grid-cols-2">
