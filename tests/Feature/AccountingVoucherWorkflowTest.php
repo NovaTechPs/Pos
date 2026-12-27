@@ -837,6 +837,8 @@ test('a payment voucher can record an expense paid by card without touching any 
         ->call('setExpenseMode', true)
         ->assertSet('isExpense', true)
         ->assertSeeHtml('data-expense-category')
+        ->assertSeeHtml('data-expense-category-search')
+        ->assertSeeHtml('data-expense-option="رسوم بنكية"')
         ->assertSee('دعاية وإعلان')
         ->set('amount', '150')
         ->set('paymentMethod', 'card')
