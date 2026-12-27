@@ -102,11 +102,18 @@ new class extends Component
         $this->resetPage();
     }
 
+    /** Typing over the chosen name drops that account, so another one is picked from the results. */
+    public function updatedPartySearch(): void
+    {
+        $this->partyId = null;
+    }
+
     public function selectParty(int $partyId): void
     {
         $party = Party::query()->where('tenant_id', $this->tenantId())->findOrFail($partyId);
         $this->partyId = $party->id;
         $this->partySearch = $party->name;
+        $this->resetValidation('partyId');
     }
 
     public function clearParty(): void
@@ -148,6 +155,8 @@ new class extends Component
         $this->noteDate = $note->note_date->toDateString();
         $this->notes = (string) $note->notes;
         $this->successMessage = null;
+        $this->resetValidation();
+        $this->dispatch('account-note-editing');
     }
 
     public function cancelEdit(): void
@@ -204,7 +213,9 @@ new class extends Component
     @endif
 
     @canany(['accounting.notes.create', 'accounting.notes.edit'])
-        <form wire:submit="save" data-account-note-form class="space-y-5 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm sm:p-6">
+        <form wire:submit="save" data-account-note-form x-data
+            x-on:account-note-editing.window="$nextTick(() => { $el.scrollIntoView({ block: 'start', behavior: 'smooth' }); $refs.amount.focus({ preventScroll: true }); $refs.amount.select(); })"
+            class="scroll-mt-6 space-y-5 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm sm:p-6">
             @if ($editingId)
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-wp-primary/40 bg-wp-primary-soft px-4 py-3">
                     <p class="text-sm font-black text-wp-navy">تعديل إشعار سابق؛ يُعكس أثره القديم على الرصيد ثم يُطبّق الجديد.</p>
@@ -228,9 +239,9 @@ new class extends Component
                 <div class="relative space-y-1 md:col-span-2">
                     <label for="account-note-party" class="text-sm font-bold text-(--ui-text)">الزبون أو المورد</label>
                     <div class="flex gap-2">
-                        <input id="account-note-party" wire:model.live.debounce.300ms="partySearch" @readonly($partyId) autocomplete="off" placeholder="ابحث بالاسم أو الهاتف أو الرمز" class="w-full rounded-xl border-(--ui-border-strong) text-sm">
+                        <input id="account-note-party" wire:model.live.debounce.300ms="partySearch" x-ref="party" x-on:focus="$el.select()" autocomplete="off" placeholder="ابحث بالاسم أو الهاتف أو الرمز" class="w-full rounded-xl border-(--ui-border-strong) text-sm">
                         @if ($partyId)
-                            <button type="button" wire:click="clearParty" class="shrink-0 rounded-xl border border-(--ui-border-strong) px-3 text-sm font-bold text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">تغيير</button>
+                            <button type="button" wire:click="clearParty" x-on:click="$refs.party.focus()" class="shrink-0 rounded-xl border border-(--ui-border-strong) px-3 text-sm font-bold text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">تغيير</button>
                         @endif
                     </div>
                     @if ($this->parties->isNotEmpty())
@@ -252,7 +263,7 @@ new class extends Component
                     @error('noteDate') <span class="text-xs text-(--ui-danger-text)">{{ $message }}</span> @enderror
                 </label>
                 <label class="space-y-1 text-sm font-bold text-(--ui-text)">المبلغ
-                    <input type="number" step="0.01" min="0.01" inputmode="decimal" dir="ltr" wire:model.live.debounce.300ms="amount" class="w-full rounded-xl border-(--ui-border-strong) text-sm">
+                    <input type="number" step="0.01" min="0.01" inputmode="decimal" dir="ltr" x-ref="amount" wire:model.live.debounce.300ms="amount" class="w-full rounded-xl border-(--ui-border-strong) text-sm">
                     @error('amount') <span class="text-xs text-(--ui-danger-text)">{{ $message }}</span> @enderror
                 </label>
                 <label class="space-y-1 text-sm font-bold text-(--ui-text) md:col-span-2">البيان / السبب
