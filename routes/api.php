@@ -63,6 +63,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::delete('/pos/invoices/{order}', [PosController::class, 'deleteInvoice'])->middleware('can:sales_invoices.delete');
     Route::get('/pos/products', [PosController::class, 'index'])->middleware(['can:pos.view', AddProductRanking::class]);
     Route::post('/pos/products', [PosProductController::class, 'store'])->middleware(['can:pos.view', 'can:products.view', 'can:products.create', EnsureSaleIdempotency::class]);
+    Route::get('/pos/products/{product}/movement', [SalesInvoiceController::class, 'movement'])->whereNumber('product');
     Route::get('/pos/products/{product}/edit', [PosProductController::class, 'edit'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit']);
     Route::put('/pos/products/{product}', [PosProductController::class, 'update'])->whereNumber('product')->middleware(['can:pos.view', 'can:products.edit', EnsureSaleIdempotency::class]);
     Route::post('/pos/product-barcodes', [PosProductController::class, 'attach'])->middleware(['can:pos.view', 'can:products.barcode.manage', EnsureSaleIdempotency::class]);
