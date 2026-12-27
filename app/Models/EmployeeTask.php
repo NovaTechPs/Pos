@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use Carbon\CarbonImmutable;
 use Database\Factories\EmployeeTaskFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * The migration adds the id columns through a helper, which the static analysis cannot read.
+ *
+ * @property int $tenant_id
+ * @property int $employee_id
+ * @property int|null $recurring_task_id
+ * @property int|null $created_by
+ * @property int|string|null $completed_by
+ * @property CarbonImmutable|null $due_date
+ */
 class EmployeeTask extends Model
 {
     /** @use HasFactory<EmployeeTaskFactory> */

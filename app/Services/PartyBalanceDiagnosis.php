@@ -104,14 +104,14 @@ class PartyBalanceDiagnosis
     }
 
     /**
-     * @param  list<object>  $lines
+     * @param  list<\stdClass>  $lines
      * @return list<array<string, mixed>>
      */
     private function describe(int $tenantId, array $lines): array
     {
         $details = [];
         foreach (array_unique(array_values(self::SOURCES)) as $table) {
-            $ids = collect($lines)->filter(fn (object $line): bool => (self::SOURCES[(int) $line->source_order] ?? null) === $table)
+            $ids = collect($lines)->filter(fn (\stdClass $line): bool => (self::SOURCES[(int) $line->source_order] ?? null) === $table)
                 ->pluck('source_id')->map(fn ($id): int => (int) $id)->unique()->values()->all();
             if ($ids === []) {
                 continue;
@@ -127,7 +127,7 @@ class PartyBalanceDiagnosis
                 ->where("{$table}.tenant_id", $tenantId)->whereIn("{$table}.id", $ids)->get($columns)->keyBy('id');
         }
 
-        return array_map(function (object $line) use ($details): array {
+        return array_map(function (\stdClass $line) use ($details): array {
             $table = self::SOURCES[(int) $line->source_order] ?? null;
             $row = $table ? ($details[$table][(int) $line->source_id] ?? null) : null;
             $amount = round((float) $line->amount, 2);

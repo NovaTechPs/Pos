@@ -7,6 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Columns a migration adds in a loop, which the static analysis cannot read.
+ *
+ * @property float $subtotal
+ * @property float $discount_rate
+ * @property float $discount
+ * @property float $tax_amount
+ * @property float $paid_amount
+ * @property string $discount_type
+ * @property string $payment_method
+ */
 class PurchaseReturn extends Model
 {
     use BelongsToTenant;

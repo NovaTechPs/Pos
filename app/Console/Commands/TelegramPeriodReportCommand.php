@@ -14,7 +14,7 @@ class TelegramPeriodReportCommand extends Command
 {
     public function handle(TelegramPeriodReport $report): int
     {
-        $period = (string) $this->argument('period');
+        $period = $this->argument('period');
         if (! in_array($period, ['week', 'month'], true)) {
             $this->error('The period must be week or month.');
 

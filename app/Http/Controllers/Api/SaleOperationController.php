@@ -11,7 +11,7 @@ class SaleOperationController extends Controller
 {
     public function show(Request $request, string $operationUuid): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $operation = DB::table('api_sale_operations')->where('tenant_id', $user->tenant_id)
             ->where('user_id', $user->id)->where('operation_uuid', $operationUuid)
             ->when($user->branch_id && ! $user->isTenantOwner(), fn ($query) => $query->where('branch_id', $user->branch_id))

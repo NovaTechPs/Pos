@@ -8,6 +8,7 @@ use App\Models\Party;
 use App\Models\User;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
+use Illuminate\Database\Grammar;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
@@ -214,7 +215,7 @@ class ReportingService
      * A party's statement lines across every branch, oldest first, in the statement's order. Each line
      * carries `balance`: the balance after it, in the same sign as parties.current_balance.
      *
-     * @return array{opening: float, lines: list<object>}
+     * @return array{opening: float, lines: list<\stdClass>}
      */
     public function partyLedgerLines(int $partyId): array
     {
@@ -226,14 +227,14 @@ class ReportingService
         $running = $sign * (float) $party->opening_balance;
         $lines = $this->partyEvents()->orderBy('event_date')->orderBy('source_order')->orderBy('source_id')
             ->get(['event_date', 'reference', 'description', 'amount', 'source_order', 'source_id'])
-            ->map(function (object $line) use (&$running, $sign): object {
+            ->map(function (\stdClass $line) use (&$running, $sign): \stdClass {
                 $running += (float) $line->amount;
                 $line->balance = round($sign * $running, 2);
 
                 return $line;
             })->all();
 
-        return ['opening' => round((float) $party->opening_balance, 2), 'lines' => $lines];
+        return ['opening' => round((float) $party->opening_balance, 2), 'lines' => array_values($lines)];
     }
 
     /** @return array<string, array{string, string}> */
@@ -312,6 +313,20 @@ class ReportingService
             : "CAST({$wrappedColumn} AS TEXT)";
     }
 
+    /** SQL around one of the report's own columns, already quoted; the searched text is bound, never written into it. */
+    private static function columnSql(string $sql): ExpressionContract
+    {
+        return new class($sql) implements ExpressionContract
+        {
+            public function __construct(private readonly string $sql) {}
+
+            public function getValue(Grammar $grammar): string
+            {
+                return $this->sql;
+            }
+        };
+    }
+
     /** @param array<string, string> $columns */
     private function filterColumns(Builder $query, array $columns): Builder
     {
@@ -337,14 +352,14 @@ class ReportingService
             $term = trim($value);
             $wrapped = $result->getGrammar()->wrap($column);
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], strtr($term, self::ARABIC_SEARCH_LETTERS)).'%';
-            $normalized = 'LOWER('.self::castToText($wrapped, $result->getConnection()->getDriverName()).')';
+            $normalized = 'LOWER('.self::castToText($wrapped, DB::connection()->getDriverName()).')';
             foreach (self::ARABIC_SEARCH_LETTERS as $from => $to) {
                 $normalized = "REPLACE({$normalized}, '{$from}', '{$to}')";
             }
             $result->where(function (Builder $match) use ($column, $wrapped, $normalized, $pattern, $term): void {
-                $match->whereRaw("{$normalized} LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+                $match->whereRaw(self::columnSql("{$normalized} LIKE LOWER(?) ESCAPE '!'"), [$pattern]);
                 if (is_numeric($term) && self::formatCell($column, 1) !== '1') {
-                    $match->orWhereRaw("CAST({$wrapped} AS DECIMAL(24, 6)) = CAST(? AS DECIMAL(24, 6))", [$term]);
+                    $match->whereRaw(self::columnSql("CAST({$wrapped} AS DECIMAL(24, 6)) = CAST(? AS DECIMAL(24, 6))"), [$term], 'or');
                 }
                 if (in_array($column, ['status', 'payment_method', 'source_type'], true)) {
                     foreach (['approved', 'paid', 'draft', 'processing', 'cash', 'card', 'bank_transfer', 'cheque', 'check', 'opening', 'manual', 'order', 'purchase', 'sales_return', 'purchase_return', 'stock_in', 'stock_out', 'stock_transfer', 'stock_count', 'transfer_reversal', 'sale_reversal', 'sync', 'stock_voucher_reversal', 'carried_forward', 'open', 'closed'] as $code) {
@@ -370,12 +385,12 @@ class ReportingService
     /**
      * Delivery details of the sales invoices among the rows, keyed by order id.
      *
-     * @param  array<int, object>  $rows
+     * @param  array<int, \stdClass>  $rows
      * @return array<int, string>
      */
     public function invoiceDeliveryDetails(array $rows): array
     {
-        $orderIds = collect($rows)->map(fn (object $row): ?int => match (true) {
+        $orderIds = collect($rows)->map(fn (\stdClass $row): ?int => match (true) {
             isset($row->source_order) => (int) $row->source_order === 1 ? (int) $row->source_id : null,
             isset($row->invoice_id) => ($row->invoice_type ?? '') !== 'purchase' ? (int) $row->invoice_id : null,
             default => null,
@@ -629,8 +644,10 @@ class ReportingService
      */
     public static function wherePosScreen(QueryBuilder $query): QueryBuilder
     {
-        return $query->where(fn (QueryBuilder $q): QueryBuilder => $q->where('orders.source', 'pos')
+        $query->where(fn (QueryBuilder $q): QueryBuilder => $q->where('orders.source', 'pos')
             ->orWhere(fn (QueryBuilder $q): QueryBuilder => $q->where('orders.source', 'api')->where('orders.type', 'pos')));
+
+        return $query;
     }
 
     /**
@@ -967,7 +984,7 @@ class ReportingService
     /**
      * Sales totals, cost of goods sold and gross profit shared by the profit report and the overview.
      *
-     * @return array{sales: object, cost: float, gross: float}
+     * @return array{sales: \stdClass, cost: float, gross: float}
      */
     private function profitFigures(): array
     {
@@ -1122,7 +1139,7 @@ class ReportingService
             ->selectRaw("'carried_forward' as source_type, NULL as source_reference")->addSelect('products.product_number', 'products.name')
             ->selectRaw('NULL as branch_name, SUM(branch_openings.opening_quantity) as quantity, NULL as quantity_before, NULL as quantity_after, 0 as row_order, NULL as party_name, NULL as invoice_id, NULL as invoice_type, NULL as unit_price');
         $this->productFilters($openingRows, 'products.id');
-        $opening = ! empty($this->filters['product_id']) ? (float) (clone $openingRows)->get()->sum('quantity') : null;
+        $opening = ! empty($this->filters['product_id']) ? (float) DB::query()->fromSub(clone $openingRows, 'opening_rows')->sum('quantity') : null;
 
         $card = DB::query()->fromSub((clone $openingRows)->unionAll($movementRows), 'item_card')
             ->select('item_card.*')

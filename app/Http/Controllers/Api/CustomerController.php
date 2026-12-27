@@ -53,7 +53,7 @@ class CustomerController extends Controller
             'address' => ['nullable', 'string'],
         ]);
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $branchId = $user->branch_id;
 

@@ -66,6 +66,7 @@ class PrintPaper
      * The page is laid out once on the tallest allowed page, then its box is cropped to the
      * height the content used, so the printer feeds no blank paper.
      *
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      */
     public static function renderThermal(string $paper, string $view, array $data): string

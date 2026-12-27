@@ -70,8 +70,8 @@ class HomeDashboard
                 'average' => $invoices > 0 ? round($current['revenue'] / $invoices, 2) : 0.0,
             ],
             'trend' => $this->trend($from, $to, $period === 'year'),
-            'branches' => $branches->filter(fn (object $row): bool => abs((float) $row->revenue) > 0.004)
-                ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->branch_name, 'revenue' => round((float) $row->revenue, 2)])->values()->all(),
+            'branches' => $branches->filter(fn (\stdClass $row): bool => abs((float) $row->revenue) > 0.004)
+                ->map(fn (\stdClass $row): array => ['id' => (int) $row->id, 'name' => $row->branch_name, 'revenue' => round((float) $row->revenue, 2)])->values()->all(),
             'products' => $this->topProducts($from, $to),
             'aging' => $this->aging($from, $to),
             'expenses' => array_filter([
@@ -83,7 +83,10 @@ class HomeDashboard
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
     private function report(string $name, Carbon $from, Carbon $to, array $filters = []): array
     {
         return (new ReportingService($this->user, $this->branchId, false))
@@ -94,7 +97,7 @@ class HomeDashboard
     private function profit(Carbon $from, Carbon $to): array
     {
         $rows = $this->report('profit', $from, $to)['query']->get()->keyBy('row_index')
-            ->map(fn (object $row): float => round((float) $row->amount, 2));
+            ->map(fn (\stdClass $row): float => round((float) $row->amount, 2));
 
         return [
             'revenue' => $rows[5] ?? 0.0, 'cost' => $rows[6] ?? 0.0, 'gross' => $rows[7] ?? 0.0,
@@ -150,7 +153,7 @@ class HomeDashboard
         }
 
         return $this->report('product-sales', $from, $to)['query']->reorder()->orderByDesc('revenue')->limit(5)->get()
-            ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->name, 'revenue' => round((float) $row->revenue, 2)])->all();
+            ->map(fn (\stdClass $row): array => ['id' => (int) $row->id, 'name' => $row->name, 'revenue' => round((float) $row->revenue, 2)])->all();
     }
 
     /** @return array<string, float> customers' open balances by age, as of today */

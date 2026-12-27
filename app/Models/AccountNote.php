@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\DataScope;
+use Carbon\CarbonImmutable;
 use Database\Factories\AccountNoteFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * A debit note debits the account: the party owes us more, or we owe it less. A credit note
  * credits it: the party owes us less, or we owe it more. No cash moves with either.
+ *
+ * @property CarbonImmutable $note_date
  */
 class AccountNote extends Model
 {

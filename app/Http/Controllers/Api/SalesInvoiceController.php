@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TenantSetting;
+use App\Models\User;
 use App\Services\DataScope;
 use App\Services\OfflineSale;
 use App\Services\PrintPaper;
@@ -26,7 +27,7 @@ class SalesInvoiceController extends Controller
     /** What the invoice screen shows for this user: the tax fields, the cost and profit, and receipts. */
     public function setup(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
 
         return response()->json([
             'show_tax' => TenantSetting::getBool((int) $user->tenant_id, 'show_tax', true),
@@ -49,7 +50,7 @@ class SalesInvoiceController extends Controller
             'after' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = $this->invoices($request);
         if (! empty($validated['id'])) {
             $query->whereKey((int) $validated['id']);
@@ -68,7 +69,7 @@ class SalesInvoiceController extends Controller
             $query->orderByDesc('id');
         }
         $order = $query->first();
-        abort_unless($order, 404, empty($validated['after']) ? 'لا توجد فاتورة مبيعات أقدم.' : 'لا توجد فاتورة مبيعات أحدث.');
+        abort_unless($order !== null, 404, empty($validated['after']) ? 'لا توجد فاتورة مبيعات أقدم.' : 'لا توجد فاتورة مبيعات أحدث.');
 
         return response()->json(['invoice' => $this->present($user, $order)]);
     }
@@ -134,7 +135,7 @@ class SalesInvoiceController extends Controller
             // The «طلبية» this new invoice is made from; it is closed with the invoice.
             'customer_order_id' => ['nullable', 'integer', 'prohibits:order_id'],
         ] + OfflineSale::rules());
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $editing = ! empty($validated['order_id']);
         abort_unless($user->hasPermission($editing ? 'sales_invoices.edit' : 'sales_invoices.create'), 403,
             'لا تملك صلاحية حفظ أو تعديل فاتورة المبيعات.');
@@ -166,7 +167,7 @@ class SalesInvoiceController extends Controller
             'payment_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $editing = ! empty($validated['payment_id']);
         abort_unless($user->hasPermission($editing ? 'accounting.receipt.edit' : 'accounting.receipt.create'), 403,
             $editing ? 'لا تملك صلاحية تعديل سند القبض.' : 'لا تملك صلاحية إنشاء سند قبض.');
@@ -183,7 +184,7 @@ class SalesInvoiceController extends Controller
     public function destroy(Request $request, int $order, SalesInvoiceWriter $writer): JsonResponse
     {
         $deleteReceipts = $request->boolean('delete_receipts');
-        $number = $writer->delete($request->user(), $order, $deleteReceipts);
+        $number = $writer->delete($this->staffUser($request), $order, $deleteReceipts);
 
         return response()->json(['message' => $deleteReceipts
             ? 'تم حذف فاتورة المبيعات '.$number.' وإرجاع مخزونها وتعديل رصيد الزبون.'
@@ -207,10 +208,11 @@ class SalesInvoiceController extends Controller
     /** @return Builder<Order> */
     private function invoices(Request $request): Builder
     {
-        $query = Order::query()->where('tenant_id', $request->user()->tenant_id)->where('status', 'completed')
+        $user = $this->staffUser($request);
+        $query = Order::query()->where('tenant_id', $user->tenant_id)->where('status', 'completed')
             ->where(fn (Builder $query) => $query->where('type', 'wholesale')
                 ->orWhere(fn (Builder $pos) => $pos->where('type', 'pos')->whereNotNull('customer_id')));
-        app(DataScope::class)->apply($query, $request->user(), 'sales');
+        app(DataScope::class)->apply($query, $user, 'sales');
 
         return $query;
     }
@@ -221,7 +223,7 @@ class SalesInvoiceController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function present($user, Order $order): array
+    private function present(User $user, Order $order): array
     {
         $tenantId = (int) $user->tenant_id;
         $seesCost = $user->hasPermission('products.cost.view');
@@ -274,7 +276,7 @@ class SalesInvoiceController extends Controller
                 'voucher_number' => $payment->voucher_number,
                 'amount' => (float) $payment->amount,
                 'payment_method' => $payment->payment_method,
-                'payment_date' => $payment->payment_date?->format('Y-m-d'),
+                'payment_date' => $payment->payment_date->format('Y-m-d'),
                 'notes' => $payment->notes,
             ])->all(),
             'items' => $items->map(fn ($item): array => [

@@ -15,7 +15,7 @@ class TenantDashboardController extends Controller
      */
     public function __invoke(Request $request): View|RedirectResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
 
         if ($user->can('dashboard.view')) {
             $this->checkPartyBalancesWeekly($user);

@@ -29,7 +29,7 @@ class PosProductController extends Controller
     public function edit(Request $request, int $product): JsonResponse
     {
         $request->validate(['branch_id' => ['required', 'integer']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $tenantId = (int) $user->tenant_id;
         $branchId = $request->integer('branch_id');
         $model = Product::query()->where('tenant_id', $tenantId)->with('barcodes')->findOrFail($product);
@@ -41,7 +41,7 @@ class PosProductController extends Controller
             $branches[] = ['id' => (int) $branch->id, 'name' => $branch->name, 'current' => (int) $branch->id === $branchId,
                 'editable' => in_array((int) $branch->id, $editable, true),
                 'retail_price' => $row?->retail_price, 'wholesale_price' => $row?->wholesale_price,
-                'min_wholesale_quantity' => (int) ($row?->min_wholesale_quantity ?? 1)];
+                'min_wholesale_quantity' => (int) ($row->min_wholesale_quantity ?? 1)];
         }
         $current = $rows->get($branchId);
         $offers = ProductOffer::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
@@ -56,8 +56,8 @@ class PosProductController extends Controller
                 'barcodes' => $model->barcodes->pluck('barcode')->values()],
             'branch_id' => $branchId,
             'branches' => $branches,
-            'stock_quantity' => (float) ($current?->stock_quantity ?? 0),
-            'alert_quantity' => (float) ($current?->alert_quantity ?? 5),
+            'stock_quantity' => (float) ($current->stock_quantity ?? 0),
+            'alert_quantity' => (float) ($current->alert_quantity ?? 5),
             'can_adjust_stock' => $user->can('products.stock.adjust'),
             'offers' => $offers,
             'categories' => Category::query()->where('tenant_id', $tenantId)->orderBy('name')->get(['id', 'name']),
@@ -71,7 +71,7 @@ class PosProductController extends Controller
      */
     public function update(Request $request, int $product): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $tenantId = (int) $user->tenant_id;
         $data = $request->validate([
             'branch_id' => ['required', 'integer'],
@@ -97,7 +97,7 @@ class PosProductController extends Controller
         $branchId = (int) $data['branch_id'];
         $model = Product::query()->where('tenant_id', $tenantId)->findOrFail($product);
         $editable = $user->priceEditableBranchIds($tenantId);
-        $submitted = collect($data['branch_prices'])->mapWithKeys(fn ($prices, $id): array => [(int) $id => $prices]);
+        $submitted = collect((array) $data['branch_prices'])->mapWithKeys(fn ($prices, $id): array => [(int) $id => $prices]);
         $currentPrices = $submitted->get($branchId) ?? [];
         if (! filled($currentPrices['retail_price'] ?? null)) {
             throw ValidationException::withMessages(['branch_prices' => 'أدخل سعر التجزئة للفرع الحالي.']);
@@ -113,13 +113,13 @@ class PosProductController extends Controller
 
         $rows = BranchProduct::query()->where('tenant_id', $tenantId)->where('product_id', $model->id)->get()->keyBy('branch_id');
         $current = $rows->get($branchId);
-        $stockChanged = abs((float) $data['stock_quantity'] - (float) ($current?->stock_quantity ?? 0)) >= 0.005;
+        $stockChanged = abs((float) $data['stock_quantity'] - (float) ($current->stock_quantity ?? 0)) >= 0.005;
         abort_if($stockChanged && ! $user->can('products.stock.adjust'), 403, 'لا تملك صلاحية تعديل كمية المخزون.');
 
         if (! in_array($branchId, $editable, true)) {
-            $changed = abs((float) $currentPrices['retail_price'] - (float) ($current?->retail_price ?? 0)) >= 0.005
-                || abs((float) ($currentPrices['wholesale_price'] ?? 0) - (float) ($current?->wholesale_price ?? 0)) >= 0.005
-                || (int) ($currentPrices['min_wholesale_quantity'] ?? 1) !== (int) ($current?->min_wholesale_quantity ?? 1);
+            $changed = abs((float) $currentPrices['retail_price'] - (float) ($current->retail_price ?? 0)) >= 0.005
+                || abs((float) ($currentPrices['wholesale_price'] ?? 0) - (float) ($current->wholesale_price ?? 0)) >= 0.005
+                || (int) ($currentPrices['min_wholesale_quantity'] ?? 1) !== (int) ($current->min_wholesale_quantity ?? 1);
             abort_if($changed || ! empty($data['offer']), 403, 'لا تملك صلاحية تعديل أسعار هذا الفرع.');
         }
 
@@ -178,7 +178,11 @@ class PosProductController extends Controller
         return response()->json(['product' => $model->fresh()->load(['barcodes', 'branches']), 'message' => 'تم تحديث بيانات المنتج بنجاح.']);
     }
 
-    /** @return Collection<int, Branch> */
+    /**
+     * @param  list<int>  $editable
+     * @param  array<int, int|string>  $stockedBranchIds
+     * @return Collection<int, Branch>
+     */
     private function formBranches(int $tenantId, int $branchId, array $editable, array $stockedBranchIds): Collection
     {
         $ids = collect([$branchId])->merge(collect($editable)->filter(fn (int $id): bool => in_array($id, array_map('intval', $stockedBranchIds), true)))

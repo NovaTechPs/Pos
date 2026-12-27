@@ -14,7 +14,7 @@ class StockController extends Controller
 {
     public function transfers(Request $request): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
         $branchId = $request->get('branch_id') ?? $user->branch_id;
         abort_if(! $branchId, 422, 'حدد الفرع لعرض التحويلات.');

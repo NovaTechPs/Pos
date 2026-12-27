@@ -26,6 +26,7 @@ class ReconcilePartyBalances extends Command
     {
         $tenants = Tenant::query()->when($this->option('tenant'), fn ($query, $tenantId) => $query->whereKey($tenantId))->get();
         $exceptNames = array_values(array_filter(array_map('trim', (array) $this->option('except-name'))));
+        $partyIds = (array) $this->option('party');
         $differences = 0;
         foreach ($tenants as $tenant) {
             $owner = User::query()->where('tenant_id', $tenant->id)->where('is_owner', true)->first();
@@ -36,7 +37,7 @@ class ReconcilePartyBalances extends Command
             }
             $ledger = new ReportingService($owner, null, false);
             Party::query()->where('tenant_id', $tenant->id)
-                ->when($this->option('party'), fn ($query, array $ids) => $query->whereIn('id', $ids))
+                ->when($partyIds !== [], fn ($query) => $query->whereIn('id', $partyIds))
                 ->when($this->option('delivery'), fn ($query) => $query->whereIn('id', DB::table('orders')->where('tenant_id', $tenant->id)
                     ->whereNull('deleted_at')->where('delivery_fee', '>', 0)->whereNotNull('customer_id')->select('customer_id')
                     ->union(DB::table('orders')->where('tenant_id', $tenant->id)->whereNull('deleted_at')->whereNotNull('delivery_party_id')->select('delivery_party_id'))))
@@ -88,9 +89,10 @@ class ReconcilePartyBalances extends Command
             $party->current_balance = $ledger->partyLedgerBalance($party->id);
             $party->save();
             if (Schema::hasTable('party_balance_corrections')) {
+                $reason = $this->option('reason');
                 DB::table('party_balance_corrections')->insert([
                     'tenant_id' => $party->tenant_id, 'party_id' => $party->id, 'previous_balance' => $previous,
-                    'corrected_balance' => $party->current_balance, 'reason' => mb_substr((string) $this->option('reason'), 0, 255),
+                    'corrected_balance' => $party->current_balance, 'reason' => mb_substr(is_string($reason) ? $reason : '', 0, 255),
                     'created_at' => now(),
                 ]);
             }
