@@ -1,7 +1,15 @@
 FROM php:8.5-fpm-bookworm AS backend
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git unzip nginx libpng-dev libonig-dev libxml2-dev libpq-dev libzip-dev \
-    default-mysql-client postgresql-client \
+# The live database's major version, shown on its Info page in Render. pg_dump refuses to back up a server newer than
+# itself and Debian's own is 15, so the client comes from PostgreSQL's repository, with libpq of the same version.
+# Keep the postgres service in .github/workflows/tests.yml on this version too.
+ARG POSTGRES_VERSION=18
+RUN install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main $POSTGRES_VERSION" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    git unzip nginx libpng-dev libonig-dev libxml2-dev libzip-dev default-mysql-client \
+    "postgresql-client-$POSTGRES_VERSION" "libpq5=$POSTGRES_VERSION.*" "libpq-dev=$POSTGRES_VERSION.*" \
     && docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd calendar zip \
     && rm -rf /var/lib/apt/lists/*
 RUN printf 'upload_max_filesize=100M\npost_max_size=110M\nmax_execution_time=600\nmemory_limit=512M\n' > /usr/local/etc/php/conf.d/tenant-backups.ini
