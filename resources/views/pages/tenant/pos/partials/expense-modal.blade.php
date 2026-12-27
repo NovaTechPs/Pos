@@ -8,9 +8,7 @@
             <div class="space-y-3 p-4">
                 <div>
                     <label for="pos-expense-category" class="mb-1 block text-xs font-black text-(--ui-text-secondary)">نوع المصروف</label>
-                    <select id="pos-expense-category" wire:model="expense_category" class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-2 text-sm font-bold focus:border-(--ui-danger) focus:outline-none">
-                        @foreach (\App\Models\Payment::EXPENSE_CATEGORIES as $category)<option>{{ $category }}</option>@endforeach
-                    </select>
+                    <x-expense-category-search id="pos-expense-category" model="expense_category" next="pos-expense-amount" class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) px-3 py-2 font-bold focus:border-(--ui-danger) focus:outline-none" />
                     @error('expense_category') <div class="mt-1 text-xs font-bold text-(--ui-danger-text)">{{ $message }}</div> @enderror
                 </div>
                 <div>
