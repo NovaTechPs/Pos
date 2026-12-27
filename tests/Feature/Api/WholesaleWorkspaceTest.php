@@ -55,8 +55,8 @@ test('wholesale checkout records an overpayment as customer credit and reverses 
     expect((float) $this->party->fresh()->current_balance)->toBe(-35.6)
         ->and(Payment::count())->toBe(1)
         ->and((float) Payment::sum('amount'))->toBe(150.0);
-    $this->getJson('/api/wholesale/invoice?branch_id='.$this->branch->id.'&id='.$id)
-        ->assertOk()->assertJsonPath('order.collected_amount', 150);
+    $invoice = $this->getJson('/api/wholesale/invoice?branch_id='.$this->branch->id.'&id='.$id)->assertOk();
+    expect((float) $invoice->json('order.collected_amount'))->toBe(150.0);
 
     $edit = array_replace($payment, ['invoice_id' => $id, 'paid_amount' => 5, 'operation_uuid' => (string) Str::uuid()]);
     $this->postJson('/api/wholesale/orders', $edit)->assertCreated();

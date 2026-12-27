@@ -10,7 +10,6 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -70,7 +69,7 @@ test('permissions from another tenant do not grant api access', function () {
         'is_active' => true,
     ]);
 
-    expect(fn () => $user->update(['role_id' => $foreignRole->id]))->toThrow(QueryException::class);
+    expect(fn () => $user->update(['role_id' => $foreignRole->id]))->toBeRefusedByDatabase();
     $user->setAttribute('role_id', $foreignRole->id)->unsetRelation('role');
 
     $this->actingAs($user)->getJson('/api/pos/products')->assertForbidden();

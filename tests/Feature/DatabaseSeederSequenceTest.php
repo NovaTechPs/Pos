@@ -13,9 +13,10 @@ test('database seeder can be rerun without duplicating generated roles', functio
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    expect(Role::query()->where('tenant_id', 1)->where('name', 'wholesale_employee')->count())->toBe(1)
-        ->and(Role::query()->where('tenant_id', 1)->where('name', 'admin')->count())->toBe(1)
-        ->and(Role::query()->where('tenant_id', 1)->where('name', 'cashier')->count())->toBe(1);
+    $tenant = Tenant::query()->sole();
+    expect(Role::query()->where('tenant_id', $tenant->id)->where('name', 'wholesale_employee')->count())->toBe(1)
+        ->and(Role::query()->where('tenant_id', $tenant->id)->where('name', 'admin')->count())->toBe(1)
+        ->and(Role::query()->where('tenant_id', $tenant->id)->where('name', 'cashier')->count())->toBe(1);
 });
 
 test('default local seeding keeps unrelated tenants and creates a usable demo plan', function (): void {
