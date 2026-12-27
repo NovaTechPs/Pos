@@ -120,10 +120,10 @@
         <thead>
             <tr>
                 <th style="width:7%">#</th>
-                <th style="width:51%">الصنف</th>
-                <th style="width:9%">ك</th>
-                <th style="width:15%">سعر</th>
-                <th style="width:18%">مبلغ</th>
+                <th style="width:56%">الصنف</th>
+                <th style="width:8%">ك</th>
+                <th style="width:13%">سعر</th>
+                <th style="width:16%">مبلغ</th>
             </tr>
         </thead>
         <tbody>
@@ -330,6 +330,18 @@
 
     .items-table .item-amount {
         padding-inline: 1px;
+        font-size: 10px;
+    }
+
+    .items-table td:first-child {
+        padding-inline: 0;
+        font-size: 10px;
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+
+    .items-table td:nth-child(3) {
+        padding-inline: 1px;
         font-size: 11px;
     }
 
@@ -409,9 +421,6 @@
 
     .items-table .item-name-text {
         display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .summary-box {
