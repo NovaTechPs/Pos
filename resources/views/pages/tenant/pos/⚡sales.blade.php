@@ -5728,6 +5728,7 @@ new class extends Component {
                     }
                 }
             }" x-cloak x-init="$nextTick(() => { if (window.matchMedia('(pointer: coarse)').matches) return; const input = $el.querySelector('[data-pos-barcode-input]'); input?.focus({ preventScroll: true }); input?.select(); }); window.posDraftTabId && $wire.attachDraftTab(window.posDraftTabId())"
+            x-on:keydown.window="if (['F1', 'F2', 'F3', 'F4', 'F6', 'F10'].includes($event.key)) notesOpen = false"
             x-on:keydown.window.escape="$wire.set('showProductsModal', false); $wire.set('showHeldModal', false); $wire.set('showCostModal', false); $wire.cancelInvoiceDialogs();"
             x-on:keydown.window.f1.prevent="if (!$wire.showNewProductModal && !$wire.showHoldNotesModal && !$wire.showClearInvoiceModal) $wire.set('showHeldModal', !$wire.showHeldModal)"
             x-on:keydown.window.f2.prevent="if (!$wire.showNewProductModal && !$wire.showHoldNotesModal && !$wire.showClearInvoiceModal) $wire.holdInvoice()"

@@ -595,6 +595,17 @@ test('notes button and dialog share the workspace Alpine state', function (): vo
         ->and($toolbar)->toContain('x-on:click="notesOpen = true"', 'x-show="notesOpen"');
 });
 
+test('a shortcut that saves or leaves the invoice closes its notes dialog', function (): void {
+    $workspace = file_get_contents(resource_path('views/pages/tenant/pos/⚡sales.blade.php'));
+
+    expect(preg_match('/x-on:keydown\.window="if \(\[([^\]]+)\]\.includes\(\$event\.key\)\) notesOpen = false"/', $workspace, $matches))->toBe(1);
+
+    preg_match_all('/x-on:keydown\.window\.(f\d+)\.prevent/', $workspace, $shortcuts);
+    $closingKeys = array_map(fn (string $key): string => trim($key, " '"), explode(',', $matches[1]));
+
+    expect($closingKeys)->toEqualCanonicalizing(array_map(strtoupper(...), $shortcuts[1]));
+});
+
 test('saving and paying a purchase invoice opens a new invoice once the voucher is saved or skipped', function (string $page, string $partyType, string $partyField, string $currentIdField): void {
     $party = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'طرف فاتورة جديدة', 'type' => $partyType]);
     $saveAndPay = fn () => Livewire::test('pages::tenant.'.$page.'.invoices')
