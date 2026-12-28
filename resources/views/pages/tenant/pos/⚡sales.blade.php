@@ -2767,6 +2767,15 @@ new class extends Component {
             return;
         }
 
+        // The number of a deleted invoice is reported, not answered with another invoice that contains it.
+        $sameNumber = $this->onlyOwnInvoices(Order::withTrashed())
+            ->where('tenant_id', $tenantId)->where('branch_id', $branchId)->whereIn('type', ['pos', 'return'])
+            ->whereInvoiceNumber($query)->get(['id', 'invoice_number', 'deleted_at']);
+        if ($sameNumber->isNotEmpty() && $sameNumber->every(fn (Order $order): bool => $order->trashed())) {
+            $this->errorMessage = 'الفاتورة '.$sameNumber->first()->invoice_number.' محذوفة.';
+            return;
+        }
+
         $digitsOnly = preg_replace('/\D+/', '', $query) ?: '';
         $invoice = $this->onlyOwnInvoices(Order::query())
             ->where('tenant_id', $tenantId)
@@ -2788,12 +2797,7 @@ new class extends Component {
             ->first();
 
         if (!$invoice) {
-            $deleted = $this->onlyOwnInvoices(Order::onlyTrashed())
-                ->where('tenant_id', $tenantId)->where('branch_id', $branchId)->whereIn('type', ['pos', 'return'])
-                ->whereInvoiceNumber($query)->value('invoice_number');
-            $this->errorMessage = $deleted !== null
-                ? 'الفاتورة '.$deleted.' محذوفة.'
-                : "لم يتم العثور على فاتورة مطابقة: {$query}";
+            $this->errorMessage = "لم يتم العثور على فاتورة مطابقة: {$query}";
             return;
         }
 
