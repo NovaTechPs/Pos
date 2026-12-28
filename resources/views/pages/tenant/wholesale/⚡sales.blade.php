@@ -681,6 +681,14 @@ new class extends Component {
             return;
         }
 
+        // The number of a deleted invoice is reported, not answered with another invoice that contains it.
+        $sameNumber = Order::withTrashed()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
+            ->where('type', 'wholesale')->whereInvoiceNumber($query)->get(['id', 'invoice_number', 'deleted_at']);
+        if ($sameNumber->isNotEmpty() && $sameNumber->every(fn (Order $order): bool => $order->trashed())) {
+            session()->flash('error', "الفاتورة {$sameNumber->first()->invoice_number} محذوفة.");
+            return;
+        }
+
         $digits = preg_replace('/\D+/', '', $query) ?: '';
 
         $invoice = Order::query()
@@ -699,9 +707,7 @@ new class extends Component {
             ->first();
 
         if (!$invoice) {
-            $deleted = Order::onlyTrashed()->where('tenant_id', $tenantId)->where('branch_id', $branchId)
-                ->where('type', 'wholesale')->whereInvoiceNumber($query)->value('invoice_number');
-            session()->flash('error', $deleted !== null ? "الفاتورة {$deleted} محذوفة." : "لم يتم العثور على الفاتورة: {$query}");
+            session()->flash('error', "لم يتم العثور على الفاتورة: {$query}");
             return;
         }
 

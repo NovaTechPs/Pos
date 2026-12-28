@@ -119,15 +119,27 @@ test('searching the number of a deleted voucher says it was deleted', function (
         ->set('voucherArchiveSearch', 'VX-12')->call('searchVoucherArchive')->assertSet('paymentId', $similar->id);
 })->with([['receipts', 'receipt'], ['payment', 'payment']])->with(['VX-1', 'vx-1']);
 
-test('the wholesale screen says a searched invoice or receipt was deleted', function (string $invoice, string $receipt): void {
+test('the POS says a searched invoice was deleted instead of opening a similar one', function (string $type, string $typed): void {
+    searchableOrder($this, 'AX-1', $type)->delete();
+    $similar = searchableOrder($this, 'AX-12', $type);
+
+    Livewire::test('pages::tenant.pos.sales')
+        ->set('searchInvoiceQuery', $typed)->call('searchInvoice')
+        ->assertSet('currentInvoiceId', null)->assertSet('errorMessage', 'الفاتورة AX-1 محذوفة.')
+        ->set('searchInvoiceQuery', 'AX-12')->call('searchInvoice')->assertSet('currentInvoiceId', $similar->id);
+})->with(['pos', 'return'])->with(['AX-1', 'ax-1']);
+
+test('the wholesale screen says a searched invoice or receipt was deleted instead of opening a similar one', function (string $invoice, string $receipt): void {
     searchableOrder($this, 'AX-1')->delete();
+    $similarInvoice = searchableOrder($this, 'AX-12');
     $voucher = fn (string $number): Payment => Payment::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id,
         'party_id' => $this->customer->id, 'type' => 'receipt', 'voucher_number' => $number, 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20]);
     $voucher('VX-1')->delete();
     $similar = $voucher('VX-12');
 
     Livewire::test('pages::tenant.wholesale.sales')
-        ->set('invoiceSearch', $invoice)->call('searchOldInvoice')->assertSee('الفاتورة AX-1 محذوفة.')
+        ->set('invoiceSearch', $invoice)->call('searchOldInvoice')->assertSee('الفاتورة AX-1 محذوفة.')->assertSet('currentInvoiceId', null)
+        ->set('invoiceSearch', 'AX-12')->call('searchOldInvoice')->assertSet('currentInvoiceId', $similarInvoice->id)
         ->set('receiptSearch', $receipt)->call('searchOldReceipt')->assertSee('السند VX-1 محذوف.')->assertSet('editingReceiptId', null)
         ->set('receiptSearch', 'VX-12')->call('searchOldReceipt')->assertSet('editingReceiptId', $similar->id);
 })->with([['AX-1', 'VX-1'], ['ax-1', 'vx-1']]);
