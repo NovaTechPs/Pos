@@ -130,17 +130,30 @@ function reservePort(port = 0, host = '127.0.0.1') {
     });
 }
 
-function runPhp(php, ini, args, options) {
-    return new Promise((resolve, reject) => {
-        const { onSpawn, ...spawnOptions } = options;
-        const child = spawn(php, ['-c', ini, ...args], { ...spawnOptions, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-        onSpawn?.(child);
-        let output = '';
-        child.stdout.on('data', chunk => { output += chunk.toString(); });
-        child.stderr.on('data', chunk => { output += chunk.toString(); });
-        child.on('error', reject);
-        child.on('exit', code => code === 0 ? resolve(output) : reject(new Error(`PHP exited with ${code}: ${output.slice(-5000)}`)));
-    });
+// Windows' codes for a program stopped by damaged memory or an invalid memory access.
+const PHP_CRASHES = [0xC0000374, 0xC0000005];
+
+/**
+ * Runs one PHP command and returns all it printed. The bundled PHP sometimes crashes while closing, after its
+ * work is done, so a crashed command runs again: every command given here is safe to repeat. Windows protects a
+ * program that crashed three times, so the fourth attempt normally passes.
+ */
+async function runPhp(php, ini, args, options, attempts = 4) {
+    const { onSpawn, ...spawnOptions } = options;
+    for (let attempt = 1; ; attempt++) {
+        const { code, output } = await new Promise((resolve, reject) => {
+            const child = spawn(php, ['-c', ini, ...args], { ...spawnOptions, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+            onSpawn?.(child);
+            let output = '';
+            child.stdout.on('data', chunk => { output += chunk.toString(); });
+            child.stderr.on('data', chunk => { output += chunk.toString(); });
+            child.on('error', reject);
+            // 'close' comes after the last output was read; 'exit' may come before it.
+            child.on('close', code => resolve({ code, output }));
+        });
+        if (code === 0) return output;
+        if (!PHP_CRASHES.includes(code) || attempt >= attempts) throw new Error(`PHP exited with ${code}: ${output.slice(-5000)}`);
+    }
 }
 
 function isLocalNavigation(target, origin) {

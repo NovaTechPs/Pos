@@ -130,7 +130,7 @@ test('enter moves from quantity to price to total before adding the sales line',
 test('the sales invoice fits the screen and only the items table scrolls', function (): void {
     Livewire::test('pages::tenant.sales.invoices')
         ->assertSee('xl:h-[var(--invoice-fit-height,calc(100dvh-4rem))] xl:overflow-y-auto', false)
-        ->assertSee('overflow-auto rounded-xl xl:max-h-none xl:min-h-0', false)
+        ->assertSee('overflow-auto rounded-lg xl:max-h-none xl:min-h-0', false)
         ->assertDontSee('sticky bottom-0 z-20 mt-3', false)
         ->assertSee('focus-within:z-50', false);
 
@@ -182,7 +182,7 @@ test('the sales items table shows the item number instead of the internal id', f
         ->call('selectProduct', $this->product->id)
         ->call('commitRowToCart')
         ->assertViewHas('cartProductNumbers', [$this->product->id => 'I00000001'])
-        ->assertSeeHtml('text-slate-700">'."\n".'                                    I00000001');
+        ->assertSeeHtml('text-(--ui-text-secondary)">'."\n".'                                    I00000001');
 });
 
 test('enter on an empty barcode field moves to the item name in sales and purchase invoices', function (string $page): void {

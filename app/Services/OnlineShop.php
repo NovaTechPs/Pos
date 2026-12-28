@@ -111,7 +111,7 @@ class OnlineShop
      * Products on sale in the branch's shop: marked for the website and priced. Stock shows only as
      * available or not.
      *
-     * @return Collection<int, array{id: int, name: string, product_number: ?string, price: float, available: bool, image: ?string, category_id: ?int}>
+     * @return Collection<int, covariant array{id: int, name: string, product_number: ?string, price: float, available: bool, image: ?string, category_id: ?int}>
      */
     public function catalog(Branch $branch, string $priceList, string $search = '', ?int $categoryId = null, int $limit = 60): Collection
     {
@@ -137,7 +137,7 @@ class OnlineShop
                 'branch_products.retail_price', 'branch_products.wholesale_price', 'branch_products.stock_quantity'])
             ->map(fn (Product $product): array => [
                 'id' => (int) $product->id, 'name' => $product->name, 'product_number' => $product->product_number,
-                'price' => self::price($product, $priceList), 'available' => (float) $product->stock_quantity > 0,
+                'price' => self::price($product, $priceList), 'available' => (float) $product->getAttribute('stock_quantity') > 0,
                 'image' => $product->image ? (Str::startsWith($product->image, ['http://', 'https://']) ? $product->image : Storage::url($product->image)) : null,
                 'category_id' => $product->web_category_id ? (int) $product->web_category_id : null,
             ]);
@@ -167,7 +167,7 @@ class OnlineShop
                 $quantity = $quantities[(int) $product->id];
 
                 return ['id' => (int) $product->id, 'name' => $product->name, 'price' => $price, 'quantity' => $quantity,
-                    'total' => round($price * $quantity, 2), 'available' => (float) $product->stock_quantity > 0];
+                    'total' => round($price * $quantity, 2), 'available' => (float) $product->getAttribute('stock_quantity') > 0];
             })->values();
     }
 
@@ -247,12 +247,12 @@ class OnlineShop
     /**
      * The customer's account statement, from the same ledger staff see.
      *
-     * @return array{rows: Collection<int, object>, columns: array<string, string>, summary: array<string, mixed>}
+     * @return array{rows: Collection<int, \stdClass>, columns: array<string, string>, summary: array<string, mixed>}
      */
     public function statement(CustomerAccount $account): array
     {
         $owner = User::query()->where('tenant_id', $account->tenant_id)->where('is_owner', true)->orderBy('id')->first();
-        abort_unless($owner, 404);
+        abort_unless($owner !== null, 404);
         $definition = (new ReportingService($owner, null, false))->prepare('statement', [
             'from' => '2000-01-01', 'to' => now()->toDateString(), 'party_id' => $account->party_id,
             'party_type' => 'all', 'balance_side' => 'all', 'stock_filter' => 'all', 'search' => '',

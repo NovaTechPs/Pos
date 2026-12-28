@@ -140,6 +140,16 @@ test('computer screens get a top bar with the same menu groups as the side menu'
         ->and($desktop)->not->toContain('body.workspace-pos-active .tenant-topnav');
 });
 
+test('every page in the menu has an arabic name', function (): void {
+    app()->setLocale('ar');
+    $labels = collect(TenantNavigation::groups(auth()->user()))->pluck('items')->flatten(1)->pluck('label', 'route');
+
+    expect($labels['tenant.stock-vouchers'])->toBe('سند إدخال وإخراج بضاعة');
+    foreach ($labels as $label) {
+        expect($label)->toMatch('/\p{Arabic}/u');
+    }
+});
+
 test('receipts and payment vouchers are listed with the invoices', function (): void {
     $routes = collect(TenantNavigation::groups(auth()->user()))
         ->mapWithKeys(fn (array $group): array => [$group['label'] => array_column($group['items'], 'route')]);

@@ -74,7 +74,7 @@ test('enter moves from quantity to cost to total before adding the purchase line
 test('the purchase invoice fits the screen and only the items table scrolls', function (): void {
     Livewire::test('pages::tenant.purchases.invoices')
         ->assertSee('xl:h-[var(--invoice-fit-height,calc(100dvh-4rem))] xl:overflow-y-auto', false)
-        ->assertSee('overflow-auto rounded-xl xl:max-h-none xl:min-h-0', false)
+        ->assertSee('overflow-auto rounded-lg xl:max-h-none xl:min-h-0', false)
         ->assertDontSee('sticky bottom-0 z-20 mt-3', false)
         ->assertSee('focus-within:z-50', false);
 
@@ -127,7 +127,7 @@ test('the purchase items table shows the item number instead of the internal id'
         ->call('selectProduct', $this->product->id)
         ->call('commitRowWithValues', '1', '6')
         ->assertViewHas('cartProductNumbers', [$this->product->id => 'I00000001'])
-        ->assertSeeHtml('text-slate-700">I00000001</td>');
+        ->assertSeeHtml('text-(--ui-text-secondary)">I00000001</td>');
 });
 
 test('a tapped purchase search result keeps the search focused so the list stays open on phones', function (): void {

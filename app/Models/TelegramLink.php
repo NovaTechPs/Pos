@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 /**
  * A staff member's or a customer's Telegram chat, linked to the shared WaslaPOS bot.
+ *
+ * @property array<string, bool>|null $notifications What a staff member receives, by STAFF_NOTIFICATIONS key.
  */
 class TelegramLink extends Model
 {

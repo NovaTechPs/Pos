@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\DeviceLabel;
+use App\Services\ScannedCode;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -48,16 +49,21 @@ class Order extends Model
     /**
      * Matches the invoice number, or the number an invoice carried before it was
      * renumbered into the shared sequence (old printed receipts still show it).
+     * A number typed on the Arabic keyboard layout is matched as its English keys too.
      *
      * @param  Builder<Order>  $query
      */
     public function scopeWhereInvoiceNumber(Builder $query, string $number, bool $partial = false): void
     {
         $operator = $partial ? 'like' : '=';
-        $value = $partial ? '%'.$number.'%' : $number;
-        $query->where(fn (Builder $inner) => $inner
-            ->where($this->qualifyColumn('invoice_number'), $operator, $value)
-            ->orWhere($this->qualifyColumn('previous_invoice_number'), $operator, $value));
+        $numbers = array_unique([$number, ScannedCode::documentNumber($number)]);
+        $query->where(function (Builder $inner) use ($numbers, $operator, $partial): void {
+            foreach ($numbers as $candidate) {
+                $value = $partial ? '%'.$candidate.'%' : $candidate;
+                $inner->orWhere($this->qualifyColumn('invoice_number'), $operator, $value)
+                    ->orWhere($this->qualifyColumn('previous_invoice_number'), $operator, $value);
+            }
+        });
     }
 
     /** @return HasMany<OrderItem, $this> */

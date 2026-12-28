@@ -451,7 +451,7 @@ new class extends Component
             <div class="flex size-10 items-center justify-center rounded-lg bg-white/10 text-xl">📦</div>
             <div>
                 <h1 class="text-lg font-black leading-tight">سند إدخال وإخراج بضاعة</h1>
-                <p class="mt-0.5 text-xs text-(--ui-text-muted)">اختر الصنف، أدخل الكمية والتكلفة، ثم احفظ السند.</p>
+                <p class="mt-0.5 text-xs text-white/75">اختر الصنف، أدخل الكمية والتكلفة، ثم احفظ السند.</p>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">

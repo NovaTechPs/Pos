@@ -606,6 +606,7 @@ new class extends Component
     {
         return $this->view([
             'payments' => $this->items,
+            'deletedVoucherNumber' => $this->showForm ? null : $this->deletedVoucherNumber($this->tableSearch),
         ])->layout('layouts::tenant');
     }
 };
@@ -621,6 +622,7 @@ new class extends Component
                 'title' => 'سندات الصرف',
                 'subtitle' => 'إدارة دفعات الموردين وتحديث أرصدتهم.',
                 'items' => $payments,
+                'deletedVoucherNumber' => $deletedVoucherNumber,
                 'todayTotal' => $this->todayTotal,
                 'voucherCount' => $this->voucherCount,
                 'createLabel' => 'سند صرف',
@@ -640,8 +642,8 @@ new class extends Component
         ])
 
         @if($showDeleteModal)
-            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-wp-navy/55 p-4">
-                <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-wp-border bg-white p-5 shadow-2xl">
+            <div class="app-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-(--ui-overlay) p-4">
+                <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-2xl">
                     <h3 class="text-base font-bold text-wp-text">
                         حذف سند الصرف
                     </h3>

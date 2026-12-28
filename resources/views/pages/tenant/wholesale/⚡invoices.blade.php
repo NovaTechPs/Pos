@@ -618,7 +618,7 @@ new class extends Component {
 };
 ?>
 
-<flux:main data-search-nav class="space-y-6">
+<flux:main data-search-nav class="space-y-6 bg-wp-bg">
     <div
         class="mx-auto max-w-7xl space-y-6 p-4 sm:p-6"
         dir="rtl"
@@ -628,7 +628,7 @@ new class extends Component {
             HEADER
         =========================================================== --}}
 
-        <div class="flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-4 border-b border-(--ui-border) pb-6 lg:flex-row lg:items-center lg:justify-between">
 
             <div class="space-y-1">
                 <flux:heading size="xl">
@@ -677,7 +677,7 @@ new class extends Component {
             <flux:card class="relative overflow-hidden">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <div class="text-xs font-medium text-zinc-500">
+                        <div class="text-xs font-medium text-(--ui-text-muted)">
                             عدد الفواتير
                         </div>
 
@@ -686,7 +686,7 @@ new class extends Component {
                         </div>
                     </div>
 
-                    <div class="rounded-xl bg-indigo-50 p-2.5 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+                    <div class="rounded-lg bg-(--ui-primary-soft) p-2.5 text-(--ui-primary-text)">
                         <flux:icon
                             name="document-text"
                             class="size-5"
@@ -700,16 +700,16 @@ new class extends Component {
             <flux:card class="relative overflow-hidden">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <div class="text-xs font-medium text-zinc-500">
+                        <div class="text-xs font-medium text-(--ui-text-muted)">
                             إجمالي المبيعات
                         </div>
 
-                        <div class="mt-2 text-2xl font-bold text-emerald-600">
+                        <div class="mt-2 text-2xl font-bold text-(--ui-success-text)">
                             {{ number_format($summary['total'], 2) }}
                         </div>
                     </div>
 
-                    <div class="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                    <div class="rounded-lg bg-(--ui-success-soft) p-2.5 text-(--ui-success-text)">
                         <flux:icon
                             name="banknotes"
                             class="size-5"
@@ -723,16 +723,16 @@ new class extends Component {
             <flux:card class="relative overflow-hidden">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <div class="text-xs font-medium text-zinc-500">
+                        <div class="text-xs font-medium text-(--ui-text-muted)">
                             إجمالي المدفوع
                         </div>
 
-                        <div class="mt-2 text-2xl font-bold text-blue-600">
+                        <div class="mt-2 text-2xl font-bold text-(--ui-primary-text)">
                             {{ number_format($summary['paid'], 2) }}
                         </div>
                     </div>
 
-                    <div class="rounded-xl bg-blue-50 p-2.5 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                    <div class="rounded-lg bg-(--ui-primary-soft) p-2.5 text-(--ui-primary-text)">
                         <flux:icon
                             name="check-circle"
                             class="size-5"
@@ -746,16 +746,16 @@ new class extends Component {
             <flux:card class="relative overflow-hidden">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <div class="text-xs font-medium text-zinc-500">
+                        <div class="text-xs font-medium text-(--ui-text-muted)">
                             إجمالي المتبقي
                         </div>
 
-                        <div class="mt-2 text-2xl font-bold text-amber-600">
+                        <div class="mt-2 text-2xl font-bold text-(--ui-warning-text)">
                             {{ number_format($summary['remaining'], 2) }}
                         </div>
                     </div>
 
-                    <div class="rounded-xl bg-amber-50 p-2.5 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                    <div class="rounded-lg bg-(--ui-warning-soft) p-2.5 text-(--ui-warning-text)">
                         <flux:icon
                             name="clock"
                             class="size-5"
@@ -780,7 +780,7 @@ new class extends Component {
                         البحث والتصفية
                     </div>
 
-                    <div class="text-xs text-zinc-500">
+                    <div class="text-xs text-(--ui-text-muted)">
                         استخدم الفلاتر للوصول إلى الفواتير المطلوبة بسرعة.
                     </div>
                 </div>
@@ -939,7 +939,7 @@ new class extends Component {
 
                 <table class="w-full border-collapse text-right text-sm">
 
-                    <thead class="border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400">
+                    <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                         <tr>
 
@@ -984,7 +984,7 @@ new class extends Component {
                     </thead>
 
 
-                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                    <tbody class="divide-y divide-(--ui-border)">
 
                         @forelse ($orders as $order)
 
@@ -994,16 +994,16 @@ new class extends Component {
                                 $remaining = max(0, $total - $paid);
                             @endphp
 
-                            <tr data-search-option class="transition hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                            <tr data-search-option class="transition hover:bg-(--ui-surface-alt)/70">
 
                                 {{-- Invoice --}}
                                 <td class="p-4">
 
-                                    <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                                    <div class="font-mono font-bold text-(--ui-primary-text)">
                                         {{ $order->invoice_number }}
                                     </div>
 
-                                    <div class="mt-1 text-xs text-zinc-500">
+                                    <div class="mt-1 text-xs text-(--ui-text-muted)">
                                         #{{ $order->id }}
                                     </div>
 
@@ -1020,7 +1020,7 @@ new class extends Component {
                                     @if ($order->customer_phone || $order->party?->phone)
 
                                         <div
-                                            class="mt-1 text-xs text-zinc-500"
+                                            class="mt-1 text-xs text-(--ui-text-muted)"
                                             dir="ltr"
                                         >
                                             {{ $order->customer_phone ?: $order->party?->phone }}
@@ -1032,7 +1032,7 @@ new class extends Component {
 
 
                                 {{-- Branch --}}
-                                <td class="p-4 text-zinc-600 dark:text-zinc-300">
+                                <td class="p-4 text-(--ui-text-secondary)">
                                     {{ $order->branch?->name ?? '-' }}
                                 </td>
 
@@ -1044,7 +1044,7 @@ new class extends Component {
 
 
                                 {{-- Paid --}}
-                                <td class="p-4 font-semibold text-emerald-600">
+                                <td class="p-4 font-semibold text-(--ui-success-text)">
                                     {{ number_format($paid, 2) }}
                                 </td>
 
@@ -1052,7 +1052,7 @@ new class extends Component {
                                 {{-- Remaining --}}
                                 <td class="p-4">
 
-                                    <span class="{{ $remaining > 0 ? 'font-bold text-amber-600' : 'text-zinc-500' }}">
+                                    <span class="{{ $remaining > 0 ? 'font-bold text-(--ui-warning-text)' : 'text-(--ui-text-muted)' }}">
                                         {{ number_format($remaining, 2) }}
                                     </span>
 
@@ -1086,7 +1086,7 @@ new class extends Component {
 
 
                                 {{-- Date --}}
-                                <td class="whitespace-nowrap p-4 text-xs text-zinc-500">
+                                <td class="whitespace-nowrap p-4 text-xs text-(--ui-text-muted)">
                                     {{ $order->created_at?->format('Y-m-d H:i') }}
                                 </td>
 
@@ -1120,7 +1120,7 @@ new class extends Component {
 
                                     <div class="mx-auto max-w-sm">
 
-                                        <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800">
+                                        <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-muted)">
                                             <flux:icon
                                                 name="document-magnifying-glass"
                                                 class="size-7"
@@ -1131,7 +1131,7 @@ new class extends Component {
                                             لا توجد فواتير
                                         </div>
 
-                                        <div class="mt-1 text-sm text-zinc-500">
+                                        <div class="mt-1 text-sm text-(--ui-text-muted)">
                                             لا توجد فواتير جملة مطابقة للفلاتر الحالية.
                                         </div>
 
@@ -1155,7 +1155,7 @@ new class extends Component {
 
             @if ($orders->hasPages())
 
-                <div class="border-t border-zinc-200 p-4 dark:border-zinc-800">
+                <div class="border-t border-(--ui-border) p-4">
                     {{ $orders->links() }}
                 </div>
 
@@ -1185,11 +1185,11 @@ new class extends Component {
 
                         <div>
 
-                            <div class="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                            <div class="font-mono font-bold text-(--ui-primary-text)">
                                 {{ $order->invoice_number }}
                             </div>
 
-                            <div class="mt-1 text-xs text-zinc-500">
+                            <div class="mt-1 text-xs text-(--ui-text-muted)">
                                 {{ $order->created_at?->format('Y-m-d H:i') }}
                             </div>
 
@@ -1221,9 +1221,9 @@ new class extends Component {
 
                     {{-- Customer --}}
 
-                    <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-3">
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             الزبون
                         </div>
 
@@ -1234,7 +1234,7 @@ new class extends Component {
                         @if ($order->customer_phone || $order->party?->phone)
 
                             <div
-                                class="mt-1 text-xs text-zinc-500"
+                                class="mt-1 text-xs text-(--ui-text-muted)"
                                 dir="ltr"
                             >
                                 {{ $order->customer_phone ?: $order->party?->phone }}
@@ -1249,8 +1249,8 @@ new class extends Component {
 
                     <div class="grid grid-cols-3 gap-2">
 
-                        <div class="rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
-                            <div class="text-[11px] text-zinc-500">
+                        <div class="rounded-lg border border-(--ui-border) p-3">
+                            <div class="text-[11px] text-(--ui-text-muted)">
                                 الإجمالي
                             </div>
 
@@ -1260,23 +1260,23 @@ new class extends Component {
                         </div>
 
 
-                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900 dark:bg-emerald-500/5">
-                            <div class="text-[11px] text-zinc-500">
+                        <div class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft)/50 p-3">
+                            <div class="text-[11px] text-(--ui-text-muted)">
                                 المدفوع
                             </div>
 
-                            <div class="mt-1 font-bold text-emerald-600">
+                            <div class="mt-1 font-bold text-(--ui-success-text)">
                                 {{ number_format($paid, 2) }}
                             </div>
                         </div>
 
 
-                        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 dark:border-amber-900 dark:bg-amber-500/5">
-                            <div class="text-[11px] text-zinc-500">
+                        <div class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft)/50 p-3">
+                            <div class="text-[11px] text-(--ui-text-muted)">
                                 المتبقي
                             </div>
 
-                            <div class="mt-1 font-bold text-amber-600">
+                            <div class="mt-1 font-bold text-(--ui-warning-text)">
                                 {{ number_format($remaining, 2) }}
                             </div>
                         </div>
@@ -1288,7 +1288,7 @@ new class extends Component {
 
                     <div class="flex items-center justify-between gap-3">
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             {{ $order->branch?->name ?? 'بدون فرع' }}
                         </div>
 
@@ -1310,7 +1310,7 @@ new class extends Component {
 
                 <flux:card class="p-10 text-center">
 
-                    <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800">
+                    <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-muted)">
 
                         <flux:icon
                             name="document-magnifying-glass"
@@ -1323,7 +1323,7 @@ new class extends Component {
                         لا توجد فواتير
                     </div>
 
-                    <div class="mt-1 text-sm text-zinc-500">
+                    <div class="mt-1 text-sm text-(--ui-text-muted)">
                         لا توجد فواتير جملة مطابقة للفلاتر الحالية.
                     </div>
 
@@ -1357,7 +1357,7 @@ new class extends Component {
 
                 {{-- Header --}}
 
-                <div class="flex flex-col gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-col gap-4 border-b border-(--ui-border) pb-4 sm:flex-row sm:items-center sm:justify-between">
 
                     <div>
 
@@ -1407,7 +1407,7 @@ new class extends Component {
 
                     <flux:card class="md:col-span-2">
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-secondary)">
                             الزبون
                         </div>
 
@@ -1418,7 +1418,7 @@ new class extends Component {
                         @if ($selectedOrder->customer_phone || $selectedOrder->party?->phone)
 
                             <div
-                                class="mt-1 text-sm text-zinc-500"
+                                class="mt-1 text-sm text-(--ui-text-secondary)"
                                 dir="ltr"
                             >
                                 {{ $selectedOrder->customer_phone ?: $selectedOrder->party?->phone }}
@@ -1426,7 +1426,7 @@ new class extends Component {
 
                         @else
 
-                            <div class="mt-1 text-sm text-zinc-500">
+                            <div class="mt-1 text-sm text-(--ui-text-secondary)">
                                 لا يوجد رقم هاتف
                             </div>
 
@@ -1437,7 +1437,7 @@ new class extends Component {
 
                     <flux:card>
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-secondary)">
                             الفرع
                         </div>
 
@@ -1445,7 +1445,7 @@ new class extends Component {
                             {{ $selectedOrder->branch?->name ?? '-' }}
                         </div>
 
-                        <div class="mt-3 text-xs text-zinc-500">
+                        <div class="mt-3 text-xs text-(--ui-text-secondary)">
                             أنشأها
                         </div>
 
@@ -1460,9 +1460,9 @@ new class extends Component {
 
                 {{-- Items --}}
 
-                <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+                <div class="overflow-hidden rounded-lg border border-(--ui-border)">
 
-                    <div class="border-b border-zinc-200 bg-zinc-50 px-4 py-3 font-bold dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <div class="border-b border-(--ui-border) bg-(--ui-surface-alt) px-4 py-3 font-bold">
                         الأصناف
                     </div>
 
@@ -1472,7 +1472,7 @@ new class extends Component {
 
                         <table class="w-full text-right text-sm">
 
-                            <thead class="bg-zinc-100 dark:bg-zinc-800">
+                            <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
 
                                 <tr>
 
@@ -1497,7 +1497,7 @@ new class extends Component {
                             </thead>
 
 
-                            <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                            <tbody class="divide-y divide-(--ui-border)">
 
                                 @forelse ($selectedOrder->items as $item)
 
@@ -1527,7 +1527,7 @@ new class extends Component {
 
                                         <td
                                             colspan="4"
-                                            class="p-8 text-center text-zinc-500"
+                                            class="p-8 text-center text-(--ui-text-secondary)"
                                         >
                                             لا توجد أصناف في هذه الفاتورة.
                                         </td>
@@ -1553,7 +1553,7 @@ new class extends Component {
                     <flux:card class="space-y-3">
 
                         <div class="flex items-center justify-between">
-                            <span class="text-zinc-500">
+                            <span class="text-(--ui-text-secondary)">
                                 المجموع الفرعي
                             </span>
 
@@ -1564,7 +1564,7 @@ new class extends Component {
 
 
                         <div class="flex items-center justify-between">
-                            <span class="text-zinc-500">
+                            <span class="text-(--ui-text-secondary)">
                                 الخصم
                             </span>
 
@@ -1574,23 +1574,23 @@ new class extends Component {
                         </div>
 
 
-                        <div class="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-700">
+                        <div class="flex items-center justify-between border-t border-(--ui-border) pt-3">
                             <span class="font-bold">
                                 الإجمالي
                             </span>
 
-                            <strong class="text-xl text-emerald-600">
+                            <strong class="text-xl text-(--ui-success-text)">
                                 {{ number_format((float) $selectedOrder->total, 2) }}
                             </strong>
                         </div>
 
 
                         <div class="flex items-center justify-between">
-                            <span class="text-zinc-500">
+                            <span class="text-(--ui-text-secondary)">
                                 المدفوع
                             </span>
 
-                            <strong class="text-emerald-600">
+                            <strong class="text-(--ui-success-text)">
                                 {{ number_format((float) $selectedOrder->paid_amount, 2) }}
                             </strong>
                         </div>
@@ -1598,11 +1598,11 @@ new class extends Component {
 
                         <div class="flex items-center justify-between">
 
-                            <span class="text-zinc-500">
+                            <span class="text-(--ui-text-secondary)">
                                 المتبقي
                             </span>
 
-                            <strong class="text-amber-600">
+                            <strong class="text-(--ui-warning-text)">
                                 {{ number_format(max(0, (float) $selectedOrder->total - (float) $selectedOrder->paid_amount), 2) }}
                             </strong>
 
@@ -1613,7 +1613,7 @@ new class extends Component {
 
                     <flux:card>
 
-                        <div class="mb-3 text-xs text-zinc-500">
+                        <div class="mb-3 text-xs text-(--ui-text-secondary)">
                             حالة الفاتورة
                         </div>
 
@@ -1672,9 +1672,9 @@ new class extends Component {
 
                         @if ($selectedOrder->notes)
 
-                            <div class="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                            <div class="mt-5 border-t border-(--ui-border) pt-4">
 
-                                <div class="mb-1 text-xs text-zinc-500">
+                                <div class="mb-1 text-xs text-(--ui-text-secondary)">
                                     ملاحظات
                                 </div>
 
@@ -1704,7 +1704,7 @@ new class extends Component {
                                     رصيد الزبون
                                 </div>
 
-                                <div class="mt-1 text-xs text-zinc-500">
+                                <div class="mt-1 text-xs text-(--ui-text-secondary)">
                                     ملخص حركات الزبون المرتبطة بهذه الحسابات.
                                 </div>
                             </div>
@@ -1714,9 +1714,9 @@ new class extends Component {
 
                         <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
 
-                            <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                            <div class="rounded-lg bg-(--ui-surface-alt) p-3">
 
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-(--ui-text-secondary)">
                                     الافتتاحي
                                 </div>
 
@@ -1727,9 +1727,9 @@ new class extends Component {
                             </div>
 
 
-                            <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                            <div class="rounded-lg bg-(--ui-surface-alt) p-3">
 
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-(--ui-text-secondary)">
                                     المبيعات
                                 </div>
 
@@ -1740,39 +1740,39 @@ new class extends Component {
                             </div>
 
 
-                            <div class="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
+                            <div class="rounded-lg bg-(--ui-success-soft) p-3">
 
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-(--ui-text-secondary)">
                                     المقبوضات
                                 </div>
 
-                                <strong class="mt-1 block text-emerald-600">
+                                <strong class="mt-1 block text-(--ui-success-text)">
                                     {{ number_format($selectedCustomerBalance['receipts'], 2) }}
                                 </strong>
 
                             </div>
 
 
-                            <div class="rounded-xl bg-blue-50 p-3 dark:bg-blue-500/10">
+                            <div class="rounded-lg bg-(--ui-primary-soft) p-3">
 
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-(--ui-text-secondary)">
                                     الدفعات الأخرى
                                 </div>
 
-                                <strong class="mt-1 block text-blue-600">
+                                <strong class="mt-1 block text-(--ui-primary-text)">
                                     {{ number_format($selectedCustomerBalance['other_payments'], 2) }}
                                 </strong>
 
                             </div>
 
 
-                            <div class="rounded-xl bg-amber-50 p-3 dark:bg-amber-500/10">
+                            <div class="rounded-lg bg-(--ui-warning-soft) p-3">
 
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-(--ui-text-secondary)">
                                     الرصيد المحسوب
                                 </div>
 
-                                <strong class="mt-1 block text-amber-600">
+                                <strong class="mt-1 block text-(--ui-warning-text)">
                                     {{ number_format($selectedCustomerBalance['balance'], 2) }}
                                 </strong>
 
@@ -1783,11 +1783,11 @@ new class extends Component {
 
                         {{-- Authoritative Party Balance --}}
 
-                        <div class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                        <div class="mt-4 border-t border-(--ui-border) pt-4">
 
                             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
 
-                                <span class="text-zinc-500">
+                                <span class="text-(--ui-text-secondary)">
                                     الرصيد المسجل في حساب الزبون
                                 </span>
 

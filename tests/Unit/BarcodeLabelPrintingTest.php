@@ -23,6 +23,7 @@ test('label preview and print fit the complete barcode and preserve quiet zones'
     };
     const window = {
         JsBarcode(svg, value, options) {
+            if (!svg.setAttribute) { svg.encodings = [{ data: '1'.repeat(value.length === 13 ? 123 : 400) }]; return; }
             svg.style = { transform: 'translate(0,0)' };
             svg.setAttribute('viewBox', '0 0 240 78');
             renders.push({ svg, value, options });
@@ -40,27 +41,33 @@ test('label preview and print fit the complete barcode and preserve quiet zones'
         await window.labelPrinter.print({ barcode: '0000000000319', w: 50, h: 25, name: 'Product', price: '35' });
         assert.equal(renders.length, 2);
         assert.equal(preview.style.height, 'auto');
-        assert.equal(renders[1].svg.style.height, '100%');
+        const dotMm = 25.4 / 203;
+        const printed = renders[1];
+        assert.equal(printed.options.width, 2, 'Bars must be a whole number of printer dots');
+        assert.ok(Math.abs(parseFloat(printed.svg.style.width) - 143 * 2 * dotMm) < 0.001);
+        assert.ok(parseFloat(printed.svg.style.width) <= 50 - 2.4 - 10.8, 'Barcode must fit beside the price');
+        assert.ok(printed.options.height * dotMm >= 9, 'Bars must be tall enough to scan');
+        const { height, fontSize, textMargin, margin } = printed.options;
+        assert.ok((height + fontSize + textMargin + margin * 2) * dotMm <= parseFloat(printed.svg.style.height) + 0.001, 'Digits must not be clipped');
+        assert.ok(parseFloat(printed.svg.style.height) <= 25 - 2.7 - 8, 'Barcode must fit below a two line name');
+        assert.equal(printed.svg.style.maxWidth, 'none', 'Nothing may rescale the bars');
+        assert.equal(printed.svg.attrs['shape-rendering'], 'crispEdges');
+        assert.equal(renders[0].svg.style.width, '100%');
+        assert.equal(renders[0].svg.style.maxWidth, '100%');
         for (const { svg, value, options } of renders) {
             assert.equal(value, '0000000000319');
             assert.ok(options.marginLeft >= options.width * 10);
             assert.ok(options.marginRight >= options.width * 10);
             assert.equal(svg.attrs.viewBox, '0 0 240 78');
             assert.equal(svg.attrs.preserveAspectRatio, 'xMidYMid meet');
-            assert.equal(svg.style.width, '100%');
-            assert.equal(svg.style.maxWidth, '100%');
             assert.equal(svg.style.direction, 'ltr');
         }
         assert.ok(printedHtml.includes('preserveAspectRatio="xMidYMid meet"'));
         assert.ok(printedHtml.includes('size: 50mm 25mm'));
-        const printBarcodeStyle = printedHtml.match(/\.barcode-box\s*\{([^}]+)\}/)[1];
-        const previewBarcodeStyle = blade.match(/id="preview-barcode-wrapper"[\s\S]*?style="([^"]+)"/)[1];
-        for (const style of [printBarcodeStyle, previewBarcodeStyle]) {
-            const padding = style.match(/padding:\s*0\s+([\d.]+)mm\s+0\s+([\d.]+)mm/);
-            assert.ok(padding, 'Barcode must reserve physical left and right margins');
-            assert.ok(Math.abs(Number(padding[1]) - Number(padding[2]) - 2) < 0.001, 'Extra right inset moves barcode toward label center');
-            assert.ok(style.includes('min-width: 0'), 'Barcode must fit within the remaining label width');
-        }
+        assert.match(blade, /id="preview-barcode-wrapper"[\s\S]*?style="[^"]*min-width: 0/);
+
+        await window.labelPrinter.print({ barcode: 'A-VERY-LONG-BARCODE', w: 50, h: 25, name: 'Product', price: '35' });
+        assert.equal(renders[2].svg.style.width, '100%', 'A barcode too long for whole dots is scaled to fit');
     })().catch(error => { console.error(error); process.exitCode = 1; });
     JS;
 

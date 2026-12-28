@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Purchase;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -53,7 +54,11 @@ class DeletedInvoiceBin
 
     public function __construct(private DataScope $dataScope) {}
 
-    /** The kinds of deleted invoices the user may bring back. @return list<string> */
+    /**
+     * The kinds of deleted invoices the user may bring back.
+     *
+     * @return list<string>
+     */
     public function kindsFor(User $user): array
     {
         return array_values(array_filter(array_keys(self::KINDS), fn (string $kind): bool => $user->can(self::PERMISSIONS[$kind])));
@@ -81,7 +86,7 @@ class DeletedInvoiceBin
                     ->tap(fn ($query) => $this->constrainOrderKind($query, $kind))
                     ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind]))
                     ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                        ->where('invoice_number', 'like', '%'.$search.'%')->orWhere('customer_name', 'like', '%'.$search.'%')))
+                        ->whereInvoiceNumber($search, partial: true)->orWhere('customer_name', 'like', '%'.$search.'%')))
                     ->when($from, fn ($query) => $query->whereDate('deleted_at', '>=', $from))
                     ->when($to, fn ($query) => $query->whereDate('deleted_at', '<=', $to))
                     ->with('branch:id,name')
@@ -106,7 +111,8 @@ class DeletedInvoiceBin
                 ->when($kind === 'purchase', fn ($query) => $query->whereNotNull('d.deleted_at'))
                 ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind], 'd.branch_id', 'd.created_by'))
                 ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')->orWhere('p.name', 'like', '%'.$search.'%')))
+                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')
+                    ->orWhere('d.'.$numberColumn, 'like', '%'.ScannedCode::documentNumber($search).'%')->orWhere('p.name', 'like', '%'.$search.'%')))
                 ->when($from, fn ($query) => $query->whereDate('d.'.$deletedColumn, '>=', $from))
                 ->when($to, fn ($query) => $query->whereDate('d.'.$deletedColumn, '<=', $to))
                 ->orderByDesc('d.'.$deletedColumn)->limit(self::LIMIT)
@@ -150,7 +156,7 @@ class DeletedInvoiceBin
     }
 
     /** Limits a query of trashed orders to one kind of the bin. */
-    public function constrainOrderKind($query, string $kind): void
+    public function constrainOrderKind(BuilderContract $query, string $kind): void
     {
         match ($kind) {
             'sale' => $query->where('type', 'wholesale'),
@@ -167,9 +173,9 @@ class DeletedInvoiceBin
     /**
      * Keeps a deleted purchase return in the bin, since its row and lines are removed from purchase_returns.
      *
-     * @param  Collection<int, object>  $lines
+     * @param  Collection<int, \stdClass>  $lines
      */
-    public function keepPurchaseReturn(object $return, Collection $lines, ?int $deletedBy): void
+    public function keepPurchaseReturn(\stdClass $return, Collection $lines, ?int $deletedBy): void
     {
         DB::table('deleted_purchase_returns')->insert([
             'tenant_id' => $return->tenant_id,
@@ -185,7 +191,7 @@ class DeletedInvoiceBin
                 'paid_amount' => (float) ($return->paid_amount ?? 0),
                 'payment_method' => $return->payment_method ?? 'cash',
                 'notes' => $return->notes,
-                'lines' => $lines->map(fn (object $line): array => [
+                'lines' => $lines->map(fn (\stdClass $line): array => [
                     'product_id' => (int) $line->product_id,
                     'quantity' => (float) $line->quantity,
                     'bonus_quantity' => (float) ($line->bonus_quantity ?? 0),
@@ -219,7 +225,11 @@ class DeletedInvoiceBin
         return $kind === 'pos_return';
     }
 
-    /** The screen that opens a deleted invoice as a new one: $mode is «restore» or «copy». */
+    /**
+     * The screen that opens a deleted invoice as a new one: $mode is «restore» or «copy».
+     *
+     * @param  'sale'|'pos'|'sale_return'|'pos_return'|'purchase'|'purchase_return'  $kind
+     */
     public static function screenUrl(string $kind, int $id, string $mode): string
     {
         // A POS return is restored in the bin itself; its copy becomes a new return in the POS cart.

@@ -160,3 +160,10 @@ test('POS main actions are 56px touch targets and the app uses a bundled Arabic 
         ->toContain("--font-sans: 'IBM Plex Sans Arabic',")
         ->and(file_exists(base_path('node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2')))->toBeTrue();
 });
+
+test('the invoice number search keeps a usable width in the POS toolbar', function (): void {
+    $styles = file_get_contents(resource_path('css/pos.css'));
+
+    expect($styles)->toContain('.pos-toolbar .pos-toolbar-actions > form { min-width: 16rem; }')
+        ->toContain('.pos-toolbar .pos-toolbar-actions > form > button { flex-shrink: 0; }');
+});

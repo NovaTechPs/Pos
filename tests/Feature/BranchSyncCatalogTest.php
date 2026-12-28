@@ -293,3 +293,47 @@ test('a queued operation marks the desktop upload as needed until the queue is e
     $this->artisan('branch-sync:push')->assertSuccessful();
     expect(file_exists($marker))->toBeFalse();
 });
+
+test('catalog pull stores the new price when the cashier screen writes to the local database meanwhile', function (): void {
+    $path = tempnam(sys_get_temp_dir(), 'catalog-lock');
+    $memory = config('database.default');
+    config(['database.connections.device' => ['database' => $path, 'journal_mode' => 'WAL', 'busy_timeout' => 1000]
+        + config('database.connections.sqlite')]);
+    try {
+        $this->artisan('migrate', ['--database' => 'device', '--force' => true])->assertSuccessful();
+        DB::setDefaultConnection('device');
+        $tenant = Tenant::query()->create(['name' => 'Device shop']);
+        $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'Device branch']);
+        config(['branch-sync.tenant_id' => $tenant->id, 'branch-sync.branch_id' => $branch->id]);
+        $product = Product::query()->create(['tenant_id' => $tenant->id, 'name' => 'Coffee']);
+        $price = BranchProduct::query()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id,
+            'product_id' => $product->id, 'retail_price' => 10]);
+        $page = catalogPage($tenant->id, $branch->id, [['id' => $product->id, 'tenant_id' => $tenant->id, 'name' => 'Coffee']]);
+        $page['prices'] = [['id' => $price->id, 'tenant_id' => $tenant->id, 'branch_id' => $branch->id,
+            'product_id' => $product->id, 'retail_price' => 15]];
+        Http::fake(fn ($request) => Http::response($request['entity'] === 'products' ? $page : catalogPage($tenant->id, $branch->id)));
+
+        // Another process saves right after the download has read the product, before it writes anything.
+        $cashier = new PDO('sqlite:'.$path);
+        $writes = 0;
+        DB::connection('device')->listen(function ($query) use ($cashier, &$writes): void {
+            if ($writes === 0 && DB::connection('device')->transactionLevel() > 0 && str_starts_with($query->sql, 'select * from "products"')) {
+                $writes++;
+                $cashier->exec("update tenants set name = 'Saved by the cashier'");
+            }
+        });
+
+        $this->artisan('branch-sync:pull')->assertSuccessful();
+
+        expect($writes)->toBe(1)
+            ->and((float) $price->fresh()->retail_price)->toBe(15.0)
+            ->and($tenant->fresh()->name)->toBe('Saved by the cashier');
+    } finally {
+        $cashier = null;
+        DB::setDefaultConnection($memory);
+        DB::purge('device');
+        foreach (['', '-wal', '-shm'] as $suffix) {
+            @unlink($path.$suffix);
+        }
+    }
+});

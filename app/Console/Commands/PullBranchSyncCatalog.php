@@ -17,6 +17,9 @@ class PullBranchSyncCatalog extends Command
 {
     protected $signature = 'branch-sync:pull';
 
+    /** The cashier's screen writes to the same local database, so a page that met a lock is stored again. */
+    private const LOCK_ATTEMPTS = 5;
+
     protected $description = 'Download central products, barcodes, prices and customers for offline sales.';
 
     public function handle(BranchSyncCredentials $credentials): int
@@ -123,7 +126,7 @@ class PullBranchSyncCatalog extends Command
                                 }
                             }
                         }
-                    });
+                    }, self::LOCK_ATTEMPTS);
                     $after = $page['next'];
                 } while ($after !== null);
             }

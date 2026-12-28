@@ -11,7 +11,7 @@
             @if ($shellMain)
                 <flux:sidebar.toggle
                     data-tenant-navigation-trigger
-                    class="hidden rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-blue-50 hover:text-blue-700 lg:inline-flex dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    class="hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) text-(--ui-text-secondary) shadow-sm hover:bg-(--ui-primary-soft) hover:text-(--ui-primary-text) lg:inline-flex"
                     icon="bars-3"
                 />
             @endif

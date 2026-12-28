@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BranchProduct;
 use App\Models\CustomerOrder;
+use App\Models\CustomerOrderItem;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\TenantSetting;
@@ -109,21 +110,51 @@ class CustomerOrderBook
     }
 
     /**
+     * A saved sale's goods as a new order for the customer («تحويل إلى عرض سعر»), each product at the average
+     * price it was sold for. Free bonus units, the invoice discount and the delivery are not part of it.
+     */
+    public function fromInvoice(User $user, Order $invoice, int $customerId): CustomerOrder
+    {
+        $items = array_values($invoice->items()->get()->groupBy('product_id')
+            ->map(fn (Collection $lines): array => ['quantity' => (float) $lines->sum('quantity'), 'total' => (float) $lines->sum('total_price')])
+            ->filter(fn (array $line): bool => $line['quantity'] > 0)
+            ->map(fn (array $line, int $productId): array => ['product_id' => $productId, 'quantity' => $line['quantity'],
+                'price' => round(max(0, $line['total']) / $line['quantity'], 2)])
+            ->all());
+
+        return $this->save($user, [
+            'branch_id' => (int) $invoice->branch_id,
+            'customer_id' => $customerId,
+            'notes' => trim(Str::before((string) $invoice->notes, 'ملاحظة التوصيل: ')),
+            'items' => $items,
+        ]);
+    }
+
+    /** The reference of the order the invoice was made from, or null. */
+    public function sourceOf(Order $invoice): ?string
+    {
+        return CustomerOrder::query()->where('tenant_id', $invoice->tenant_id)
+            ->where(fn ($query) => $query->where('order_id', $invoice->id)->orWhereIn('id', DB::table('customer_order_deliveries')
+                ->where('tenant_id', $invoice->tenant_id)->where('order_id', $invoice->id)->select('customer_order_id')))
+            ->value('reference');
+    }
+
+    /**
      * Every line of the order with what was already invoiced, what is left, what the branch holds now
      * and what is still missing of what is left.
      *
-     * @return Collection<int, array{id: int, product_id: int, name: string, product_number: ?string, quantity: float,
+     * @return Collection<int, covariant array{id: int, product_id: int, name: string, product_number: ?string, quantity: float,
      *     price: float, total: float, delivered: float, remaining: float, available: float, short: float}>
      */
     public function lines(CustomerOrder $order): Collection
     {
         $items = $order->relationLoaded('items') ? $order->items : $order->items()->get();
         $items->loadMissing('product:id,name,product_number');
-        $productIds = $items->pluck('product_id')->map(fn ($id): int => (int) $id)->all();
+        $productIds = array_values($items->pluck('product_id')->map(fn ($id): int => (int) $id)->all());
         $available = $this->available((int) $order->tenant_id, (int) $order->branch_id, $productIds);
         $delivered = $this->delivered($order);
 
-        return $items->map(function ($item) use ($available, $delivered): array {
+        return $items->map(function (CustomerOrderItem $item) use ($available, $delivered): array {
             $quantity = (float) $item->quantity;
             $taken = $delivered[(int) $item->product_id] ?? 0.0;
             $remaining = round(max(0, $quantity - $taken), 3);
@@ -132,7 +163,7 @@ class CustomerOrderBook
             return [
                 'id' => (int) $item->id,
                 'product_id' => (int) $item->product_id,
-                'name' => (string) ($item->product?->name ?? $item->product_name ?? 'صنف'),
+                'name' => (string) ($item->product->name ?? $item->product_name ?? 'صنف'),
                 'product_number' => $item->product?->product_number,
                 'quantity' => $quantity,
                 'price' => (float) $item->unit_price,
@@ -158,8 +189,8 @@ class CustomerOrderBook
             $ids->push((int) $order->order_id);
         }
 
-        return Order::withoutGlobalScopes()->whereIn('id', $ids->unique()->all())->orderBy('id')->get(['id', 'invoice_number'])
-            ->map(fn (Order $invoice): array => ['id' => (int) $invoice->id, 'invoice_number' => $invoice->invoice_number])->all();
+        return array_values(Order::withoutGlobalScopes()->whereIn('id', $ids->unique()->all())->orderBy('id')->get(['id', 'invoice_number'])
+            ->map(fn (Order $invoice): array => ['id' => (int) $invoice->id, 'invoice_number' => $invoice->invoice_number])->all());
     }
 
     /**

@@ -75,7 +75,7 @@ test('barcode printer keeps the selected product preview compact on screen', fun
         ->call('selectProduct', $this->product->id)
         ->assertSee('p-2 sm:p-3 max-w-6xl mx-auto space-y-3', false)
         ->assertSee('border-t pt-2 space-y-2', false)
-        ->assertSee('flex justify-center bg-gray-50 p-2 rounded-xl', false);
+        ->assertSee('flex justify-center bg-(--ui-surface-alt) p-2 rounded-lg', false);
 });
 
 test('barcode printer search matches normalized names product numbers and barcodes', function (string $search): void {
@@ -94,11 +94,11 @@ test('barcode printer keeps the barcode digits within the label height', functio
 
     expect($template)->toContain('textPosition:')
         ->and(preg_match_all('/fontSize:\s+15,/', $template))->toBe(1)
-        ->and(preg_match_all('/font: \'Arial\', fontSize:\s+16,/', $template))->toBe(1);
+        ->and(preg_match_all('/font: \'Arial\', fontSize: dots \? 20 : 16,/', $template))->toBe(1);
 });
 
 test('Enter moves to the next product field without submitting the form', function (): void {
-    $html = Livewire::test('pages::tenant.products.index')->assertSet('showModal', false)->html();
+    $html = Livewire::test('pages::tenant.products.index')->call('searchProducts')->assertSet('showModal', false)->html();
 
     expect(substr_count($html, 'fields[index + 1]?.focus()'))->toBe(2)
         ->and($html)->toContain('if ($event.target.matches(\'textarea\')) return')

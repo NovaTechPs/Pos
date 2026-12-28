@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\DesktopPosConnection;
 use App\Services\DeviceRecords;
 use Closure;
@@ -88,9 +89,13 @@ class OpenDesktopPagesFromCentral
     /** The store uploads only on request, or the cashier switched this device to working offline. */
     private function choseToWorkOffline(Request $request): bool
     {
-        $tenantId = (int) (session('active_tenant_id') ?: $request->user()->tenant_id);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+        $tenantId = (int) (session('active_tenant_id') ?: $user->tenant_id);
 
         return app(DeviceRecords::class)->uploadsManually($tenantId)
-            || app(DesktopPosConnection::class)->isManuallyOffline($tenantId, (int) ($request->user()->activeBranchId() ?: $request->user()->branch_id));
+            || app(DesktopPosConnection::class)->isManuallyOffline($tenantId, (int) ($user->activeBranchId() ?: $user->branch_id));
     }
 }

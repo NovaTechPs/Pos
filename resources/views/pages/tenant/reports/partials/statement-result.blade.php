@@ -8,7 +8,7 @@
         <thead>@include('pages.tenant.reports.partials.column-filters')</thead>
         <tbody>
             @if ($hasParty && $rows->onFirstPage())
-                <tr data-statement-opening><td class="reports-mark-col"></td><td class="reports-open-col"></td><td><span class="reports-date"><flux:icon.calendar variant="outline" />{{ $from }}</span></td><td>—</td><td>@if ($partyId)<button type="button" data-statement-opening-edit wire:click="openPartyDetails({{ (int) $partyId }})" title="عرض الرصيد الافتتاحي وتعديله" class="font-bold text-(--ui-primary-text) hover:underline">رصيد افتتاحي</button>@else رصيد افتتاحي @endif</td><td>—</td><td>{{ $money(0) }}</td><td>{{ $money(0) }}</td><td class="reports-balance">{{ $money($summary['رصيد أول الفترة']) }}</td></tr>
+                <tr data-statement-opening><td class="reports-mark-col"></td><td class="reports-open-col"></td><td><span class="reports-date"><flux:icon.calendar variant="outline" />{{ $from }}</span></td><td>—</td><td>@if ($partyId)<button type="button" data-statement-opening-edit wire:click="openPartyDetails({{ (int) $partyId }})" title="عرض الرصيد الافتتاحي وتعديله" class="font-bold text-(--ui-primary-text) hover:underline">رصيد افتتاحي</button>@else رصيد افتتاحي @endif</td><td>—</td><td>—</td><td>{{ $money(0) }}</td><td>{{ $money(0) }}</td><td class="reports-balance">{{ $money($summary['رصيد أول الفترة']) }}</td></tr>
             @endif
             @forelse ($rows as $row)
                 @php
@@ -26,6 +26,8 @@
                             <td class="reports-balance">{{ \App\Services\ReportingService::formatCell($key, $row->{$key} ?? null) }}</td>
                         @elseif ($key === 'description' && (isset($invoicePaid[($row->source_order ?? '').':'.($row->source_id ?? '')]) || ((int) ($row->source_order ?? 0) === 1 && isset($invoiceDelivery[(int) ($row->source_id ?? 0)]))))
                             <td>{{ $row->description }}@isset($invoicePaid[$row->source_order.':'.$row->source_id]) <span class="reports-invoice-paid" data-statement-invoice-paid>(مدفوع {{ $money($invoicePaid[$row->source_order.':'.$row->source_id]) }})</span>@endisset @if ((int) $row->source_order === 1 && isset($invoiceDelivery[(int) $row->source_id]))<span class="reports-invoice-delivery" data-statement-invoice-delivery>🚚 {{ $invoiceDelivery[(int) $row->source_id] }}</span>@endif</td>
+                        @elseif ($key === 'linked_invoice')
+                            <td>@if (filled($row->linked_invoice ?? null) && isset($row->linked_source, $row->linked_id))<button type="button" data-statement-linked-invoice x-on:keydown.enter.stop class="reports-document-link" title="فتح الفاتورة المرتبطة" wire:click.stop="openStatementDocument({{ (int) $row->linked_source }}, {{ (int) $row->linked_id }})"><flux:icon.arrow-top-right-on-square variant="outline" />{{ $row->linked_invoice }}</button>@else — @endif</td>
                         @elseif ($key === 'notes')
                             <td class="reports-statement-notes">{{ \App\Services\ReportingService::formatCell($key, $row->{$key} ?? null) }}</td>
                         @else

@@ -85,8 +85,8 @@ test('thermal receipt matches the shop layout for a walk-in sale', function () {
     $summary = substr($html, strpos($html, 'data-invoice-balance-summary'));
     $summary = substr($summary, 0, strpos($summary, 'barcode-section'));
 
-    expect($html)->toContain('data-receipt-meta', '<span dir="ltr">INV-1001</span>', '<span dir="ltr">2026/10/14</span>', '<th style="width:51%">الصنف</th>', '<th style="width:9%">ك</th>',
-        '<th style="width:15%">سعر</th>', '<th style="width:18%">مبلغ</th>', '<td class="item-amount">70.00</td>',
+    expect($html)->toContain('data-receipt-meta', '<span dir="ltr">INV-1001</span>', '<span dir="ltr">2026/10/14</span>', '<th style="width:56%">الصنف</th>', '<th style="width:8%">ك</th>',
+        '<th style="width:13%">سعر</th>', '<th style="width:16%">مبلغ</th>', '<td class="item-amount">70.00</td>',
         'مجموع الكميات : <b>3</b>', 'item-name-text', 'summary-box')
         ->and(strpos($html, '<td>1</td>'))->toBeLessThan(strpos($html, '<td>2</td>'))
         ->and($summary)->toContain('المجموع :', '80.00', 'الصافي للدفع', 'net-box')
@@ -150,6 +150,15 @@ test('long receipt preserves every item and its final payment details', function
         expect($html)->toContain($item['name']);
     }
     expect($html)->toContain('750.00', 'مجموع الكميات : <b>75</b>', 'break-inside: avoid;');
+});
+
+test('thermal receipt wraps the full item name and keeps row numbers on one line', function (): void {
+    $name = 'طقم طناجر 5 قطع سكب جرانيت مع غطاء زجاج حراري مقاس كبير';
+    $html = posReceiptPrintView(['items' => [['id' => 1, 'name' => $name, 'qty' => 1, 'price' => '125.00', 'total' => '125.00']]]);
+
+    expect($html)->toContain($name)
+        ->not->toContain('text-overflow: ellipsis')
+        ->toMatch('/\.items-table td:first-child \{[^}]*white-space: nowrap;/');
 });
 
 test('long invoice barcode scales to the available receipt width without dropping bars', function (): void {

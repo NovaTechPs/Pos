@@ -23,7 +23,7 @@ class ReturnController extends Controller
 {
     public function findInvoice(Request $request, string $invoiceNumber): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
 
         $order = Order::where('tenant_id', $tenantId)
@@ -76,7 +76,7 @@ class ReturnController extends Controller
             'reason' => ['nullable', 'string'],
         ]);
 
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $tenantId = $user->tenant_id;
 
         $returnOrder = DB::transaction(function () use ($validated, $user, $tenantId): Order {

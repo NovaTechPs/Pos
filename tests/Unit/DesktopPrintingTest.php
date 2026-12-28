@@ -38,9 +38,12 @@ test('desktop printer preferences are independent per page and keep the previous
         assert.equal(printed.deviceName, 'Labels');
         assert.equal(printed.silent, true);
         assert.equal(printed.usePrinterDefaultPageSize, true);
+        assert.deepEqual(printed.margins, { marginType: 'none' }, 'Receipts and labels keep the paper edge');
         assert.equal(destroyed, 1);
+        await printSnapshot({ ...options, request: { ...options.request, wholePage: true } });
+        assert.deepEqual(printed.margins, { marginType: 'default' });
         await assert.rejects(() => printSnapshot({ ...options, preferences: { printer: 'Missing' } }), /غير متاحة/);
-        assert.equal(created, 1);
+        assert.equal(created, 2);
         await assert.rejects(() => printSnapshot({ ...options, request: { ...options.request, pageUrl: 'https://foreign.test' } }), /غير صالح/);
         console.log('DESKTOP_PRINTING_OK');
     })().catch(error => { console.error(error); process.exitCode = 1; });
@@ -82,6 +85,12 @@ test('desktop routes iframe receipts and barcode popups to their own silent prin
             popup.document.close();
             await popup.print();
             popup.close();
+            document.body.insertAdjacentHTML('beforeend', '<input id="typed"><input id="secret" type="password"><input id="ticked" type="checkbox"><textarea id="note"></textarea><select id="choice"><option selected>one</option><option>two</option></select><canvas id="drawing" width="2" height="2"></canvas>');
+            document.getElementById('typed').value = 'typed-value';
+            document.getElementById('secret').value = 'secret-value';
+            document.getElementById('ticked').checked = true;
+            document.getElementById('note').value = 'note-value';
+            document.getElementById('choice').selectedIndex = 1;
             let after = false;
             window.addEventListener('afterprint', () => { after = true; }, { once: true });
             await window.print();
@@ -94,6 +103,12 @@ test('desktop routes iframe receipts and barcode popups to their own silent prin
         assert.ok(requests[0].html.includes('barcode-svg'));
         assert.ok(!requests[0].html.includes('<script>'));
         assert.equal(new URL(requests[1].pageUrl).pathname, '/dashboard/pos');
+        assert.ok(requests[1].html.includes('value="typed-value"') && requests[1].html.includes('>note-value</textarea>'));
+        assert.ok(!requests[1].html.includes('secret-value'));
+        assert.match(requests[1].html, /id="ticked"[^>]* checked/);
+        assert.match(requests[1].html, /<option>one<\/option><option selected="">two<\/option>/);
+        assert.ok(requests[1].html.includes('data:image/png') && !requests[1].html.includes('<canvas'));
+        assert.equal(requests[1].wholePage, false);
         const jobs = [];
         class PrintJob extends BrowserWindow {
             constructor(options) {

@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * New versions of the cashier app. Its Release workflow builds the Windows zip and Android APK and
  * publishes them as a GitHub release; the app asks here for the newest one for its platform and
  * downloads it through this server, so nobody uploads files by hand.
+ *
+ * @phpstan-type AppFile array{file: string, size: int, sha256: string, url: string}
  */
 class AppUpdateController extends Controller
 {
@@ -84,13 +86,14 @@ class AppUpdateController extends Controller
      * last release it gave is served, and GitHub is asked again only after a few minutes. A deploy
      * clears the cache, so right after one only the pages can stand in for the API.
      *
-     * @return list<array{file: string, size: int, sha256: string, url: string}>
+     * @return list<AppFile>
      */
     private function release(): array
     {
         $repository = config('services.app_updates.repository');
         $key = 'app-update:release:'.$repository;
         $lastKnownKey = 'app-update:last-known:'.$repository;
+        /** @var list<AppFile>|null $cached */
         $cached = Cache::get($key);
         if (is_array($cached)) {
             return $cached;
@@ -104,6 +107,7 @@ class AppUpdateController extends Controller
 
                 return $fromPages;
             }
+            /** @var list<AppFile>|null $lastKnown */
             $lastKnown = Cache::get($lastKnownKey);
             abort_unless(is_array($lastKnown), 503, 'تعذر الوصول إلى خادم التحديثات.');
             Cache::put($key, $lastKnown, now()->addMinutes(3));
@@ -128,7 +132,7 @@ class AppUpdateController extends Controller
             ]);
         }
 
-        $assets = collect($response->json('assets', []));
+        $assets = collect((array) $response->json('assets', []));
         $sums = [];
         $list = $assets->firstWhere('name', 'SHA256SUMS.txt');
         try {
@@ -140,7 +144,7 @@ class AppUpdateController extends Controller
         if ($body !== '') {
             $sums = $this->checksums($body);
         }
-        $files = $assets->map(function (array $asset) use ($sums): ?array {
+        $files = array_values($assets->map(function (array $asset) use ($sums): ?array {
             $digest = is_string($asset['digest'] ?? null) && str_starts_with($asset['digest'], 'sha256:')
                 ? substr($asset['digest'], 7) : null;
             $sha256 = $sums[$asset['name']] ?? $digest;
@@ -151,7 +155,7 @@ class AppUpdateController extends Controller
                 'sha256' => strtolower($sha256),
                 'url' => $asset['browser_download_url'],
             ];
-        })->filter()->values()->all();
+        })->filter()->all());
         Cache::put($key, $files, now()->addMinutes(10));
         Cache::forever($lastKnownKey, $files);
 
@@ -162,7 +166,7 @@ class AppUpdateController extends Controller
      * The newest release read from GitHub's pages, not its API: the latest-release page names the
      * tag, the release's SHA256SUMS.txt names its files, and each file's download gives its size.
      *
-     * @return list<array{file: string, size: int, sha256: string, url: string}>|null
+     * @return list<AppFile>|null
      */
     private function releaseFromPages(string $repository): ?array
     {
@@ -197,7 +201,7 @@ class AppUpdateController extends Controller
     private function checksums(string $body): array
     {
         $sums = [];
-        foreach (preg_split('/\R/', $body) as $line) {
+        foreach (preg_split('/\R/', $body) ?: [] as $line) {
             if (preg_match('/^([a-f0-9]{64})\s+\*?(\S+)$/i', trim($line), $match)) {
                 $sums[$match[2]] = strtolower($match[1]);
             }

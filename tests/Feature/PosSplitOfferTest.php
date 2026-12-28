@@ -30,7 +30,7 @@ test('quantity offer applies to separate rows and survives merge save and receip
     expect($cart)->toHaveCount(2)
         ->and(array_sum(array_column($cart, 'subtotal')))->toBe(10.0)
         ->and(array_sum(array_column($cart, 'promotion_savings')))->toBe(14.0);
-    $component->assertSee('bg-amber-50', false)->assertSee('عرض 2 بـ 10.00')
+    $component->assertSee('bg-(--ui-warning-soft)', false)->assertSee('عرض 2 بـ 10.00')
         ->call('toggleMergeSimilarProducts');
     expect(array_sum(array_column($component->get('cart'), 'subtotal')))->toBe(10.0);
     $component->call('toggleMergeSimilarProducts')->set('paid_amount', 10)->call('checkoutAndPrint')->assertDispatched('print-receipt');

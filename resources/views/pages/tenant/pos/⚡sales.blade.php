@@ -29,6 +29,8 @@ use App\Services\ScannedCode;
 
 new class extends Component {
     use \App\Concerns\AsksAboutInvoiceReceipts;
+    use \App\Concerns\ConfirmsReturnStockShortage;
+    use \App\Concerns\ConvertsInvoiceToQuote;
     #[Locked]
     public string $connectionState = 'offline';
 
@@ -165,9 +167,6 @@ new class extends Component {
     public array $quickProducts = [];
     public ?string $errorMessage = null;
     public ?string $successMessage = null;
-
-    /** The order «حفظ كعرض سعر» saved last, offered as a PDF or on WhatsApp until closed. */
-    public ?array $lastQuote = null;
     public ?int $currentInvoiceId = null;
     public ?int $editingInvoiceId = null;
     /** The deleted POS invoice being restored from the bin: completing the sale brings it back under its old number. */
@@ -597,6 +596,15 @@ new class extends Component {
                 return;
             }
             $this->errorMessage = 'هذا المرتجع لم يُسجَّل من نقطة البيع، لذا لا يُعدَّل هنا. عدّله من صفحة مردودات المبيعات أو من فاتورته الأصلية.';
+            $this->dispatch('pos-sound', type: 'error');
+
+            return;
+        }
+
+        $device = app(\App\Services\DeviceRecords::class);
+        $refusal = $invoice && $device->enabled() ? $device->saleRefusal($invoice) : null;
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
             $this->dispatch('pos-sound', type: 'error');
 
             return;
@@ -1650,10 +1658,6 @@ new class extends Component {
     {
         $this->authorize('returns.create');
         $this->authorize('sales_invoices.edit');
-        if (config('branch-sync.mode') === 'edge') {
-            $this->errorMessage = 'عدّل المرتجع من النظام المركزي بعد المزامنة، مثل الفواتير المحفوظة.';
-            return;
-        }
         $order = Order::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
             ->where('type', 'return')->whereNull('original_order_id')
             ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->with('items.product')->find($orderId);
@@ -1669,6 +1673,11 @@ new class extends Component {
         $shift = Shift::query()->where('tenant_id', $this->tenantId())->find($order->shift_id);
         if (! $shift || $shift->status !== 'open' || (int) $shift->opened_by !== (int) auth()->id()) {
             $this->errorMessage = 'يمكن تعديل المرتجع داخل شيفتك المفتوح فقط.';
+            return;
+        }
+        $refusal = app(\App\Services\DeviceRecords::class)->saleRefusal($order);
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
             return;
         }
         if ($useCart) {
@@ -1704,7 +1713,6 @@ new class extends Component {
         $this->authorize('pos.sale.checkout');
         if ($this->cashReturnOrderId) {
             $this->authorize('sales_invoices.edit');
-            abort_if(config('branch-sync.mode') === 'edge', 403);
         }
         if ($fromCart && (! $this->isReturnMode || $this->invoiceIsLocked())) {
             return null;
@@ -1766,6 +1774,11 @@ new class extends Component {
                     ->where('shift_id', $shift->id)->where('type', 'return')->where('status', 'completed')
                     ->whereNull('original_order_id')->where('invoice_number', $this->cashReturnNumber)
                     ->where(fn ($query) => \App\Services\SalesInvoiceNumber::whereCashReturn($query))->lockForUpdate()->findOrFail($this->cashReturnOrderId);
+                try {
+                    app(\App\Services\DeviceRecords::class)->reopenSale($editingOrder);
+                } catch (\DomainException $exception) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([$this->showCashReturnModal ? 'cashReturnQuantity' : 'cart' => $exception->getMessage()]);
+                }
                 foreach ($editingOrder->items()->get() as $oldItem) {
                     $previousCosts[$oldItem->product_id] = (float) $oldItem->cost_price;
                     if ($oldItem->returned_to_stock) {
@@ -2774,14 +2787,14 @@ new class extends Component {
                     $q->orWhere('invoice_number', 'like', "%{$digitsOnly}%");
                 }
             })
-            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [$query])
+            ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(ScannedCode::documentNumber($query))])
             ->latest('id')
             ->first();
 
         if (!$invoice) {
             $deleted = $this->onlyOwnInvoices(Order::onlyTrashed())
                 ->where('tenant_id', $tenantId)->where('branch_id', $branchId)->whereIn('type', ['pos', 'return'])
-                ->where('invoice_number', $query)->value('invoice_number');
+                ->whereInvoiceNumber($query)->value('invoice_number');
             $this->errorMessage = $deleted !== null
                 ? 'الفاتورة '.$deleted.' محذوفة.'
                 : "لم يتم العثور على فاتورة مطابقة: {$query}";
@@ -2981,6 +2994,12 @@ new class extends Component {
         $this->dispatch('pos-focus-barcode');
     }
 
+    protected function invoiceForQuote(): ?Order
+    {
+        return $this->currentInvoiceId && $this->invoiceIsLocked()
+            ? $this->invoiceNavigationQuery()->where('type', 'pos')->find($this->currentInvoiceId) : null;
+    }
+
     /** The saved quotation's PDF sent on WhatsApp, to the customer's number when it has one. */
     public function sendQuoteWhatsApp(): void
     {
@@ -3022,15 +3041,12 @@ new class extends Component {
      */
     public function deleteInvoice(?bool $deleteReceipts = null): void
     {
+        $becomesQuote = $this->takeQuoteConversion($this->currentInvoiceId);
         $this->authorize('sales_invoices.delete');
         $this->errorMessage = null;
         $this->successMessage = null;
         $this->showDeleteReceiptsModal = false;
-
-        if (config('branch-sync.mode') === 'edge') {
-            $this->errorMessage = 'حذف الفواتير المحفوظة غير متاح أثناء وضع الفرع المحلي. استخدم النظام المركزي.';
-            return;
-        }
+        $approvedShortages = $this->takeApprovedReturnShortages($this->currentInvoiceId);
 
         $invoice = $this->invoiceNavigationQuery()->find($this->currentInvoiceId);
         if (! $invoice) {
@@ -3041,8 +3057,13 @@ new class extends Component {
             $this->errorMessage = DataScope::refusal('pos');
             return;
         }
+        $refusal = app(\App\Services\DeviceRecords::class)->saleRefusal($invoice);
+        if ($refusal !== null) {
+            $this->errorMessage = $refusal;
+            return;
+        }
         if ($invoice->type === 'return') {
-            $this->deleteSalesReturn($invoice);
+            $this->deleteSalesReturn($invoice, $approvedShortages);
 
             return;
         }
@@ -3058,12 +3079,13 @@ new class extends Component {
             $this->deleteReceiptsCount = $receipts->count();
             $this->deleteReceiptsAmount = round((float) $receipts->sum(fn (Payment $payment): float => $payment->type === 'payment' ? -(float) $payment->amount : (float) $payment->amount), 2);
             $this->showDeleteReceiptsModal = true;
+            $this->invoiceBecomingQuoteId = $becomesQuote ? (int) $invoice->id : null;
 
             return;
         }
 
         try {
-            DB::transaction(function () use ($invoice, $deleteReceipts): void {
+            $quote = DB::transaction(function () use ($invoice, $deleteReceipts, $becomesQuote): ?\App\Models\CustomerOrder {
                 $shift = $invoice->shift_id ? Shift::query()
                     ->where('tenant_id', $this->tenantId())
                     ->where('branch_id', $this->getActiveBranchId())
@@ -3082,6 +3104,8 @@ new class extends Component {
                 if (! in_array($order->status, ['completed', 'pending'], true)) {
                     throw new \RuntimeException('حالة الفاتورة لا تسمح بالحذف.');
                 }
+                $device = app(\App\Services\DeviceRecords::class);
+                $device->reopenSale($order);
 
                 if ($order->status === 'completed') {
                     app(\App\Services\BranchStockAllocator::class)->restore($order);
@@ -3100,12 +3124,16 @@ new class extends Component {
                         'branch_id' => $payment->branch_id ?? $order->branch_id,
                         'notes' => trim(($payment->notes ? $payment->notes.' — ' : '').'كان مرتبطاً بالفاتورة المحذوفة '.$order->invoice_number),
                     ]));
+                    $linked->each(fn (Payment $payment) => $device->queueKeptReceipt($payment));
                 } else {
                     $vouchers->each(fn (Payment $payment) => $payment->delete());
                 }
                 app(\App\Services\PartyBalance::class)->moveSaleOutstanding((int) $this->tenantId(),
                     $order->customer_id ? (int) $order->customer_id : null, $outstanding, null, 0);
+                $device->forgetSale($order);
                 $order->delete();
+
+                return $becomesQuote ? $this->saveInvoiceAsQuote($order) : null;
             });
         } catch (\RuntimeException|\DomainException $exception) {
             $this->errorMessage = $exception->getMessage();
@@ -3114,23 +3142,39 @@ new class extends Component {
 
         $this->clearCartState();
         $this->invalidateActiveShiftCache();
+        $this->refreshBranchSyncStatus();
         $this->loadHeldInvoices();
         $this->loadQuickProducts();
         $this->successMessage = $deleteReceipts === false
             ? "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها، وبقيت سندات القبض كسندات عادية غير مرتبطة بفاتورة."
             : "تم حذف الفاتورة {$invoice->invoice_number} وإعادة مخزونها. لن تظهر في قوائم الفواتير.";
+        if ($quote) {
+            $this->successMessage = 'حُوّلت إلى عرض السعر '.$quote->reference.'. '.$this->successMessage;
+        }
         $this->dispatch('toast', type: 'success', message: 'تم حذف الفاتورة '.$invoice->invoice_number.'.');
+    }
+
+    public function deleteShortReturn(): void
+    {
+        if ($this->shortReturnId !== null && $this->shortReturnId === (int) $this->currentInvoiceId) {
+            $this->deleteInvoice();
+        } else {
+            $this->cancelShortReturnDeletion();
+        }
     }
 
     /**
      * Deletes the open saved sales return, whatever recorded it (the POS, an invoice's return, the apps):
      * the goods it put back leave the stock again, the customer owes again what it credited them, and its
-     * cash refund vouchers go with it. Like an invoice, a return of a closed shift stays.
+     * cash refund vouchers go with it. Like an invoice, a return of a closed shift stays. When stock would
+     * go below zero it asks first.
+     *
+     * @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>  $approvedShortages
      */
-    private function deleteSalesReturn(Order $return): void
+    private function deleteSalesReturn(Order $return, array $approvedShortages): void
     {
         try {
-            DB::transaction(function () use ($return): void {
+            DB::transaction(function () use ($return, $approvedShortages): void {
                 if ($return->shift_id) {
                     $shift = Shift::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
                         ->lockForUpdate()->find($return->shift_id);
@@ -3142,8 +3186,15 @@ new class extends Component {
                 if (! $order) {
                     throw new \RuntimeException('المرتجع محذوف أو غير متاح.');
                 }
-                app(\App\Services\SalesReturnDeletion::class)->delete($order);
+                $device = app(\App\Services\DeviceRecords::class);
+                $device->reopenSale($order);
+                $device->forgetSale($order);
+                app(\App\Services\SalesReturnDeletion::class)->delete($order, $approvedShortages);
             });
+        } catch (\App\Services\ReturnStockShortage $shortage) {
+            $this->askAboutReturnShortage((int) $return->id, $shortage);
+
+            return;
         } catch (\RuntimeException|\DomainException $exception) {
             $this->errorMessage = $exception->getMessage();
             return;
@@ -3151,6 +3202,7 @@ new class extends Component {
 
         $this->clearCartState();
         $this->invalidateActiveShiftCache();
+        $this->refreshBranchSyncStatus();
         $this->loadQuickProducts(true);
         $this->successMessage = "تم حذف المرتجع {$return->invoice_number} وعكس أثره على المخزون والرصيد والصندوق.";
         $this->dispatch('toast', type: 'success', message: 'تم حذف المرتجع '.$return->invoice_number.'.');
@@ -4131,12 +4183,6 @@ new class extends Component {
 
         $editingInvoiceId = $this->editingInvoiceId ?: ($this->currentInvoiceId ? (int) $this->currentInvoiceId : null);
 
-        if (config('branch-sync.mode') === 'edge' && $editingInvoiceId) {
-            $this->errorMessage = 'لا يمكن تعديل فاتورة محفوظة أثناء وضع الفرع المحلي. سجّل مرتجعًا ثم فاتورة جديدة. / Saved invoices cannot be edited in local mode; record a return and a new sale.';
-
-            return null;
-        }
-
         $shift = $this->activeShift();
         if (!$shift) {
             $this->checkActiveShift();
@@ -4245,6 +4291,8 @@ new class extends Component {
                         ->where('original_order_id', $order->id)->exists()) {
                         throw new \DomainException('لا يمكن تعديل فاتورة مرتبطة بمرتجع؛ سجّل مرتجعاً جديداً أو أنشئ فاتورة جديدة.');
                     }
+
+                    app(\App\Services\DeviceRecords::class)->reopenSale($order);
 
                     $previousCustomerId = $order->customer_id ? (int) $order->customer_id : null;
                     $previousOutstanding = app(\App\Services\PartyBalance::class)->saleOutstanding($order);
@@ -4771,61 +4819,44 @@ new class extends Component {
             'notes' => $payment->notes,
         ] : null;
 
-        if (app(DesktopPosConnection::class)->enabled()) {
-            $shared = json_decode((string) TenantSetting::get((int) $order->tenant_id, 'desktop_shared_stock_'.$order->branch_id, '{}'), true) ?: [];
-            foreach ($items as $item) {
-                if (array_key_exists($item['product_id'], $shared) && ($item['quantity'] > 0 || $item['restock'])) {
-                    $shared[$item['product_id']] -= $item['quantity'];
-                }
-            }
-            TenantSetting::set((int) $order->tenant_id, 'desktop_shared_stock_'.$order->branch_id, json_encode($shared, JSON_THROW_ON_ERROR));
-        }
-
-        BranchSyncOperation::query()->create([
-            'tenant_id' => $order->tenant_id,
-            'branch_id' => $order->branch_id,
-            'operation_uuid' => (string) Str::uuid(),
-            'operation_type' => 'sale.upsert',
-            'status' => 'pending',
-            'payload' => [
-                'order' => [
-                    'sync_uuid' => $order->sync_uuid,
-                    'invoice_number' => $order->invoice_number,
-                    'created_at' => $order->created_at->toISOString(),
-                    'created_by' => $order->created_by,
-                    'customer_id' => $order->customer_id,
-                    'customer_name' => $order->customer_name ?: 'زبون نقدي',
-                    'customer_phone' => $order->customer_phone,
-                    'customer_address' => $order->customer_address,
-                    'type' => $order->type,
-                    'source' => $order->source,
-                    'sale_kind' => $order->sale_kind,
-                    'subtotal' => (float) $order->subtotal,
-                    'tax_amount' => (float) $order->tax_amount,
-                    'discount_type' => $order->discount_type,
-                    'discount_rate' => (float) $order->discount_rate,
-                    'discount' => (float) $order->discount,
-                    'delivery_fee' => (float) $order->delivery_fee,
-                    'delivery_party_id' => $order->delivery_party_id,
-                    'total' => (float) $order->total,
-                    'total_cost' => (float) $order->total_cost,
-                    'total_profit' => (float) $order->total_profit,
-                    'paid_amount' => (float) $order->paid_amount,
-                    'payment_method' => $order->payment_method,
-                    'payment_status' => $order->payment_status,
-                    'notes' => $order->notes,
-                ],
-                'shift' => [
-                    'sync_uuid' => $shift->sync_uuid,
-                    'status' => 'open',
-                    'opening_cash' => (float) $shift->opening_cash,
-                    'opened_at' => $shift->opened_at->toISOString(),
-                    'opened_by' => $shift->opened_by,
-                    'notes' => $shift->notes,
-                ],
-                'items' => $items,
-                'payment' => $paymentData,
+        app(\App\Services\DeviceRecords::class)->queueSale($order, [
+            'order' => [
+                'sync_uuid' => $order->sync_uuid,
+                'invoice_number' => $order->invoice_number,
+                'created_at' => $order->created_at->toISOString(),
+                'created_by' => $order->created_by,
+                'customer_id' => $order->customer_id,
+                'customer_name' => $order->customer_name ?: 'زبون نقدي',
+                'customer_phone' => $order->customer_phone,
+                'customer_address' => $order->customer_address,
+                'type' => $order->type,
+                'source' => $order->source,
+                'sale_kind' => $order->sale_kind,
+                'subtotal' => (float) $order->subtotal,
+                'tax_amount' => (float) $order->tax_amount,
+                'discount_type' => $order->discount_type,
+                'discount_rate' => (float) $order->discount_rate,
+                'discount' => (float) $order->discount,
+                'delivery_fee' => (float) $order->delivery_fee,
+                'delivery_party_id' => $order->delivery_party_id,
+                'total' => (float) $order->total,
+                'total_cost' => (float) $order->total_cost,
+                'total_profit' => (float) $order->total_profit,
+                'paid_amount' => (float) $order->paid_amount,
+                'payment_method' => $order->payment_method,
+                'payment_status' => $order->payment_status,
+                'notes' => $order->notes,
             ],
+            'shift' => [
+                'sync_uuid' => $shift->sync_uuid,
+                'status' => 'open',
+                'opening_cash' => (float) $shift->opening_cash,
+                'opened_at' => $shift->opened_at->toISOString(),
+                'opened_by' => $shift->opened_by,
+                'notes' => $shift->notes,
+            ],
+            'items' => $items,
+            'payment' => $paymentData,
         ]);
     }
 
@@ -5668,15 +5699,15 @@ new class extends Component {
 };
 ?>
 <div class="pos-page" data-pos-page>
-    <div wire:ignore data-pos-save-overlay style="display: none" class="fixed inset-0 z-[9999] items-center justify-center bg-slate-950/50 p-6 backdrop-blur-sm" role="status" aria-live="polite" aria-label="جارٍ حفظ الفاتورة">
-        <div class="w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl" dir="rtl">
+    <div wire:ignore data-pos-save-overlay style="display: none" class="fixed inset-0 z-[9999] items-center justify-center bg-(--ui-overlay) p-6" role="status" aria-live="polite" aria-label="جارٍ حفظ الفاتورة">
+        <div class="w-full max-w-sm rounded-lg bg-(--ui-surface) p-8 text-center shadow-2xl" dir="rtl">
             <img src="{{ asset('wasla-logo.svg') }}" alt="وصلة" class="mx-auto mb-6 h-20 max-w-full object-contain">
-            <span aria-hidden="true" class="mx-auto mb-5 block size-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600 motion-reduce:animate-none"></span>
-            <p class="text-lg font-bold text-slate-900">جارٍ حفظ الفاتورة…</p>
-            <p class="mt-3 text-sm leading-7 text-slate-500">يرجى الانتظار حتى تظهر نتيجة الحفظ. لا حاجة للضغط مرة أخرى.</p>
+            <span aria-hidden="true" class="mx-auto mb-5 block size-10 animate-spin rounded-full border-4 border-(--ui-primary)/30 border-t-(--ui-primary) motion-reduce:animate-none"></span>
+            <p class="text-lg font-bold text-(--ui-text)">جارٍ حفظ الفاتورة…</p>
+            <p class="mt-3 text-sm leading-7 text-(--ui-text-muted)">يرجى الانتظار حتى تظهر نتيجة الحفظ. لا حاجة للضغط مرة أخرى.</p>
         </div>
     </div>
-    <div dir="rtl" class="pos-workspace bg-slate-100 font-sans select-none">
+    <div dir="rtl" class="pos-workspace bg-(--ui-surface-sunken) font-sans select-none">
         <livewire:product-history :key="'pos-product-history-singleton'" />
         <livewire:product-price-history-modal :key="'pos-price-history-singleton'" />
 
@@ -5720,7 +5751,7 @@ new class extends Component {
             @if ($errorMessage || $successMessage || $lastQuote || $this->has_below_cost_item)
                 <div data-pos-notice-strip class="pos-notice-strip flex shrink-0 flex-wrap items-start gap-1.5" dir="rtl">
                     @if ($errorMessage)
-                        <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-rose-50 text-rose-800">
+                        <div data-pos-notice data-message="{{ $errorMessage }}" wire:key="pos-error-notice-{{ md5($errorMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.errorMessage === message) $wire.set('errorMessage', null) }, 5000)" role="alert" class="pos-notice flex items-start gap-1 bg-(--ui-danger-soft) text-(--ui-danger-text)">
                             <details class="min-w-0">
                                 <summary class="cursor-pointer"><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($errorMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $errorMessage }}</p>
@@ -5729,7 +5760,7 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($successMessage)
-                        <div data-pos-notice data-message="{{ $successMessage }}" wire:key="pos-success-notice-{{ md5($successMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.successMessage === message) $wire.set('successMessage', null) }, 5000)" role="status" class="pos-notice flex items-start gap-1 bg-emerald-50 text-emerald-800">
+                        <div data-pos-notice data-message="{{ $successMessage }}" wire:key="pos-success-notice-{{ md5($successMessage) }}" x-init="const message = $el.dataset.message; window.setTimeout(() => { if ($wire.successMessage === message) $wire.set('successMessage', null) }, 5000)" role="status" class="pos-notice flex items-start gap-1 bg-(--ui-success-soft) text-(--ui-success-text)">
                             <details class="min-w-0">
                                 <summary class="cursor-pointer"><flux:icon.check-circle class="inline size-4 align-text-bottom" aria-hidden="true" /> {{ \Illuminate\Support\Str::limit($successMessage, 65) }}</summary>
                                 <p class="mt-1 max-w-lg whitespace-normal">{{ $successMessage }}</p>
@@ -5738,17 +5769,17 @@ new class extends Component {
                         </div>
                     @endif
                     @if ($lastQuote)
-                        <div data-pos-notice data-pos-quote-notice wire:key="pos-quote-{{ $lastQuote['id'] }}" role="status" class="pos-notice flex flex-wrap items-center gap-2 bg-sky-50 text-sky-800">
+                        <div data-pos-notice data-pos-quote-notice wire:key="pos-quote-{{ $lastQuote['id'] }}" role="status" class="pos-notice flex flex-wrap items-center gap-2 bg-(--ui-primary-soft) text-(--ui-primary-text)">
                             <span class="font-black"><flux:icon.document-text class="inline size-4 align-text-bottom" aria-hidden="true" /> عرض سعر {{ $lastQuote['reference'] }}</span>
-                            <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" data-pos-quote-pdf class="rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-black text-red-700 hover:bg-red-100">PDF</a>
+                            <a href="{{ route('tenant.sales-orders.pdf', ['orderId' => $lastQuote['id']]) }}" data-pos-quote-pdf class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-2 py-0.5 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">PDF</a>
                             <button type="button" data-pos-quote-whatsapp
                                 x-on:click="window.__posWhatsAppWindow = window.posSharesInvoiceFile?.() ? null : window.open('about:blank', '_blank')"
-                                wire:click="sendQuoteWhatsApp" class="rounded-lg border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-black text-green-700 hover:bg-green-100">واتساب</button>
+                                wire:click="sendQuoteWhatsApp" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-2 py-0.5 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">واتساب</button>
                             <button type="button" wire:click="$set('lastQuote', null)" aria-label="إغلاق عرض السعر"><flux:icon.x-mark class="size-5" aria-hidden="true" /></button>
                         </div>
                     @endif
                     @if ($this->has_below_cost_item)
-                        <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-rose-600 font-black text-white">
+                        <div data-pos-notice data-pos-below-cost-notice role="alert" class="pos-notice flex items-center gap-2 bg-(--ui-danger) font-black text-white">
                             <span><flux:icon.exclamation-triangle class="inline size-4 align-text-bottom" aria-hidden="true" /> بيع أقل من التكلفة</span>
                             <button type="button" wire:click="openCostModal" class="underline">التفاصيل</button>
                         </div>
@@ -5760,11 +5791,11 @@ new class extends Component {
                     <div class="pos-content-grid grid min-w-0 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]"
                         dir="ltr">
                         <aside id="pos-products-panel"
-                            class="pos-products min-w-0 min-h-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm {{ $this->invoiceIsLocked() ? 'opacity-70' : '' }}"
+                            class="pos-products min-w-0 min-h-0 overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-sm {{ $this->invoiceIsLocked() ? 'opacity-70' : '' }}"
                             dir="rtl">
                             <div class="flex h-full min-h-0 flex-col">
 
-                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-slate-200 bg-slate-50 p-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1.5">
+                                <div data-pos-product-search-header class="sticky top-0 z-10 shrink-0 border-b border-(--ui-border) bg-(--ui-surface-alt) p-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1.5">
                                     <label data-pos-search-field class="block w-full min-w-0">
                                         <span class="sr-only">بحث الأصناف</span>
                                         <input data-pos-product-panel-search
@@ -5776,12 +5807,12 @@ new class extends Component {
                                         x-on:pos-search-results-ready.window="$nextTick(() => $el.closest('aside')?.querySelector('[data-pos-product]')?.focus())"
                                         wire:model.live.debounce.200ms="productSearchQuery" @disabled($this->invoiceIsLocked())
                                         type="search" maxlength="120" aria-describedby="pos-search-help" aria-label="البحث عن صنف بالاسم أو الرقم أو الباركود" autocomplete="off" placeholder="اسم الصنف، أي كلمات منه، رقمه أو باركوده…"
-                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                                        class="w-full rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30">
                                     </label>
                                     <button type="button" data-pos-refresh-products wire:click="loadQuickProducts(true, true)"
                                         @disabled($this->invoiceIsLocked())
                                         title="تحديث قائمة الأصناف" aria-label="تحديث قائمة الأصناف"
-                                        class="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-100">
+                                        class="flex items-center justify-center rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2.5 text-(--ui-text-secondary) hover:bg-(--ui-surface-sunken)">
                                         <flux:icon.arrow-path class="size-4" aria-hidden="true" />
                                     </button>
                                     <div data-pos-price-filter class="col-span-2 mt-1.5 w-full min-w-0">
@@ -5792,24 +5823,24 @@ new class extends Component {
                                                 x-on:keydown.escape.prevent="$wire.set('productPriceSearch', '')"
                                                 x-on:keydown.enter.prevent="$wire.submitProductSearch($wire.productSearchQuery)"
                                                 aria-label="البحث بسعر البيع" aria-describedby="pos-price-help" placeholder="سعر البيع — اختياري"
-                                                class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                                            @if($productPriceSearch !== '')<button type="button" wire:click="$set('productPriceSearch', '')" @disabled($this->invoiceIsLocked()) class="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">مسح السعر</button>@endif
+                                                class="min-w-0 flex-1 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-3 py-2 text-xs font-bold text-(--ui-text) outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30">
+                                            @if($productPriceSearch !== '')<button type="button" wire:click="$set('productPriceSearch', '')" @disabled($this->invoiceIsLocked()) class="shrink-0 rounded-lg border border-(--ui-border) px-3 py-2 text-xs font-bold text-(--ui-text-secondary)">مسح السعر</button>@endif
                                         </div>
                                         <p id="pos-price-help" class="sr-only">يطابق سعر البيع في الفرع الحالي، ويمكن دمجه مع بحث الصنف.</p>
-                                        @error('productPriceSearch')<p role="alert" class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                                        @error('productPriceSearch')<p role="alert" class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</p>@enderror
                                     </div>
                                     <div id="pos-search-help" class="sr-only">
                                         <span>الكلمات بأي ترتيب · يدعم اختلافات الألف والياء والتشكيل</span>
                                         <span dir="ltr">F10 بحث ·↓ اختيار · Enter إضافة · Esc مسح</span>
                                     </div>
-                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-indigo-600">جارٍ البحث عن الأصناف…</div>
+                                    <div wire:loading.delay wire:target="productSearchQuery,productPriceSearch,loadQuickProducts" role="status" class="col-span-2 mt-1 text-xs font-bold text-(--ui-primary-text)">جارٍ البحث عن الأصناف…</div>
                                 </div>
 
-                                <div class="shrink-0 border-b border-slate-200 bg-white p-2">
+                                <div class="shrink-0 border-b border-(--ui-border) bg-(--ui-surface) p-2">
                                     <div class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width: thin;">
                                         <button type="button" wire:click="selectCategory(null)"
                                             @disabled($this->invoiceIsLocked()) wire:key="pos-category-all"
-                                            class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ !$selectedCategoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                            class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ !$selectedCategoryId ? 'border-(--ui-primary) bg-(--ui-primary) text-white shadow-sm' : 'border-(--ui-border) bg-(--ui-surface-alt) text-(--ui-text-secondary) hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft)' }}">
                                             الكل
                                         </button>
 
@@ -5821,14 +5852,14 @@ new class extends Component {
 
                                             <button type="button" wire:click="selectCategory({{ $categoryId }})"
                                                 @disabled($this->invoiceIsLocked()) wire:key="pos-category-{{ $categoryId }}"
-                                                class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50' }}">
+                                                class="shrink-0 rounded-lg border px-3 py-2 text-xs font-black transition {{ (int) $selectedCategoryId === $categoryId ? 'border-(--ui-primary) bg-(--ui-primary) text-white shadow-sm' : 'border-(--ui-border) bg-(--ui-surface-alt) text-(--ui-text-secondary) hover:border-(--ui-primary)/30 hover:bg-(--ui-primary-soft)' }}">
                                                 {{ $categoryName }}
                                             </button>
                                         @endforeach
                                     </div>
                                 </div>
 
-                                <div data-pos-products-panel class="min-h-0 flex-1 overflow-y-auto bg-slate-100 p-2"
+                                <div data-pos-products-panel class="min-h-0 flex-1 overflow-y-auto bg-(--ui-surface-sunken) p-2"
                                     tabindex="0">
                                     @include('pages.tenant.pos.partials.quick-product-results')
                                 </div>
@@ -6218,39 +6249,39 @@ new class extends Component {
             </div>
 
             @if ($showCustomerPaymentModal)
-                <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4"
+                <div class="app-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-(--ui-overlay) p-4"
                     wire:key="sales-customer-payment-modal" x-data x-trap.inert.noscroll.noautofocus="true" x-init="$nextTick(() => $el.querySelector('[data-pos-dialog-initial-focus]')?.focus({ preventScroll: true }))"
                     x-on:keydown.escape.prevent.stop="$wire.set('showCustomerPaymentModal', false)">
-                    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                    <div class="w-full max-w-md overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-2xl"
                         dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pos-customer-payment-title" @click.stop>
-                        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
                             <div>
-                                <div id="pos-customer-payment-title" class="text-sm font-black text-slate-900">
+                                <div id="pos-customer-payment-title" class="text-sm font-black text-(--ui-text)">
                                     كم دفع الزبون؟
                                 </div>
-                                <div class="mt-0.5 text-xs font-bold text-slate-500">
+                                <div class="mt-0.5 text-xs font-bold text-(--ui-text-muted)">
                                     تُحفظ ضمن فواتير المبيعات، ويُسجّل في الشيفت المبلغ المدفوع فقط. أدخل صفرًا للبيع الآجل.
                                 </div>
                             </div>
 
                             <button type="button" wire:click="$set('showCustomerPaymentModal', false)" aria-label="إغلاق نافذة الدفع"
-                                class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-500">
+                                class="rounded-lg p-1.5 text-(--ui-text-muted) hover:bg-(--ui-surface-sunken) focus-visible:outline-2 focus-visible:outline-(--ui-primary)">
                                 <flux:icon.x-mark class="size-5" aria-hidden="true" />
                             </button>
                         </div>
 
                         <div class="p-4">
                             <div class="mb-3 grid grid-cols-2 gap-2">
-                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                                    <div class="text-xs font-black text-slate-500">إجمالي الفاتورة</div>
-                                    <div class="mt-1 font-mono text-xl font-black text-slate-900">
+                                <div class="rounded-lg border border-(--ui-border) bg-(--ui-surface-alt) p-3 text-center">
+                                    <div class="text-xs font-black text-(--ui-text-muted)">إجمالي الفاتورة</div>
+                                    <div class="mt-1 font-mono text-xl font-black text-(--ui-text)">
                                         {{ number_format($this->amountDue, 2) }}
                                     </div>
                                 </div>
 
-                                <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-center">
-                                    <div class="text-xs font-black text-indigo-600">المبلغ المدفوع</div>
-                                    <div class="mt-1 font-mono text-xl font-black text-indigo-700">
+                                <div class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-3 text-center">
+                                    <div class="text-xs font-black text-(--ui-primary-text)">المبلغ المدفوع</div>
+                                    <div class="mt-1 font-mono text-xl font-black text-(--ui-primary-text)">
                                         {{ number_format((float) $customerPaymentAmount, 2) }}
                                     </div>
                                 </div>
@@ -6258,56 +6289,56 @@ new class extends Component {
 
                             <div class="mb-3 grid grid-cols-3 gap-2">
                                 <button type="button" wire:click="setCustomerPaymentAmount(0)"
-                                    class="rounded-xl border border-slate-200 bg-white px-2 py-3 text-xs font-black text-slate-700 hover:border-slate-400 hover:bg-slate-50">
+                                    class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 py-3 text-xs font-black text-(--ui-text-secondary) hover:border-(--ui-border-strong) hover:bg-(--ui-surface-alt)">
                                     لم يدفع
-                                    <span class="mt-1 block font-mono text-xs text-slate-400">0.00</span>
+                                    <span class="mt-1 block font-mono text-xs text-(--ui-text-muted)">0.00</span>
                                 </button>
 
                                 <button type="button"
                                     wire:click="setCustomerPaymentAmount({{ $this->amountDue / 2 }})"
-                                    class="rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-xs font-black text-amber-800 hover:bg-amber-100">
+                                    class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-2 py-3 text-xs font-black text-(--ui-warning-text) hover:bg-(--ui-warning-soft)">
                                     جزء
-                                    <span class="mt-1 block text-xs text-amber-600">نصف المبلغ</span>
+                                    <span class="mt-1 block text-xs text-(--ui-warning-text)">نصف المبلغ</span>
                                 </button>
 
                                 <button type="button" wire:click="setCustomerPaymentAmount({{ $this->amountDue }})"
-                                    class="rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-xs font-black text-emerald-800 hover:bg-emerald-100">
+                                    class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-2 py-3 text-xs font-black text-(--ui-success-text) hover:bg-(--ui-success-soft)">
                                     كامل
-                                    <span class="mt-1 block text-xs text-emerald-600">دفع كامل</span>
+                                    <span class="mt-1 block text-xs text-(--ui-success-text)">دفع كامل</span>
                                 </button>
                             </div>
 
-                            <label for="pos-customer-payment-amount" class="mb-1 block text-xs font-black text-slate-600">
+                            <label for="pos-customer-payment-amount" class="mb-1 block text-xs font-black text-(--ui-text-secondary)">
                                 أو أدخل المبلغ يدوياً
                             </label>
 
                             <input id="pos-customer-payment-amount" data-pos-dialog-initial-focus type="number" min="0" max="{{ $this->amountDue }}" step="0.01"
                                 inputmode="decimal" wire:model.live.debounce.300ms="customerPaymentAmount"
-                                class="h-12 w-full rounded-xl border-2 border-indigo-200 bg-white px-3 text-center font-mono text-xl font-black text-indigo-800 outline-none focus:border-indigo-500"
+                                class="h-12 w-full rounded-lg border-2 border-(--ui-primary)/30 bg-(--ui-surface) px-3 text-center font-mono text-xl font-black text-(--ui-primary-text) outline-none focus:border-(--ui-primary)"
                                 autofocus>
 
                             <div
-                                class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-500">
+                                class="mt-3 rounded-lg bg-(--ui-surface-alt) px-3 py-2 text-center text-xs font-bold text-(--ui-text-muted)">
                                 المتبقي بعد الدفع:
-                                <span class="font-mono font-black text-rose-600">
+                                <span class="font-mono font-black text-(--ui-danger-text)">
                                     {{ number_format(max(0, (float) $this->amountDue - (float) $customerPaymentAmount), 2) }}
                                 </span>
                             </div>
 
                             <div class="mt-4 grid grid-cols-2 gap-2">
                                 <button type="button" wire:click="$set('showCustomerPaymentModal', false)"
-                                    class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-black text-slate-600 hover:bg-slate-50">
+                                    class="rounded-lg border border-(--ui-border) bg-(--ui-surface) px-4 py-3 text-xs font-black text-(--ui-text-secondary) hover:bg-(--ui-surface-alt)">
                                     إلغاء
                                 </button>
 
                                 <button type="button" wire:click="confirmCustomerPayment"
-                                    class="rounded-xl bg-indigo-600 px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-indigo-700">
+                                    class="rounded-lg bg-(--ui-primary) px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-(--ui-primary-hover)">
                                     تأكيد وحفظ الفاتورة
                                 </button>
                             </div>
 
                             <button type="button" data-remove-customer-checkout wire:click="removeCustomerAndCheckout"
-                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-100">
+                                class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-2.5 text-xs font-black text-(--ui-danger-text) hover:bg-(--ui-danger-soft)">
                                 <flux:icon.user-minus class="size-4" />
                                 إزالة الزبون وحفظ كفاتورة نقدية
                             </button>

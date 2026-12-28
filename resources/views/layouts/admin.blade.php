@@ -5,14 +5,14 @@
     @include('layouts.partials.head')
 </head>
 
-<body data-workspace-context="{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}" class="{{ (request()->header('Sec-Fetch-Dest') === 'iframe') ? 'workspace-frame-body' : '' }} app-responsive min-h-screen bg-white text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+<body data-workspace-context="{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}" class="{{ (request()->header('Sec-Fetch-Dest') === 'iframe') ? 'workspace-frame-body' : '' }} app-responsive min-h-screen bg-(--ui-surface) text-(--ui-text)">
 
     {{-- Desktop Sidebar --}}
     @include('layouts.admin.sidebar')
 
 
     {{-- Mobile Header --}}
-    <flux:header class="lg:hidden border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+    <flux:header class="lg:hidden border-b border-(--ui-border) bg-(--ui-surface)">
 
         <flux:sidebar.toggle
             class="lg:hidden"
@@ -20,7 +20,7 @@
             inset="left"
         />
 
-        <a href="{{ route('admin.dashboard') }}" class="ms-2 inline-flex items-center gap-2 font-extrabold text-slate-800 dark:text-white" wire:navigate aria-label="WaslaPOS">
+        <a href="{{ route('admin.dashboard') }}" class="ms-2 inline-flex items-center gap-2 font-extrabold text-(--ui-text)" wire:navigate aria-label="WaslaPOS">
             <img src="{{ asset('wasla-mark.svg') }}" class="size-8" alt="">
             <span>WaslaPOS</span>
         </a>

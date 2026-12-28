@@ -28,7 +28,7 @@ class ExpiryWarnings
 
         $today = Carbon::today();
 
-        return DB::table('purchase_items')
+        $rows = DB::table('purchase_items')
             ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('branch_products', fn ($join) => $join->on('branch_products.branch_id', '=', 'purchases.branch_id')->on('branch_products.product_id', '=', 'purchase_items.product_id'))
             ->where('purchases.tenant_id', $tenantId)->whereNull('purchases.deleted_at')
@@ -39,12 +39,13 @@ class ExpiryWarnings
             ->whereDate('purchase_items.expiry_date', '<=', $today->copy()->addDays(self::SOON_DAYS)->toDateString())
             ->groupBy('purchase_items.product_id')
             ->selectRaw('purchase_items.product_id, MIN(purchase_items.expiry_date) as earliest')
-            ->get()
-            ->mapWithKeys(function (object $row) use ($today): array {
-                $date = substr((string) $row->earliest, 0, 10);
+            ->get();
+        $warnings = [];
+        foreach ($rows as $row) {
+            $date = substr((string) $row->earliest, 0, 10);
+            $warnings[(int) $row->product_id] = ['status' => $date < $today->toDateString() ? 'expired' : 'soon', 'date' => $date];
+        }
 
-                return [(int) $row->product_id => ['status' => $date < $today->toDateString() ? 'expired' : 'soon', 'date' => $date]];
-            })
-            ->all();
+        return $warnings;
     }
 }

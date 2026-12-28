@@ -106,27 +106,27 @@ new class extends Component {
     @if ($this->expiringCount > 0)
         <div class="px-1 pt-1">
             <a href="{{ route('tenant.reports', ['report' => 'expiring']) }}" wire:navigate data-expiry-alert
-                class="flex w-full items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                class="flex w-full items-center gap-2 rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) px-3 py-2 text-sm font-bold text-(--ui-warning-text) hover:bg-(--ui-warning-soft)">
                 <flux:icon name="clock" class="size-4 shrink-0" />
                 <span class="flex-1">صلاحية منتهية أو قريبة</span>
-                <span class="rounded-full bg-amber-600 px-2 py-0.5 text-xs text-white">{{ number_format($this->expiringCount) }}</span>
+                <span class="rounded-full bg-(--ui-warning)/25 px-2 py-0.5 text-xs font-bold text-(--ui-warning-text)">{{ number_format($this->expiringCount) }}</span>
             </a>
         </div>
     @endif
     @if ($this->lowStockCount > 0)
         <flux:dropdown position="bottom" align="start" class="w-full px-1 pt-1">
-            <button type="button" class="flex w-full items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-start text-sm font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
+            <button type="button" class="flex w-full items-center gap-2 rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2.5 text-start text-sm font-bold text-(--ui-danger-text) shadow-sm transition hover:bg-(--ui-danger-soft)">
                 <flux:icon name="bell-alert" class="size-4 shrink-0" />
                 <span class="flex-1">تنبيهات المخزون</span>
-                <span class="rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{{ number_format($this->lowStockCount) }}</span>
+                <span class="rounded-full bg-(--ui-danger) px-2 py-0.5 text-xs text-white">{{ number_format($this->lowStockCount) }}</span>
             </button>
 
             <flux:menu class="w-72">
-                <div class="px-2 py-1.5 text-xs font-semibold text-zinc-500">أصناف وصلت حد التنبيه أو نفدت</div>
+                <div class="px-2 py-1.5 text-xs font-semibold text-(--ui-text-muted)">أصناف وصلت حد التنبيه أو نفدت</div>
                 @foreach ($this->lowStockItems as $item)
                     <div class="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm">
                         <span class="truncate">{{ $item->name }}</span>
-                        <span @class(['shrink-0 font-mono text-xs font-black', 'text-rose-600' => (float) $item->stock_quantity <= 0, 'text-amber-600' => (float) $item->stock_quantity > 0])>
+                        <span @class(['shrink-0 font-mono text-xs font-black', 'text-(--ui-danger-text)' => (float) $item->stock_quantity <= 0, 'text-(--ui-warning-text)' => (float) $item->stock_quantity > 0])>
                             {{ rtrim(rtrim(number_format((float) $item->stock_quantity, 2, '.', ''), '0'), '.') }} / {{ rtrim(rtrim(number_format((float) $item->alert_quantity, 2, '.', ''), '0'), '.') }}
                         </span>
                     </div>

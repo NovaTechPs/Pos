@@ -223,23 +223,23 @@ new class extends Component
         return match ($action) {
 
             'created' =>
-                'bg-green-100 text-green-700',
+                'bg-(--ui-success-soft) text-(--ui-success-text)',
 
             'updated' =>
-                'bg-blue-100 text-blue-700',
+                'bg-(--ui-primary-soft) text-(--ui-primary-text)',
 
             'deleted' =>
-                'bg-red-100 text-red-700',
+                'bg-(--ui-danger-soft) text-(--ui-danger-text)',
 
             'restored' =>
-                'bg-yellow-100 text-yellow-700',
+                'bg-(--ui-warning-soft) text-(--ui-warning-text)',
 
             null,
             '' =>
-                'bg-gray-100 text-gray-500',
+                'bg-(--ui-surface-sunken) text-(--ui-text-muted)',
 
             default =>
-                'bg-gray-100 text-gray-700',
+                'bg-(--ui-surface-sunken) text-(--ui-text-secondary)',
 
         };
     }
@@ -308,22 +308,22 @@ new class extends Component
 
         <div>
 
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-(--ui-text)">
                 سجل العمليات
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-(--ui-text-muted)">
                 متابعة جميع العمليات التي تمت داخل المتجر
             </p>
 
         </div>
 
 
-        <div class="text-sm text-gray-500">
+        <div class="text-sm text-(--ui-text-muted)">
 
             إجمالي السجلات:
 
-            <span class="font-bold text-gray-800">
+            <span class="font-bold text-(--ui-text)">
                 {{ $this->logs->total() }}
             </span>
 
@@ -337,7 +337,7 @@ new class extends Component
     {{-- الفلاتر --}}
     {{-- ========================================================= --}}
 
-    <div class="mb-5 rounded-xl border border-wp-border bg-white p-4 shadow-sm">
+    <div class="mb-5 rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm">
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
 
@@ -346,7 +346,7 @@ new class extends Component
 
             <div class="lg:col-span-2">
 
-                <label class="mb-1 block text-sm font-medium text-gray-700">
+                <label class="mb-1 block text-sm font-medium text-(--ui-text-secondary)">
                     بحث
                 </label>
 
@@ -354,7 +354,7 @@ new class extends Component
                     type="text"
                     data-search-input wire:model.live.debounce.400ms="search"
                     placeholder="ابحث بالمستخدم أو رقم السجل..."
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-wp-primary focus:ring-1 focus:ring-wp-primary"
+                    class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-sm outline-none focus:border-wp-primary focus:ring-1 focus:ring-wp-primary"
                 >
 
             </div>
@@ -365,13 +365,13 @@ new class extends Component
 
             <div>
 
-                <label class="mb-1 block text-sm font-medium text-gray-700">
+                <label class="mb-1 block text-sm font-medium text-(--ui-text-secondary)">
                     العملية
                 </label>
 
                 <select
                     wire:model.live="action"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-sm"
                 >
 
                     <option value="">
@@ -404,13 +404,13 @@ new class extends Component
 
             <div>
 
-                <label class="mb-1 block text-sm font-medium text-gray-700">
+                <label class="mb-1 block text-sm font-medium text-(--ui-text-secondary)">
                     نوع السجل
                 </label>
 
                 <select
                     wire:model.live="modelType"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-sm"
                 >
 
                     <option value="">
@@ -455,14 +455,14 @@ new class extends Component
 
             <div>
 
-                <label class="mb-1 block text-sm font-medium text-gray-700">
+                <label class="mb-1 block text-sm font-medium text-(--ui-text-secondary)">
                     من تاريخ
                 </label>
 
                 <input
                     type="date"
                     wire:model.live="dateFrom"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-sm"
                 >
 
             </div>
@@ -473,14 +473,14 @@ new class extends Component
 
             <div>
 
-                <label class="mb-1 block text-sm font-medium text-gray-700">
+                <label class="mb-1 block text-sm font-medium text-(--ui-text-secondary)">
                     إلى تاريخ
                 </label>
 
                 <input
                     type="date"
                     wire:model.live="dateTo"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                    class="w-full rounded-lg border border-(--ui-border-strong) px-3 py-2 text-sm"
                 >
 
             </div>
@@ -504,7 +504,7 @@ new class extends Component
                 <button
                     type="button"
                     wire:click="resetFilters"
-                    class="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
+                    class="rounded-lg bg-(--ui-surface-sunken) px-4 py-2 text-sm font-medium text-(--ui-text-secondary) hover:bg-(--ui-border)"
                 >
                     مسح الفلاتر
                 </button>
@@ -521,7 +521,7 @@ new class extends Component
     {{-- الجدول --}}
     {{-- ========================================================= --}}
 
-    <div class="overflow-hidden rounded-xl border border-wp-border bg-white shadow-sm">
+    <div class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
 
         <div class="overflow-x-auto">
 
@@ -567,19 +567,19 @@ new class extends Component
 
 
 
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-(--ui-border)">
 
                     @forelse($this->logs as $log)
 
                         <tr data-search-option
                             wire:key="audit-log-{{ $log->id }}"
-                            class="hover:bg-gray-50"
+                            class="hover:bg-(--ui-surface-alt)"
                         >
 
 
                             {{-- ID --}}
 
-                            <td class="px-4 py-3 text-gray-500">
+                            <td class="px-4 py-3 text-(--ui-text-muted)">
 
                                 {{ $log->id }}
 
@@ -591,7 +591,7 @@ new class extends Component
 
                             <td class="px-4 py-3">
 
-                                <div class="font-medium text-gray-800">
+                                <div class="font-medium text-(--ui-text)">
 
                                     {{ $log->user?->name ?? 'النظام' }}
 
@@ -599,7 +599,7 @@ new class extends Component
 
                                 @if($log->user?->email)
 
-                                    <div class="text-xs text-gray-400">
+                                    <div class="text-xs text-(--ui-text-muted)">
 
                                         {{ $log->user->email }}
 
@@ -629,7 +629,7 @@ new class extends Component
 
                             {{-- النوع --}}
 
-                            <td class="px-4 py-3 text-gray-700">
+                            <td class="px-4 py-3 text-(--ui-text-secondary)">
 
                                 {{ $this->getModelName($log->subject_type) }}
 
@@ -639,7 +639,7 @@ new class extends Component
 
                             {{-- رقم السجل --}}
 
-                            <td class="px-4 py-3 font-mono text-gray-600">
+                            <td class="px-4 py-3 font-mono text-(--ui-text-secondary)">
 
                                 #{{ $log->subject_id }}
 
@@ -649,11 +649,11 @@ new class extends Component
 
                             {{-- التاريخ --}}
 
-                            <td class="whitespace-nowrap px-4 py-3 text-gray-600">
+                            <td class="whitespace-nowrap px-4 py-3 text-(--ui-text-secondary)">
 
                                 {{ $log->created_at?->format('Y-m-d') }}
 
-                                <div class="text-xs text-gray-400">
+                                <div class="text-xs text-(--ui-text-muted)">
 
                                     {{ $log->created_at?->format('H:i:s') }}
 
@@ -670,7 +670,7 @@ new class extends Component
                                 <button
                                     type="button"
                                     data-search-open wire:click="showDetails({{ $log->id }})"
-                                    class="rounded-lg bg-gray-100 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-200"
+                                    class="rounded-lg bg-(--ui-surface-sunken) px-3 py-2 text-xs font-medium text-(--ui-text-secondary) hover:bg-(--ui-border)"
                                 >
 
                                     عرض التفاصيل
@@ -688,7 +688,7 @@ new class extends Component
 
                             <td
                                 colspan="7"
-                                class="px-4 py-12 text-center text-gray-500"
+                                class="px-4 py-12 text-center text-(--ui-text-muted)"
                             >
 
                                 لا توجد عمليات مسجلة
@@ -712,7 +712,7 @@ new class extends Component
 
         @if($this->logs->hasPages())
 
-            <div class="border-t border-gray-100 px-4 py-3">
+            <div class="border-t border-(--ui-border) px-4 py-3">
 
                 {{ $this->logs->links() }}
 
@@ -736,7 +736,7 @@ new class extends Component
         >
 
             <div
-                class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white shadow-2xl"
+                class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-(--ui-surface) shadow-2xl"
             >
 
 
@@ -746,11 +746,11 @@ new class extends Component
 
                     <div>
 
-                        <h2 class="text-lg font-bold text-gray-800">
+                        <h2 class="text-lg font-bold text-(--ui-text)">
                             تفاصيل العملية
                         </h2>
 
-                        <p class="text-xs text-gray-500">
+                        <p class="text-xs text-(--ui-text-muted)">
                             سجل رقم #{{ $this->selectedLog->id }}
                         </p>
 
@@ -760,7 +760,7 @@ new class extends Component
                     <button
                         type="button"
                         wire:click="closeDetails"
-                        class="rounded-lg px-3 py-2 text-xl text-gray-500 hover:bg-gray-100"
+                        class="rounded-lg px-3 py-2 text-xl text-(--ui-text-muted) hover:bg-(--ui-surface-sunken)"
                     >
 
                         ×
@@ -778,13 +778,13 @@ new class extends Component
 
                     {{-- المستخدم --}}
 
-                    <div class="rounded-lg bg-gray-50 p-4">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-4">
 
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             المستخدم
                         </div>
 
-                        <div class="mt-1 font-semibold text-gray-800">
+                        <div class="mt-1 font-semibold text-(--ui-text)">
 
                             {{ $this->selectedLog->user?->name ?? 'النظام' }}
 
@@ -796,9 +796,9 @@ new class extends Component
 
                     {{-- العملية --}}
 
-                    <div class="rounded-lg bg-gray-50 p-4">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-4">
 
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             العملية
                         </div>
 
@@ -820,13 +820,13 @@ new class extends Component
 
                     {{-- النوع --}}
 
-                    <div class="rounded-lg bg-gray-50 p-4">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-4">
 
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             نوع السجل
                         </div>
 
-                        <div class="mt-1 font-semibold text-gray-800">
+                        <div class="mt-1 font-semibold text-(--ui-text)">
 
                             {{ $this->getModelName($this->selectedLog->subject_type) }}
 
@@ -838,13 +838,13 @@ new class extends Component
 
                     {{-- رقم السجل --}}
 
-                    <div class="rounded-lg bg-gray-50 p-4">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-4">
 
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             رقم السجل
                         </div>
 
-                        <div class="mt-1 font-mono font-semibold text-gray-800">
+                        <div class="mt-1 font-mono font-semibold text-(--ui-text)">
 
                             #{{ $this->selectedLog->subject_id }}
 
@@ -856,13 +856,13 @@ new class extends Component
 
                     {{-- التاريخ --}}
 
-                    <div class="rounded-lg bg-gray-50 p-4 md:col-span-2">
+                    <div class="rounded-lg bg-(--ui-surface-alt) p-4 md:col-span-2">
 
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             التاريخ
                         </div>
 
-                        <div class="mt-1 font-semibold text-gray-800">
+                        <div class="mt-1 font-semibold text-(--ui-text)">
 
                             {{ $this->selectedLog->created_at?->format('Y-m-d H:i:s') }}
 
@@ -880,7 +880,7 @@ new class extends Component
 
                 <div class="px-5 pb-5">
 
-                    <h3 class="mb-3 text-base font-bold text-gray-800">
+                    <h3 class="mb-3 text-base font-bold text-(--ui-text)">
                         التغييرات
                     </h3>
 
@@ -939,7 +939,7 @@ new class extends Component
 
                     @if($keys->count())
 
-                        <div class="overflow-hidden rounded-xl border border-wp-border">
+                        <div class="overflow-hidden rounded-lg border border-wp-border">
 
                             <div class="app-table-scroll" role="region" aria-label="جدول البيانات — اسحب لعرض بقية الأعمدة" tabindex="0">
 
@@ -967,7 +967,7 @@ new class extends Component
 
 
 
-                                <tbody class="divide-y divide-gray-100">
+                                <tbody class="divide-y divide-(--ui-border)">
 
                                     @foreach($keys as $key)
 
@@ -1011,7 +1011,7 @@ new class extends Component
 
                                             {{-- الحقل --}}
 
-                                            <td class="px-4 py-3 font-medium text-gray-700">
+                                            <td class="px-4 py-3 font-medium text-(--ui-text-secondary)">
 
                                                 {{ $key }}
 
@@ -1021,7 +1021,7 @@ new class extends Component
 
                                             {{-- القديم --}}
 
-                                            <td class="break-all px-4 py-3 text-red-600">
+                                            <td class="break-all px-4 py-3 text-(--ui-danger-text)">
 
                                                 {{ $oldValue ?? '—' }}
 
@@ -1031,7 +1031,7 @@ new class extends Component
 
                                             {{-- الجديد --}}
 
-                                            <td class="break-all px-4 py-3 text-green-600">
+                                            <td class="break-all px-4 py-3 text-(--ui-success-text)">
 
                                                 {{ $newValue ?? '—' }}
 
@@ -1052,7 +1052,7 @@ new class extends Component
 
                     @else
 
-                        <div class="rounded-xl bg-gray-50 p-5 text-center text-sm text-gray-500">
+                        <div class="rounded-lg bg-(--ui-surface-alt) p-5 text-center text-sm text-(--ui-text-muted)">
 
                             لا توجد تفاصيل تغييرات لهذا السجل.
 
@@ -1066,12 +1066,12 @@ new class extends Component
 
                 {{-- Footer --}}
 
-                <div class="flex justify-end border-t bg-gray-50 px-5 py-4">
+                <div class="flex justify-end border-t bg-(--ui-surface-alt) px-5 py-4">
 
                     <button
                         type="button"
                         wire:click="closeDetails"
-                        class="rounded-lg bg-gray-800 px-5 py-2 text-sm font-medium text-white hover:bg-gray-700"
+                        class="rounded-lg bg-(--ui-primary) px-5 py-2 text-sm font-medium text-white hover:bg-(--ui-primary-hover)"
                     >
 
                         إغلاق

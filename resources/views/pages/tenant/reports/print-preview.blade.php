@@ -8,7 +8,8 @@
         'summary' => $definition['summary'] ? 'سطر الإجماليات' : null,
         'notes' => $definition['notes'] ? 'الملاحظات' : null,
         'table' => 'الجدول',
-        'footer' => 'تاريخ الإنشاء',
+        'balance' => isset($closingBalance) ? 'الرصيد' : null,
+        'footer' => isset($closingBalance) ? null : 'تاريخ الإنشاء',
     ]);
     $hasAmounts = collect(array_keys($definition['columns']))->contains(fn (string $key): bool => \App\Services\ReportingService::isNumericColumn($key));
 @endphp

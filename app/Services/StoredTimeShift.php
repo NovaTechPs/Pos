@@ -80,14 +80,14 @@ class StoredTimeShift
 
         $definitions = $this->updateTriggerDefinitions($table);
         foreach (array_keys($definitions) as $trigger) {
-            $connection->unprepared('DROP TRIGGER IF EXISTS '.$connection->getQueryGrammar()->wrap($trigger));
+            $connection->getPdo()->exec('DROP TRIGGER IF EXISTS '.$connection->getQueryGrammar()->wrap($trigger));
         }
 
         try {
             $update();
         } finally {
             foreach ($definitions as $definition) {
-                $connection->unprepared($definition);
+                $connection->getPdo()->exec($definition);
             }
         }
     }
@@ -103,11 +103,11 @@ class StoredTimeShift
 
         return match ($connection->getDriverName()) {
             'sqlite' => collect($connection->select("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", [$table]))
-                ->filter(fn (object $trigger): bool => (bool) preg_match('/\b(BEFORE|AFTER|INSTEAD\s+OF)\s+UPDATE\b/i', (string) $trigger->sql))
-                ->mapWithKeys(fn (object $trigger): array => [$trigger->name => (string) $trigger->sql])
+                ->filter(fn (\stdClass $trigger): bool => (bool) preg_match('/\b(BEFORE|AFTER|INSTEAD\s+OF)\s+UPDATE\b/i', (string) $trigger->sql))
+                ->mapWithKeys(fn (\stdClass $trigger): array => [$trigger->name => (string) $trigger->sql])
                 ->all(),
             'mysql', 'mariadb' => collect($connection->select('SELECT TRIGGER_NAME AS name FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = DATABASE() AND EVENT_OBJECT_TABLE = ? AND EVENT_MANIPULATION = ?', [$table, 'UPDATE']))
-                ->mapWithKeys(function (object $trigger) use ($connection): array {
+                ->mapWithKeys(function (\stdClass $trigger) use ($connection): array {
                     $created = (array) $connection->selectOne('SHOW CREATE TRIGGER '.$connection->getQueryGrammar()->wrap($trigger->name));
 
                     return [$trigger->name => preg_replace('/^CREATE\s+DEFINER\s*=\s*\S+\s+/i', 'CREATE ', (string) $created['SQL Original Statement'])];
@@ -129,11 +129,12 @@ class StoredTimeShift
                 continue;
             }
 
-            $tableColumns = collect(Schema::getColumns($table))
-                ->filter(fn (array $column): bool => in_array(strtolower((string) $column['type_name']), self::TIME_TYPES, true))
-                ->pluck('name')
-                ->values()
-                ->all();
+            $tableColumns = [];
+            foreach (Schema::getColumns($table) as $column) {
+                if (in_array(strtolower((string) $column['type_name']), self::TIME_TYPES, true)) {
+                    $tableColumns[] = $column['name'];
+                }
+            }
 
             if ($tableColumns !== []) {
                 $columns[$table] = $tableColumns;
@@ -150,15 +151,16 @@ class StoredTimeShift
     {
         $periods = $this->periods($fromTimezone, $toTimezone);
         $cases = '';
+        $seconds = 0;
 
         foreach ($periods as $index => $period) {
-            if ($index === array_key_last($periods)) {
-                break;
+            $seconds = $period['seconds'];
+            if (isset($periods[$index + 1])) {
+                $cases .= " WHEN {$column} < '{$periods[$index + 1]['starts']}' THEN ".$this->addSeconds($column, $seconds);
             }
-            $cases .= " WHEN {$column} < '{$periods[$index + 1]['starts']}' THEN ".$this->addSeconds($column, $period['seconds']);
         }
 
-        return "CASE WHEN {$column} IS NULL THEN NULL{$cases} ELSE ".$this->addSeconds($column, $periods[array_key_last($periods)]['seconds']).' END';
+        return "CASE WHEN {$column} IS NULL THEN NULL{$cases} ELSE ".$this->addSeconds($column, $seconds).' END';
     }
 
     /**

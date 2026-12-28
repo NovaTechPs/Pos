@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\TelegramLink;
 use App\Models\Tenant;
 use App\Models\TenantSetting;
+use App\Models\User;
 use App\Services\DataScope;
 use App\Services\InvoiceBalanceSummary;
 use App\Services\InvoicePrintOptions;
@@ -27,16 +28,17 @@ class TenantInvoicePdfController extends Controller
 {
     public function sales(Request $request, int $orderId): mixed
     {
-        abort_unless($request->user()?->can('sales_invoices.view') || $request->user()?->can('van_sales.view') || $request->user()?->can('pos.view'), 403);
+        $user = $this->staff($request);
+        abort_unless($user->can('sales_invoices.view') || $user->can('van_sales.view') || $user->can('pos.view'), 403);
 
         $order = Order::query()
-            ->where('tenant_id', $request->user()->tenant_id)
+            ->where('tenant_id', $user->tenant_id)
             ->whereKey($orderId)
             ->with(['items.product', 'user', 'branch'])
             ->withSum('payments as collected_amount', 'amount')
             ->firstOrFail();
         // The data scope decides: per branch, every invoice or only the ones the employee created.
-        abort_unless(app(DataScope::class)->canView($request->user(), $order->type === 'return' ? 'returns' : 'sales',
+        abort_unless(app(DataScope::class)->canView($user, $order->type === 'return' ? 'returns' : 'sales',
             $order->branch_id ? (int) $order->branch_id : null, $order->created_by ? (int) $order->created_by : null), 404);
 
         $storeName = $order->branch?->name ?: Tenant::query()->whereKey($order->tenant_id)->value('name') ?: 'المتجر';
@@ -53,7 +55,7 @@ class TenantInvoicePdfController extends Controller
     /** «عرض سعر»: a customer order's A4 PDF; it is not paid and is not on the customer's account. */
     public function quote(Request $request, int $orderId): mixed
     {
-        $user = $request->user();
+        $user = $this->staff($request);
         $order = CustomerOrder::query()->where('tenant_id', $user->tenant_id)->whereKey($orderId)
             ->when(! $user->hasPermission('store.orders.view'), fn ($query) => $query->where('source', 'staff'))
             ->with(['items.product.category', 'branch'])->firstOrFail();
@@ -84,7 +86,7 @@ class TenantInvoicePdfController extends Controller
             ],
             'lineHeaders' => ['الكمية', 'السعر', 'المجموع'],
             'lines' => $order->items->map(fn ($item): array => [
-                'name' => ($item->product?->name ?? 'منتج غير محدد').($item->is_gift ? ' (هدية)' : ''),
+                'name' => ($item->product->name ?? 'منتج غير محدد').($item->is_gift ? ' (هدية)' : ''),
                 'extra' => $this->thermalBonus($options, $item->bonus_quantity ?? 0),
                 'values' => [$this->quantity($item->quantity), $this->money($item->unit_price), $this->money($item->total_price)],
             ])->all(),
@@ -128,6 +130,7 @@ class TenantInvoicePdfController extends Controller
         $purchase = DB::table('purchases')
             ->where('tenant_id', $request->user()->tenant_id)
             ->where('id', $purchaseId)
+            ->whereNull('deleted_at')
             ->firstOrFail();
         $items = DB::table('purchase_items as pi')
             ->leftJoin('products as p', 'p.id', '=', 'pi.product_id')
@@ -185,10 +188,11 @@ class TenantInvoicePdfController extends Controller
     public function voucher(Request $request, string $type, int $paymentId): mixed
     {
         abort_unless(in_array($type, ['receipt', 'payment'], true), 404);
-        abort_unless($request->user()?->can($type === 'receipt' ? 'accounting.receipt.view' : 'accounting.voucher.view'), 403);
+        $user = $this->staff($request);
+        abort_unless($user->can($type === 'receipt' ? 'accounting.receipt.view' : 'accounting.voucher.view'), 403);
         abort_if($type === 'payment' && ! app(PaymentVoucherAccess::class)->available($request), 403);
-        $tenantId = (int) (session('active_tenant_id') ?? $request->user()->tenant_id);
-        $voucher = Payment::query()->visibleTo($request->user())->where('tenant_id', $tenantId)->where('type', $type)
+        $tenantId = (int) (session('active_tenant_id') ?? $user->tenant_id);
+        $voucher = Payment::query()->visibleTo($user)->where('tenant_id', $tenantId)->where('type', $type)
             ->with(['party', 'creator', 'branch', 'tenant'])->findOrFail($paymentId);
 
         return $this->pdfResponse($request, 'pages.tenant.accounting.partials.voucher-pdf', ['voucher' => $voucher],
@@ -197,8 +201,9 @@ class TenantInvoicePdfController extends Controller
 
     public function accountNote(Request $request, int $noteId): mixed
     {
-        $tenantId = (int) (session('active_tenant_id') ?? $request->user()->tenant_id);
-        $note = AccountNote::query()->visibleTo($request->user())->where('tenant_id', $tenantId)
+        $user = $this->staff($request);
+        $tenantId = (int) (session('active_tenant_id') ?? $user->tenant_id);
+        $note = AccountNote::query()->visibleTo($user)->where('tenant_id', $tenantId)
             ->with(['party', 'branch'])->findOrFail($noteId);
 
         return $this->pdfResponse($request, 'pages.tenant.accounting.partials.account-note-pdf', [
@@ -209,25 +214,26 @@ class TenantInvoicePdfController extends Controller
 
     public function returns(Request $request, string $kind, int $returnId): mixed
     {
-        abort_unless($request->user()?->can('returns.view'), 403);
+        $user = $this->staff($request);
+        abort_unless($user->can('returns.view'), 403);
         abort_unless(in_array($kind, ['sale', 'purchase'], true), 404);
-        $tenantId = (int) (session('active_tenant_id') ?? $request->user()->tenant_id);
+        $tenantId = (int) (session('active_tenant_id') ?? $user->tenant_id);
         $query = DB::table($kind === 'sale' ? 'orders' : 'purchase_returns')->where('tenant_id', $tenantId);
-        app(DataScope::class)->apply($query, $request->user(), 'returns');
+        app(DataScope::class)->apply($query, $user, 'returns');
         if ($kind === 'sale') {
             $query->where('type', 'return')->whereNull('deleted_at')->where('source', 'web')->whereNull('original_order_id')->whereNull('shift_id');
         } else {
             $query->whereNull('purchase_id');
         }
         $return = $query->where('id', $returnId)->first();
-        abort_unless($return, 404);
+        abort_unless($return !== null, 404);
         $items = DB::table($kind === 'sale' ? 'order_items as item' : 'purchase_return_items as item')
             ->join('products', function ($join) use ($tenantId): void {
                 $join->on('products.id', '=', 'item.product_id')->where('products.tenant_id', $tenantId);
             })->leftJoin('categories', 'categories.id', '=', 'products.category_id')
             ->where('item.tenant_id', $tenantId)->where($kind === 'sale' ? 'item.order_id' : 'item.purchase_return_id', $returnId)
             ->get(['item.*', 'products.name', 'products.product_number', 'categories.name as category_name']);
-        $party = Party::query()->where('tenant_id', $tenantId)->find($kind === 'sale' ? $return->customer_id : $return->supplier_id);
+        $party = Party::query()->where('tenant_id', $tenantId)->whereKey($kind === 'sale' ? $return->customer_id : $return->supplier_id)->first();
         $branchName = Branch::query()->where('tenant_id', $tenantId)->whereKey($return->branch_id)->value('name');
         $showTax = TenantSetting::getBool($tenantId, 'show_tax', true);
         $options = InvoicePrintOptions::forTenant($tenantId);
@@ -239,14 +245,14 @@ class TenantInvoicePdfController extends Controller
         $previousBalance = $newBalance !== null ? round($newBalance + $direction * ($returnTotal - $returnPaid), 2) : null;
 
         return $this->pdfResponse($request, 'pages.tenant.returns.partials.invoice-pdf', compact('return', 'items', 'party', 'branchName', 'kind', 'showTax'),
-            PdfFilename::forDocument($party?->name ?? ($kind === 'sale' ? ($return->customer_name ?? null) : null), $kind === 'sale' ? $return->invoice_number : $return->reference_number, $kind === 'sale' ? 'زبون' : 'مورد', $kind === 'sale' ? 'مردود مبيعات' : 'مردود مشتريات'),
+            PdfFilename::forDocument($party->name ?? ($kind === 'sale' ? ($return->customer_name ?? null) : null), $kind === 'sale' ? $return->invoice_number : $return->reference_number, $kind === 'sale' ? 'زبون' : 'مورد', $kind === 'sale' ? 'مردود مبيعات' : 'مردود مشتريات'),
             fn (): array => [
                 'title' => $kind === 'sale' ? 'مردود مبيعات' : 'مردود مشتريات',
                 'storeName' => $branchName ?: Tenant::query()->whereKey($tenantId)->value('name') ?: 'المتجر',
                 'meta' => [
                     ['رقم المردود', (string) ($kind === 'sale' ? $return->invoice_number : $return->reference_number)],
                     ['التاريخ', Carbon::parse($return->created_at)->format('Y-m-d')],
-                    [$kind === 'sale' ? 'الزبون' : 'المورد', $party?->name ?? ($return->customer_name ?? '—')],
+                    [$kind === 'sale' ? 'الزبون' : 'المورد', $party->name ?? ($return->customer_name ?? '—')],
                 ],
                 'lineHeaders' => ['الكمية', 'السعر', 'الإجمالي'],
                 'lines' => $items->map(fn ($item): array => [
@@ -258,6 +264,15 @@ class TenantInvoicePdfController extends Controller
                     $showTax ? abs((float) ($return->tax_amount ?? 0)) : 0, $previousBalance, $newBalance)),
                 'notes' => $options['notes'] ? ($return->notes ?? null) : null,
             ]);
+    }
+
+    /** These documents are for staff accounts only, never store customers. */
+    private function staff(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
     }
 
     /**

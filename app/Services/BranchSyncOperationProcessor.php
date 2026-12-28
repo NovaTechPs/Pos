@@ -144,8 +144,10 @@ class BranchSyncOperationProcessor
     /**
      * The payload with each temporary product number of the device replaced by the one the server gave it.
      *
-     * @param  array<string|int, mixed>  $payload
-     * @return array<string|int, mixed>
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, mixed>  $payload
+     * @return array<TKey, mixed>
      */
     private function withCentralProductIds(BranchSyncOperation $operation, array $payload): array
     {
@@ -249,7 +251,7 @@ class BranchSyncOperationProcessor
             'changed_by' => ['nullable', 'integer'],
         ])->validate();
         $this->assertTenantUser($operation->tenant_id, $data['changed_by'] ?? null);
-        $product = Product::query()->where('tenant_id', $operation->tenant_id)->find($data['product_id']);
+        $product = Product::query()->where('tenant_id', $operation->tenant_id)->find((int) $data['product_id']);
         if (! $product) {
             throw new RuntimeException('الصنف غير موجود في النظام المركزي.');
         }
@@ -317,7 +319,12 @@ class BranchSyncOperationProcessor
             throw new RuntimeException('المورد غير موجود أو موقوف في النظام المركزي.');
         }
         try {
-            $id = app(PurchaseReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'], $data);
+            $id = app(PurchaseReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'], [
+                'reference_number' => $data['reference_number'], 'date' => $data['date'], 'party_id' => $data['party_id'],
+                'discount_type' => $data['discount_type'], 'discount_rate' => (float) $data['discount_rate'],
+                'tax_percent' => (float) $data['tax_percent'], 'paid' => (float) $data['paid'], 'payment_method' => $data['payment_method'],
+                'notes' => $data['notes'], 'lines' => $data['lines'],
+            ]);
         } catch (\DomainException $exception) {
             throw new RuntimeException($exception->getMessage(), 0, $exception);
         }
@@ -349,7 +356,7 @@ class BranchSyncOperationProcessor
         if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
             throw new RuntimeException('أحد أصناف سند المخزون غير موجود في النظام المركزي.');
         }
-        $voucher = app(StockVoucherWriter::class)->save(User::query()->findOrFail($data['created_by']), (int) $operation->branch_id,
+        $voucher = app(StockVoucherWriter::class)->save(User::query()->findOrFail((int) $data['created_by']), (int) $operation->branch_id,
             $data['type'], $data['notes'] ?? null, $data['lines'], null, $data['voucher_number'],
             isset($data['created_at']) ? Carbon::parse($data['created_at']) : null);
         $operation->result = ['stock_voucher_id' => (int) $voucher->id];
@@ -456,7 +463,7 @@ class BranchSyncOperationProcessor
             return;
         }
         $this->assertTenantUser($operation->tenant_id, $data['created_by']);
-        $user = User::query()->findOrFail($data['created_by']);
+        $user = User::query()->findOrFail((int) $data['created_by']);
         $data['supplier_id'] = $this->centralPartyId($operation, (int) $data['supplier_id']);
         $productIds = array_unique(array_map(fn (array $item): int => (int) $item['product_id'], $data['items']));
         if (Product::query()->where('tenant_id', $operation->tenant_id)->whereIn('id', $productIds)->count() !== count($productIds)) {
@@ -525,7 +532,12 @@ class BranchSyncOperationProcessor
         }
 
         try {
-            $return = app(SalesReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'] ?? null, $data);
+            $return = app(SalesReturnWriter::class)->create($operation->tenant_id, $operation->branch_id, $data['created_by'] ?? null, [
+                'invoice_number' => $data['invoice_number'], 'sync_uuid' => $data['sync_uuid'], 'date' => $data['date'], 'party_id' => $data['party_id'],
+                'discount_type' => $data['discount_type'], 'discount_rate' => (float) $data['discount_rate'],
+                'tax_percent' => (float) $data['tax_percent'], 'paid' => (float) $data['paid'], 'payment_method' => $data['payment_method'],
+                'notes' => $data['notes'], 'lines' => $data['lines'],
+            ]);
         } catch (\DomainException $exception) {
             throw new RuntimeException($exception->getMessage(), previous: $exception);
         }

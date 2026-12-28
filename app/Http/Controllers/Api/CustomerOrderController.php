@@ -64,7 +64,7 @@ class CustomerOrderController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'items.*.price' => ['required', 'numeric', 'min:0', 'max:999999999'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $branchId = (int) $validated['branch_id'];
         abort_unless(Branch::query()->where('tenant_id', $user->tenant_id)->whereKey($branchId)->exists(), 404);
         $editing = ! empty($validated['order_id']);
@@ -94,7 +94,7 @@ class CustomerOrderController extends Controller
     public function status(Request $request, int $order, CustomerOrderBook $book): JsonResponse
     {
         $validated = $request->validate(['status' => ['required', 'in:processing,cancelled,open']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $found = $this->orders($request)->whereNull('order_id')->whereIn('status', CustomerOrder::OPEN)->findOrFail($order);
         abort_unless($found->source === 'staff' || $user->hasPermission('store.orders.update'), 403);
         abort_unless(app(DataScope::class)->canChange($user, 'sales', (int) $found->branch_id, $found->created_by ? (int) $found->created_by : null),
@@ -111,7 +111,7 @@ class CustomerOrderController extends Controller
     /** @return Builder<CustomerOrder> */
     private function orders(Request $request): Builder
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = CustomerOrder::query()->where('tenant_id', $user->tenant_id);
         // Online shop orders stay with those who handle the shop.
         if (! $user->hasPermission('store.orders.view')) {
@@ -156,7 +156,7 @@ class CustomerOrderController extends Controller
             // Lines with something in stock now: «فوترة المتوفر» can invoice them before the rest arrives.
             'available_lines' => $lines->filter(fn (array $line): bool => min($line['remaining'], $line['available']) > 0)->count(),
             'editable' => $open && $order->source === 'staff',
-            'convertible' => $open && $remaining > 0 && ($order->source === 'staff' || $request->user()->hasPermission('store.orders.update')),
+            'convertible' => $open && $remaining > 0 && ($order->source === 'staff' || $this->staffUser($request)->hasPermission('store.orders.update')),
         ];
     }
 }

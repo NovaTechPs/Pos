@@ -119,10 +119,10 @@ new class extends Component
                 x-on:keydown.escape="$wire.set('customerSearch', '')">
                 <flux:input label="إضافة زبون لقائمته" wire:model.live.debounce.250ms="customerSearch" placeholder="اسم الزبون أو هاتفه... ثم ↓ و Enter" autocomplete="off" />
                 @if ($customers->isNotEmpty())
-                    <div class="absolute z-20 mt-1 w-full divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                    <div class="absolute z-20 mt-1 w-full divide-y divide-(--ui-border) overflow-hidden rounded-lg border border-(--ui-border) bg-(--ui-surface) shadow-lg">
                         @foreach ($customers as $customer)
-                            <button type="button" data-customer-result data-search-option wire:key="add-customer-{{ $customer->id }}" wire:click="addCustomer({{ $customer->id }})" class="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm outline-none hover:bg-indigo-50 focus:bg-indigo-100 focus:ring-2 focus:ring-inset focus:ring-indigo-500 dark:hover:bg-slate-800 dark:focus:bg-slate-800">
-                                <span class="font-bold">{{ $customer->name }}</span><span class="font-mono text-xs text-slate-500">{{ $customer->phone }}</span>
+                            <button type="button" data-customer-result data-search-option wire:key="add-customer-{{ $customer->id }}" wire:click="addCustomer({{ $customer->id }})" class="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm outline-none hover:bg-(--ui-primary-soft) focus:bg-(--ui-primary-soft) focus:ring-2 focus:ring-inset focus:ring-(--ui-primary)">
+                                <span class="font-bold">{{ $customer->name }}</span><span class="font-mono text-xs text-(--ui-text-muted)">{{ $customer->phone }}</span>
                             </button>
                         @endforeach
                     </div>
@@ -132,50 +132,50 @@ new class extends Component
     </div>
 
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div class="rounded-xl border border-slate-200 bg-white p-3 text-center dark:border-slate-700 dark:bg-slate-900"><div class="text-xs text-slate-500">لم تُزر بعد</div><div class="text-xl font-black">{{ $visits->whereNull('outcome')->count() }}</div></div>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center"><div class="text-xs text-emerald-700">بيع</div><div class="text-xl font-black text-emerald-700">{{ $counts['sale'] }}</div></div>
-        <div class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-center"><div class="text-xs text-sky-700">تحصيل فقط</div><div class="text-xl font-black text-sky-700">{{ $counts['collection'] }}</div></div>
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center"><div class="text-xs text-amber-700">يوجد طلبية</div><div class="text-xl font-black text-amber-700">{{ $counts['order'] }}</div></div>
+        <div class="rounded-lg border border-(--ui-border) bg-(--ui-surface) p-3 text-center"><div class="text-xs text-(--ui-text-muted)">لم تُزر بعد</div><div class="text-xl font-black">{{ $visits->whereNull('outcome')->count() }}</div></div>
+        <div class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-center"><div class="text-xs text-(--ui-success-text)">بيع</div><div class="text-xl font-black text-(--ui-success-text)">{{ $counts['sale'] }}</div></div>
+        <div class="rounded-lg border border-(--ui-primary)/30 bg-(--ui-primary-soft) p-3 text-center"><div class="text-xs text-(--ui-primary-text)">تحصيل فقط</div><div class="text-xl font-black text-(--ui-primary-text)">{{ $counts['collection'] }}</div></div>
+        <div class="rounded-lg border border-(--ui-warning)/30 bg-(--ui-warning-soft) p-3 text-center"><div class="text-xs text-(--ui-warning-text)">يوجد طلبية</div><div class="text-xl font-black text-(--ui-warning-text)">{{ $counts['order'] }}</div></div>
     </div>
 
-    <section class="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <section class="overflow-x-auto rounded-lg border border-(--ui-border) bg-(--ui-surface)">
         <table class="w-full min-w-[900px] text-right text-sm">
-            <thead class="bg-slate-50 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white">
                 <tr><th class="p-3">المندوب</th><th class="p-3">الزبون</th><th class="p-3">الرصيد</th><th class="p-3">ملاحظة للمندوب</th><th class="p-3">النتيجة</th><th class="p-3">ملاحظة المندوب</th><th class="p-3">الوقت</th><th class="p-3"></th></tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody class="divide-y divide-(--ui-border)">
                 @forelse ($visits as $visit)
                     <tr wire:key="visit-{{ $visit->id }}" data-customer-visit>
                         <td class="p-3">{{ $visit->user?->name }}</td>
-                        <td class="p-3 font-bold">{{ $visit->party?->name }}<div class="font-mono text-xs font-normal text-slate-500">{{ $visit->party?->phone }}</div></td>
+                        <td class="p-3 font-bold">{{ $visit->party?->name }}<div class="font-mono text-xs font-normal text-(--ui-text-muted)">{{ $visit->party?->phone }}</div></td>
                         <td class="p-3 font-mono">{{ number_format((float) $visit->party?->current_balance, 2) }}</td>
                         <td class="p-3">
                             <input type="text" value="{{ $visit->manager_note }}" maxlength="1000" placeholder="مثال: حصّل 500 / اعرض الصنف الجديد"
                                 wire:change="saveManagerNote({{ $visit->id }}, $event.target.value)" x-on:keydown.enter="$el.blur()"
                                 aria-label="ملاحظة للمندوب عن {{ $visit->party?->name }}" data-manager-note
-                                class="w-full min-w-48 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800">
-                            @error('managerNote.'.$visit->id)<div class="mt-1 text-xs text-rose-600">{{ $message }}</div>@enderror
+                                class="w-full min-w-48 rounded-lg border border-(--ui-border) bg-(--ui-surface) px-2 py-1.5 text-sm outline-none focus:border-(--ui-primary)">
+                            @error('managerNote.'.$visit->id)<div class="mt-1 text-xs text-(--ui-danger-text)">{{ $message }}</div>@enderror
                         </td>
                         <td class="p-3">
                             @if ($visit->outcome)
                                 <span @class(['rounded-full px-2.5 py-1 text-xs font-bold',
-                                    'bg-emerald-100 text-emerald-800' => $visit->outcome === 'sale',
-                                    'bg-sky-100 text-sky-800' => $visit->outcome === 'collection',
-                                    'bg-amber-100 text-amber-800' => $visit->outcome === 'order'])>{{ \App\Models\CustomerVisit::OUTCOMES[$visit->outcome] }}</span>
+                                    'bg-(--ui-success-soft) text-(--ui-success-text)' => $visit->outcome === 'sale',
+                                    'bg-(--ui-primary-soft) text-(--ui-primary-text)' => $visit->outcome === 'collection',
+                                    'bg-(--ui-warning-soft) text-(--ui-warning-text)' => $visit->outcome === 'order'])>{{ \App\Models\CustomerVisit::OUTCOMES[$visit->outcome] }}</span>
                             @else
-                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">لم تُزر بعد</span>
+                                <span class="rounded-full bg-(--ui-surface-sunken) px-2.5 py-1 text-xs font-bold text-(--ui-text-secondary)">لم تُزر بعد</span>
                             @endif
                         </td>
-                        <td class="p-3 text-slate-600">{{ $visit->notes }}</td>
+                        <td class="p-3 text-(--ui-text-secondary)">{{ $visit->notes }}</td>
                         <td class="p-3 font-mono text-xs">{{ $visit->visited_at?->format('H:i') }}</td>
                         <td class="p-3">
                             @if (! $visit->outcome)
-                                <button type="button" wire:click="removeVisit({{ $visit->id }})" aria-label="حذف الزبون من القائمة" class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700">حذف</button>
+                                <button type="button" wire:click="removeVisit({{ $visit->id }})" aria-label="حذف الزبون من القائمة" class="rounded-lg bg-(--ui-danger-soft) px-2.5 py-1.5 text-xs font-bold text-(--ui-danger-text)">حذف</button>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="p-8 text-center text-slate-500">{{ $repId ? 'لا توجد زيارات لهذا المندوب في هذا اليوم. أضف زبائن من خانة البحث.' : 'لا توجد زيارات في هذا اليوم.' }}</td></tr>
+                    <tr><td colspan="8" class="p-8 text-center text-(--ui-text-muted)">{{ $repId ? 'لا توجد زيارات لهذا المندوب في هذا اليوم. أضف زبائن من خانة البحث.' : 'لا توجد زيارات في هذا اليوم.' }}</td></tr>
                 @endforelse
             </tbody>
         </table>

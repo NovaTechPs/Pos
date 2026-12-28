@@ -109,7 +109,8 @@ test('point of sale dialog fields are tied to their visible labels', function ()
     $expense = accessiblePointOfSale()->call('openExpenseModal')->html();
 
     expect($expense)->toContain('for="pos-expense-category"', 'id="pos-expense-category"',
-        'for="pos-expense-amount"', 'id="pos-expense-amount"', 'for="pos-expense-notes"', 'id="pos-expense-notes"');
+        'for="pos-expense-amount"', 'id="pos-expense-amount"', 'for="pos-expense-notes"', 'id="pos-expense-notes"', 'data-expense-category-search',
+        'data-expense-option="رسوم بنكية"', "\$wire['expense_category'] = name");
 
     $closeShift = accessiblePointOfSale()->call('prepareCloseShift')->html();
 

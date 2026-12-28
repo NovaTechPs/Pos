@@ -27,13 +27,13 @@ class CustomerVisitController extends Controller
         return response()->json([
             'date' => $date,
             'outcomes' => CustomerVisit::OUTCOMES,
-            'visits' => $this->listFor($request->user(), $date),
+            'visits' => $this->listFor($this->staffUser($request), $date),
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $date = $this->date($request);
         $validated = $request->validate([
             'party_ids' => ['required', 'array', 'min:1', 'max:200'],
@@ -55,7 +55,7 @@ class CustomerVisitController extends Controller
      */
     public function record(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $date = $this->date($request);
         $validated = $request->validate([
             'party_id' => ['required', 'integer'],
@@ -75,7 +75,7 @@ class CustomerVisitController extends Controller
 
     public function update(Request $request, CustomerVisit $visit): JsonResponse
     {
-        $this->authorizeOwnVisit($request->user(), $visit);
+        $this->authorizeOwnVisit($this->staffUser($request), $visit);
         $validated = $request->validate([
             'outcome' => ['nullable', Rule::in(array_keys(CustomerVisit::OUTCOMES))],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -98,7 +98,7 @@ class CustomerVisitController extends Controller
 
     public function destroy(Request $request, CustomerVisit $visit): JsonResponse
     {
-        $this->authorizeOwnVisit($request->user(), $visit);
+        $this->authorizeOwnVisit($this->staffUser($request), $visit);
         abort_if($visit->outcome !== null, 422, 'لا يمكن حذف زيارة مسجلة؛ امسح نتيجتها أولاً.');
         $visit->delete();
 
@@ -112,7 +112,11 @@ class CustomerVisitController extends Controller
         return $request->filled('date') ? (string) $request->input('date') : Carbon::today()->toDateString();
     }
 
-    /** Active customers the rep may see: their branch's and the store-wide ones. */
+    /**
+     * Active customers the rep may see: their branch's and the store-wide ones.
+     *
+     * @return Builder<Party>
+     */
     private function customers(User $user): Builder
     {
         return Party::query()->where('tenant_id', $user->tenant_id)->whereIn('type', ['customer', 'both'])->where('is_active', true)
@@ -122,9 +126,9 @@ class CustomerVisitController extends Controller
     /** @return list<array<string, mixed>> */
     private function listFor(User $user, string $date): array
     {
-        return CustomerVisit::query()->where('tenant_id', $user->tenant_id)->where('user_id', $user->id)->whereDate('visit_date', $date)
+        return array_values(CustomerVisit::query()->where('tenant_id', $user->tenant_id)->where('user_id', $user->id)->whereDate('visit_date', $date)
             ->with('party')->orderBy('position')->orderBy('id')->get()
-            ->map(fn (CustomerVisit $visit): array => $visit->toApi())->all();
+            ->map(fn (CustomerVisit $visit): array => $visit->toApi())->all());
     }
 
     private function authorizeOwnVisit(User $user, CustomerVisit $visit): void

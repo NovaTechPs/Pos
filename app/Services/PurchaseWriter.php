@@ -243,7 +243,7 @@ class PurchaseWriter
             $outstanding = round((float) $purchase->total - $paid, 2);
 
             if ($purchase->supplier_id) {
-                $supplier = Party::query()->where('tenant_id', $tenantId)->lockForUpdate()->find($purchase->supplier_id);
+                $supplier = Party::query()->where('tenant_id', $tenantId)->lockForUpdate()->find((int) $purchase->supplier_id);
                 if ($supplier && abs($outstanding) >= 0.005) {
                     app(PartyBalance::class)->applyPurchase($supplier, -$outstanding);
                 }
@@ -277,7 +277,11 @@ class PurchaseWriter
         ];
     }
 
-    /** A line's total: its price times its quantity less its discount, or the total typed for it. @param array<string, mixed> $item */
+    /**
+     * A line's total: its price times its quantity less its discount, or the total typed for it.
+     *
+     * @param  array<string, mixed>  $item
+     */
     private function lineTotal(array $item): float
     {
         if (isset($item['total'])) {

@@ -158,17 +158,16 @@ class ReportCenterController extends Controller
     private static function documents(string $report, array $rows): ?array
     {
         if ($report === 'statement') {
-            return collect($rows)->map(fn (object $row): ?array => isset($row->source_order, $row->source_id)
-                ? ['source_order' => (int) $row->source_order, 'source_id' => (int) $row->source_id] : null)->values()->all();
+            return array_values(collect($rows)->map(fn (object $row): ?array => isset($row->source_order, $row->source_id)
+                ? ['source_order' => (int) $row->source_order, 'source_id' => (int) $row->source_id] : null)->all());
         }
         if (! collect($rows)->contains(fn (object $row): bool => isset($row->invoice_id))) {
             return null;
         }
 
         // A sales invoice or return opens as source 1, a purchase invoice as source 3.
-        return collect($rows)->map(fn (object $row): ?array => isset($row->invoice_id)
-            ? ['source_order' => ($row->invoice_type ?? null) === 'purchase' ? 3 : 1, 'source_id' => (int) $row->invoice_id] : null)
-            ->values()->all();
+        return array_values(collect($rows)->map(fn (object $row): ?array => isset($row->invoice_id)
+            ? ['source_order' => ($row->invoice_type ?? null) === 'purchase' ? 3 : 1, 'source_id' => (int) $row->invoice_id] : null)->all());
     }
 
     /**
@@ -192,6 +191,7 @@ class ReportCenterController extends Controller
             ->leftJoin('products', 'products.id', '=', $table.'.product_id')->where($table.'.'.$key, $id)->orderBy($table.'.id')
             ->get(['products.name', $table.'.quantity', $table.'.'.$price.' as price', $table.'.'.$total.' as total'])
             ->map(fn (object $line): array => ['name' => $line->name ?? 'صنف', 'quantity' => (float) $line->quantity, 'price' => $money($line->price), 'total' => $money(abs((float) $line->total))])->all();
+        /** @var array<string, string> $methods */
         $methods = ['cash' => 'نقداً', 'card' => 'بطاقة', 'bank_transfer' => 'تحويل بنكي', 'transfer' => 'تحويل', 'cheque' => 'شيك', 'check' => 'شيك'];
 
         $document = match (true) {
@@ -250,16 +250,16 @@ class ReportCenterController extends Controller
             })(),
             $data['source_order'] === 5 => (function () use ($tenantId, $id, $money, $date, $methods): array {
                 $payment = Payment::query()->where('tenant_id', $tenantId)->with(['party:id,name,type', 'order:id,invoice_number', 'purchase:id,reference_number'])->findOrFail($id);
-                $linked = $payment->order?->invoice_number ?? $payment->purchase?->reference_number;
+                $linked = $payment->order->invoice_number ?? $payment->purchase?->reference_number;
 
                 return ['party' => $payment->party, 'document' => [
                     'title' => ($payment->type === 'receipt' ? 'سند قبض ' : 'سند صرف ').$payment->voucher_number, 'number' => $payment->voucher_number,
                     'date' => $date($payment->payment_date ?? $payment->created_at), 'notes' => $payment->notes, 'lines' => [],
-                    'totals' => array_values(array_filter([
+                    'totals' => array_filter([
                         ['label' => 'المبلغ', 'value' => $money(abs((float) $payment->amount))],
                         ['label' => 'طريقة الدفع', 'value' => $methods[$payment->payment_method] ?? (string) $payment->payment_method],
                         $linked ? ['label' => 'على الفاتورة', 'value' => $linked] : null,
-                    ])),
+                    ]),
                 ]];
             })(),
             default => (function () use ($tenantId, $id, $money, $date): array {
@@ -283,7 +283,7 @@ class ReportCenterController extends Controller
         };
         abort_unless($onStatement || array_intersect($listing, array_keys($reports)) !== [], 403);
 
-        return response()->json([...$document['document'], 'party' => $document['party']?->name ?? 'زبون نقدي']);
+        return response()->json([...$document['document'], 'party' => $document['party']->name ?? 'زبون نقدي']);
     }
 
     /** Customers and suppliers for the report filters, by name, code or phone. */

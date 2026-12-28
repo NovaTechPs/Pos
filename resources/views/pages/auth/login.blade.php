@@ -57,11 +57,11 @@
                     <span data-login-pending hidden>جارٍ إرسال طلب الدخول…</span>
                 </flux:button>
             </div>
-            <p data-login-status hidden role="status" aria-live="polite" class="text-center text-sm text-blue-700 dark:text-blue-300"></p>
+            <p data-login-status hidden role="status" aria-live="polite" class="text-center text-sm text-(--ui-primary-text)"></p>
         </form>
 
         @if (Route::has('register'))
-        <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-zinc-600 dark:text-zinc-400">
+        <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-(--ui-text-secondary)">
             <span>{{ __('Don\'t have an account?') }}</span>
             <flux:link :href="route('register')" wire:navigate>{{ __('Sign up') }}</flux:link>
         </div>

@@ -40,4 +40,15 @@ class ScannedCode
 
         return strtr($code, self::KEYS);
     }
+
+    /**
+     * An invoice number typed on the Arabic layout, such as «ش1-12» for «A1-12», as its English keys. Text that does
+     * not read as a number of letters, digits and hyphens, such as a customer's name, is returned unchanged.
+     */
+    public static function documentNumber(string $search): string
+    {
+        $number = self::toEnglishLayout($search);
+
+        return preg_match('/^(?=.*\d)[A-Z0-9-]+$/i', $number) === 1 ? $number : $search;
+    }
 }

@@ -226,15 +226,15 @@ html.dark,
     --ui-accent-soft: rgb(44 193 174 / 0.14);
     --ui-accent-text: #6fdccd;
 
-    --ui-success: #27a866;
-    --ui-success-hover: #2fbd75;
+    --ui-success: #1d8550;
+    --ui-success-hover: #23905a;
     --ui-success-soft: rgb(39 168 102 / 0.15);
     --ui-success-text: #6fd6a0;
     --ui-warning: #f39a38;
     --ui-warning-soft: rgb(243 154 56 / 0.15);
     --ui-warning-text: #f7b56b;
-    --ui-danger: #e35d5d;
-    --ui-danger-hover: #ec7575;
+    --ui-danger: #cc4545;
+    --ui-danger-hover: #d85252;
     --ui-danger-soft: rgb(227 93 93 / 0.15);
     --ui-danger-text: #f19b9b;
     --ui-info: #4f7dff;
@@ -269,6 +269,7 @@ html.dark {
     --color-wp-text-secondary: var(--ui-text-secondary);
     --color-wp-text-muted: var(--ui-text-muted);
     --color-wp-primary: var(--ui-primary);
+    --text-color-wp-primary: var(--ui-primary-text);
     --color-wp-primary-hover: var(--ui-primary-hover);
     --color-wp-primary-soft: var(--ui-primary-soft);
     --color-wp-success: var(--ui-success);
@@ -736,3 +737,8 @@ thead[data-wp-table-head] { border-bottom: 1px solid var(--ui-border-strong); }
 [data-wp-table-head] th { font-weight: var(--ui-weight-semibold); border-color: var(--ui-border) !important; }
 [data-wp-table-head] :is(.text-white, [class*='text-white']) { color: var(--ui-text-secondary) !important; }
 [data-wp-table-head] :is(button, a):hover { color: var(--ui-primary-text) !important; }
+
+/* Flux tables sit edge to edge in their cards here: the same head as the other tables, and room at both ends. */
+[data-flux-table] [data-flux-column] { background: var(--ui-table-head); color: var(--ui-text-secondary); font-weight: var(--ui-weight-semibold); border-color: var(--ui-border-strong); }
+[data-flux-table] :is([data-flux-column], [data-flux-cell]):first-child { padding-inline-start: 0.75rem; }
+[data-flux-table] :is([data-flux-column], [data-flux-cell]):last-child { padding-inline-end: 0.75rem; }

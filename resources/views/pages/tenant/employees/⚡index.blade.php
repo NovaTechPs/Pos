@@ -658,7 +658,7 @@ new class extends Component
                 <div class="flex items-center gap-3">
 
                     <div
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-wp-navy text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-wp-navy text-white shadow-sm"
                     >
                         <flux:icon.users class="size-5" />
                     </div>
@@ -703,7 +703,7 @@ new class extends Component
         @if (session()->has('message'))
 
             <div
-                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm text-(--ui-success-text)"
             >
                 <div class="flex items-center gap-2">
 
@@ -721,7 +721,7 @@ new class extends Component
         @if (session()->has('error'))
 
             <div
-                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm text-(--ui-danger-text)"
             >
                 <div class="flex items-center gap-2">
 
@@ -754,24 +754,24 @@ new class extends Component
         {{-- Total --}}
 
         <div
-            class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            class="rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-sm"
         >
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    <p class="text-sm font-medium text-(--ui-text-muted)">
                         إجمالي الموظفين
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
+                    <p class="mt-2 text-2xl font-semibold text-(--ui-text) dark:text-white">
                         {{ $totalEmployees }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-secondary)"
                 >
                     <flux:icon.users class="size-5" />
                 </div>
@@ -782,24 +782,24 @@ new class extends Component
         {{-- Active --}}
 
         <div
-            class="rounded-lg border border-emerald-200/70 bg-emerald-50/60 p-5 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20"
+            class="rounded-lg border border-(--ui-success)/70 bg-(--ui-success-soft)/60 p-5 shadow-sm"
         >
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                    <p class="text-sm font-medium text-(--ui-success-text)">
                         الموظفون النشطون
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-emerald-800 dark:text-emerald-300">
+                    <p class="mt-2 text-2xl font-semibold text-(--ui-success-text)">
                         {{ $activeEmployees }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-(--ui-success-soft) text-(--ui-success-text)"
                 >
                     <flux:icon.check-circle class="size-5" />
                 </div>
@@ -810,24 +810,24 @@ new class extends Component
         {{-- Inactive --}}
 
         <div
-            class="rounded-lg border border-wp-border bg-zinc-50 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            class="rounded-lg border border-wp-border bg-(--ui-surface-alt) p-5 shadow-sm"
         >
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    <p class="text-sm font-medium text-(--ui-text-muted)">
                         الحسابات المعطلة
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-zinc-700 dark:text-zinc-300">
+                    <p class="mt-2 text-2xl font-semibold text-(--ui-text-secondary)">
                         {{ $inactiveEmployees }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-(--ui-border) text-(--ui-text-secondary)"
                 >
                     <flux:icon.user-minus class="size-5" />
                 </div>
@@ -843,7 +843,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm"
     >
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -934,7 +934,7 @@ new class extends Component
 
         </div>
 
-        <div class="mt-3 flex items-center justify-between gap-3 text-xs text-zinc-500">
+        <div class="mt-3 flex items-center justify-between gap-3 text-xs text-(--ui-text-muted)">
 
             <span>
                 عرض {{ $employees->count() }} موظف
@@ -959,7 +959,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm"
     >
 
         <flux:table>
@@ -1008,18 +1008,18 @@ new class extends Component
                             <div class="flex items-center gap-3">
 
                                 <div
-                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--ui-surface-sunken) text-sm font-semibold text-(--ui-text-secondary)"
                                 >
                                     {{ mb_strtoupper(mb_substr($employee->name, 0, 1)) }}
                                 </div>
 
                                 <div class="min-w-0">
 
-                                    <div class="font-medium text-zinc-900 dark:text-white">
+                                    <div class="font-medium text-(--ui-text) dark:text-white">
                                         {{ $employee->name }}
                                     </div>
 
-                                    <div class="mt-0.5 text-xs text-zinc-400">
+                                    <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                         #{{ $employee->id }}
                                     </div>
 
@@ -1034,7 +1034,7 @@ new class extends Component
 
                         <flux:table.cell>
 
-                            <span class="text-sm text-zinc-600 dark:text-zinc-300">
+                            <span class="text-sm text-(--ui-text-secondary)">
                                 {{ $employee->email }}
                             </span>
 
@@ -1057,7 +1057,7 @@ new class extends Component
 
                             @else
 
-                                <span class="text-xs text-zinc-400">
+                                <span class="text-xs text-(--ui-text-muted)">
                                     غير محدد
                                 </span>
 
@@ -1071,7 +1071,7 @@ new class extends Component
                         <flux:table.cell>
 
                             @if ($employee->is_owner)
-                                <span class="me-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-800">صاحب متجر</span>
+                                <span class="me-1 inline-flex rounded-full bg-(--ui-warning-soft) px-2 py-0.5 text-xs font-black text-(--ui-warning-text)">صاحب متجر</span>
                             @endif
                             @if ($employee->role)
 
@@ -1085,7 +1085,7 @@ new class extends Component
 
                             @else
 
-                                <span class="text-xs text-zinc-400">
+                                <span class="text-xs text-(--ui-text-muted)">
                                     بدون دور
                                 </span>
 
@@ -1103,9 +1103,8 @@ new class extends Component
                                 <flux:badge
                                     size="sm"
                                     color="emerald"
-                                    variant="solid"
                                 >
-                                    <span class="mr-1 inline-block size-1.5 rounded-full bg-white"></span>
+                                    <span class="mr-1 inline-block size-1.5 rounded-full bg-current"></span>
                                     نشط
                                 </flux:badge>
 
@@ -1114,7 +1113,6 @@ new class extends Component
                                 <flux:badge
                                     size="sm"
                                     color="zinc"
-                                    variant="solid"
                                 >
                                     معطل
                                 </flux:badge>
@@ -1144,7 +1142,7 @@ new class extends Component
                                     variant="ghost"
                                     size="sm"
                                     icon="trash"
-                                    class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                    class="text-(--ui-danger-text) hover:bg-(--ui-danger-soft)"
                                     wire:click="delete({{ $employee->id }})"
                                     wire:confirm="هل أنت متأكد من إزالة حساب هذا الموظف؟"
                                     wire:loading.attr="disabled"
@@ -1171,7 +1169,7 @@ new class extends Component
                             <div class="mx-auto flex max-w-md flex-col items-center">
 
                                 <div
-                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800"
+                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-muted)"
                                 >
                                     <flux:icon.users class="size-8" />
                                 </div>
@@ -1186,7 +1184,7 @@ new class extends Component
                                         لا توجد نتائج
                                     </flux:heading>
 
-                                    <p class="mt-2 text-sm text-zinc-500">
+                                    <p class="mt-2 text-sm text-(--ui-text-muted)">
                                         لم نجد موظفين يطابقون معايير البحث والفلاتر الحالية.
                                     </p>
 
@@ -1204,7 +1202,7 @@ new class extends Component
                                         لا يوجد موظفون بعد
                                     </flux:heading>
 
-                                    <p class="mt-2 text-sm text-zinc-500">
+                                    <p class="mt-2 text-sm text-(--ui-text-muted)">
                                         أضف أول موظف إلى المتجر وعيّن له الفرع والدور المناسب.
                                     </p>
 
@@ -1255,10 +1253,10 @@ new class extends Component
                 <div class="flex items-start gap-3">
 
                     <div
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg
                         {{ $isEditing
-                            ? 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400'
-                            : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                            ? 'bg-wp-primary-soft text-wp-primary'
+                            : 'bg-(--ui-surface-sunken) text-(--ui-text-secondary)'
                         }}"
                     >
                         @if ($isEditing)
@@ -1300,7 +1298,7 @@ new class extends Component
 
             <div class="space-y-4">
 
-                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div class="text-xs font-semibold uppercase tracking-wider text-(--ui-text-muted)">
                     بيانات الدخول
                 </div>
 
@@ -1361,7 +1359,7 @@ new class extends Component
                         كلمة المرور
 
                         @if ($isEditing)
-                            <span class="text-xs font-normal text-zinc-400">
+                            <span class="text-xs font-normal text-(--ui-text-muted)">
                                 — اتركها فارغة إذا لم ترد تغييرها
                             </span>
                         @endif
@@ -1387,7 +1385,7 @@ new class extends Component
 
                     <flux:label>
                         رمز الفواتير السابقة
-                        <span class="text-xs font-normal text-zinc-400">
+                        <span class="text-xs font-normal text-(--ui-text-muted)">
                             — {{ $has_invoice_pin ? 'مفعّل؛ اكتب رمزاً جديداً لتغييره' : '4 أرقام يطلبها تطبيق الكاشير قبل فتح فاتورة سابقة' }}
                         </span>
                     </flux:label>
@@ -1417,7 +1415,7 @@ new class extends Component
 
             <div class="space-y-4">
 
-                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div class="text-xs font-semibold uppercase tracking-wider text-(--ui-text-muted)">
                     التعيين الوظيفي
                 </div>
 
@@ -1492,11 +1490,11 @@ new class extends Component
 
             {{-- Other branches where the employee works, each with their role there --}}
             @if (! $is_partner && count($branches) > 1)
-                <div data-employee-branch-roles class="rounded-xl border border-wp-border dark:border-zinc-800">
-                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-wp-border px-4 py-3 dark:border-zinc-800">
+                <div data-employee-branch-roles class="rounded-lg border border-wp-border">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-wp-border px-4 py-3">
                         <div>
-                            <div class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">فروع أخرى يعمل بها</div>
-                            <p class="mt-0.5 text-xs text-zinc-500">في فرعه يأخذ «الدور الوظيفي» أعلاه. أضف فرعاً آخر واختر دوره فيه، ويتنقل بينها من مبدّل الفرع.</p>
+                            <div class="text-sm font-semibold text-(--ui-text)">فروع أخرى يعمل بها</div>
+                            <p class="mt-0.5 text-xs text-(--ui-text-muted)">في فرعه يأخذ «الدور الوظيفي» أعلاه. أضف فرعاً آخر واختر دوره فيه، ويتنقل بينها من مبدّل الفرع.</p>
                         </div>
                         <flux:button size="sm" variant="ghost" icon="plus" wire:click="addBranchRole" data-employee-add-branch-role>إضافة فرع</flux:button>
                     </div>
@@ -1536,7 +1534,7 @@ new class extends Component
             {{-- Status --}}
 
             <div
-                class="rounded-xl border border-wp-border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
+                class="rounded-lg border border-wp-border bg-(--ui-surface-alt) p-4"
             >
 
                 <label class="flex cursor-pointer items-center justify-between gap-4">
@@ -1546,8 +1544,8 @@ new class extends Component
                         <div
                             class="flex h-9 w-9 items-center justify-center rounded-lg
                             {{ $is_active
-                                ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800'
+                                ? 'bg-(--ui-success-soft) text-(--ui-success-text)'
+                                : 'bg-(--ui-border) text-(--ui-text-muted)'
                             }}"
                         >
                             <flux:icon.check-circle class="size-5" />
@@ -1555,11 +1553,11 @@ new class extends Component
 
                         <div>
 
-                            <div class="text-sm font-medium text-zinc-900 dark:text-white">
+                            <div class="text-sm font-medium text-(--ui-text) dark:text-white">
                                 حساب الموظف نشط
                             </div>
 
-                            <div class="mt-0.5 text-xs text-zinc-500">
+                            <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                 يمكن للموظف تسجيل الدخول واستخدام النظام.
                             </div>
 
@@ -1570,7 +1568,7 @@ new class extends Component
                     <input
                         type="checkbox"
                         wire:model="is_active"
-                        class="size-5 rounded border-zinc-300 text-wp-primary focus:ring-wp-primary"
+                        class="size-5 rounded border-(--ui-border-strong) text-wp-primary focus:ring-wp-primary"
                     >
 
                 </label>
@@ -1581,7 +1579,7 @@ new class extends Component
             {{-- Footer --}}
 
             <div
-                class="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end dark:border-zinc-800"
+                class="flex flex-col-reverse gap-2 border-t border-(--ui-border) pt-5 sm:flex-row sm:justify-end"
             >
 
                 <flux:button

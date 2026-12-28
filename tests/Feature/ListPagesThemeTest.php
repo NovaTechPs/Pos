@@ -21,6 +21,7 @@ test('the products page uses the WaslaPOS theme with a navy table head and green
     Product::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'Theme product']);
 
     $html = Livewire::test('pages::tenant.products.index')
+        ->call('searchProducts')
         ->assertSeeHtml('space-y-4 bg-wp-bg" data-search-nav')
         ->assertSeeHtml('<thead data-wp-table-head class="bg-wp-navy">')
         ->assertSeeHtml('<tr class="text-xs font-bold text-white">')
@@ -147,7 +148,7 @@ test('settings saves are green while the store colour choices keep showing the r
         ->and(file_get_contents(resource_path('views/pages/settings/⚡store.blade.php')))
         ->toContain("'blue' => ['label' => 'أزرق / Blue', 'color' => 'bg-blue-600']")
         ->toContain("'green' => ['label' => 'أخضر / Green', 'color' => 'bg-emerald-600']")
-        ->toContain('rounded-xl bg-wp-success-strong px-6 py-3');
+        ->toContain('rounded-lg bg-wp-success-strong px-6 py-3');
 });
 
 test('the analytics page, product and customer dialogs and the stock voucher totals follow the WaslaPOS theme', function (string $page): void {
@@ -249,4 +250,138 @@ test('the dark colours are for the screen only, so a page printed from dark mode
 test('the statement filter buttons wrap on a phone instead of widening the page', function (): void {
     expect(file_get_contents(resource_path('css/reports.css')))
         ->toContain('@media(max-width:760px){.reports-statement-filter .reports-filter-fields>.reports-filter-actions,.reports-statement-filter .reports-ranges{flex-wrap:wrap}}');
+});
+
+test('the users, staff, settings and system pages take their colours from the Wasla UI tokens', function (string $page): void {
+    // The storefront colour choices in the store settings show the real shop colours, so they stay as they are.
+    $view = preg_replace("/'color' => 'bg-[a-z]+-600'/", '', file_get_contents(resource_path('views/pages/'.$page.'.blade.php')));
+
+    expect($view)->not->toMatch('/(?<![\w\-\/])(?:bg|text|border|divide|ring|from|to|via)-(?:slate|zinc|gray|indigo|blue|sky|violet|purple|emerald|green|amber|orange|yellow|rose|red|cyan|teal)-\d{2,3}\b/')
+        ->not->toMatch('/\bdark:(?:[a-z\-\[\]:]+:)?(?:bg|border|divide)-/')
+        ->not->toMatch('/\brounded-(?:xl|2xl|3xl)\b/');
+})->with([
+    'admin/⚡users', 'settings/layout', 'settings/⚡appearance', 'settings/⚡profile', 'settings/⚡security', 'settings/⚡shop-appearance',
+    'settings/⚡store', 'settings/⚡telegram', 'settings/⚡two-factor-setup-modal', 'settings/⚡web-categories',
+    'tenant/branches/⚡index', 'tenant/roles/⚡index', 'tenant/employees/⚡index',
+    'tenant/hr/⚡casual-jobs', 'tenant/hr/⚡payroll-adjustments', 'tenant/hr/⚡payroll-manager', 'tenant/hr/⚡payroll-settings', 'tenant/hr/⚡tasks',
+    'tenant/system/tenant-backups', 'tenant/system/⚡backup', 'tenant/system/⚡excel', 'tenant/system/⚡logs',
+]);
+
+test('primary coloured text and status badges stay readable in light and dark mode', function (): void {
+    expect(file_get_contents(resource_path('css/wasla-theme.css')))->toContain('--text-color-wp-primary: var(--color-wp-primary);')
+        ->and(file_get_contents(resource_path('css/wasla-ui.css')))->toContain('--text-color-wp-primary: var(--ui-primary-text);');
+
+    foreach (['admin/⚡users', 'tenant/branches/⚡index', 'tenant/employees/⚡index'] as $page) {
+        expect(file_get_contents(resource_path("views/pages/{$page}.blade.php")))->not->toMatch('/<flux:badge[^>]*variant="solid"/');
+    }
+
+    foreach (['settings/⚡store', 'tenant/categories/⚡index', 'tenant/accounting/partials/voucher-form'] as $page) {
+        expect(file_get_contents(resource_path("views/pages/{$page}.blade.php")))->not->toMatch('/(?<![\w:-])bg-white\/(?:70|90|95)\b/');
+    }
+});
+
+test('Flux tables share the head of the other tables and keep room at the card edges', function (): void {
+    expect(file_get_contents(resource_path('css/wasla-ui.css')))
+        ->toContain('[data-flux-table] [data-flux-column] { background: var(--ui-table-head);')
+        ->toContain('[data-flux-table] :is([data-flux-column], [data-flux-cell]):first-child { padding-inline-start: 0.75rem; }');
+});
+
+test('the login page shows the WaslaPOS logo above one card in the identity colours', function (): void {
+    auth()->logout();
+
+    $this->get(route('login'))->assertOk()
+        ->assertSee('data-wasla-logo="full-color"', false)
+        ->assertSee('data-auth-card', false)
+        ->assertSee('bg-(--ui-bg)', false)
+        ->assertDontSee('dark:from-neutral-950', false)
+        ->assertSee('data-login-progress', false)
+        ->assertSee('data-login-remember', false);
+});
+
+test('the sign in and standalone setup pages take their colours from the Wasla UI tokens', function (): void {
+    $files = [
+        ...glob(resource_path('views/pages/auth/*.blade.php')),
+        ...glob(resource_path('views/pages/standalone/*.blade.php')),
+        resource_path('views/layouts/auth/simple.blade.php'),
+        resource_path('views/components/passkey-verify.blade.php'),
+        resource_path('views/components/auth-session-status.blade.php'),
+    ];
+
+    expect(count($files))->toBeGreaterThan(10);
+    foreach ($files as $file) {
+        expect(file_get_contents($file))->not->toMatch('/(?<![\w\-\/])(?:bg|text|border)-(?:slate|zinc|gray|neutral|stone|blue|green|red)-\d{2,3}\b/', basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border|from|to)-/', basename($file));
+    }
+});
+
+test('links stay readable in dark mode with every store colour', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/app.css')));
+
+    expect($css)->toContain(":root.dark[data-theme] {\n    --color-accent-content: var(--theme-primary-300);\n}");
+});
+
+test('the wholesale pages, invoice pages and every dialog take their colours and backdrop from the Wasla UI tokens', function (): void {
+    $files = [
+        ...glob(resource_path('views/pages/tenant/wholesale/*.blade.php')),
+        resource_path('views/pages/tenant/sales/⚡invoices.blade.php'),
+        resource_path('views/pages/tenant/purchases/⚡invoices.blade.php'),
+        resource_path('views/pages/tenant/returns/⚡index.blade.php'),
+        ...glob(resource_path('views/pages/tenant/pos/partials/*-modal*.blade.php')),
+        resource_path('views/pages/tenant/accounting/partials/receipt-customer-modal.blade.php'),
+        resource_path('views/components/new-invoice-dialog.blade.php'),
+        resource_path('views/components/product-price-history.blade.php'),
+        resource_path('views/components/⚡product-history.blade.php'),
+    ];
+
+    expect(count($files))->toBeGreaterThan(17);
+    foreach ($files as $file) {
+        expect(file_get_contents($file))
+            ->not->toMatch('/(?<![\w\-\/])(?:bg|text|border|divide|ring)-(?:slate|zinc|gray|neutral|stone|blue|indigo|green|emerald|red|rose|amber|violet)-\d{2,3}\b/', basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border)-/', basename($file))
+            ->not->toMatch('/\bbg-black\/|backdrop-blur/', basename($file));
+    }
+});
+
+test('the POS screen, offers, orders, visits, admin pages and layouts take their colours from the Wasla UI tokens', function (): void {
+    $tenant = resource_path('views/pages/tenant');
+    $files = [
+        "{$tenant}/pos/⚡sales.blade.php",
+        ...array_map(fn (string $part): string => "{$tenant}/pos/partials/{$part}.blade.php", ['cart', 'toolbar', 'payment', 'invoice-actions', 'connection-status', 'mobile-header', 'quick-product-results', 'stock-badge']),
+        ...array_map(fn (string $page): string => "{$tenant}/{$page}/⚡index.blade.php", ['offers', 'customer-orders', 'customer-visits', 'deleted-invoices', 'sales-orders', 'device-upload']),
+        "{$tenant}/stores/⚡online.blade.php",
+        ...glob(resource_path('views/pages/admin/*.blade.php')),
+        ...array_map(fn (string $layout): string => resource_path("views/layouts/{$layout}.blade.php"), ['pos', 'tenant', 'admin']),
+    ];
+
+    foreach ($files as $file) {
+        expect(file_get_contents($file))
+            ->not->toMatch('/(?<![\w\-\/])(?:bg|text|border|divide|ring)-(?:slate|zinc|gray|neutral|stone|blue|indigo|green|emerald|red|rose|amber|violet|fuchsia|sky)-\d{2,3}\b/', basename(dirname($file)).'/'.basename($file))
+            ->not->toMatch('/\bdark:(?:bg|text|border)-/', basename(dirname($file)).'/'.basename($file));
+    }
+
+    expect(file_get_contents(resource_path('css/pos.css')))->toContain('var(--ui-surface)', 'var(--ui-primary)')
+        ->not->toMatch('/#(?!fff\b)[0-9a-f]{6}\b/i');
+});
+
+test('dark mode styles apply to the screen only, so pages print dark text on white paper', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/app.css')));
+
+    expect($css)->toMatch('/@custom-variant dark \{\s*@media not print \{\s*&:where\(\.dark, \.dark \*\)/')
+        ->toContain(':root.dark { color-scheme: light !important; }');
+});
+
+test('a printed page leaves out the menus and the page background', function (): void {
+    $css = str_replace("\r\n", "\n", file_get_contents(resource_path('css/workspace-tabs.css')));
+
+    expect(substr($css, (int) strpos($css, '@media print {')))
+        ->toContain('body:has(> .workspace-shell) { display: block !important; }', 'body > [data-flux-sidebar]', 'body > .pos-mobile-header', '--ui-bg: #fff !important');
+});
+
+test('the voucher print window follows the identity and the voucher search fits a phone', function (): void {
+    $partials = resource_path('views/pages/tenant/accounting/partials');
+
+    expect(file_get_contents("{$partials}/voucher-print.blade.php"))
+        ->toContain('bg-(--ui-surface)', 'bg-(--ui-overlay)', '.voucher-print-modal [data-invoice-copyright]')
+        ->not->toMatch('/(?:bg|text|border)-(?:slate|indigo|emerald)-\d+/')
+        ->and(file_get_contents("{$partials}/voucher-form.blade.php"))->toContain('max-sm:basis-full');
 });

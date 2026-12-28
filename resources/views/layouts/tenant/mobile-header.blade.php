@@ -1,13 +1,13 @@
-<flux:header class="border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+<flux:header class="border-b border-(--ui-border) bg-(--ui-surface) shadow-sm lg:hidden">
 
     {{-- Mobile navigation drawer toggle --}}
     <flux:sidebar.toggle
         data-tenant-navigation-trigger
-        class="rounded-xl lg:hidden"
+        class="rounded-lg lg:hidden"
         icon="bars-3"
     />
 
-    <a href="{{ route('tenant.dashboard') }}" class="ms-2 inline-flex items-center gap-2 font-extrabold text-slate-800 dark:text-white" wire:navigate aria-label="WaslaPOS">
+    <a href="{{ route('tenant.dashboard') }}" class="ms-2 inline-flex items-center gap-2 font-extrabold text-(--ui-text)" wire:navigate aria-label="WaslaPOS">
         <img src="{{ asset('wasla-mark.svg') }}" class="size-8" alt="">
         <span>WaslaPOS</span>
     </a>

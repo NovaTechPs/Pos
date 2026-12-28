@@ -612,7 +612,7 @@ new class extends Component
                 <div class="flex items-center gap-3">
 
                     <div
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-wp-navy text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-wp-navy text-white shadow-sm"
                     >
                         <flux:icon.building-storefront class="size-5" />
                     </div>
@@ -656,7 +656,7 @@ new class extends Component
         @if (session()->has('message'))
 
             <div
-                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-4 py-3 text-sm text-(--ui-success-text)"
             >
 
                 <div class="flex items-center gap-2">
@@ -679,7 +679,7 @@ new class extends Component
         @if (session()->has('error'))
 
             <div
-                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-4 py-3 text-sm text-(--ui-danger-text)"
             >
 
                 <div class="flex items-center gap-2">
@@ -721,25 +721,25 @@ new class extends Component
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
         <div
-            class="rounded-lg border border-wp-border bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+            class="rounded-lg border border-wp-border bg-(--ui-surface) p-5 shadow-sm"
         >
 
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    <p class="text-sm font-medium text-(--ui-text-muted)">
                         إجمالي المواقع
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
+                    <p class="mt-2 text-2xl font-semibold text-(--ui-text) dark:text-white">
                         {{ $totalLocations }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-secondary)"
                 >
                     <flux:icon.building-office-2 class="size-5" />
                 </div>
@@ -750,25 +750,25 @@ new class extends Component
 
 
         <div
-            class="rounded-lg border border-emerald-200/70 bg-emerald-50/60 p-5 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20"
+            class="rounded-lg border border-(--ui-success)/70 bg-(--ui-success-soft)/60 p-5 shadow-sm"
         >
 
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                    <p class="text-sm font-medium text-(--ui-success-text)">
                         فروع البيع
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-emerald-800 dark:text-emerald-300">
+                    <p class="mt-2 text-2xl font-semibold text-(--ui-success-text)">
                         {{ $totalBranches }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-(--ui-success-soft) text-(--ui-success-text)"
                 >
                     <flux:icon.building-storefront class="size-5" />
                 </div>
@@ -779,25 +779,25 @@ new class extends Component
 
 
         <div
-            class="rounded-lg border border-wp-primary/40/70 bg-wp-primary-soft/60 p-5 shadow-sm dark:border-indigo-900/50 dark:bg-indigo-950/20"
+            class="rounded-lg border border-wp-primary/40 bg-wp-primary-soft/60 p-5 shadow-sm"
         >
 
             <div class="flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-sm font-medium text-wp-primary dark:text-indigo-400">
+                    <p class="text-sm font-medium text-wp-primary">
                         المخازن
                     </p>
 
-                    <p class="mt-2 text-2xl font-semibold text-wp-primary dark:text-indigo-300">
+                    <p class="mt-2 text-2xl font-semibold text-wp-primary">
                         {{ $totalWarehouses }}
                     </p>
 
                 </div>
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-wp-primary-soft text-wp-primary dark:bg-indigo-900/40 dark:text-indigo-300"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg bg-wp-primary-soft text-wp-primary"
                 >
                     <flux:icon.archive-box class="size-5" />
                 </div>
@@ -814,7 +814,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="rounded-lg border border-wp-border bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="rounded-lg border border-wp-border bg-(--ui-surface) p-4 shadow-sm"
     >
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -872,7 +872,7 @@ new class extends Component
         </div>
 
 
-        <div class="mt-3 flex items-center justify-between gap-3 text-xs text-zinc-500">
+        <div class="mt-3 flex items-center justify-between gap-3 text-xs text-(--ui-text-muted)">
 
             <span>
                 عرض {{ $branches->count() }} موقع
@@ -900,7 +900,7 @@ new class extends Component
     ============================================================= --}}
 
     <div
-        class="overflow-hidden rounded-lg border border-wp-border bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        class="overflow-hidden rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm"
     >
 
         <flux:table>
@@ -951,11 +951,11 @@ new class extends Component
                             <div class="flex items-center gap-3">
 
                                 <div
-                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg
                                     {{
                                         $branch->type === 'branch'
-                                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                            : 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400'
+                                            ? 'bg-(--ui-success-soft) text-(--ui-success-text)'
+                                            : 'bg-wp-primary-soft text-wp-primary'
                                     }}"
                                 >
 
@@ -974,11 +974,11 @@ new class extends Component
 
                                 <div class="min-w-0">
 
-                                    <div class="font-medium text-zinc-900 dark:text-white">
+                                    <div class="font-medium text-(--ui-text) dark:text-white">
                                         {{ $branch->name }}
                                     </div>
 
-                                    <div class="mt-0.5 text-xs text-zinc-400">
+                                    <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                         #{{ $branch->id }}
                                     </div>
 
@@ -1000,7 +1000,6 @@ new class extends Component
                                 <flux:badge
                                     size="sm"
                                     color="emerald"
-                                    variant="solid"
                                 >
                                     فرع بيع
                                 </flux:badge>
@@ -1010,7 +1009,6 @@ new class extends Component
                                 <flux:badge
                                     size="sm"
                                     color="indigo"
-                                    variant="solid"
                                 >
                                     مخزن
                                 </flux:badge>
@@ -1031,7 +1029,7 @@ new class extends Component
                                 <div class="flex items-center gap-2">
 
                                     <div
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-secondary)"
                                     >
 
                                         <flux:icon.link class="size-4" />
@@ -1043,13 +1041,13 @@ new class extends Component
 
                                         <div
                                             dir="ltr"
-                                            class="max-w-[220px] truncate text-sm font-bold text-zinc-700 dark:text-zinc-200"
+                                            class="max-w-[220px] truncate text-sm font-bold text-(--ui-text-secondary)"
                                             title="/{{ $branch->domain }}"
                                         >
                                             /{{ $branch->domain }}
                                         </div>
 
-                                        <div class="mt-0.5 text-xs text-zinc-400">
+                                        <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                             امتداد صفحة المشروع
                                         </div>
 
@@ -1059,7 +1057,7 @@ new class extends Component
 
                             @else
 
-                                <span class="text-xs text-zinc-400">
+                                <span class="text-xs text-(--ui-text-muted)">
                                     غير محدد
                                 </span>
 
@@ -1078,14 +1076,14 @@ new class extends Component
 
                                 <span
                                     dir="ltr"
-                                    class="text-sm text-zinc-600 dark:text-zinc-300"
+                                    class="text-sm text-(--ui-text-secondary)"
                                 >
                                     {{ $branch->phone }}
                                 </span>
 
                             @else
 
-                                <span class="text-xs text-zinc-400">
+                                <span class="text-xs text-(--ui-text-muted)">
                                     غير محدد
                                 </span>
 
@@ -1102,13 +1100,13 @@ new class extends Component
 
                             @if (filled($branch->address))
 
-                                <span class="text-sm text-zinc-600 dark:text-zinc-300">
+                                <span class="text-sm text-(--ui-text-secondary)">
                                     {{ $branch->address }}
                                 </span>
 
                             @else
 
-                                <span class="text-xs text-zinc-400">
+                                <span class="text-xs text-(--ui-text-muted)">
                                     غير محدد
                                 </span>
 
@@ -1139,7 +1137,7 @@ new class extends Component
                                     variant="ghost"
                                     size="sm"
                                     icon="trash"
-                                    class="text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                    class="text-(--ui-danger-text) hover:bg-(--ui-danger-soft)"
                                     wire:click="delete({{ $branch->id }})"
                                     wire:confirm="هل أنت متأكد من حذف هذا الموقع؟"
                                     wire:loading.attr="disabled"
@@ -1166,7 +1164,7 @@ new class extends Component
                             <div class="mx-auto flex max-w-md flex-col items-center">
 
                                 <div
-                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800"
+                                    class="mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-(--ui-surface-sunken) text-(--ui-text-muted)"
                                 >
                                     <flux:icon.building-storefront class="size-8" />
                                 </div>
@@ -1181,7 +1179,7 @@ new class extends Component
                                         لا توجد نتائج
                                     </flux:heading>
 
-                                    <p class="mt-2 text-sm text-zinc-500">
+                                    <p class="mt-2 text-sm text-(--ui-text-muted)">
                                         لم نجد مواقع تطابق معايير البحث الحالية.
                                     </p>
 
@@ -1199,7 +1197,7 @@ new class extends Component
                                         لا توجد فروع أو مخازن
                                     </flux:heading>
 
-                                    <p class="mt-2 text-sm text-zinc-500">
+                                    <p class="mt-2 text-sm text-(--ui-text-muted)">
                                         ابدأ بإضافة أول فرع بيع أو مخزن إلى المتجر.
                                     </p>
 
@@ -1250,11 +1248,11 @@ new class extends Component
                 <div class="flex items-start gap-3">
 
                     <div
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg
                         {{
                             $isEditing
-                                ? 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-950/40 dark:text-indigo-400'
-                                : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                                ? 'bg-wp-primary-soft text-wp-primary'
+                                : 'bg-(--ui-surface-sunken) text-(--ui-text-secondary)'
                         }}"
                     >
 
@@ -1306,7 +1304,7 @@ new class extends Component
 
             <div class="space-y-4">
 
-                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div class="text-xs font-semibold uppercase tracking-wider text-(--ui-text-muted)">
                     نوع الموقع
                 </div>
 
@@ -1318,22 +1316,22 @@ new class extends Component
                     <button
                         type="button"
                         wire:click="$set('type', 'branch')"
-                        class="rounded-xl border p-4 text-right transition
+                        class="rounded-lg border p-4 text-right transition
                         {{
                             $type === 'branch'
-                                ? 'border-emerald-300 bg-emerald-50 ring-2 ring-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/30 dark:ring-emerald-950'
-                                : 'border-wp-border bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900'
+                                ? 'border-(--ui-success)/30 bg-(--ui-success-soft) ring-2 ring-(--ui-success)/30'
+                                : 'border-wp-border bg-(--ui-surface) hover:border-(--ui-border-strong)'
                         }}"
                     >
 
                         <div class="flex items-center gap-3">
 
                             <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg
                                 {{
                                     $type === 'branch'
-                                        ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                                        : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'
+                                        ? 'bg-(--ui-success-soft) text-(--ui-success-text)'
+                                        : 'bg-(--ui-surface-sunken) text-(--ui-text-muted)'
                                 }}"
                             >
                                 <flux:icon.building-storefront class="size-5" />
@@ -1341,11 +1339,11 @@ new class extends Component
 
                             <div>
 
-                                <div class="text-sm font-medium text-zinc-900 dark:text-white">
+                                <div class="text-sm font-medium text-(--ui-text) dark:text-white">
                                     فرع بيع
                                 </div>
 
-                                <div class="mt-0.5 text-xs text-zinc-500">
+                                <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                     نقطة بيع وتشغيل POS
                                 </div>
 
@@ -1361,22 +1359,22 @@ new class extends Component
                     <button
                         type="button"
                         wire:click="$set('type', 'warehouse')"
-                        class="rounded-xl border p-4 text-right transition
+                        class="rounded-lg border p-4 text-right transition
                         {{
                             $type === 'warehouse'
-                                ? 'border-wp-primary/40 bg-wp-primary-soft ring-2 ring-wp-primary dark:border-indigo-700 dark:bg-indigo-950/30 dark:ring-indigo-950'
-                                : 'border-wp-border bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900'
+                                ? 'border-wp-primary/40 bg-wp-primary-soft ring-2 ring-wp-primary'
+                                : 'border-wp-border bg-(--ui-surface) hover:border-(--ui-border-strong)'
                         }}"
                     >
 
                         <div class="flex items-center gap-3">
 
                             <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg
                                 {{
                                     $type === 'warehouse'
-                                        ? 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-900/40 dark:text-indigo-400'
-                                        : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'
+                                        ? 'bg-wp-primary-soft text-wp-primary'
+                                        : 'bg-(--ui-surface-sunken) text-(--ui-text-muted)'
                                 }}"
                             >
                                 <flux:icon.archive-box class="size-5" />
@@ -1384,11 +1382,11 @@ new class extends Component
 
                             <div>
 
-                                <div class="text-sm font-medium text-zinc-900 dark:text-white">
+                                <div class="text-sm font-medium text-(--ui-text) dark:text-white">
                                     مخزن
                                 </div>
 
-                                <div class="mt-0.5 text-xs text-zinc-500">
+                                <div class="mt-0.5 text-xs text-(--ui-text-muted)">
                                     موقع لتخزين المنتجات والمخزون
                                 </div>
 
@@ -1403,7 +1401,7 @@ new class extends Component
 
                 @error('type')
 
-                    <div class="text-sm text-red-600 dark:text-red-400">
+                    <div class="text-sm text-(--ui-danger-text)">
                         {{ $message }}
                     </div>
 
@@ -1418,7 +1416,7 @@ new class extends Component
 
             <div class="space-y-4">
 
-                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div class="text-xs font-semibold uppercase tracking-wider text-(--ui-text-muted)">
                     البيانات الأساسية
                 </div>
 
@@ -1523,17 +1521,17 @@ new class extends Component
             ========================================================= --}}
 
             <div
-                class="rounded-xl border border-wp-border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
+                class="rounded-lg border border-wp-border bg-(--ui-surface-alt) p-4"
             >
 
                 <div class="flex items-center gap-3">
 
                     <div
-                        class="flex h-10 w-10 items-center justify-center rounded-xl
+                        class="flex h-10 w-10 items-center justify-center rounded-lg
                         {{
                             $type === 'branch'
-                                ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                                : 'bg-wp-primary-soft text-wp-primary dark:bg-indigo-900/40 dark:text-indigo-400'
+                                ? 'bg-(--ui-success-soft) text-(--ui-success-text)'
+                                : 'bg-wp-primary-soft text-wp-primary'
                         }}"
                     >
 
@@ -1552,12 +1550,12 @@ new class extends Component
 
                     <div class="min-w-0 flex-1">
 
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-xs text-(--ui-text-muted)">
                             معاينة صفحة المشروع
                         </div>
 
 
-                        <div class="truncate text-sm font-medium text-zinc-900 dark:text-white">
+                        <div class="truncate text-sm font-medium text-(--ui-text) dark:text-white">
 
                             {{
                                 filled($name)
@@ -1572,21 +1570,21 @@ new class extends Component
 
                             <div
                                 dir="ltr"
-                                class="mt-1 truncate text-sm font-bold text-zinc-700 dark:text-zinc-200"
+                                class="mt-1 truncate text-sm font-bold text-(--ui-text-secondary)"
                             >
                                 /{{ $domain }}
                             </div>
 
                         @else
 
-                            <div class="mt-1 text-xs text-zinc-400">
+                            <div class="mt-1 text-xs text-(--ui-text-muted)">
                                 لم يتم تحديد الامتداد
                             </div>
 
                         @endif
 
 
-                        <div class="mt-1 text-xs text-zinc-500">
+                        <div class="mt-1 text-xs text-(--ui-text-muted)">
 
                             {{
                                 $type === 'branch'
@@ -1608,7 +1606,7 @@ new class extends Component
             ========================================================= --}}
 
             <div
-                class="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end dark:border-zinc-800"
+                class="flex flex-col-reverse gap-2 border-t border-(--ui-border) pt-5 sm:flex-row sm:justify-end"
             >
 
                 <flux:button

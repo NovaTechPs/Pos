@@ -1,6 +1,6 @@
 <div class="flex items-start gap-8 max-md:flex-col">
-    <aside class="w-full shrink-0 rounded-lg border border-wp-border bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900 md:w-[250px]">
-        <p class="px-3 pb-2 pt-1 text-xs font-black uppercase tracking-wide text-zinc-400">الحساب / Account</p>
+    <aside class="w-full shrink-0 rounded-lg border border-wp-border bg-(--ui-surface) p-3 md:w-[250px]">
+        <p class="px-3 pb-2 pt-1 text-xs font-black uppercase tracking-wide text-(--ui-text-muted)">الحساب / Account</p>
         <flux:navlist aria-label="{{ __('Settings') }}">
             <flux:navlist.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate icon="user-circle">
                 الملف الشخصي / Profile
@@ -15,7 +15,7 @@
             @endif
         </flux:navlist>
 
-        <p class="px-3 pb-2 pt-5 text-xs font-black uppercase tracking-wide text-zinc-400">النظام / System</p>
+        <p class="px-3 pb-2 pt-5 text-xs font-black uppercase tracking-wide text-(--ui-text-muted)">النظام / System</p>
         <flux:navlist>
             <flux:navlist.item :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" wire:navigate icon="swatch">
                 المظهر / Appearance
@@ -23,7 +23,7 @@
         </flux:navlist>
 
         @if (Auth::user()?->hasPermission('store.settings.manage'))
-            <p class="px-3 pb-2 pt-5 text-xs font-black uppercase tracking-wide text-zinc-400">المتجر / Store</p>
+            <p class="px-3 pb-2 pt-5 text-xs font-black uppercase tracking-wide text-(--ui-text-muted)">المتجر / Store</p>
             <flux:navlist>
                 <flux:navlist.item :href="route('store.settings')" :current="request()->routeIs('store.settings')" wire:navigate icon="building-storefront">
                     إعدادات المتجر / Store settings

@@ -167,15 +167,16 @@ test('the central server refuses an uploaded purchase it cannot save, and change
         ->and($response->json("messages.{$operation->operation_uuid}"))->not->toBe('');
 })->with(['supplier not uploaded', 'supplier inactive', 'unknown product', 'typed number taken', 'unknown employee']);
 
-test('a device does not change saved purchases, settle them or change selling prices', function (): void {
+test('a device does not change uploaded purchases, settle them or change selling prices', function (): void {
     config(['app.desktop' => true, 'branch-sync.mode' => 'edge']);
     buyOnPurchasesPage($this->supplier, $this->product);
     $purchaseId = (int) DB::table('purchases')->value('id');
+    BranchSyncOperation::query()->sole()->forceFill(['status' => 'synced'])->save();
 
     Livewire::test('pages::tenant.purchases.invoices')->call('loadPurchase', $purchaseId)->call('editLoadedInvoice')
-        ->assertSet('invoiceEditMode', false)->assertSet('errorMessage', 'عدّل فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.');
+        ->assertSet('invoiceEditMode', false)->assertSet('errorMessage', DeviceRecords::PURCHASE_SENT);
     Livewire::test('pages::tenant.purchases.invoices')->call('loadPurchase', $purchaseId)->call('deleteInvoice')
-        ->assertSet('errorMessage', 'احذف فاتورة المشتريات من النظام المركزي بعد ترحيلها، مثل فواتير البيع.');
+        ->assertSet('errorMessage', DeviceRecords::PURCHASE_SENT);
     Livewire::test('pages::tenant.purchases.invoices')->call('openDeletedInvoice', $purchaseId, true)
         ->assertSet('errorMessage', 'استرجاع فواتير المشتريات المحذوفة ونسخها من النظام المركزي.');
     $page = Livewire::test('pages::tenant.purchases.invoices')->call('selectSupplier', $this->supplier->id)

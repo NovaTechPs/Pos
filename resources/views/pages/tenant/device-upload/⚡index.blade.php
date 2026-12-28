@@ -139,7 +139,7 @@ new class extends Component
 
 <flux:main class="bg-wp-bg p-2! sm:p-3!" dir="rtl" data-device-upload-page>
     <div class="mx-auto max-w-[1200px] space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-border bg-white px-3 py-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wp-border bg-(--ui-surface) px-3 py-3 shadow-sm">
             <div>
                 <h1 class="text-base font-black text-wp-text">ترحيل العمليات</h1>
                 <p class="text-sm text-wp-text-muted">
@@ -159,13 +159,13 @@ new class extends Component
         </div>
 
         @if ($errorMessage)
-            <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700" data-upload-error>{{ $errorMessage }}</div>
+            <div role="alert" class="rounded-lg border border-(--ui-danger)/30 bg-(--ui-danger-soft) px-3 py-2 text-sm font-bold text-(--ui-danger-text)" data-upload-error>{{ $errorMessage }}</div>
         @endif
         @if ($successMessage)
-            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700" data-upload-success>{{ $successMessage }}</div>
+            <div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) px-3 py-2 text-sm font-bold text-(--ui-success-text)" data-upload-success>{{ $successMessage }}</div>
         @endif
 
-        <fieldset class="rounded-lg border border-wp-border bg-white px-3 py-3 shadow-sm">
+        <fieldset class="rounded-lg border border-wp-border bg-(--ui-surface) px-3 py-3 shadow-sm">
             <legend class="px-1 text-sm font-black text-wp-text">متى تُرفع العمليات؟</legend>
             <div class="grid gap-2 sm:grid-cols-2">
                 @foreach (['auto' => ['تلقائياً', 'تُرفع خلال ثوانٍ كلما توفر الإنترنت.'], 'manual' => ['عند الضغط على «ترحيل الكل» فقط', 'تبقى على الجهاز حتى ترفعها، مثلاً آخر النهار.']] as $mode => [$label, $hint])
@@ -184,9 +184,9 @@ new class extends Component
             @endforeach
         </div>
 
-        <div class="overflow-x-auto rounded-lg border border-wp-border bg-white shadow-sm">
+        <div class="overflow-x-auto rounded-lg border border-wp-border bg-(--ui-surface) shadow-sm">
             <table class="w-full text-right text-sm">
-                <thead class="bg-slate-50 text-wp-text-muted">
+                <thead class="bg-(--ui-surface-alt) text-wp-text-muted">
                     <tr><th class="px-3 py-2">العملية</th><th class="px-3 py-2">الرقم / الاسم</th><th class="px-3 py-2">المبلغ</th><th class="px-3 py-2">وقت الحفظ</th><th class="px-3 py-2">الحالة</th></tr>
                 </thead>
                 <tbody>
@@ -199,14 +199,14 @@ new class extends Component
                             <td class="whitespace-nowrap px-3 py-2" dir="ltr">{{ $operation->created_at->format('Y-m-d H:i') }}</td>
                             <td class="px-3 py-2">
                                 @if ($operation->status === 'synced')
-                                    <span class="font-bold text-emerald-700">رُفعت</span>
+                                    <span class="font-bold text-(--ui-success-text)">رُفعت</span>
                                     <span class="text-wp-text-muted" dir="ltr">{{ $operation->processed_at?->format('m-d H:i') }}</span>
                                 @elseif (in_array($operation->status, ['conflict', 'failed'], true))
-                                    <span class="font-bold text-rose-700">مرفوضة</span>
-                                    <p class="text-rose-700">{{ $operation->last_error }}</p>
+                                    <span class="font-bold text-(--ui-danger-text)">مرفوضة</span>
+                                    <p class="text-(--ui-danger-text)">{{ $operation->last_error }}</p>
                                     <button type="button" wire:click="retry({{ $operation->id }})" wire:loading.attr="disabled" @disabled($uploading) class="wp-btn wp-btn-sm wp-btn-secondary mt-1">إعادة المحاولة</button>
                                 @else
-                                    <span class="font-bold text-amber-800">بانتظار الرفع</span>
+                                    <span class="font-bold text-(--ui-warning-text)">بانتظار الرفع</span>
                                 @endif
                             </td>
                         </tr>

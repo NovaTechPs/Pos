@@ -56,7 +56,11 @@ class DocumentNumber
         return self::next('customer_orders', 'reference', $tenantId, self::ONLINE_ORDER_PREFIX);
     }
 
-    /** The prefix followed by one more than the highest running number saved under it, deleted documents included. */
+    /**
+     * The prefix followed by one more than the highest running number saved under it, deleted documents included.
+     *
+     * @param  literal-string  $column
+     */
     private static function next(string $table, string $column, int $tenantId, string $prefix): string
     {
         $pattern = '/^'.preg_quote($prefix, '/').'(\d{1,9})$/';

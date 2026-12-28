@@ -1669,7 +1669,7 @@ new class extends Component {
 
             <div
                 data-customer-statement x-data x-on:keydown.escape.window.stop="$wire.closeStatementModal()"
-                class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+                class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-3 sm:p-4 overflow-y-auto"
                 wire:key="statement-modal-{{ $selectedPartyForStatement->id }}"
             >
 
@@ -2144,7 +2144,7 @@ new class extends Component {
         @if ($showModal)
 
             <div
-                class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+                class="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-(--ui-overlay) p-3 sm:p-4 overflow-y-auto"
                 wire:key="party-form-modal"
             >
 

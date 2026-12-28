@@ -11,7 +11,7 @@ class PartyStatementController extends Controller
 {
     public function show(Request $request, Party $party): JsonResponse
     {
-        $user = $request->user() ?? auth()->user();
+        $user = $this->staffUser($request);
         $hasStatementPermission = $party->type === 'supplier'
             ? $user->hasPermission('suppliers.statement')
             : ($party->type === 'both'

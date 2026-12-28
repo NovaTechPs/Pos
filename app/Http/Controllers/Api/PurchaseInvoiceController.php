@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\TenantInvoicePdfController;
 use App\Models\Branch;
+use App\Models\User;
 use App\Services\DataScope;
 use App\Services\OfflineSale;
 use App\Services\PrintPaper;
 use App\Services\PurchaseWriter;
+use App\Services\ScannedCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,7 @@ class PurchaseInvoiceController extends Controller
             'after' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = DB::table('purchases')->where('tenant_id', $user->tenant_id)->whereNull('deleted_at');
         app(DataScope::class)->apply($query, $user, 'purchases');
         if (! empty($validated['search'])) {
@@ -42,7 +44,7 @@ class PurchaseInvoiceController extends Controller
             $query->orderByDesc('id');
         }
         $purchase = $query->first();
-        abort_unless($purchase, 404, 'لا توجد فاتورة مشتريات مطابقة.');
+        abort_unless($purchase !== null, 404, 'لا توجد فاتورة مشتريات مطابقة.');
 
         return response()->json(['purchase' => $this->present($user, (int) $purchase->id)]);
     }
@@ -57,7 +59,7 @@ class PurchaseInvoiceController extends Controller
             'branch_id' => ['required', 'integer'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $query = DB::table('purchases as p')->leftJoin('parties as s', 's.id', '=', 'p.supplier_id')
             ->leftJoin('branches as b', 'b.id', '=', 'p.branch_id')
             ->where('p.tenant_id', $user->tenant_id)->whereNull('p.deleted_at');
@@ -67,12 +69,13 @@ class PurchaseInvoiceController extends Controller
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
             $query->where(function ($query) use ($search, $like): void {
                 $query->where('p.reference_number', 'like', $like)
+                    ->orWhere('p.reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%')
                     ->orWhere('s.name', 'like', $like)->orWhere('s.phone', 'like', $like);
                 if (ctype_digit($search)) {
                     $query->orWhere('p.id', (int) $search);
                 }
             });
-            $query->orderByRaw('CASE WHEN p.reference_number = ? THEN 0 ELSE 1 END', [$search]);
+            $query->orderByRaw('CASE WHEN p.reference_number = ? THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)]);
         }
 
         return response()->json(['purchases' => $query->orderByDesc('p.id')->limit(100)
@@ -104,7 +107,7 @@ class PurchaseInvoiceController extends Controller
     /** Deletes a saved purchase invoice, as «حذف» on the web page. */
     public function destroy(Request $request, int $purchase, PurchaseWriter $writer): JsonResponse
     {
-        $number = $writer->delete($request->user(), $purchase);
+        $number = $writer->delete($this->staffUser($request), $purchase);
 
         return response()->json(['message' => 'تم حذف فاتورة المشتريات '.$number.' وسحب مخزونها وتعديل رصيد المورد.']);
     }
@@ -130,7 +133,7 @@ class PurchaseInvoiceController extends Controller
             'payment_method' => ['nullable', 'in:cash,card,bank_transfer,cheque'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ] + OfflineSale::rules());
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $editing = ! empty($validated['purchase_id']);
         abort_unless($user->hasPermission($editing ? 'purchases.edit' : 'purchases.create'), 403,
             'لا تملك صلاحية حفظ أو تعديل فاتورة المشتريات.');
@@ -150,7 +153,7 @@ class PurchaseInvoiceController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function present($user, int $purchaseId): array
+    private function present(User $user, int $purchaseId): array
     {
         $purchase = DB::table('purchases as p')->leftJoin('parties as s', 's.id', '=', 'p.supplier_id')
             ->where('p.tenant_id', $user->tenant_id)->where('p.id', $purchaseId)

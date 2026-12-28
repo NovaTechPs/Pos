@@ -125,12 +125,12 @@ new class extends Component
 
 <div class="space-y-6" dir="rtl" data-payroll-settings>
     @if ($savedMessage)
-        <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{{ $savedMessage }}</div>
+        <div role="status" class="rounded-lg border border-(--ui-success)/30 bg-(--ui-success-soft) p-3 text-sm font-bold text-(--ui-success-text)">{{ $savedMessage }}</div>
     @endif
 
     <flux:card class="space-y-4">
         <flux:heading size="lg">أجر الوقت الإضافي</flux:heading>
-        <p class="text-sm text-slate-500">أجر الساعة الإضافية = أجر الساعة العادي × المضاعف. يُحتسب الإضافي بعد موافقة المدير على دقائقه في الحضور.</p>
+        <p class="text-sm text-(--ui-text-muted)">أجر الساعة الإضافية = أجر الساعة العادي × المضاعف. يُحتسب الإضافي بعد موافقة المدير على دقائقه في الحضور.</p>
         <div class="grid gap-4 sm:grid-cols-3">
             <flux:input type="number" step="0.25" min="1" max="5" label="إضافي في يوم عمل عادي" wire:model="overtime_multiplier" />
             <flux:input type="number" step="0.25" min="1" max="5" label="العمل في يوم الراحة الأسبوعي" wire:model="rest_day_multiplier" />
@@ -147,7 +147,7 @@ new class extends Component
 
     <flux:card class="space-y-4">
         <flux:heading size="lg">العطل الرسمية</flux:heading>
-        <p class="text-sm text-slate-500">لا يُخصم غياب في العطلة. العطلة المدفوعة تُدفع لأصحاب الأجر اليومي والساعة كيوم عمل، والعمل فيها يُحسب إضافياً بمضاعف العطلة.</p>
+        <p class="text-sm text-(--ui-text-muted)">لا يُخصم غياب في العطلة. العطلة المدفوعة تُدفع لأصحاب الأجر اليومي والساعة كيوم عمل، والعمل فيها يُحسب إضافياً بمضاعف العطلة.</p>
         <div class="grid items-end gap-3 sm:grid-cols-4">
             <flux:input type="date" label="التاريخ" wire:model="holidayDate" />
             <flux:input label="اسم العطلة" placeholder="مثل: عيد الفطر" wire:model="holidayName" />
@@ -166,7 +166,7 @@ new class extends Component
                             <td class="p-2"><flux:button size="xs" variant="danger" wire:click="deleteHoliday({{ $holiday->id }})" wire:confirm="حذف هذه العطلة؟">حذف</flux:button></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="p-4 text-center text-slate-500">لا توجد عطل مسجلة.</td></tr>
+                        <tr><td colspan="4" class="p-4 text-center text-(--ui-text-muted)">لا توجد عطل مسجلة.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -175,7 +175,7 @@ new class extends Component
 
     <flux:card class="space-y-4">
         <flux:heading size="lg">رصيد الإجازات لكل موظف</flux:heading>
-        <p class="text-sm text-slate-500">اترك الخانة فارغة ليأخذ الموظف الرصيد الافتراضي للمتجر. المتبقي محسوب لهذه السنة.</p>
+        <p class="text-sm text-(--ui-text-muted)">اترك الخانة فارغة ليأخذ الموظف الرصيد الافتراضي للمتجر. المتبقي محسوب لهذه السنة.</p>
         <div class="app-table-scroll" role="region" aria-label="رصيد الإجازات" tabindex="0">
             <table class="w-full text-right text-sm">
                 <thead data-wp-table-head class="bg-wp-navy text-xs font-bold text-white"><tr><th class="p-2">الموظف</th><th class="p-2">السنوية</th><th class="p-2">المتبقي</th><th class="p-2">المرضية</th><th class="p-2">المتبقي</th><th class="p-2"></th></tr></thead>

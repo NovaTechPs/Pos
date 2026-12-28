@@ -106,7 +106,7 @@ test('invoice item rows have prominent separators', function (string $page): voi
     $component = Livewire::test('pages::tenant.'.$page.'.invoices')
         ->call('selectProduct', $this->product->id)
         ->call('commitRowToCart')
-        ->assertSee('<tbody class="divide-y-2 divide-slate-500">', false)
+        ->assertSee('<tbody class="divide-y-2 divide-(--ui-border-strong)">', false)
         ->assertSee('data-invoice-entry-row', false);
 })->with(['sales', 'purchases']);
 
@@ -493,6 +493,33 @@ test('an invoice barcode scanned on an Arabic keyboard layout opens the invoice'
     'Arabic digits' => '؛×ٍ-١٢',
 ]);
 
+test('typing an invoice number on an Arabic keyboard layout finds that invoice', function (string $typed): void {
+    $order = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'A1-12', 'type' => 'pos', 'status' => 'completed', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 10]);
+    Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'A1-129', 'type' => 'pos', 'status' => 'completed', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 10]);
+
+    Livewire::test('pages::tenant.pos.sales')->set('searchInvoiceQuery', $typed)->call('searchInvoice')
+        ->assertSet('currentInvoiceId', $order->id)->assertSet('errorMessage', null);
+})->with(['ش1-12', 'ِ1-12', 'ش١-١٢', 'a1-12']);
+
+test('the sales invoice search reads Arabic layout numbers and still finds customers by name', function (): void {
+    $attributes = ['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'type' => 'wholesale', 'status' => 'completed', 'subtotal' => 10, 'total' => 10, 'paid_amount' => 10];
+    $first = Order::create([...$attributes, 'invoice_number' => 'A1-12', 'customer_name' => 'شادي']);
+    $second = Order::create([...$attributes, 'invoice_number' => 'A1-13', 'customer_name' => 'علي2']);
+
+    foreach (['ش1-12' => $first->id, 'شادي' => $first->id, 'علي2' => $second->id] as $typed => $expectedId) {
+        Livewire::test('pages::tenant.sales.invoices')->set('searchInvoiceQuery', $typed)->call('searchInvoice')
+            ->assertSet('currentOrderId', $expectedId);
+    }
+});
+
+test('the purchase invoice search reads a number typed on an Arabic keyboard layout', function (): void {
+    $purchase = Purchase::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'reference_number' => 'P1-42', 'total' => 10, 'paid_amount' => 0, 'payment_status' => 'unpaid']);
+
+    Livewire::test('pages::tenant.purchases.invoices')->call('togglePurchaseSearch')
+        ->set('searchPurchaseQuery', 'ح1-42')->assertSee('P1-42')->call('searchPurchase')
+        ->assertSet('currentPurchaseId', $purchase->id);
+});
+
 test('a product barcode scanned on an Arabic keyboard layout adds the product', function (): void {
     ProductBarcode::create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'barcode' => 'AB123']);
 
@@ -531,7 +558,7 @@ test('product history shows date quantity party and invoice links for both sales
     $purchase->items()->create(['product_id' => $this->product->id, 'quantity' => 10, 'unit_cost' => 2, 'subtotal' => 20]);
     Livewire::test('product-history')->dispatch('show-product-history', productId: $this->product->id)
         ->assertSet('showHistory', true)->assertSee('زبون الحركة')->assertSee('مورد الحركة')->assertSee('3.00')->assertSee('10.00')
-        ->assertSee(route('tenant.pos', ['invoice' => $order->id]), false)->assertSee(route('tenant.purchase-invoices', ['invoice' => $purchase->id]), false);
+        ->assertSee(route('tenant.pos', ['invoice' => $order->id]), false)->assertSee(route('tenant.purchase-invoices', ['purchase' => $purchase->id]), false);
     $purchase->delete();
     Livewire::test('product-history')->call('openHistory', $this->product->id)->assertDontSee('PUR-HISTORY');
 });

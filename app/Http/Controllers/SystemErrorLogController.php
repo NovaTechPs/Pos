@@ -14,7 +14,7 @@ class SystemErrorLogController extends Controller
      */
     public function __invoke(Request $request, SystemErrorLog $logs): Response
     {
-        abort_unless($request->user()?->isSaaSAdmin(), 403);
+        abort_unless($this->staffUser($request)->isSaaSAdmin(), 403);
         $files = $logs->files();
         $validated = $request->validate([
             'file' => ['nullable', 'string', Rule::in($files)],

@@ -5,11 +5,11 @@
     @include('layouts.partials.head')
 </head>
 
-<body data-workspace-context="{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}" class="{{ (request()->header('Sec-Fetch-Dest') === 'iframe') ? 'workspace-frame-body' : '' }} app-responsive pos-shell min-h-screen bg-zinc-100 dark:bg-zinc-900 antialiased">
+<body data-workspace-context="{{ session('active_tenant_id') }}:{{ session('active_branch_id') }}" class="{{ (request()->header('Sec-Fetch-Dest') === 'iframe') ? 'workspace-frame-body' : '' }} app-responsive pos-shell min-h-screen bg-(--ui-bg) antialiased">
 
     {{-- POS Header --}}
     @if (request()->header('Sec-Fetch-Dest') !== 'iframe')
-    <flux:header class="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <flux:header class="border-b border-(--ui-border) bg-(--ui-surface)">
         <div class="flex w-full items-center justify-between">
 
             {{-- Brand --}}
@@ -17,13 +17,13 @@
 
                 <x-app-logo href="{{ route('tenant.dashboard') }}" wire:navigate class="h-8" />
 
-                <div class="hidden border-s border-zinc-200 ps-4 dark:border-zinc-700 md:block">
+                <div class="hidden border-s border-(--ui-border) ps-4 md:block">
                     <flux:heading size="sm">
                         {{ __('Point of Sale') }}
                     </flux:heading>
                 </div>
 
-                <div class="hidden border-s border-zinc-200 ps-4 dark:border-zinc-700 md:block">
+                <div class="hidden border-s border-(--ui-border) ps-4 md:block">
                     <flux:sidebar.item icon="home" :href="route('tenant.dashboard')"
                         :current="request()->routeIs('tenant.dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
@@ -40,7 +40,7 @@
 
                 <flux:menu>
 
-                    <div class="px-3 py-2 text-xs text-zinc-500">
+                    <div class="px-3 py-2 text-xs text-(--ui-text-muted)">
                         {{ auth()->user()->email }}
                     </div>
 

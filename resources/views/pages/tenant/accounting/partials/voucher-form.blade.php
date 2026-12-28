@@ -127,7 +127,7 @@
                         التالي <flux:icon.chevron-left class="size-4" />
                     </button>
                 </div>
-                <form wire:submit="searchVoucherArchive" class="flex min-w-0 flex-1 items-center gap-1.5">
+                <form wire:submit="searchVoucherArchive" class="flex min-w-0 flex-1 items-center gap-1.5 max-sm:basis-full">
                     <input type="text" id="voucher-archive-search" data-voucher-archive-search wire:model="voucherArchiveSearch" maxlength="100" inputmode="search" autocomplete="off" aria-label="بحث في السندات السابقة" placeholder="رقم السند أو اسم الحساب أو الهاتف… (فارغ = كل السندات)" x-on:keydown.f7.window.prevent="$el.focus(); $el.select()" class="h-9 min-w-0 flex-1 rounded-lg border border-(--ui-border-strong) bg-(--ui-surface) px-3 text-sm outline-none focus:border-(--ui-primary) focus:ring-2 focus:ring-(--ui-primary)/30" />
                     <button type="submit" aria-keyshortcuts="F7" class="wp-btn wp-btn-secondary">
                         <flux:icon.magnifying-glass class="size-4" /> استعلام <kbd class="wp-kbd">F7</kbd>
@@ -165,7 +165,7 @@
                 >
 
                     @if ($isPayment && empty($purchaseId) && (! $paymentId || ! $voucherLocked))
-                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
+                    <div data-voucher-mode data-payment-kind class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-(--ui-primary)/30 bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
                             <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>
@@ -179,7 +179,7 @@
                         </div>
                     </div>
                     @elseif (!$paymentId)
-                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-md border border-[#bcd1fb] bg-wp-primary-soft px-3 py-1.5">
+                    <div data-voucher-mode class="flex items-center justify-between gap-3 rounded-md border border-(--ui-primary)/30 bg-wp-primary-soft px-3 py-1.5">
                         <div class="flex items-center gap-3">
                             <span class="inline-flex size-7 items-center justify-center rounded-md bg-wp-primary text-white"><flux:icon name="document-text" class="size-4" /></span>
                             <div>
@@ -239,12 +239,7 @@
                         <label for="voucher-expense-category" class="wp-label mb-1 block text-sm">
                             نوع المصروف <span class="text-(--ui-danger-text)">*</span>
                         </label>
-                        <select id="voucher-expense-category" wire:model="expenseCategory" class="wp-select text-sm font-semibold">
-                            <option value="">اختر نوع المصروف…</option>
-                            @foreach (\App\Models\Payment::EXPENSE_CATEGORIES as $category)
-                                <option value="{{ $category }}">{{ $category }}</option>
-                            @endforeach
-                        </select>
+                        <x-expense-category-search id="voucher-expense-category" model="expenseCategory" next="voucher-amount" class="wp-input font-semibold" />
                         @error('expenseCategory')
                             <p class="mt-1.5 text-xs text-(--ui-danger-text)">{{ $message }}</p>
                         @enderror
@@ -325,7 +320,7 @@
 
                                 </div>
 
-                                <div class="grid grid-cols-2 border-t border-{{ $accent }}-100 bg-white/70">
+                                <div class="grid grid-cols-2 border-t border-{{ $accent }}-100 bg-(--ui-surface)/70">
 
                                     <div class="p-3">
 
