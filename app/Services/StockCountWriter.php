@@ -85,7 +85,7 @@ class StockCountWriter
                         + ($pendingQuantities[(int) $item->product_id] ?? 0), 3);
                 }
                 $difference = round((float) $item->counted_quantity - $systemQuantity, 3);
-                $item->update(['system_quantity' => $systemQuantity, 'unit_cost' => (float) ($item->product?->cost_price ?? 0)]);
+                $item->update(['system_quantity' => $systemQuantity, 'unit_cost' => (float) ($item->product->cost_price ?? 0)]);
                 if (abs($difference) >= 0.0005) {
                     StockMovementContext::reference('stock_count', $count->id, fn () => $stock->increment('stock_quantity', $difference), $count->count_number);
                 }

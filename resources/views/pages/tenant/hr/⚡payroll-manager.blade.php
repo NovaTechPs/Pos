@@ -480,8 +480,8 @@
                     ->when(trim($this->employeeSearchFilter) !== '', function ($query): void {
                         $search = '%' . trim($this->employeeSearchFilter) . '%';
                         $query->where(function ($employee) use ($search): void {
-                            $employee->where('first_name', 'like', $search)->orWhere('last_name', 'like', $search)
-                                ->orWhere('employee_code', 'like', $search)->orWhere('phone', 'like', $search);
+                            $employee->whereLike('first_name', $search)->orWhereLike('last_name', $search)
+                                ->orWhereLike('employee_code', $search)->orWhereLike('phone', $search);
                         });
                     })
                     ->when(in_array($this->employeeStatusFilter, ['active', 'inactive'], true), fn ($query) => $query->where('is_active', $this->employeeStatusFilter === 'active'))

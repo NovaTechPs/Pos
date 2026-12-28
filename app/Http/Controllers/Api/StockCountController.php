@@ -96,7 +96,9 @@ class StockCountController extends Controller
         if (! ($data['approve'] ?? false)) {
             return $count;
         }
-        $pending = collect($data['items'])->mapWithKeys(fn (array $item): array => [(int) $item['product_id'] => (float) ($item['pending_quantity'] ?? 0)])->all();
+        /** @var array<int, array<string, mixed>> $items */
+        $items = $data['items'];
+        $pending = collect($items)->mapWithKeys(fn (array $item): array => [(int) $item['product_id'] => (float) ($item['pending_quantity'] ?? 0)])->all();
 
         return $this->writer->approve($count, $userId, $data['notes'] ?? null, OfflineSale::soldAt($data), $pending);
     }
@@ -127,7 +129,7 @@ class StockCountController extends Controller
             'approved_at' => $count->approved_at?->toISOString(),
             'items' => $items->map(function (StockCountItem $item) use ($approved, $stock): array {
                 $system = $approved ? (float) $item->system_quantity : (float) ($stock[$item->product_id] ?? 0);
-                $cost = $approved ? (float) $item->unit_cost : (float) ($item->product?->cost_price ?? 0);
+                $cost = $approved ? (float) $item->unit_cost : (float) ($item->product->cost_price ?? 0);
                 $difference = round((float) $item->counted_quantity - $system, 3);
 
                 return ['product_id' => (int) $item->product_id, 'name' => $item->product?->name, 'product_number' => $item->product?->product_number,

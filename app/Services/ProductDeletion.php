@@ -26,7 +26,8 @@ class ProductDeletion
             ProductBarcode::query()->where('tenant_id', $tenantId)->where('product_id', $product->id)->delete();
             $product->delete();
 
-            $images = is_array($product->images) ? $product->images : (json_decode($product->images ?? '[]', true) ?: []);
+            $saved = $product->getAttribute('images');
+            $images = is_array($saved) ? $saved : (json_decode($saved ?? '[]', true) ?: []);
             // Files do not come back with a rollback, so they go only once the deletion is saved.
             DB::afterCommit(fn () => Storage::disk('public')->delete(array_values(array_filter([$product->image, ...$images]))));
         });

@@ -14,6 +14,7 @@ use App\Services\OfflineSale;
 use App\Services\PrintPaper;
 use App\Services\ProductMovement;
 use App\Services\SalesInvoiceWriter;
+use App\Services\ScannedCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,12 +92,12 @@ class SalesInvoiceController extends Controller
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
             $query->where(function (Builder $query) use ($search, $like): void {
                 $query->whereInvoiceNumber($search, partial: true)
-                    ->orWhere('customer_name', 'like', $like)->orWhere('customer_phone', 'like', $like);
+                    ->orWhereLike('customer_name', $like)->orWhereLike('customer_phone', $like);
                 if (ctype_digit($search)) {
                     $query->orWhere('id', (int) $search);
                 }
             });
-            $query->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [$search]);
+            $query->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(ScannedCode::documentNumber($search))]);
         }
 
         return response()->json(['invoices' => $query->orderByDesc('id')->limit(100)->get()
@@ -211,7 +212,7 @@ class SalesInvoiceController extends Controller
     /** «حركة الصنف»: the product's last 100 sales, returns and purchases in the branch asked for, or the user's own. */
     public function movement(Request $request, int $product): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $validated = $request->validate(['branch_id' => ['nullable', 'integer']]);
         abort_unless(ProductMovement::allowed($user), 403);
         $branchId = isset($validated['branch_id']) ? (int) $validated['branch_id'] : $user->activeBranchId();

@@ -22,8 +22,8 @@ class StockMovementController extends Controller
             ->when($data['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->when($data['source_type'] ?? null, fn ($query, $type) => $query->where('source_type', $type))
             ->when($search !== '', fn ($query) => $query->whereHas('product', fn ($product) => $product->where(fn ($match) => $match
-                ->where('name', 'like', "%{$search}%")->orWhere('product_number', 'like', "%{$search}%")
-                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->where('barcode', 'like', "%{$search}%")))))
+                ->whereLike('name', "%{$search}%")->orWhereLike('product_number', "%{$search}%")
+                ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('tenant_id', $tenantId)->whereLike('barcode', "%{$search}%")))))
             ->with('product:id,name,product_number')->latest('id')->paginate((int) ($data['per_page'] ?? 50));
 
         return response()->json(['movements' => $movements->through(fn (StockMovement $movement): array => [

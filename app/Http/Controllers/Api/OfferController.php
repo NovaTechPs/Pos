@@ -23,7 +23,7 @@ class OfferController extends Controller
         $data = $request->validate(['branch_id' => ['required', 'integer'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:500']]);
         $offers = $this->offers($request)->with('product:id,name,product_number')->latest('created_at')->latest('id')
             ->paginate((int) ($data['per_page'] ?? 50));
-        $prices = BranchProduct::query()->where('tenant_id', $request->user()->tenant_id)->where('branch_id', $data['branch_id'])
+        $prices = BranchProduct::query()->where('tenant_id', $this->staffUser($request)->tenant_id)->where('branch_id', $data['branch_id'])
             ->whereIn('product_id', $offers->pluck('product_id'))->pluck('retail_price', 'product_id');
         $offers->each(fn (ProductOffer $offer) => $offer->setAttribute('retail_price', (float) ($prices[$offer->product_id] ?? 0)));
 
@@ -51,7 +51,7 @@ class OfferController extends Controller
 
     private function save(Request $request, ?int $offerId = null): ProductOffer
     {
-        $tenantId = (int) $request->user()->tenant_id;
+        $tenantId = (int) $this->staffUser($request)->tenant_id;
         $data = $request->validate([
             'branch_id' => ['required', 'integer'],
             // An offer stays with its product; a new one names it.
@@ -74,7 +74,7 @@ class OfferController extends Controller
             throw ValidationException::withMessages(['start_at' => 'يوجد عرض آخر متداخل لنفس الصنف والفرع في هذه الفترة.']);
         }
 
-        return $this->writer->save($tenantId, (int) $request->user()->id, [
+        return $this->writer->save($tenantId, (int) $this->staffUser($request)->id, [
             'branch_id' => (int) $data['branch_id'], 'product_id' => $productId,
             'offer_quantity' => $data['offer_quantity'], 'offer_price' => $data['offer_price'],
             'start_at' => $startAt, 'end_at' => $endAt, 'is_active' => (bool) $data['is_active'],
@@ -84,12 +84,12 @@ class OfferController extends Controller
     /** @return Builder<ProductOffer> */
     private function offers(Request $request): Builder
     {
-        return ProductOffer::query()->where('tenant_id', $request->user()->tenant_id)->where('branch_id', $request->integer('branch_id'));
+        return ProductOffer::query()->where('tenant_id', $this->staffUser($request)->tenant_id)->where('branch_id', $request->integer('branch_id'));
     }
 
     private function mayPrice(Request $request): bool
     {
-        return in_array($request->integer('branch_id'), $request->user()->priceEditableBranchIds((int) $request->user()->tenant_id), true);
+        return in_array($request->integer('branch_id'), $this->staffUser($request)->priceEditableBranchIds((int) $this->staffUser($request)->tenant_id), true);
     }
 
     private function ensureMayPrice(Request $request): void

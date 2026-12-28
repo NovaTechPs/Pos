@@ -135,11 +135,11 @@ new class extends Component
                 $query->where(function ($q) use ($search) {
                     $like = "%{$search}%";
                     $q->when(ctype_digit($search), fn ($numeric) => $numeric->where('id', (int) $search)->orWhere('subject_id', (int) $search))
-                        ->orWhere('action', 'like', $like)
-                        ->orWhere('subject_type', 'like', $like)
-                        ->orWhereRaw('CAST(new_values AS TEXT) LIKE ?', [$like])
-                        ->orWhereRaw('CAST(old_values AS TEXT) LIKE ?', [$like])
-                        ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', $like)->orWhere('email', 'like', $like));
+                        ->orWhereLike('action', $like)
+                        ->orWhereLike('subject_type', $like)
+                        ->orWhereLike('new_values', $like)
+                        ->orWhereLike('old_values', $like)
+                        ->orWhereHas('user', fn ($userQuery) => $userQuery->whereLike('name', $like)->orWhereLike('email', $like));
                 });
 
             })

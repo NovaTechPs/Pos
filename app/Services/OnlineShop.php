@@ -125,11 +125,12 @@ class OnlineShop
             ->when($categoryId, fn ($query) => $query->where('products.web_category_id', $categoryId))
             ->when($search !== '', fn ($query) => $query->where(function ($match) use ($search, $branch): void {
                 foreach (array_slice(array_filter(explode(' ', $search)), 0, 6) as $word) {
-                    $match->where(fn ($wordQuery) => $wordQuery->where('products.search_name', 'like', '%'.$word.'%')->orWhere('products.name', 'like', '%'.$word.'%'));
+                    $match->where(fn ($wordQuery) => $wordQuery->whereLike('products.search_name', '%'.$word.'%')->orWhereLike('products.name', '%'.$word.'%'));
                 }
-                $match->orWhere('products.product_number', $search)
+                // The search is in small letters by now, while item numbers are usually saved in capitals.
+                $match->orWhereRaw('LOWER(products.product_number) = ?', [$search])
                     ->orWhereExists(fn ($codes) => $codes->selectRaw('1')->from('product_barcodes')->whereColumn('product_barcodes.product_id', 'products.id')
-                        ->where('product_barcodes.tenant_id', $branch->tenant_id)->where('product_barcodes.barcode', $search));
+                        ->where('product_barcodes.tenant_id', $branch->tenant_id)->whereRaw('LOWER(product_barcodes.barcode) = ?', [$search]));
             }))
             ->orderByRaw('CASE WHEN branch_products.stock_quantity > 0 THEN 0 ELSE 1 END')->orderBy('products.name')
             ->limit($limit)

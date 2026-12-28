@@ -94,6 +94,18 @@ test('container applies migrations right after the pre-deploy backup without see
         ->and(strpos($deployTasks, 'php artisan migrate'))->toBeLessThan(strpos($deployTasks, 'php artisan optimize'));
 });
 
+test('container backs up with the PostgreSQL version of the live database and the GitHub check', function (): void {
+    $dockerfile = file_get_contents(base_path('Dockerfile'));
+    preg_match('/^ARG POSTGRES_VERSION=(\d+)\b/m', $dockerfile, $version);
+    preg_match_all('/image: postgres:(\d+)/', file_get_contents(base_path('.github/workflows/tests.yml')), $services);
+
+    // Debian's own "postgresql-client" is older than the live database, and pg_dump refuses to back up a newer server.
+    expect($version)->toHaveKey(1)
+        ->and($dockerfile)->toContain('"postgresql-client-$POSTGRES_VERSION"')
+        ->not->toMatch('/\bpostgresql-client\b(?!-)/')
+        ->and($services[1])->each->toBe($version[1]);
+});
+
 test('release migration selects only the grouped user id when checking duplicate employee accounts', function (): void {
     Schema::table('employees', fn (Blueprint $table) => $table->dropUnique('employees_user_id_unique'));
     DB::flushQueryLog();

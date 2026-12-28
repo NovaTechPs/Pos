@@ -194,13 +194,13 @@ class PosProductController extends Controller
         $product = Product::query()->where('tenant_id', $tenantId)->with('barcodes')->findOrFail($productId);
         $stock = BranchProduct::query()->where('tenant_id', $tenantId)->where('branch_id', $branchId)->where('product_id', $product->id)->first();
         $prices = (array) $request->input('branch_prices', []);
-        $prices[$branchId] = ($prices[$branchId] ?? []) + ['retail_price' => (float) ($stock?->retail_price ?? 0),
-            'wholesale_price' => (float) ($stock?->wholesale_price ?? 0),
-            'min_wholesale_quantity' => max(1, (int) ($stock?->min_wholesale_quantity ?? 1))];
+        $prices[$branchId] = ($prices[$branchId] ?? []) + ['retail_price' => (float) ($stock->retail_price ?? 0),
+            'wholesale_price' => (float) ($stock->wholesale_price ?? 0),
+            'min_wholesale_quantity' => max(1, (int) ($stock->min_wholesale_quantity ?? 1))];
         $request->merge(['branch_prices' => $prices] + $request->all() + [
             'name' => $product->name, 'category_id' => $product->category_id, 'web_category_id' => $product->web_category_id,
             'cost_price' => (float) $product->cost_price, 'show_in_website' => (bool) ($product->show_in_website ?? true),
-            'barcodes' => $product->barcodes->pluck('barcode')->all(), 'alert_quantity' => (float) ($stock?->alert_quantity ?? 5),
+            'barcodes' => $product->barcodes->pluck('barcode')->all(), 'alert_quantity' => (float) ($stock->alert_quantity ?? 5),
         ]);
     }
 

@@ -21,16 +21,16 @@ class AccountNoteController extends Controller
         $data = $request->validate(['type' => ['nullable', Rule::in(array_keys(AccountNote::TYPES))],
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $search = trim($data['search'] ?? '');
         $notes = AccountNote::query()->visibleTo($user)->where('account_notes.tenant_id', $user->tenant_id)
             ->with(['party:id,name', 'creator:id,name'])
             ->when($data['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($data['from'] ?? null, fn ($query, $from) => $query->whereDate('note_date', '>=', $from))
             ->when($data['to'] ?? null, fn ($query, $to) => $query->whereDate('note_date', '<=', $to))
-            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('note_number', 'like', "%{$search}%")
-                ->orWhere('notes', 'like', "%{$search}%")
-                ->orWhereHas('party', fn ($party) => $party->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))))
+            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->whereLike('note_number', "%{$search}%")
+                ->orWhereLike('notes', "%{$search}%")
+                ->orWhereHas('party', fn ($party) => $party->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%"))))
             ->latest('note_date')->latest('id')->paginate((int) ($data['per_page'] ?? 50))
             ->through(fn (AccountNote $note): array => $this->present($note));
 
@@ -40,7 +40,7 @@ class AccountNoteController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->refuseOnDevice();
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(AccountNote::TYPES))],
             'party_id' => ['required', 'integer', Rule::exists('parties', 'id')->where('tenant_id', $user->tenant_id)->whereNull('deleted_at')],
@@ -61,7 +61,7 @@ class AccountNoteController extends Controller
     public function destroy(Request $request, int $note): JsonResponse
     {
         $this->refuseOnDevice();
-        $saved = AccountNote::query()->visibleTo($request->user())->where('account_notes.tenant_id', $request->user()->tenant_id)->findOrFail($note);
+        $saved = AccountNote::query()->visibleTo($this->staffUser($request))->where('account_notes.tenant_id', $this->staffUser($request)->tenant_id)->findOrFail($note);
         $this->writer->delete($saved);
 
         return response()->json(['message' => 'تم حذف '.$saved->label().' رقم '.$saved->note_number.' وأُعيد رصيد الحساب كما كان.']);

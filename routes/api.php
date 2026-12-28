@@ -164,6 +164,7 @@ Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
     Route::post('/account-notes', [AccountNoteController::class, 'store'])->middleware(['can:accounting.notes.create', EnsureSaleIdempotency::class]);
     Route::delete('/account-notes/{note}', [AccountNoteController::class, 'destroy'])->whereNumber('note')->middleware('can:accounting.notes.delete');
     // A debit or credit note opened from a report or statement, and changed there.
+    Route::get('/account-notes/parties', [AccountNoteEditController::class, 'parties']);
     Route::get('/account-notes/{note}', [AccountNoteEditController::class, 'show'])->whereNumber('note');
     Route::put('/account-notes/{note}', [AccountNoteEditController::class, 'update'])->whereNumber('note');
     Route::post('/vouchers/payments', [VoucherController::class, 'storePayment'])->middleware(['can:accounting.payments.create', EnsureSaleIdempotency::class]);

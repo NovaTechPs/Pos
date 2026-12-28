@@ -11,7 +11,6 @@ use App\Services\EmployeeAttendanceService;
 use App\Services\EmployeeEarningsService;
 use App\Services\EmployeeTermsService;
 use App\Services\PayrollCalculatorService;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -155,6 +154,6 @@ test('approved payroll cannot be deleted even before its first payment', functio
     $period = workPeriod($this->employee, '2026-10-01', '2026-10-31');
     app(PayrollCalculatorService::class)->calculateForPeriod($period);
     $period->update(['status' => 'approved']);
-    expect(fn () => DB::table('employee_payrolls')->delete())->toThrow(QueryException::class);
+    expect(fn () => DB::table('employee_payrolls')->delete())->toBeRefusedByDatabase();
     expect(EmployeePayroll::count())->toBe(1);
 });

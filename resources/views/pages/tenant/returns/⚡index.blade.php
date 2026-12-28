@@ -317,7 +317,7 @@ new class extends Component
         $types = ['customer', 'supplier', 'both'];
         $this->partyResults = Party::query()->where('tenant_id', $this->tenantId())->whereIn('type', $types)
             ->where('is_active', true)->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%");
+                $query->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%");
             })->orderBy('name')->limit(10)->get(['id', 'name', 'phone', 'current_balance'])->toArray();
     }
 
@@ -393,9 +393,9 @@ new class extends Component
         $this->productResults = Product::query()->where('tenant_id', $tenantId)
             ->whereHas('branchProducts', fn ($query) => $query->where('branch_id', $branchId))
             ->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('product_number', 'like', "%{$search}%")
-                    ->orWhereHas('barcodes', fn ($barcodeQuery) => $barcodeQuery->where('barcode', 'like', "{$search}%"));
+                $query->whereLike('name', "%{$search}%")
+                    ->orWhereLike('product_number', "%{$search}%")
+                    ->orWhereHas('barcodes', fn ($barcodeQuery) => $barcodeQuery->whereLike('barcode', "{$search}%"));
             })->with(['branchProducts' => fn ($query) => $query->where('branch_id', $branchId)])
             ->orderBy('name')->limit(40)->get()->map(function (Product $product): array {
                 $stock = $product->branchProducts->first();
@@ -746,9 +746,9 @@ new class extends Component
         if ($search === '') {
             return null;
         }
-        $numbers = array_unique([$search, \App\Services\ScannedCode::documentNumber($search)]);
         $numberColumn = $this->kind === 'sale' ? 'invoice_number' : 'reference_number';
-        if ($this->returnQuery()->whereIn($numberColumn, $numbers)->exists()) {
+        $sameNumber = fn (Builder $query): Builder => $query->whereRaw("LOWER({$numberColumn}) IN (LOWER(?), LOWER(?))", [$search, \App\Services\ScannedCode::documentNumber($search)]);
+        if ($sameNumber($this->returnQuery())->exists()) {
             return null;
         }
         $deleted = $this->returnsInScope($this->kind === 'sale' ? 'orders' : 'deleted_purchase_returns');
@@ -756,7 +756,7 @@ new class extends Component
             app(\App\Services\DeletedInvoiceBin::class)->constrainOrderKind($deleted->whereNotNull('deleted_at'), 'sale_return');
         }
 
-        return $deleted->whereIn($numberColumn, $numbers)->value($numberColumn);
+        return $sameNumber($deleted)->value($numberColumn);
     }
 
     /** The rows of a returns table that the user may browse. */
@@ -848,15 +848,16 @@ new class extends Component
         return $this->returnQuery()->when($search !== '', function (Builder $query) use ($search, $numberColumn, $partyColumn): void {
             $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
             $query->where(function (Builder $matches) use ($search, $escaped, $numberColumn, $partyColumn): void {
-                $matches->whereRaw("{$numberColumn} LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
-                    ->orWhere($numberColumn, 'like', '%'.\App\Services\ScannedCode::documentNumber($search).'%')
+                $matches->whereRaw("LOWER({$numberColumn}) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%'])
+                    ->orWhereLike($numberColumn, '%'.\App\Services\ScannedCode::documentNumber($search).'%')
                     ->orWhereIn($partyColumn, DB::table('parties')->select('id')->where('tenant_id', $this->tenantId())
-                        ->where(fn (Builder $party) => $party->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])
-                            ->orWhereRaw("phone LIKE ? ESCAPE '!'", ['%'.$escaped.'%'])));
+                        ->where(fn (Builder $party) => $party->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%'])
+                            ->orWhereRaw("LOWER(phone) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%'])));
                 if (ctype_digit($search)) {
                     $matches->orWhere('id', (int) $search);
                 }
-            })->orderByRaw("CASE WHEN {$numberColumn} = ? THEN 0 ELSE 1 END", [\App\Services\ScannedCode::documentNumber($search)]);
+            })->orderByRaw("CASE WHEN {$numberColumn} = ? THEN 0 ELSE 1 END", [\App\Services\ScannedCode::documentNumber($search)])
+                ->orderByRaw("CASE WHEN LOWER({$numberColumn}) = LOWER(?) THEN 0 ELSE 1 END", [\App\Services\ScannedCode::documentNumber($search)]);
         })->orderByDesc('created_at')->orderByDesc('id');
     }
 

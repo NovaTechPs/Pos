@@ -16,13 +16,15 @@ use Illuminate\Support\Facades\DB;
  * Saves, changes and deletes purchase returns to a supplier («مردود مشتريات» of the returns page): the return, its
  * lines, the goods out of stock, the moving average cost, the supplier's balance and the money received back. Used by
  * the returns page and the apps, and by the central server for a return saved on a desktop device without internet.
+ *
+ * @phpstan-type ReturnData array{reference_number: string, date: string, party_id: int, discount_type: string, discount_rate: float,
+ *     tax_percent: float, paid: float, payment_method: string, notes: ?string,
+ *     lines: list<array{product_id: int, quantity: float, bonus?: float, price: float}>}
  */
 class PurchaseReturnWriter
 {
     /**
-     * @param  array{reference_number: string, date: string, party_id: int, discount_type: string, discount_rate: float,
-     *     tax_percent: float, paid: float, payment_method: string, notes: ?string,
-     *     lines: list<array{product_id: int, quantity: float, bonus?: float, price: float}>}  $data
+     * @param  ReturnData  $data
      *
      * @throws DomainException when the payment or discount exceeds the return, or stock does not hold its goods.
      */
@@ -86,14 +88,12 @@ class PurchaseReturnWriter
      * Replaces a saved return with $data (as in create(), its number included): what it did to the stock, the
      * cost, the supplier's balance and the money received is undone, then done again with the new lines.
      *
-     * @param  object  $old  its purchase_returns row
-     * @param  array{reference_number: string, date: string, party_id: int, discount_type: string, discount_rate: float,
-     *     tax_percent: float, paid: float, payment_method: string, notes: ?string,
-     *     lines: list<array{product_id: int, quantity: float, bonus?: float, price: float}>}  $data
+     * @param  \stdClass  $old  its purchase_returns row
+     * @param  ReturnData  $data
      *
      * @throws DomainException when the payment or discount exceeds the return, or stock does not hold its goods.
      */
-    public function update(object $old, int $branchId, ?int $userId, array $data): void
+    public function update(\stdClass $old, int $branchId, ?int $userId, array $data): void
     {
         $tenantId = (int) $old->tenant_id;
         DB::transaction(function () use ($old, $tenantId, $branchId, $userId, $data): void {
@@ -141,9 +141,9 @@ class PurchaseReturnWriter
     /**
      * Deletes a saved return and undoes what it did; the bin of deleted invoices keeps it to restore or copy.
      *
-     * @param  object  $old  its purchase_returns row
+     * @param  \stdClass  $old  its purchase_returns row
      */
-    public function delete(object $old, ?int $userId): void
+    public function delete(\stdClass $old, ?int $userId): void
     {
         $tenantId = (int) $old->tenant_id;
         DB::transaction(function () use ($old, $tenantId, $userId): void {
@@ -241,7 +241,7 @@ class PurchaseReturnWriter
         return $totals;
     }
 
-    /** @return Collection<int, object> */
+    /** @return Collection<int, \stdClass> */
     private function savedLines(int $tenantId, int $returnId): Collection
     {
         return DB::table('purchase_return_items')->where('tenant_id', $tenantId)->where('purchase_return_id', $returnId)->get();
@@ -262,11 +262,11 @@ class PurchaseReturnWriter
     /**
      * The old lines come back into the branch they left, the new ones leave theirs.
      *
-     * @param  Collection<int, object>  $oldLines
+     * @param  Collection<int, \stdClass>  $oldLines
      * @param  list<array{product_id: int, quantity: float, bonus: float, price: float}>  $lines
      * @return array<string, array{stock: BranchProduct, delta: float}>
      */
-    private function stockChanges(int $tenantId, object $old, Collection $oldLines, int $branchId, array $lines): array
+    private function stockChanges(int $tenantId, \stdClass $old, Collection $oldLines, int $branchId, array $lines): array
     {
         $changes = [];
         $add = function (int $branch, int $product, float $delta) use (&$changes, $tenantId): void {
@@ -301,9 +301,9 @@ class PurchaseReturnWriter
         }
     }
 
-    private function reverseBalance(object $old): void
+    private function reverseBalance(\stdClass $old): void
     {
-        $party = Party::query()->where('tenant_id', $old->tenant_id)->lockForUpdate()->findOrFail($old->supplier_id);
+        $party = Party::query()->where('tenant_id', $old->tenant_id)->lockForUpdate()->whereKey($old->supplier_id)->firstOrFail();
         app(PartyBalance::class)->applyPurchase($party, abs((float) $old->total) - abs((float) $old->paid_amount));
     }
 
@@ -313,7 +313,7 @@ class PurchaseReturnWriter
      * value is spread over all of them. Read before stock moves.
      *
      * @param  list<array{product_id: int, quantity: float, bonus: float, price: float}>  $lines
-     * @param  iterable<object>  $oldLines
+     * @param  iterable<\stdClass>  $oldLines
      * @return array{stock: array<int, float>, moves: array<int, list<array{0: float, 1: float}>>}|null
      */
     private function costPlan(int $tenantId, array $lines, iterable $oldLines = []): ?array

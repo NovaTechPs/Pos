@@ -48,7 +48,7 @@ test('offers always show and update only the selected branch retail price', func
     } else {
         $component->call('openCreateModal')->call('selectProduct', $product->id)->set('quantity', '3')->set('price', '45')->set('startAt', now()->format('Y-m-d\TH:i'))->set('hasEndDate', false);
     }
-    $component->assertSee('سعر التجزئة للفرع المحدد')->assertDontSee('تعديل سعر البيع لهذا الفرع')->assertSet('offerRetailPrice', '20')
+    $component->assertSee('سعر التجزئة للفرع المحدد')->assertDontSee('تعديل سعر البيع لهذا الفرع')->assertSet('offerRetailPrice', 20)
         ->set('offerRetailPrice', '25')
         ->call($page === 'products' ? 'saveOffer' : 'save')->assertHasNoErrors();
     expect(ProductOffer::query()->count())->toBe(1);
@@ -128,9 +128,9 @@ test('voucher print and download include the signed account balance', function (
 
 test('voucher downloads reject foreign records and wrong voucher types', function (): void {
     $other = Tenant::create(['name' => 'آخر']);
-    $voucher = Payment::create(['tenant_id' => $other->id, 'type' => 'receipt', 'amount' => 10, 'payment_date' => now(), 'payment_method' => 'cash', 'voucher_number' => 'FOREIGN']);
-    $this->get(route('tenant.vouchers.pdf', ['type' => 'receipt', 'paymentId' => $voucher->id]))->assertNotFound();
-    $voucher->update(['tenant_id' => $this->tenant->id]);
+    $foreign = Payment::create(['tenant_id' => $other->id, 'type' => 'receipt', 'amount' => 10, 'payment_date' => now(), 'payment_method' => 'cash', 'voucher_number' => 'FOREIGN']);
+    $this->get(route('tenant.vouchers.pdf', ['type' => 'receipt', 'paymentId' => $foreign->id]))->assertNotFound();
+    $voucher = Payment::create(['tenant_id' => $this->tenant->id, 'type' => 'receipt', 'amount' => 10, 'payment_date' => now(), 'payment_method' => 'cash', 'voucher_number' => 'OWN']);
     $this->get(route('tenant.vouchers.pdf', ['type' => 'payment', 'paymentId' => $voucher->id]))->assertNotFound();
     $this->user->update(['is_owner' => false]);
     $this->get(route('tenant.vouchers.pdf', ['type' => 'receipt', 'paymentId' => $voucher->id]))->assertForbidden();
@@ -155,8 +155,8 @@ test('editing an offer reloads the selected branch price and rejects invalid pri
     }
     $offer = ProductOffer::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'product_id' => $product->id, 'offer_quantity' => 3, 'offer_price' => 45, 'start_at' => now(), 'end_at' => null, 'is_active' => true]);
     $component = Livewire::test('pages::tenant.'.$page.'.index')->call($page === 'products' ? 'editOffer' : 'edit', $offer->id)
-        ->assertSet('offerRetailPrice', '20')->set($page === 'products' ? 'offerBranchId' : 'branchId', $otherBranch->id)
-        ->assertSet('offerRetailPrice', '30')->set('updateOfferRetailPrice', true)->set('offerRetailPrice', '-1')
+        ->assertSet('offerRetailPrice', 20)->set($page === 'products' ? 'offerBranchId' : 'branchId', $otherBranch->id)
+        ->assertSet('offerRetailPrice', 30)->set('updateOfferRetailPrice', true)->set('offerRetailPrice', '-1')
         ->call($page === 'products' ? 'saveOffer' : 'save')->assertHasErrors(['offerRetailPrice']);
     expect((float) $offer->fresh()->offer_price)->toBe(45.0);
     $component->set('offerRetailPrice', '33')->call($page === 'products' ? 'saveOffer' : 'save')->assertHasNoErrors();

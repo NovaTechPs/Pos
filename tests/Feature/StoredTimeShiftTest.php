@@ -5,7 +5,6 @@ use App\Models\BranchProduct;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Services\StoredTimeShift;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -55,14 +54,14 @@ test('stock movements are shifted although their guard forbids changes, and the 
     $product = Product::create(['tenant_id' => $tenant->id, 'name' => 'صنف', 'cost_price' => 1]);
     BranchProduct::create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'product_id' => $product->id, 'retail_price' => 2, 'stock_quantity' => 5]);
     $savedAt = (string) DB::table('stock_movements')->value('created_at');
-    expect(fn () => DB::table('stock_movements')->update(['created_at' => $savedAt]))->toThrow(QueryException::class);
+    expect(fn () => DB::table('stock_movements')->update(['created_at' => $savedAt]))->toBeRefusedByDatabase();
 
     app(StoredTimeShift::class)->shift('UTC', 'Asia/Hebron');
 
     expect((string) DB::table('stock_movements')->value('created_at'))
         ->toBe(Carbon::parse($savedAt, 'UTC')->setTimezone('Asia/Hebron')->format('Y-m-d H:i:s'))
         ->and(DB::table('stock_movements')->count())->toBe(1)
-        ->and(fn () => DB::table('stock_movements')->update(['created_at' => $savedAt]))->toThrow(QueryException::class);
+        ->and(fn () => DB::table('stock_movements')->update(['created_at' => $savedAt]))->toBeRefusedByDatabase();
 });
 
 test('times saved after the application already ran on Palestine time stay as they are', function (): void {

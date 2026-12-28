@@ -45,7 +45,7 @@ class PosProductSearch
                     $b->selectRaw('1')->from('product_barcodes as pb')
                         ->whereColumn('pb.product_id', 'products.id')
                         ->where('pb.tenant_id', $tenantId)
-                        ->whereRaw("pb.barcode LIKE ? ESCAPE '!'", [$prefix]);
+                        ->whereRaw("LOWER(pb.barcode) LIKE ? ESCAPE '!'", [$prefix]);
                 });
             if (ctype_digit($search) && strlen($search) < 18) {
                 $q->orWhere('products.id', (int) $search);
@@ -117,7 +117,7 @@ class PosProductSearch
                 SELECT 1 FROM product_barcodes AS ranked_barcodes
                 WHERE ranked_barcodes.product_id = products.id
                     AND ranked_barcodes.tenant_id = ?
-                    AND ranked_barcodes.barcode = ?
+                    AND LOWER(ranked_barcodes.barcode) = ?
             ) THEN 0 ELSE 1 END', [$tenantId, $search])
             ->orderByRaw('CASE WHEN LOWER(COALESCE(products.product_number, \'\')) = LOWER(?) THEN 0 ELSE 1 END', [$search]);
     }
@@ -158,7 +158,7 @@ class PosProductSearch
                 SELECT 1 FROM product_barcodes AS ranked_barcodes
                 WHERE ranked_barcodes.product_id = products.id
                     AND ranked_barcodes.tenant_id = ?
-                    AND ranked_barcodes.barcode LIKE ? ESCAPE \'!\'
+                    AND LOWER(ranked_barcodes.barcode) LIKE ? ESCAPE \'!\'
             ) THEN 0 ELSE 1 END', [$tenantId, $prefix])
             ->orderByRaw('CASE WHEN products.search_name = ? THEN 0 ELSE 1 END', [$search])
             ->orderByRaw("CASE WHEN products.search_name LIKE ? ESCAPE '!' THEN 0 ELSE 1 END", [$prefix]);

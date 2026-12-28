@@ -1,6 +1,9 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Pest\Expectation;
 use Tests\TestCase;
 
 /*
@@ -31,6 +34,14 @@ pest()->extend(TestCase::class)
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
+});
+
+/**
+ * The database must refuse the statement in the given closure. For a test that goes on using the database: the
+ * statement gets a savepoint of its own, because PostgreSQL refuses everything else in a transaction after an error.
+ */
+expect()->extend('toBeRefusedByDatabase', function (?string $message = null): Expectation {
+    return expect(fn () => DB::transaction($this->value))->toThrow(QueryException::class, $message);
 });
 
 /*

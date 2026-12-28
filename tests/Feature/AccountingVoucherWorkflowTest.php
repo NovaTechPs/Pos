@@ -869,6 +869,17 @@ test('a payment voucher can record an expense paid by card without touching any 
     expect($expense->fresh()->trashed())->toBeTrue()->and((float) $supplier->fresh()->current_balance)->toBe(300.0);
 });
 
+test('salaries can be recorded as an expense voucher, with a warning against recording them twice', function (): void {
+    Livewire::test('pages::tenant.accounting.payment')
+        ->call('setExpenseMode', true)
+        ->assertSeeHtml('data-expense-option="رواتب"')
+        ->assertSeeHtml('data-salary-expense-hint')
+        ->set('expenseCategory', 'رواتب')->set('amount', '900')
+        ->call('savePayment')->assertHasNoErrors();
+
+    expect(Payment::query()->sole())->expense_category->toBe('رواتب')->isExpense()->toBeTrue();
+});
+
 test('switching a saved supplier payment to an expense gives the supplier its amount back', function (): void {
     $supplier = Party::query()->create(['tenant_id' => $this->tenant->id, 'name' => 'مورد التحويل', 'type' => 'supplier', 'is_active' => true, 'current_balance' => 300]);
     $component = Livewire::test('pages::tenant.accounting.payment')

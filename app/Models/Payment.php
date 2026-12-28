@@ -30,7 +30,7 @@ class Payment extends Model
 
     /** Types offered for an expense voucher (a payment to no account) and for cash expenses at the POS. */
     public const EXPENSE_CATEGORIES = [
-        'دعاية وإعلان', 'إيجار', 'كهرباء', 'مياه', 'إنترنت واتصالات', 'صيانة', 'مواصلات',
+        'رواتب', 'دعاية وإعلان', 'إيجار', 'كهرباء', 'مياه', 'إنترنت واتصالات', 'صيانة', 'مواصلات',
         'ضيافة', 'رسوم بنكية', 'نثريات', 'أخرى',
     ];
 

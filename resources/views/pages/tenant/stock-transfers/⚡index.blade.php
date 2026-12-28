@@ -754,9 +754,9 @@ return new class extends Component {
 
                         $q->where(function ($sub) use ($word) {
 
-                            $sub->where('name', 'like', '%' . $word . '%')
-                                ->orWhere('product_number', 'like', '%' . $word . '%')
-                                ->orWhereHas('barcodes', fn ($barcode) => $barcode->where('barcode', 'like', '%' . $word . '%'));
+                            $sub->whereLike('name', '%' . $word . '%')
+                                ->orWhereLike('product_number', '%' . $word . '%')
+                                ->orWhereHas('barcodes', fn ($barcode) => $barcode->whereLike('barcode', '%' . $word . '%'));
 
                         });
 
@@ -789,11 +789,11 @@ return new class extends Component {
 
                 $q->where(function ($sub) use ($search) {
 
-                    $sub->where('transfer_number', 'like', '%' . $search . '%')
+                    $sub->whereLike('transfer_number', '%' . $search . '%')
 
-                        ->orWhereHas('fromBranch', fn ($b) => $b->where('name', 'like', '%' . $search . '%'))
+                        ->orWhereHas('fromBranch', fn ($b) => $b->whereLike('name', '%' . $search . '%'))
 
-                        ->orWhereHas('toBranch', fn ($b) => $b->where('name', 'like', '%' . $search . '%'));
+                        ->orWhereHas('toBranch', fn ($b) => $b->whereLike('name', '%' . $search . '%'));
 
                 });
 

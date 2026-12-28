@@ -477,14 +477,12 @@ new class extends Component
 
             $rolesQuery->where(function ($query) use ($search) {
                 $query
-                    ->where(
+                    ->whereLike(
                         'name',
-                        'like',
                         '%' . $search . '%'
                     )
-                    ->orWhere(
+                    ->orWhereLike(
                         'description',
-                        'like',
                         '%' . $search . '%'
                     );
             });
@@ -512,19 +510,16 @@ new class extends Component
 
             $permissionsQuery->where(function ($query) use ($search) {
                 $query
-                    ->where(
+                    ->whereLike(
                         'display_name',
-                        'like',
                         '%' . $search . '%'
                     )
-                    ->orWhere(
+                    ->orWhereLike(
                         'name',
-                        'like',
                         '%' . $search . '%'
                     )
-                    ->orWhere(
+                    ->orWhereLike(
                         'group',
-                        'like',
                         '%' . $search . '%'
                     );
             });

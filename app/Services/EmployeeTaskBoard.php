@@ -14,6 +14,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Employee tasks («مهام الموظفين») for the web page and the app: a manager sees and changes every task of the
  * store, an employee only sees and carries out their own.
+ *
+ * @phpstan-type TaskAttributes array{employee_id: int, title: string, description: ?string, priority: string, due_date: ?string}
+ * @phpstan-type RecurringAttributes array{employee_id: int, title: string, description: ?string, priority: string, frequency: string, weekdays?: ?array<int, string>, day_of_month?: ?int}
  */
 class EmployeeTaskBoard
 {
@@ -32,7 +35,10 @@ class EmployeeTaskBoard
         return $query->where('employee_id', $employeeId);
     }
 
-    /** @param Builder<EmployeeTask> $query @return Builder<EmployeeTask> */
+    /**
+     * @param  Builder<EmployeeTask>  $query
+     * @return Builder<EmployeeTask>
+     */
     public function filter(Builder $query, string $status, ?int $employeeId, string $search): Builder
     {
         $search = trim($search);
@@ -42,7 +48,7 @@ class EmployeeTaskBoard
             ->when(array_key_exists($status, EmployeeTask::STATUSES), fn (Builder $query) => $query->where('status', $status))
             ->when($employeeId, fn (Builder $query) => $query->where('employee_id', $employeeId))
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
-                ->where('title', 'like', '%'.$search.'%')->orWhere('description', 'like', '%'.$search.'%')))
+                ->whereLike('title', '%'.$search.'%')->orWhereLike('description', '%'.$search.'%')))
             ->orderByRaw("CASE status WHEN 'in_progress' THEN 0 WHEN 'pending' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END")
             ->orderByRaw('due_date IS NULL')
             ->orderBy('due_date')
@@ -64,7 +70,7 @@ class EmployeeTaskBoard
     /**
      * Saves a task, or changes the one with $id; steps that stay keep whether they are done.
      *
-     * @param  array{employee_id: int, title: string, description: ?string, priority: string, due_date: ?string}  $attributes
+     * @param  TaskAttributes  $attributes
      * @param  array<int, string>  $steps
      */
     public function save(User $user, array $attributes, array $steps, ?int $id = null): EmployeeTask
@@ -83,7 +89,7 @@ class EmployeeTaskBoard
     /**
      * Saves a repeated task, or changes the one with $id: a change applies to the tasks made from now on.
      *
-     * @param  array{employee_id: int, title: string, description: ?string, priority: string, frequency: string, weekdays?: ?array<int, string>, day_of_month?: ?int}  $attributes
+     * @param  RecurringAttributes  $attributes
      * @param  array<int, string>  $steps
      */
     public function saveRecurring(User $user, array $attributes, array $steps, ?int $id = null): EmployeeRecurringTask

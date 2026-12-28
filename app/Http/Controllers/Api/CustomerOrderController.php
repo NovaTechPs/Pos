@@ -32,7 +32,7 @@ class CustomerOrderController extends Controller
             ->when($status === 'open', fn (Builder $query) => $query->whereIn('status', CustomerOrder::OPEN))
             ->when(! in_array($status, ['open', 'all'], true), fn (Builder $query) => $query->where('status', $status))
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                ->where('reference', 'like', '%'.$search.'%')->orWhere('customer_name', 'like', '%'.$search.'%')))
+                ->whereLike('reference', '%'.$search.'%')->orWhereLike('customer_name', '%'.$search.'%')))
             ->with(['items', 'order:id,invoice_number', 'creator:id,name', 'branch:id,name'])
             ->orderByRaw("CASE status WHEN 'ready' THEN 0 WHEN 'waiting' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END")
             ->latest('id')->limit(100)->get();

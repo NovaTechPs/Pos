@@ -86,7 +86,7 @@ class DeletedInvoiceBin
                     ->tap(fn ($query) => $this->constrainOrderKind($query, $kind))
                     ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind]))
                     ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                        ->whereInvoiceNumber($search, partial: true)->orWhere('customer_name', 'like', '%'.$search.'%')))
+                        ->whereInvoiceNumber($search, partial: true)->orWhereLike('customer_name', '%'.$search.'%')))
                     ->when($from, fn ($query) => $query->whereDate('deleted_at', '>=', $from))
                     ->when($to, fn ($query) => $query->whereDate('deleted_at', '<=', $to))
                     ->with('branch:id,name')
@@ -111,8 +111,8 @@ class DeletedInvoiceBin
                 ->when($kind === 'purchase', fn ($query) => $query->whereNotNull('d.deleted_at'))
                 ->tap(fn ($query) => $this->dataScope->apply($query, $user, self::SCOPES[$kind], 'd.branch_id', 'd.created_by'))
                 ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                    ->where('d.'.$numberColumn, 'like', '%'.$search.'%')
-                    ->orWhere('d.'.$numberColumn, 'like', '%'.ScannedCode::documentNumber($search).'%')->orWhere('p.name', 'like', '%'.$search.'%')))
+                    ->whereLike('d.'.$numberColumn, '%'.$search.'%')
+                    ->orWhereLike('d.'.$numberColumn, '%'.ScannedCode::documentNumber($search).'%')->orWhereLike('p.name', '%'.$search.'%')))
                 ->when($from, fn ($query) => $query->whereDate('d.'.$deletedColumn, '>=', $from))
                 ->when($to, fn ($query) => $query->whereDate('d.'.$deletedColumn, '<=', $to))
                 ->orderByDesc('d.'.$deletedColumn)->limit(self::LIMIT)
@@ -140,7 +140,7 @@ class DeletedInvoiceBin
     }
 
     /** A deleted purchase invoice of the store that the user may see. */
-    public function trashedPurchase(User $user, int $tenantId, int $purchaseId): ?object
+    public function trashedPurchase(User $user, int $tenantId, int $purchaseId): ?\stdClass
     {
         $purchase = DB::table('purchases')->where('tenant_id', $tenantId)->whereNotNull('deleted_at')->where('id', $purchaseId)->first();
 
@@ -148,7 +148,7 @@ class DeletedInvoiceBin
     }
 
     /** A deleted purchase return kept in the bin that the user may see. */
-    public function deletedPurchaseReturn(User $user, int $tenantId, int $id): ?object
+    public function deletedPurchaseReturn(User $user, int $tenantId, int $id): ?\stdClass
     {
         $return = DB::table('deleted_purchase_returns')->where('tenant_id', $tenantId)->where('id', $id)->first();
 

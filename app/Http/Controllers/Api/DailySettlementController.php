@@ -62,7 +62,7 @@ class DailySettlementController extends Controller
             'closed_by' => $settlement?->user?->name,
             'shifts' => $day['shifts']->map(fn (Shift $shift): array => [
                 'id' => (int) $shift->id, 'user' => $shift->user?->name, 'status' => $shift->status,
-                'opened_at' => $shift->opened_at?->format('H:i'), 'closed_at' => $shift->closed_at?->format('H:i'),
+                'opened_at' => $shift->opened_at->format('H:i'), 'closed_at' => $shift->closed_at?->format('H:i'),
                 'opening_cash' => (float) $shift->opening_cash, 'total_sales' => (float) $shift->total_sales,
                 'total_returns' => (float) $shift->total_returns, 'actual_cash' => (float) $shift->actual_cash,
                 'difference' => (float) $shift->difference,

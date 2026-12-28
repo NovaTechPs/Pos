@@ -110,7 +110,7 @@ new #[Title('Employee Tasks')] class extends Component
         return EmployeeRecurringTask::query()
             ->with('employee:id,first_name,last_name,employee_code')
             ->when($this->employeeFilter, fn (Builder $query) => $query->where('employee_id', $this->employeeFilter))
-            ->when(trim($this->search) !== '', fn (Builder $query) => $query->where('title', 'like', '%'.trim($this->search).'%'))
+            ->when(trim($this->search) !== '', fn (Builder $query) => $query->whereLike('title', '%'.trim($this->search).'%'))
             ->orderByDesc('is_active')
             ->orderBy('title')
             ->get();

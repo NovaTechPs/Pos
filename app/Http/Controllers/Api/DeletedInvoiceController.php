@@ -22,7 +22,7 @@ class DeletedInvoiceController extends Controller
     {
         $data = $request->validate(['kind' => ['nullable', Rule::in(array_keys(DeletedInvoiceBin::KINDS))],
             'search' => ['nullable', 'string', 'max:100'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $kinds = $this->bin->kindsFor($user);
         abort_if($kinds === [], 403, 'لا تملك صلاحية استرجاع الفواتير المحذوفة.');
 
@@ -35,9 +35,9 @@ class DeletedInvoiceController extends Controller
 
     public function show(Request $request, string $kind, int $id): JsonResponse
     {
-        $document = $this->restorer->document($request->user(), $kind, $id);
+        $document = $this->restorer->document($this->staffUser($request), $kind, $id);
         abort_unless($document !== null, 404, 'الفاتورة المحذوفة غير موجودة أو ليست ضمن نطاقك.');
-        if (! $request->user()->can('products.cost.view')) {
+        if (! $this->staffUser($request)->can('products.cost.view')) {
             $document['lines'] = array_map(fn (array $line): array => array_diff_key($line, ['cost' => true]), $document['lines']);
         }
 
@@ -54,7 +54,7 @@ class DeletedInvoiceController extends Controller
             'paid' => ['nullable', 'numeric', 'min:0', 'max:999999999', 'decimal:0,2'],
             'payment_method' => ['nullable', 'in:cash,card,bank_transfer,cheque'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_unless($user->can(DeletedInvoiceBin::PERMISSIONS[$kind]), 403);
         if ($kind === 'sale' && (float) ($data['paid'] ?? 0) > 0) {
             abort_unless($user->can('accounting.receipt.create'), 403, 'لا تملك صلاحية إنشاء سند قبض.');
@@ -80,7 +80,7 @@ class DeletedInvoiceController extends Controller
     public function sales(Request $request): JsonResponse
     {
         $data = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
 
         return response()->json(['invoices' => $this->bin->list($user, (int) $user->tenant_id, ['kind' => 'sale'] + $data)->map(fn (array $row): array => [
             'id' => $row['id'], 'invoice_number' => $row['number'], 'customer_name' => $row['party'], 'branch_name' => $row['branch'],

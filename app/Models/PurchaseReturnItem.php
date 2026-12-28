@@ -6,6 +6,7 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** @property float|string $bonus_quantity */
 class PurchaseReturnItem extends Model
 {
     use BelongsToTenant;

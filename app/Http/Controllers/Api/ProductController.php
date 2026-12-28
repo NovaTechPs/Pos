@@ -25,7 +25,7 @@ class ProductController extends Controller
             'sort' => ['nullable', 'in:number,number_desc,name,latest'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $tenantId = (int) $user->tenant_id;
         $branchId = (int) $data['branch_id'];
         $search = $productSearch->normalize((string) ($data['search'] ?? ''));
@@ -46,7 +46,7 @@ class ProductController extends Controller
                     'available' => $stock->where('stock_quantity', '>', 0),
                     'empty' => $stock->where('stock_quantity', '<=', 0),
                     'low' => $stock->whereColumn('stock_quantity', '<=', 'alert_quantity'),
-                    'unpriced' => $stock->where('retail_price', '<=', 0),
+                    default => $stock->where('retail_price', '<=', 0), // unpriced
                 };
             }));
 
@@ -65,8 +65,8 @@ class ProductController extends Controller
                 'barcodes' => $product->barcodes->pluck('barcode')->values(),
                 'cost_price' => $seesCost ? (float) $product->cost_price : null,
                 'show_in_website' => (bool) ($product->show_in_website ?? true),
-                'retail_price' => (float) ($stock?->retail_price ?? 0), 'wholesale_price' => (float) ($stock?->wholesale_price ?? 0),
-                'stock_quantity' => (float) ($stock?->stock_quantity ?? 0), 'alert_quantity' => (float) ($stock?->alert_quantity ?? 0)];
+                'retail_price' => (float) ($stock->retail_price ?? 0), 'wholesale_price' => (float) ($stock->wholesale_price ?? 0),
+                'stock_quantity' => (float) ($stock->stock_quantity ?? 0), 'alert_quantity' => (float) ($stock->alert_quantity ?? 0)];
         });
 
         return response()->json(['products' => $products, 'can_view_cost' => $seesCost]);
@@ -76,7 +76,7 @@ class ProductController extends Controller
     {
         abort_if(app(DeviceRecords::class)->enabled(), 422, 'على هذا الجهاز تُضاف الأصناف وتُعدَّل أسعارها فقط؛ احذف الأصناف من النظام المركزي.');
         try {
-            $deletion->delete((int) $request->user()->tenant_id, $product);
+            $deletion->delete((int) $this->staffUser($request)->tenant_id, $product);
         } catch (DomainException $exception) {
             abort(422, $exception->getMessage());
         }

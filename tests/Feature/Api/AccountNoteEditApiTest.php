@@ -45,6 +45,39 @@ test('a credit note change lowers what the customer owes by the new amount', fun
     expect((float) $this->customer->fresh()->current_balance)->toBe(-30.0);
 });
 
+test('a note moves to another account, returning the first balance and charging the new one', function (): void {
+    $note = ($this->note)(AccountNote::DEBIT, 40);
+    $supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'مورد البدر', 'type' => 'supplier', 'opening_balance' => 100, 'current_balance' => 100]);
+    Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب موقوف', 'type' => 'customer', 'is_active' => false]);
+
+    $this->getJson('/api/account-notes/parties')->assertOk()->assertJsonCount(2, 'parties')->assertJsonFragment(['name' => 'مورد البدر']);
+    $this->getJson("/api/account-notes/{$note->id}")->assertOk()->assertJsonPath('note.party_id', $this->customer->id);
+    $this->putJson("/api/account-notes/{$note->id}", ['party_id' => $supplier->id, 'amount' => 25, 'note_date' => '2026-12-01'])
+        ->assertOk()->assertJsonPath('note.party', 'مورد البدر')->assertJsonPath('note.party_id', $supplier->id);
+
+    expect((float) $this->customer->fresh()->current_balance)->toBe(0.0)
+        ->and((float) $supplier->fresh()->current_balance)->toBe(75.0)
+        ->and($note->fresh()->note_number)->toBe($note->note_number);
+});
+
+test('a note cannot move to a stopped account or one of another store', function (): void {
+    $note = ($this->note)(AccountNote::DEBIT, 40);
+    $stopped = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'حساب موقوف', 'type' => 'customer', 'is_active' => false]);
+    $other = Tenant::create(['name' => 'متجر آخر', 'is_active' => true]);
+    $foreign = Party::create(['tenant_id' => $other->id, 'name' => 'زبون غريب', 'type' => 'customer']);
+
+    foreach ([$stopped, $foreign] as $party) {
+        $this->putJson("/api/account-notes/{$note->id}", ['party_id' => $party->id, 'amount' => 25, 'note_date' => '2026-12-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors('party_id');
+    }
+    expect($note->fresh()->party_id)->toBe($this->customer->id)
+        ->and((float) $this->customer->fresh()->current_balance)->toBe(40.0);
+
+    // A note already on an account stopped since keeps it.
+    $this->customer->update(['is_active' => false]);
+    $this->putJson("/api/account-notes/{$note->id}", ['party_id' => $this->customer->id, 'amount' => 25, 'note_date' => '2026-12-01'])->assertOk();
+});
+
 test('notes of another store, and users without the permission, are refused', function (): void {
     $note = ($this->note)(AccountNote::DEBIT, 40);
     $other = Tenant::create(['name' => 'متجر آخر', 'is_active' => true]);
@@ -54,5 +87,6 @@ test('notes of another store, and users without the permission, are refused', fu
 
     $cashier = User::factory()->create(['tenant_id' => $this->tenant->id, 'type' => 'tenant_user', 'is_owner' => false, 'is_active' => true, 'branch_id' => $this->branch->id]);
     $this->actingAs($cashier)->putJson("/api/account-notes/{$note->id}", ['amount' => 1, 'note_date' => '2026-12-01'])->assertForbidden();
+    $this->actingAs($cashier)->getJson('/api/account-notes/parties')->assertForbidden();
     expect((float) $note->fresh()->amount)->toBe(40.0);
 });

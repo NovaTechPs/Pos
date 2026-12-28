@@ -26,13 +26,13 @@ class StockVoucherController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
         $search = trim($data['search'] ?? '');
-        $vouchers = StockVoucher::query()->where('tenant_id', $request->user()->tenant_id)->where('branch_id', $data['branch_id'])
+        $vouchers = StockVoucher::query()->where('tenant_id', $this->staffUser($request)->tenant_id)->where('branch_id', $data['branch_id'])
             ->when($data['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($data['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($data['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
-            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('voucher_number', 'like', "%{$search}%")
-                ->orWhereHas('items.product', fn ($product) => $product->where('name', 'like', "%{$search}%")
-                    ->orWhere('product_number', 'like', "%{$search}%"))))
+            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->whereLike('voucher_number', "%{$search}%")
+                ->orWhereHas('items.product', fn ($product) => $product->whereLike('name', "%{$search}%")
+                    ->orWhereLike('product_number', "%{$search}%"))))
             ->with(self::RELATIONS)->latest('id')->paginate((int) ($data['per_page'] ?? 50));
 
         return response()->json(['vouchers' => $vouchers]);
@@ -42,7 +42,7 @@ class StockVoucherController extends Controller
     {
         $data = $this->validated($request);
         $voucher = DB::transaction(function () use ($request, $data): StockVoucher {
-            $voucher = $this->writer->save($request->user(), (int) $data['branch_id'], $data['type'], $data['notes'] ?? null,
+            $voucher = $this->writer->save($this->staffUser($request), (int) $data['branch_id'], $data['type'], $data['notes'] ?? null,
                 $data['items'], createdAt: OfflineSale::soldAt($data));
             $this->deviceRecords->queueStockVoucher($voucher);
 
@@ -56,7 +56,7 @@ class StockVoucherController extends Controller
     {
         $this->refuseOnDevice('عدّل سندات المخزون من النظام المركزي بعد ترحيلها.');
         $data = $this->validated($request);
-        $saved = $this->writer->save($request->user(), (int) $data['branch_id'], $data['type'], $data['notes'] ?? null,
+        $saved = $this->writer->save($this->staffUser($request), (int) $data['branch_id'], $data['type'], $data['notes'] ?? null,
             $data['items'], $this->find($request, $voucher));
 
         return response()->json(['message' => 'تم تعديل السند '.$saved->voucher_number.' بنجاح.', 'voucher' => $saved->load(self::RELATIONS)]);
@@ -84,7 +84,7 @@ class StockVoucherController extends Controller
             'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
             'offline_sold_at' => ['nullable', 'date'],
         ]);
-        $known = Product::query()->where('tenant_id', $request->user()->tenant_id)
+        $known = Product::query()->where('tenant_id', $this->staffUser($request)->tenant_id)
             ->whereIn('id', array_column($data['items'], 'product_id'))->count();
         if ($known !== count($data['items'])) {
             throw ValidationException::withMessages(['items' => 'أحد أصناف السند غير موجود. حدّث الأصناف وأعد المحاولة.']);
@@ -95,7 +95,7 @@ class StockVoucherController extends Controller
 
     private function find(Request $request, int $voucher): StockVoucher
     {
-        return StockVoucher::query()->where('tenant_id', $request->user()->tenant_id)
+        return StockVoucher::query()->where('tenant_id', $this->staffUser($request)->tenant_id)
             ->where('branch_id', $request->integer('branch_id'))->findOrFail($voucher);
     }
 

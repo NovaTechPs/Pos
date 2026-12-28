@@ -40,20 +40,20 @@ class PayrollController extends Controller
     {
         $data = $request->validate(['employee_id' => ['required', 'integer'], 'month' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')]],
             ['month.before_or_equal' => 'اختر الشهر الحالي أو شهرًا سابقًا.']);
-        $ledger = $this->desk->ledger(Employee::query()->findOrFail($data['employee_id']), $data['month']);
+        $ledger = $this->desk->ledger(Employee::query()->whereKey($data['employee_id'])->firstOrFail(), $data['month']);
         $shown = ['month', 'daily_rate', 'actual_worked_days', 'paid_leave_days', 'unpaid_absent_days', 'earned_salary', 'bonuses', 'deductions',
             'advances', 'net_due', 'payments', 'carryover_balance', 'remaining'];
 
         return response()->json(['ledger' => array_intersect_key($ledger, array_flip($shown)) + [
             'employee_name' => $this->name($ledger['employee']),
             'history' => $ledger['history']->map(fn (EmployeePayment $payment): array => ['id' => $payment->id, 'amount' => (float) $payment->amount,
-                'date' => $payment->payment_date?->toDateString(), 'method' => $payment->payment_method, 'notes' => $payment->notes])->all(),
+                'date' => $payment->payment_date->toDateString(), 'method' => $payment->payment_method, 'notes' => $payment->notes])->all(),
         ]]);
     }
 
     public function periods(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->staffUser($request);
 
         return response()->json([
             'periods' => PayrollPeriod::query()->withCount('employeePayrolls')->withSum('employeePayrolls', 'net_salary')->withSum('employeePayrolls', 'paid_amount')
@@ -146,7 +146,7 @@ class PayrollController extends Controller
 
     public function storeRequest(Request $request, string $type): JsonResponse
     {
-        $employee = ['required', 'integer', Rule::exists('employees', 'id')->where('tenant_id', $request->user()->tenant_id)];
+        $employee = ['required', 'integer', Rule::exists('employees', 'id')->where('tenant_id', $this->staffUser($request)->tenant_id)];
         if ($type === 'leave') {
             $saved = $this->desk->recordLeave($request->validate(['employee_id' => $employee, 'type' => ['required', 'in:annual,sick,unpaid,emergency'],
                 'start_date' => ['required', 'date_format:Y-m-d'], 'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
@@ -186,7 +186,7 @@ class PayrollController extends Controller
         $data = $request->validate(['branch_id' => ['nullable', 'integer'], 'worker_name' => ['required', 'string', 'max:150'], 'worker_phone' => ['nullable', 'string', 'max:30'],
             'employee_id' => ['nullable', 'integer'], 'title' => ['required', 'string', 'max:150'], 'job_date' => ['required', 'date_format:Y-m-d'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999', 'decimal:0,2'], 'payment_method' => ['required', self::METHODS], 'notes' => ['nullable', 'string', 'max:2000']]);
-        $job = $this->desk->addCasualJob($request->user(), isset($data['branch_id']) ? (int) $data['branch_id'] : $request->user()->activeBranchId(), $data);
+        $job = $this->desk->addCasualJob($this->staffUser($request), isset($data['branch_id']) ? (int) $data['branch_id'] : $this->staffUser($request)->activeBranchId(), $data);
 
         return response()->json(['message' => 'تم تسجيل أجرة '.$job->worker_name.' ودفعها بسند صرف.', 'job' => $this->presentJob($job)], 201);
     }
@@ -231,7 +231,7 @@ class PayrollController extends Controller
     private function presentAdjustment(EmployeeBonus|EmployeeDeduction $entry, string $kind): array
     {
         return ['id' => $entry->id, 'kind' => $kind, 'employee_id' => (int) $entry->employee_id, 'employee_name' => $this->name($entry->employee),
-            'category' => $kind === 'deduction' ? $entry->category : null, 'amount' => (float) $entry->amount, 'date' => $this->day($entry->date), 'reason' => $entry->reason];
+            'category' => $entry instanceof EmployeeDeduction ? $entry->category : null, 'amount' => (float) $entry->amount, 'date' => $this->day($entry->date), 'reason' => $entry->reason];
     }
 
     /** @return array<string, mixed> */
@@ -249,7 +249,7 @@ class PayrollController extends Controller
     private function presentJob(CasualJob $job): array
     {
         return ['id' => $job->id, 'worker_name' => $job->worker_name, 'worker_phone' => $job->worker_phone, 'title' => $job->title,
-            'job_date' => $job->job_date?->toDateString(), 'amount' => (float) $job->amount, 'payment_method' => $job->payment_method, 'notes' => $job->notes];
+            'job_date' => $job->job_date->toDateString(), 'amount' => (float) $job->amount, 'payment_method' => $job->payment_method, 'notes' => $job->notes];
     }
 
     private function name(?Employee $employee): string

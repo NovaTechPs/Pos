@@ -32,25 +32,25 @@ class PurchaseReturnController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
         $search = trim($data['search'] ?? '');
-        $query = PurchaseReturn::query()->where('tenant_id', $request->user()->tenant_id)->where('branch_id', $data['branch_id'])
+        $query = PurchaseReturn::query()->where('tenant_id', $this->staffUser($request)->tenant_id)->where('branch_id', $data['branch_id'])
             ->whereNull('purchase_id')
             ->when($data['payment_method'] ?? null, fn ($query, $method) => $query->where('payment_method', $method))
             ->when($data['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($data['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
-            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('reference_number', 'like', "%{$search}%")
-                ->orWhereHas('supplier', fn ($party) => $party->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))));
-        $this->scope->apply($query, $request->user(), 'returns');
+            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->whereLike('reference_number', "%{$search}%")
+                ->orWhereHas('supplier', fn ($party) => $party->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%"))));
+        $this->scope->apply($query, $this->staffUser($request), 'returns');
         $returns = $query->with(['supplier:id,name', 'items'])->latest('created_at')->latest('id')->paginate((int) ($data['per_page'] ?? 50));
-        $names = $this->productNames((int) $request->user()->tenant_id, $returns->getCollection()->flatMap->items->pluck('product_id')->all());
+        $names = $this->productNames((int) $this->staffUser($request)->tenant_id, $returns->getCollection()->flatMap->items->pluck('product_id')->all());
 
-        return response()->json(['returns' => $returns->through(fn (PurchaseReturn $return): array => $this->present($request->user(), $return, $names))]);
+        return response()->json(['returns' => $returns->through(fn (PurchaseReturn $return): array => $this->present($this->staffUser($request), $return, $names))]);
     }
 
     /** What may still be returned to one party, and at which price. */
     public function returnable(Request $request): JsonResponse
     {
         $data = $request->validate(['branch_id' => ['required', 'integer'], 'party_id' => ['required', 'integer'], 'except' => ['nullable', 'integer']]);
-        $tenantId = (int) $request->user()->tenant_id;
+        $tenantId = (int) $this->staffUser($request)->tenant_id;
         Party::query()->where('tenant_id', $tenantId)->findOrFail($data['party_id']);
         $remaining = $this->writer->returnable($tenantId, (int) $data['party_id'], null, isset($data['except']) ? (int) $data['except'] : null);
 
@@ -65,7 +65,7 @@ class PurchaseReturnController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         abort_if(! DataScope::unrestricted($user) && ! in_array((int) $data['branch_id'], $this->scope->creatableBranchIds($user, 'returns'), true),
             403, DataScope::refusal('returns'));
         $id = $this->saving(fn (): int => DB::transaction(function () use ($user, $data): int {
@@ -85,7 +85,7 @@ class PurchaseReturnController extends Controller
     {
         abort_if($this->deviceRecords->enabled(), 422, 'على هذا الجهاز يُسجَّل المردود الجديد فقط. تعديل المرتجعات المحفوظة من النظام المركزي.');
         $data = $this->validated($request);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $saved = $this->changeable($request, $return);
         $this->saving(fn () => DB::transaction(function () use ($user, $data, $saved): void {
             $this->ensureReturnable((int) $user->tenant_id, $data, (int) $saved->id);
@@ -101,15 +101,24 @@ class PurchaseReturnController extends Controller
         abort_if($this->deviceRecords->enabled(), 422, 'احذف المردود من النظام المركزي بعد ترحيله، مثل الفواتير المحفوظة.');
         $request->validate(['branch_id' => ['required', 'integer']]);
         $saved = $this->changeable($request, $return);
-        $this->saving(fn () => $this->writer->delete((object) $saved->getAttributes(), (int) $request->user()->id));
+        $this->saving(fn () => $this->writer->delete((object) $saved->getAttributes(), (int) $this->staffUser($request)->id));
 
         return response()->json(['message' => 'تم حذف المردود وعكس أثره على المخزون والرصيد.']);
     }
 
-    /** @return array<string, mixed> what PurchaseReturnWriter takes, without the number */
+    /**
+     * What PurchaseReturnWriter takes, without the number.
+     *
+     * @return array{branch_id: int, date: string, party_id: int, discount_type: string, discount_rate: float, tax_percent: float,
+     *     paid: float, payment_method: string, notes: ?string, lines: list<array{product_id: int, quantity: float, bonus?: float, price: float}>}
+     */
     private function validated(Request $request): array
     {
-        $tenantId = (int) $request->user()->tenant_id;
+        $tenantId = (int) $this->staffUser($request)->tenant_id;
+        /**
+         * @var array{branch_id: int, date: string, party_id: int, discount_type: string, discount_rate: float, tax_percent: float,
+         *     paid: float, payment_method: string, notes?: ?string, items: array<int, array{product_id: int, quantity: float, bonus?: float, price: float}>} $data
+         */
         $data = $request->validate([
             'branch_id' => ['required', 'integer'],
             'party_id' => ['required', 'integer', Rule::exists('parties', 'id')->where('tenant_id', $tenantId)->where('is_active', true)->whereNull('deleted_at')],
@@ -150,10 +159,10 @@ class PurchaseReturnController extends Controller
 
     private function changeable(Request $request, int $id): PurchaseReturn
     {
-        $query = PurchaseReturn::query()->where('tenant_id', $request->user()->tenant_id)->where('branch_id', $request->integer('branch_id'))->whereNull('purchase_id');
-        $this->scope->apply($query, $request->user(), 'returns');
+        $query = PurchaseReturn::query()->where('tenant_id', $this->staffUser($request)->tenant_id)->where('branch_id', $request->integer('branch_id'))->whereNull('purchase_id');
+        $this->scope->apply($query, $this->staffUser($request), 'returns');
         $return = $query->findOrFail($id);
-        abort_unless($this->mayChange($request->user(), $return), 403, DataScope::refusal('returns'));
+        abort_unless($this->mayChange($this->staffUser($request), $return), 403, DataScope::refusal('returns'));
 
         return $return;
     }

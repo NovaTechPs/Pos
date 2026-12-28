@@ -265,27 +265,23 @@ new class extends Component
 
                     $query->where(function ($query) use ($search) {
                         $query
-                            ->where(
+                            ->whereLike(
                                 'name',
-                                'like',
                                 "%{$search}%"
                             )
 
-                            ->orWhere(
+                            ->orWhereLike(
                                 'domain',
-                                'like',
                                 "%{$search}%"
                             )
 
-                            ->orWhere(
+                            ->orWhereLike(
                                 'phone',
-                                'like',
                                 "%{$search}%"
                             )
 
-                            ->orWhere(
+                            ->orWhereLike(
                                 'address',
-                                'like',
                                 "%{$search}%"
                             );
                     });

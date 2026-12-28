@@ -44,11 +44,11 @@ new class extends Component
                 ->join('products as searched_products', 'searched_products.id', '=', 'stock_movements.product_id')
                 ->where('searched_products.tenant_id', $tenantId)
                 ->where(fn ($productQuery) => $productQuery
-                    ->where('searched_products.name', 'like', "%{$search}%")
-                    ->orWhere('searched_products.product_number', 'like', "%{$search}%")
+                    ->whereLike('searched_products.name', "%{$search}%")
+                    ->orWhereLike('searched_products.product_number', "%{$search}%")
                     ->orWhereExists(fn ($barcodes) => $barcodes->selectRaw('1')->from('product_barcodes')
                         ->whereColumn('product_barcodes.product_id', 'searched_products.id')
-                        ->where('product_barcodes.tenant_id', $tenantId)->where('product_barcodes.barcode', 'like', "%{$search}%"))
+                        ->where('product_barcodes.tenant_id', $tenantId)->whereLike('product_barcodes.barcode', "%{$search}%"))
                 ));
         return $this->view([
             'movements' => $query->with(['product', 'branch'])->latest('id')->paginate(30),

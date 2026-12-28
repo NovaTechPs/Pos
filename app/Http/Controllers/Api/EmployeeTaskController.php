@@ -14,7 +14,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** The employee tasks page («مهام الموظفين») for the apps. */
+/**
+ * The employee tasks page («مهام الموظفين») for the apps.
+ *
+ * @phpstan-import-type TaskAttributes from EmployeeTaskBoard
+ * @phpstan-import-type RecurringAttributes from EmployeeTaskBoard
+ */
 class EmployeeTaskController extends Controller
 {
     public function __construct(private EmployeeTaskBoard $board) {}
@@ -26,7 +31,7 @@ class EmployeeTaskController extends Controller
             'employee_id' => ['nullable', 'integer'], 'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $user = $request->user();
+        $user = $this->staffUser($request);
         $manages = $user->hasPermission('tasks.manage');
         $generator->generateOncePerDay((int) $user->tenant_id);
         $tasks = $this->board->filter($this->board->visibleTo($user), $data['status'] ?? 'open',
@@ -46,21 +51,21 @@ class EmployeeTaskController extends Controller
     public function store(Request $request): JsonResponse
     {
         return response()->json(['message' => 'تمت إضافة المهمة.',
-            'task' => $this->fresh($this->board->save($request->user(), ...$this->validated($request)))], 201);
+            'task' => $this->fresh($this->board->save($this->staffUser($request), ...$this->validated($request)))], 201);
     }
 
     public function update(Request $request, int $task): JsonResponse
     {
         [$attributes, $steps] = $this->validated($request);
 
-        return response()->json(['message' => 'تم تعديل المهمة.', 'task' => $this->fresh($this->board->save($request->user(), $attributes, $steps, $task))]);
+        return response()->json(['message' => 'تم تعديل المهمة.', 'task' => $this->fresh($this->board->save($this->staffUser($request), $attributes, $steps, $task))]);
     }
 
     public function status(Request $request, int $task): JsonResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(array_keys(EmployeeTask::STATUSES))], 'offline_sold_at' => ['nullable', 'date']]);
 
-        return response()->json(['task' => $this->fresh($this->board->setStatus($request->user(), $task, $data['status'], OfflineSale::soldAt($data)))]);
+        return response()->json(['task' => $this->fresh($this->board->setStatus($this->staffUser($request), $task, $data['status'], OfflineSale::soldAt($data)))]);
     }
 
     public function step(Request $request, int $task, int $step): JsonResponse
@@ -68,7 +73,7 @@ class EmployeeTaskController extends Controller
         $data = $request->validate(['done' => ['required', 'boolean'], 'offline_sold_at' => ['nullable', 'date']]);
         EmployeeTaskStep::query()->where('employee_task_id', $task)->findOrFail($step);
 
-        return response()->json(['task' => $this->fresh($this->board->setStep($request->user(), $step, (bool) $data['done'], OfflineSale::soldAt($data)))]);
+        return response()->json(['task' => $this->fresh($this->board->setStep($this->staffUser($request), $step, (bool) $data['done'], OfflineSale::soldAt($data)))]);
     }
 
     public function destroy(int $task): JsonResponse
@@ -86,7 +91,7 @@ class EmployeeTaskController extends Controller
 
     public function storeRecurring(Request $request): JsonResponse
     {
-        $saved = $this->board->saveRecurring($request->user(), ...$this->validated($request, true));
+        $saved = $this->board->saveRecurring($this->staffUser($request), ...$this->validated($request, true));
 
         return response()->json(['message' => 'تمت إضافة المهمة المتكررة. ستظهر للموظف تلقائياً في أيامها.', 'recurring' => $this->presentRecurring($saved)], 201);
     }
@@ -96,7 +101,7 @@ class EmployeeTaskController extends Controller
         [$attributes, $steps] = $this->validated($request, true);
 
         return response()->json(['message' => 'تم تعديل المهمة المتكررة. التعديل يسري على المهام القادمة.',
-            'recurring' => $this->presentRecurring($this->board->saveRecurring($request->user(), $attributes, $steps, $recurring))]);
+            'recurring' => $this->presentRecurring($this->board->saveRecurring($this->staffUser($request), $attributes, $steps, $recurring))]);
     }
 
     public function activateRecurring(Request $request, int $recurring): JsonResponse
@@ -113,11 +118,15 @@ class EmployeeTaskController extends Controller
         return response()->json(['message' => 'تم حذف المهمة المتكررة. المهام التي أُنشئت منها سابقاً بقيت كما هي.']);
     }
 
-    /** @return array{0: array<string, mixed>, 1: array<int, string>} the task's columns and its steps */
+    /**
+     * The task's columns and its steps.
+     *
+     * @return ($recurring is true ? array{0: RecurringAttributes, 1: array<int, string>} : array{0: TaskAttributes, 1: array<int, string>})
+     */
     private function validated(Request $request, bool $recurring = false): array
     {
         $data = $request->validate([
-            'employee_id' => ['required', 'integer', Rule::exists('employees', 'id')->where('tenant_id', $request->user()->tenant_id)],
+            'employee_id' => ['required', 'integer', Rule::exists('employees', 'id')->where('tenant_id', $this->staffUser($request)->tenant_id)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'priority' => ['required', Rule::in(array_keys(EmployeeTask::PRIORITIES))],
@@ -130,7 +139,9 @@ class EmployeeTaskController extends Controller
             'day_of_month' => ['required_if:frequency,monthly', 'nullable', 'integer', 'between:1,31'],
         ] : ['due_date' => ['nullable', 'date_format:Y-m-d']]),
             ['weekdays.required_if' => 'اختر يوماً واحداً على الأقل.'], ['employee_id' => 'الموظف', 'title' => 'عنوان المهمة', 'steps' => 'الخطوات']);
-        $steps = collect($data['steps'] ?? [])->map(fn (?string $step): string => trim((string) $step))->filter()->unique()->values()->all();
+        /** @var array<int, ?string> $written */
+        $written = $data['steps'] ?? [];
+        $steps = collect($written)->map(fn (?string $step): string => trim((string) $step))->filter()->unique()->values()->all();
         $attributes = ['employee_id' => (int) $data['employee_id'], 'title' => trim($data['title']),
             'description' => trim((string) ($data['description'] ?? '')) ?: null, 'priority' => $data['priority']];
 

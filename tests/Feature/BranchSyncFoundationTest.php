@@ -14,7 +14,6 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\BranchSyncOperationProcessor;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -198,7 +197,7 @@ test('branch sync operations are idempotent by branch and operation uuid', funct
         'operation_uuid' => $operationUuid,
         'operation_type' => 'sale.upsert',
         'payload' => $payload,
-    ]))->toThrow(QueryException::class);
+    ]))->toBeRefusedByDatabase();
 
     expect(BranchSyncOperation::query()->count())->toBe(1)
         ->and(BranchSyncOperation::query()->first()->payload)->toBe($payload);

@@ -83,7 +83,11 @@ class DeletedInvoiceRestorer
         });
     }
 
-    /** @param array<string, mixed> $document @param array{date: string, paid: mixed, payment_method: string} $choices @return array{id: int, number: string} */
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  array{date: string, paid: mixed, payment_method: string}  $choices
+     * @return array{id: int, number: string}
+     */
     private function saveSale(User $user, array $document, bool $restore, array $choices): array
     {
         $order = app(SalesInvoiceWriter::class)->save($user, [
@@ -91,8 +95,8 @@ class DeletedInvoiceRestorer
             'restore_order_id' => $restore ? $document['id'] : null,
             'discount' => $document['discount'], 'tax_percent' => $document['tax_percent'], 'notes' => $document['notes'],
             'paid_amount' => (float) $choices['paid'], 'payment_method' => $choices['payment_method'],
-            'items' => array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'quantity' => $line['quantity'], 'price' => $line['price'],
-                'cost' => $line['cost'], 'bonus' => $line['bonus'], 'discount' => $line['discount'], 'total' => $line['total']], $document['lines']),
+            'items' => array_values(array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'quantity' => $line['quantity'], 'price' => $line['price'],
+                'cost' => $line['cost'], 'bonus' => $line['bonus'], 'discount' => $line['discount'], 'total' => $line['total']], $document['lines'])),
         ]);
 
         return ['id' => (int) $order->id, 'number' => (string) $order->invoice_number];
@@ -127,7 +131,11 @@ class DeletedInvoiceRestorer
         return ['id' => (int) $order->id, 'number' => (string) $order->invoice_number];
     }
 
-    /** @param array<string, mixed> $document @param array{date: string, paid: mixed, payment_method: string} $choices @return array{id: int, number: string} */
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  array{date: string, paid: mixed, payment_method: string}  $choices
+     * @return array{id: int, number: string}
+     */
     private function savePurchase(User $user, array $document, bool $restore, array $choices): array
     {
         $id = app(PurchaseWriter::class)->save($user, [
@@ -135,14 +143,18 @@ class DeletedInvoiceRestorer
             'restore_purchase_id' => $restore ? $document['id'] : null, 'reference_number' => $restore ? $document['number'] : null,
             'discount' => $document['discount'], 'notes' => $document['notes'],
             'paid_amount' => (float) $choices['paid'], 'payment_method' => $choices['payment_method'],
-            'items' => array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'quantity' => $line['quantity'], 'price' => $line['price'],
-                'bonus' => $line['bonus'], 'total' => $line['total'], 'expiry_date' => $line['expiry_date']], $document['lines']),
+            'items' => array_values(array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'quantity' => $line['quantity'], 'price' => $line['price'],
+                'bonus' => $line['bonus'], 'total' => $line['total'], 'expiry_date' => $line['expiry_date']], $document['lines'])),
         ]);
 
         return ['id' => $id, 'number' => (string) DB::table('purchases')->where('id', $id)->value('reference_number')];
     }
 
-    /** @param array<string, mixed> $document @param array{date: string, paid: mixed, payment_method: string} $choices @return array{id: int, number: string} */
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  array{date: string, paid: mixed, payment_method: string}  $choices
+     * @return array{id: int, number: string}
+     */
     private function saveReturn(User $user, array $document, bool $restore, array $choices): array
     {
         $tenantId = (int) $user->tenant_id;
@@ -208,7 +220,7 @@ class DeletedInvoiceRestorer
             'branch_id' => (int) $order->branch_id,
             'date' => (($isReturn ? null : $order->invoice_date) ?? $order->created_at)?->format('Y-m-d'),
             'notes' => $order->notes, 'discount' => abs((float) $order->discount),
-            'discount_type' => $order->discount_type ?: 'fixed', 'discount_rate' => (float) $order->discount_rate,
+            'discount_type' => $order->discount_type, 'discount_rate' => (float) $order->discount_rate,
             'tax_percent' => $isReturn ? ($net > 0 ? round($tax / $net * 100, 2) : 0.0) : (float) $order->tax_percent,
             'total' => abs((float) $order->total),
             'delivery' => ['fee' => (float) $order->delivery_fee, 'party_id' => $order->delivery_party_id ? (int) $order->delivery_party_id : null,
@@ -277,7 +289,10 @@ class DeletedInvoiceRestorer
         ];
     }
 
-    /** @param array<int, mixed> $ids @return array<int, string> */
+    /**
+     * @param  array<int, mixed>  $ids
+     * @return array<int, string>
+     */
     private function names(int $tenantId, array $ids): array
     {
         return Product::query()->where('tenant_id', $tenantId)->whereIn('id', array_unique($ids))->pluck('name', 'id')->all();

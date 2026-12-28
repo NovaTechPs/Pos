@@ -263,9 +263,9 @@ test('live catalog endpoint enforces branch scope and excludes deleted products'
     BranchProduct::query()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'product_id' => $deleted->id]);
     $deleted->delete();
     $this->getJson('/api/branch-sync/pos-catalog?entity=products')->assertUnauthorized();
-    $this->withToken('device-secret')->getJson('/api/branch-sync/pos-catalog?entity=products&barcode=123456')
-        ->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.id', $this->product->id)
-        ->assertJsonPath('prices.0.stock_quantity', 5);
+    $scanned = $this->withToken('device-secret')->getJson('/api/branch-sync/pos-catalog?entity=products&barcode=123456')
+        ->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.id', $this->product->id);
+    expect((float) $scanned->json('prices.0.stock_quantity'))->toBe(5.0);
     $this->withToken('device-secret')->getJson('/api/branch-sync/pos-catalog?entity=products&search=Deleted')
         ->assertOk()->assertJsonCount(0, 'rows');
     $this->withToken('device-secret')->getJson('/api/branch-sync/pos-catalog?entity=products&search=Missing')
