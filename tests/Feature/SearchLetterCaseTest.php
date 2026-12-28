@@ -387,6 +387,8 @@ test('a whole number typed in small letters opens its document before a newer on
         ->set('voucherArchiveSearch', $typed)->call('searchVoucherArchive'), 'paymentId'],
     'payments page' => ['payment', fn (string $typed): Testable => Livewire::test('pages::tenant.accounting.payment')
         ->set('voucherArchiveSearch', $typed)->call('searchVoucherArchive'), 'paymentId'],
+    'receipts of the wholesale screen' => ['receipt', fn (string $typed): Testable => Livewire::test('pages::tenant.wholesale.sales')
+        ->set('receiptSearch', $typed)->call('searchOldReceipt'), 'editingReceiptId'],
 ]);
 
 test('the app lists the document with the whole number typed first', function (string $type, string $address, string $first): void {
