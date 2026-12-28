@@ -7,6 +7,7 @@ import './login-progress.js';
 import './pos-save-progress.js';
 import './livewire-flash-notices.js';
 import './print-pdf.js';
+import './ios-install-hint.js';
 import './table-keyboard.js';
 import './invoice-locked-rows.js';
 import './report-row-marks.js';

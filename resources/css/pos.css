@@ -90,7 +90,7 @@
     .pos-notice-strip:has(> .bg-\(--ui-success-soft\):only-child) {
         position: fixed;
         inset-inline-end: 1rem;
-        bottom: 1rem;
+        bottom: calc(1rem + var(--app-safe-bottom));
         z-index: 60;
         max-width: calc(100vw - 2rem);
     }
@@ -302,7 +302,7 @@
     .pos-shell .workspace-toolbar:not(:has(.workspace-tab + .workspace-tab)) .workspace-menu summary,
     body.workspace-pos-active .workspace-toolbar:not(:has(.workspace-tab + .workspace-tab)) .workspace-menu summary { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 
-    .pos-workspace { padding: .75rem .5rem calc(6rem + env(safe-area-inset-bottom)); background: var(--ui-bg); }
+    .pos-workspace { padding: .75rem .5rem calc(6rem + var(--app-safe-bottom)); background: var(--ui-bg); }
     .pos-layout { gap: .75rem; }
 
     /* App bar and section pills */
@@ -436,7 +436,7 @@
     .pos-mobile-bar {
         position: fixed;
         inset-inline: .5rem;
-        bottom: calc(.5rem + env(safe-area-inset-bottom));
+        bottom: calc(.5rem + var(--app-safe-bottom));
         z-index: 80;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -468,7 +468,7 @@
         flex-direction: column;
         gap: .75rem;
         max-height: 88dvh;
-        padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+        padding: .5rem 1rem calc(1rem + var(--app-safe-bottom));
         overflow-y: auto;
         border-radius: 1.25rem 1.25rem 0 0;
         background: var(--ui-surface);

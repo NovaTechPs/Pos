@@ -9,6 +9,7 @@
                 <a href="{{ route('home') }}" class="flex justify-center rounded-lg" wire:navigate>
                     <x-wasla-logo :size="44" :tagline="app()->getLocale() === 'ar'" />
                 </a>
+                <x-ios-install-hint />
                 <main class="flex flex-col gap-6 rounded-lg border border-(--ui-border) bg-(--ui-surface) p-5 shadow-(--ui-shadow-sm) sm:p-8" data-auth-card>
                     {{ $slot }}
                 </main>

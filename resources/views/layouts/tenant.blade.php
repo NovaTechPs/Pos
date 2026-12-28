@@ -74,6 +74,9 @@
                 </span>
             </div>
         @endisset
+        @if (! $isWorkspaceFrame && request()->routeIs('tenant.dashboard'))
+            <x-ios-install-hint class="m-3 mb-0" />
+        @endif
         {{ $slot }}
     </x-workspace-tabs>
 

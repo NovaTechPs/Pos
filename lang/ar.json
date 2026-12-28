@@ -255,5 +255,10 @@
     "If you did not create an account, no further action is required.": "إذا لم تنشئ حسابًا، فلا يلزمك اتخاذ أي إجراء.",
     "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "إذا تعذر الضغط على زر «:actionText»، انسخ الرابط أدناه والصقه في متصفحك:",
     "Stock Movements": "حركات المخزون",
-    "Stock In / Out Vouchers": "سند إدخال وإخراج بضاعة"
+    "Stock In / Out Vouchers": "سند إدخال وإخراج بضاعة",
+    "Install WaslaPOS on your iPhone": "ثبّت WaslaPOS على الآيفون",
+    "Tap the browser share button": "اضغط زر المشاركة في المتصفح",
+    "Choose “Add to Home Screen”": "اختر «إضافة إلى الشاشة الرئيسية»",
+    "Open WaslaPOS from its new icon": "افتح WaslaPOS من أيقونته الجديدة",
+    "Got it": "فهمت"
 }

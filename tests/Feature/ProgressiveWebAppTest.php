@@ -85,3 +85,64 @@ JS;
     $process->mustRun();
     expect($process->isSuccessful())->toBeTrue();
 });
+
+test('login and dashboard carry the iPhone install hint, hidden until the browser asks for it', function (): void {
+    $this->get(route('login'))->assertSuccessful()
+        ->assertSee('viewport-fit=cover', false)
+        ->assertSeeInOrder(['data-ios-install-hint', 'x-show="visible"', 'style="display: none"'], false);
+
+    $tenant = Tenant::query()->create(['name' => 'متجر الآيفون', 'is_active' => true]);
+    $user = User::factory()->create(['tenant_id' => $tenant->id, 'is_owner' => true]);
+    $this->actingAs($user)->get(route('tenant.dashboard'))->assertSuccessful()->assertSee('data-ios-install-hint', false);
+    $this->get(route('tenant.dashboard'), ['Sec-Fetch-Dest' => 'iframe'])->assertSuccessful()->assertDontSee('data-ios-install-hint', false);
+});
+
+test('install hint shows only in an iPhone or iPad browser and stays dismissed for a month', function (): void {
+    $node = (new ExecutableFinder)->find('node');
+    if (! $node) {
+        $this->markTestSkipped('Node.js is required to execute the install hint behavior test.');
+    }
+    $script = <<<'JS'
+import assert from 'node:assert/strict';
+import { iosInstallHint } from './resources/js/ios-install-hint.js';
+const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
+const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
+const shown = (navigator, { installed = false, stored = {} } = {}) => {
+    const hint = iosInstallHint({
+        navigator,
+        matchMedia: () => ({ matches: installed }),
+        localStorage: { getItem: (key) => stored[key] ?? null, setItem: (key, value) => stored[key] = value },
+    });
+    hint.init();
+    return hint;
+};
+assert.equal(shown({ userAgent: iphone }).visible, true);
+assert.equal(shown({ userAgent: mac, maxTouchPoints: 5 }).visible, true);
+assert.equal(shown({ userAgent: mac, maxTouchPoints: 0 }).visible, false);
+assert.equal(shown({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36' }).visible, false);
+assert.equal(shown({ userAgent: iphone.replace(' Safari/604.1', '') }).visible, false);
+assert.equal(shown({ userAgent: iphone, standalone: true }).visible, false);
+assert.equal(shown({ userAgent: iphone }, { installed: true }).visible, false);
+const stored = {};
+const hint = shown({ userAgent: iphone }, { stored });
+hint.dismiss();
+assert.equal(hint.visible, false);
+assert.equal(shown({ userAgent: iphone }, { stored }).visible, false);
+for (const key in stored) stored[key] = String(Date.now() - 31 * 24 * 60 * 60 * 1000);
+assert.equal(shown({ userAgent: iphone }, { stored }).visible, true);
+JS;
+    $process = new Process([$node, '--input-type=module', '-e', $script], base_path());
+    $process->mustRun();
+    expect($process->isSuccessful())->toBeTrue();
+});
+
+test('screen edges are kept once by the shell and never again inside a workspace tab', function (): void {
+    $responsive = str_replace("\r\n", "\n", (string) file_get_contents(resource_path('css/responsive.css')));
+    $workspace = (string) file_get_contents(resource_path('css/workspace-tabs.css'));
+
+    expect($responsive)->toContain('--app-safe-bottom: env(safe-area-inset-bottom, 0px);')
+        ->toContain(":root[data-workspace-frame] {\n    --app-safe-top: 0px;")
+        ->toContain('html:not([data-workspace-frame]) body.app-responsive {')
+        ->and($workspace)->toContain('body.workspace-pos-active > .workspace-shell { height: calc(var(--app-safe-height) - 4rem); }')
+        ->and((string) file_get_contents(resource_path('css/pos.css')))->not->toContain('env(safe-area-inset');
+});

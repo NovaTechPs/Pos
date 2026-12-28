@@ -1,3 +1,46 @@
+/* iPhone screen edges: the notch, the rounded corners and the home bar. Every value is 0 on other screens. */
+:root {
+    --app-safe-top: env(safe-area-inset-top, 0px);
+    --app-safe-right: env(safe-area-inset-right, 0px);
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-safe-left: env(safe-area-inset-left, 0px);
+    --app-safe-height: calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom));
+}
+
+/* A page inside a workspace tab already sits within the shell's safe edges. */
+:root[data-workspace-frame] {
+    --app-safe-top: 0px;
+    --app-safe-right: 0px;
+    --app-safe-bottom: 0px;
+    --app-safe-left: 0px;
+}
+
+@media screen {
+    html:not([data-workspace-frame]) body.app-responsive {
+        padding: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+    }
+
+    body.app-responsive > .min-h-svh {
+        min-height: calc(100svh - var(--app-safe-top) - var(--app-safe-bottom));
+    }
+
+    /* Transparent borders keep the content off the edges while the background still reaches them. */
+    .app-responsive .fixed.inset-0 {
+        border: 0 solid transparent;
+        border-width: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+    }
+
+    .app-responsive [data-flux-sidebar-on-mobile] {
+        border-top: var(--app-safe-top) solid transparent;
+        border-bottom: var(--app-safe-bottom) solid transparent;
+        border-inline-start: var(--app-safe-left) solid transparent;
+    }
+
+    [dir='rtl'] .app-responsive [data-flux-sidebar-on-mobile] {
+        border-inline-start-width: var(--app-safe-right);
+    }
+}
+
 @media screen {
     .app-responsive,
     .app-responsive :where(main, [data-flux-main], [wire\:id]),
@@ -45,7 +88,7 @@
     }
 
     .app-responsive dialog {
-        max-height: calc(100dvh - 2rem);
+        max-height: calc(var(--app-safe-height) - 2rem);
         max-width: calc(100vw - 2rem);
         overflow-y: auto;
     }
@@ -80,14 +123,14 @@
     .app-responsive .app-modal-overlay > :where(div, section, form) {
         min-width: 0;
         max-width: 100%;
-        max-height: calc(100dvh - 1rem);
+        max-height: calc(var(--app-safe-height) - 1rem);
         overflow-y: auto;
     }
 
     .app-responsive dialog {
         min-width: 0;
         max-width: calc(100vw - 1rem);
-        max-height: calc(100dvh - 1rem);
+        max-height: calc(var(--app-safe-height) - 1rem);
         padding: 1rem;
     }
 
