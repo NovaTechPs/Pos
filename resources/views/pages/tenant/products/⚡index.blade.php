@@ -11,6 +11,7 @@ use App\Models\ProductBarcode;
 use App\Models\ProductOffer;
 use App\Services\DeviceRecords;
 use App\Services\PosProductSearch;
+use App\Services\ProductDeletion;
 use App\Services\StockMovementContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -2035,69 +2036,7 @@ new class extends Component {
         }
 
         try {
-            DB::transaction(function () use (
-                $tenantId,
-                $id
-            ) {
-                $product = Product::query()
-                    ->where('tenant_id', $tenantId)
-                    ->findOrFail($id);
-
-                /*
-                |--------------------------------------------------------------------------
-                | Images
-                |--------------------------------------------------------------------------
-                */
-
-                if ($product->image) {
-                    Storage::disk('public')
-                        ->delete($product->image);
-                }
-
-                $images = is_array($product->images)
-                    ? $product->images
-                    : (
-                        json_decode(
-                            $product->images ?? '[]',
-                            true
-                        ) ?: []
-                    );
-
-                foreach ($images as $path) {
-                    Storage::disk('public')
-                        ->delete($path);
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Branch Products
-                |--------------------------------------------------------------------------
-                */
-
-                DB::table('branch_products')
-                    ->where('tenant_id', $tenantId)
-                    ->where('product_id', $product->id)
-                    ->delete();
-
-                /*
-                |--------------------------------------------------------------------------
-                | Barcodes
-                |--------------------------------------------------------------------------
-                */
-
-                ProductBarcode::query()
-                    ->where('tenant_id', $tenantId)
-                    ->where('product_id', $product->id)
-                    ->delete();
-
-                /*
-                |--------------------------------------------------------------------------
-                | Product
-                |--------------------------------------------------------------------------
-                */
-
-                $product->delete();
-            });
+            app(ProductDeletion::class)->delete($tenantId, $id);
 
             session()->flash(
                 'message',
@@ -2105,6 +2044,8 @@ new class extends Component {
             );
 
             $this->resetPage();
+        } catch (\DomainException $e) {
+            session()->flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
 

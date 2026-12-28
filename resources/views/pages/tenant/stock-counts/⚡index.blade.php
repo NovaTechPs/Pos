@@ -5,13 +5,10 @@ use App\Models\BranchProduct;
 use App\Models\Product;
 use App\Models\StockCount;
 use App\Models\StockCountItem;
-use App\Services\DeviceRecords;
 use App\Services\PosProductSearch;
 use App\Services\ScannedCode;
-use App\Services\StockMovementContext;
+use App\Services\StockCountWriter;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -81,10 +78,7 @@ new class extends Component
     {
         $this->authorize('products.stock.adjust');
         $draft = $this->countQuery()->where('status', 'draft')->latest('id')->first();
-        $draft ??= StockCount::query()->create([
-            'tenant_id' => $this->tenantId(), 'branch_id' => $this->branchId(), 'status' => 'draft', 'created_by' => auth()->id(),
-            'count_number' => 'CNT-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
-        ]);
+        $draft ??= app(StockCountWriter::class)->start($this->tenantId(), $this->branchId(), (int) auth()->id());
         $this->countId = $draft->id;
         $this->notes = (string) $draft->notes;
         $this->resetMessages();
@@ -206,28 +200,7 @@ new class extends Component
             return;
         }
 
-        DB::transaction(function () use ($count): void {
-            $count = StockCount::query()->lockForUpdate()->findOrFail($count->id);
-            abort_if($count->isApproved(), 422, 'تم اعتماد هذا الجرد مسبقاً.');
-            $items = $count->items()->with('product:id,cost_price')->get();
-            $stocks = BranchProduct::query()->where('tenant_id', $count->tenant_id)->where('branch_id', $count->branch_id)
-                ->whereIn('product_id', $items->pluck('product_id'))->lockForUpdate()->get()->keyBy('product_id');
-
-            foreach ($items as $item) {
-                $stock = $stocks->get($item->product_id) ?? BranchProduct::query()->create([
-                    'tenant_id' => $count->tenant_id, 'branch_id' => $count->branch_id, 'product_id' => $item->product_id, 'stock_quantity' => 0,
-                ]);
-                $systemQuantity = (float) $stock->stock_quantity;
-                $difference = round((float) $item->counted_quantity - $systemQuantity, 3);
-                $item->update(['system_quantity' => $systemQuantity, 'unit_cost' => (float) ($item->product?->cost_price ?? 0)]);
-                if (abs($difference) >= 0.0005) {
-                    StockMovementContext::reference('stock_count', $count->id, fn () => $stock->increment('stock_quantity', $difference), $count->count_number);
-                }
-            }
-
-            $count->update(['status' => 'approved', 'approved_by' => auth()->id(), 'approved_at' => now(), 'notes' => trim($this->notes) ?: null]);
-            app(DeviceRecords::class)->queueStockCount($count);
-        });
+        app(StockCountWriter::class)->approve($count, (int) auth()->id(), $this->notes);
 
         $this->resetMessages();
         $this->successMessage = 'تم اعتماد الجرد وتعديل أرصدة الأصناف المعدودة.';

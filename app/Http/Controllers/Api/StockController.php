@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
+use App\Services\StockTransferWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,5 +76,32 @@ class StockController extends Controller
             'message' => 'تم إنشاء طلب تحويل المخزون بنجاح',
             'transfer' => $transfer,
         ], 201);
+    }
+
+    public function approveTransfer(Request $request, int $transfer, StockTransferWriter $writer): JsonResponse
+    {
+        $this->assertTransferInBranch($request, $transfer);
+        $approved = $writer->approve((int) $request->user()->tenant_id, $transfer, (int) $request->user()->id);
+
+        return response()->json(['message' => 'تم اعتماد التحويل ونقل المخزون بين الفرعين بنجاح.',
+            'transfer' => $approved->load('items.product', 'fromBranch', 'toBranch')]);
+    }
+
+    public function cancelTransfer(Request $request, int $transfer, StockTransferWriter $writer): JsonResponse
+    {
+        $this->assertTransferInBranch($request, $transfer);
+        $cancelled = $writer->cancel((int) $request->user()->tenant_id, $transfer, (int) $request->user()->id);
+
+        return response()->json(['message' => 'تم إلغاء التحويل بنجاح.',
+            'transfer' => $cancelled->load('items.product', 'fromBranch', 'toBranch')]);
+    }
+
+    /** The transfer must leave or enter the branch the app works in, where the user's permission was checked. */
+    private function assertTransferInBranch(Request $request, int $transfer): void
+    {
+        $branchId = (int) $request->validate(['branch_id' => ['required', 'integer']])['branch_id'];
+        StockTransfer::query()->where('tenant_id', $request->user()->tenant_id)
+            ->where(fn ($query) => $query->where('from_branch_id', $branchId)->orWhere('to_branch_id', $branchId))
+            ->findOrFail($transfer);
     }
 }

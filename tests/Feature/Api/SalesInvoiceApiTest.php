@@ -5,7 +5,9 @@ use App\Models\BranchProduct;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Payment;
+use App\Models\Permission;
 use App\Models\Product;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -122,4 +124,44 @@ test('a receipt on a saved invoice sent again from the device queue is saved onc
     $this->postJson("/api/pos/sales-invoices/{$orderId}/receipts", $receipt)->assertOk()->assertHeader('Idempotency-Replayed', 'true');
     expect(Payment::where('order_id', $orderId)->where('amount', 60)->count())->toBe(1)
         ->and((float) $this->customer->fresh()->current_balance)->toBe(0.0);
+});
+
+test('a product movement lists the branch sales, returns and purchases the user may see', function (): void {
+    $sold = fn (int $quantity, int $price) => $this->postJson('/api/pos/sales-invoices', array_replace($this->payload, ['operation_uuid' => (string) Str::uuid(),
+        'paid_amount' => 0, 'items' => [['product_id' => $this->product->id, 'quantity' => $quantity, 'price' => $price]]]))->assertCreated();
+    $sold(5, 23);
+    $this->travel(1)->minutes();
+    $supplier = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'Supplier', 'type' => 'supplier', 'is_active' => true]);
+    $this->postJson('/api/pos/purchases', ['branch_id' => $this->branch->id, 'supplier_id' => $supplier->id, 'invoice_date' => today()->toDateString(),
+        'items' => [['product_id' => $this->product->id, 'quantity' => 10, 'price' => 4]]])->assertCreated();
+    $this->travel(1)->minutes();
+    $sold(2, 30);
+    $movement = "/api/pos/products/{$this->product->id}/movement";
+    $this->getJson("{$movement}?branch_id={$this->branch->id}")->assertOk()->assertJsonPath('product', 'Teapot')->assertJsonCount(3, 'rows')
+        ->assertJsonPath('rows.0.label', 'بيع')->assertJsonPath('rows.0.party', 'Customer')->assertJsonPath('rows.0.quantity', 2)
+        ->assertJsonPath('rows.0.price', 30)->assertJsonPath('rows.1.label', 'شراء')->assertJsonPath('rows.1.party', 'Supplier');
+
+    $this->travel(1)->minutes();
+    $return = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'R-1', 'type' => 'return',
+        'status' => 'completed', 'subtotal' => -23, 'total' => -23, 'paid_amount' => 0]);
+    foreach ([true, false] as $sound) {
+        $return->items()->create(['tenant_id' => $this->tenant->id, 'product_id' => $this->product->id, 'quantity' => -1, 'unit_price' => 23,
+            'total_price' => -23, 'cost_price' => 4, 'total_cost' => -4, 'returned_to_stock' => $sound]);
+    }
+    $rows = collect($this->getJson("{$movement}?branch_id={$this->branch->id}")->assertOk()->assertJsonPath('rows.0.party', 'زبون عام')->json('rows'));
+    expect($rows)->toHaveCount(5)->and($rows->take(2)->pluck('label')->sort()->values()->all())->toBe(['مرتجع تالف', 'مرتجع سليم']);
+
+    $second = Branch::create(['tenant_id' => $this->tenant->id, 'name' => 'Second']);
+    $this->getJson("{$movement}?branch_id={$second->id}")->assertOk()->assertJsonCount(0, 'rows');
+
+    // Without the purchases permission the cost paid to suppliers stays hidden.
+    $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Seller']);
+    $seller = User::factory()->create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'role_id' => $role->id, 'is_owner' => false, 'is_active' => true]);
+    $this->actingAs($seller)->getJson($movement)->assertForbidden();
+    $role->permissions()->attach(Permission::firstOrCreate(['name' => 'sales_invoices.view'], ['display_name' => 's', 'group' => 's']));
+    $this->actingAs($seller->fresh())->getJson($movement)->assertOk()->assertJsonCount(2, 'rows')->assertJsonMissing(['kind' => 'purchase']);
+
+    $other = Tenant::create(['name' => 'Other', 'is_active' => true]);
+    $foreign = Product::create(['tenant_id' => $other->id, 'name' => 'Foreign']);
+    $this->getJson("/api/pos/products/{$foreign->id}/movement")->assertNotFound();
 });

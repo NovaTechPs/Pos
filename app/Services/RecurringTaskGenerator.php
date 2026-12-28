@@ -6,10 +6,19 @@ use App\Models\EmployeeRecurringTask;
 use App\Models\EmployeeTask;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class RecurringTaskGenerator
 {
+    /** Makes today's tasks the first time someone opens the tasks that day. */
+    public function generateOncePerDay(int $tenantId): void
+    {
+        if ($tenantId && Cache::add("recurring-employee-tasks:{$tenantId}:".today()->toDateString(), true, now()->endOfDay())) {
+            $this->generate($tenantId);
+        }
+    }
+
     /**
      * Create today's task for every active recurring task of the tenant that is due today.
      * Missed past days are not back-filled, and running it twice on the same day creates nothing new.

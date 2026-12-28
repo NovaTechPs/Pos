@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\DataScope;
 use App\Services\OfflineSale;
 use App\Services\PrintPaper;
+use App\Services\ProductMovement;
 use App\Services\SalesInvoiceWriter;
 use App\Services\ScannedCode;
 use Illuminate\Database\Eloquent\Builder;
@@ -135,6 +136,8 @@ class SalesInvoiceController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             // The «طلبية» this new invoice is made from; it is closed with the invoice.
             'customer_order_id' => ['nullable', 'integer', 'prohibits:order_id'],
+            // A deleted invoice saved back under its own number.
+            'restore_order_id' => ['nullable', 'integer', 'prohibits:order_id,offline_sold_at'],
         ] + OfflineSale::rules());
         $user = $this->staffUser($request);
         $editing = ! empty($validated['order_id']);
@@ -204,6 +207,33 @@ class SalesInvoiceController extends Controller
         $response->headers->set('X-Print-Paper', $paper);
 
         return $response;
+    }
+
+    /** «حركة الصنف»: the product's last 100 sales, returns and purchases in the branch asked for, or the user's own. */
+    public function movement(Request $request, int $product): JsonResponse
+    {
+        $user = $this->staffUser($request);
+        $validated = $request->validate(['branch_id' => ['nullable', 'integer']]);
+        abort_unless(ProductMovement::allowed($user), 403);
+        $branchId = isset($validated['branch_id']) ? (int) $validated['branch_id'] : $user->activeBranchId();
+        $tenantId = (int) $user->tenant_id;
+        $name = DB::table('products')->where('tenant_id', $tenantId)->where('id', $product)->value('name');
+        abort_unless($name !== null, 404);
+
+        return response()->json([
+            'product' => $name,
+            'rows' => ProductMovement::query($user, $tenantId, $branchId, $product)->limit(100)->get()
+                ->map(fn (object $row): array => [
+                    'date' => substr((string) $row->event_date, 0, 16),
+                    'kind' => $row->kind,
+                    'label' => ProductMovement::label($row->kind, $row->returned_to_stock),
+                    'party' => $row->party_name ?: ($row->kind === 'purchase' ? 'بدون مورد' : 'زبون عام'),
+                    'quantity' => (float) $row->quantity,
+                    'price' => (float) $row->price,
+                    'reference' => (string) $row->reference,
+                    'invoice_id' => (int) $row->invoice_id,
+                ])->all(),
+        ]);
     }
 
     /** @return Builder<Order> */

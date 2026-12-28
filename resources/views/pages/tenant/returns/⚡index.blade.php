@@ -7,7 +7,6 @@ use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\TenantSetting;
-use App\Services\MovingAverageCost;
 use App\Services\PartyBalance;
 use App\Services\DeviceRecords;
 use App\Services\PdfFilename;
@@ -548,15 +547,7 @@ new class extends Component
             return max(0, $sold - $returned);
         }
 
-        $purchased = (float) DB::table('purchase_items')->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->where('purchases.tenant_id', $this->tenantId())->where('purchases.supplier_id', $partyId)
-            ->whereNull('purchases.deleted_at')->where('purchase_items.product_id', $productId)->sum(DB::raw('purchase_items.quantity + purchase_items.bonus_quantity'));
-        $returned = (float) DB::table('purchase_return_items')->join('purchase_returns', 'purchase_returns.id', '=', 'purchase_return_items.purchase_return_id')
-            ->where('purchase_returns.tenant_id', $this->tenantId())->where('purchase_returns.supplier_id', $partyId)
-            ->when($this->currentReturnId, fn ($query) => $query->where('purchase_returns.id', '!=', $this->currentReturnId))
-            ->where('purchase_return_items.product_id', $productId)->sum(DB::raw('purchase_return_items.quantity + purchase_return_items.bonus_quantity'));
-
-        return max(0, $purchased - $returned);
+        return (float) (app(PurchaseReturnWriter::class)->returnable($this->tenantId(), $partyId, [$productId], $this->currentReturnId)?->get($productId) ?? 0);
     }
 
     private function latestPrice(int $productId, int $partyId, Product $product): float
@@ -584,12 +575,7 @@ new class extends Component
             return (float) $branchProduct?->wholesale_price > 0 ? (float) $branchProduct->wholesale_price : (float) ($branchProduct?->retail_price ?? 0);
         }
 
-        $lastCost = DB::table('purchase_items as pi')->join('purchases as p', 'p.id', '=', 'pi.purchase_id')
-            ->where('p.tenant_id', $this->tenantId())->where('p.supplier_id', $partyId)
-            ->whereNull('p.deleted_at')->where('pi.product_id', $productId)
-            ->orderByDesc('p.created_at')->orderByDesc('pi.id')->value(DB::raw('pi.subtotal / NULLIF(pi.quantity, 0)'));
-
-        return $lastCost !== null ? round((float) $lastCost, 2) : (float) $product->cost_price;
+        return app(PurchaseReturnWriter::class)->latestCosts($this->tenantId(), $partyId, [$productId])->get($productId) ?? (float) $product->cost_price;
     }
 
     public function addProduct(int $productId, ?float $quantity = null, ?float $price = null, ?float $bonus = null): void
@@ -935,6 +921,8 @@ new class extends Component
     }
 
     /**
+     * What changing or deleting a sales return moves; a purchase return is changed by its writer.
+     *
      * @param  list<array{product_id: int, name: string, stock: float, returned: float, after: float}>|null  $approvedShortages  given when a sales return is being deleted, which may put stock below zero once the user agrees
      * @return array<string, array{stock: BranchProduct, delta: float}>
      */
@@ -949,17 +937,16 @@ new class extends Component
             }
             $changes[$key]['delta'] += $delta;
         };
-        $direction = $this->kind === 'sale' ? 1 : -1;
         if ($old) {
             foreach ($this->savedLines((int) $old->id) as $line) {
-                if ($this->kind !== 'sale' || ($line->returned_to_stock ?? true)) {
-                    $add((int) $old->branch_id, (int) $line->product_id, -$direction * (abs((float) $line->quantity) + abs((float) ($line->bonus_quantity ?? 0))));
+                if ($line->returned_to_stock ?? true) {
+                    $add((int) $old->branch_id, (int) $line->product_id, -(abs((float) $line->quantity) + abs((float) ($line->bonus_quantity ?? 0))));
                 }
             }
         }
         foreach ($items as $line) {
-            if ($this->kind !== 'sale' || ($line['returned_to_stock'] ?? true)) {
-                $add($branchId, (int) $line['id'], $direction * ((float) $line['quantity'] + max(0, (float) ($line['bonus'] ?? 0))));
+            if ($line['returned_to_stock'] ?? true) {
+                $add($branchId, (int) $line['id'], (float) $line['quantity'] + max(0, (float) ($line['bonus'] ?? 0)));
             }
         }
         if ($approvedShortages !== null) {
@@ -981,52 +968,10 @@ new class extends Component
         return $changes;
     }
 
-    /**
-     * For the moving average cost, goods returned to the supplier leave at their return price, and the
-     * lines of an edited or deleted return come back in at theirs. Captured before stock moves.
-     *
-     * @param  list<array<string, mixed>>  $lines
-     * @return array{stock: array<int, float>, moves: array<int, list<array{0: float, 1: float}>>}|null
-     */
-    private function purchaseReturnCostPlan(?object $old, array $lines): ?array
-    {
-        $averageCost = app(MovingAverageCost::class);
-        if ($this->kind !== 'purchase' || ! $averageCost->enabled($this->tenantId())) {
-            return null;
-        }
-        $plan = [];
-        foreach ($old ? $this->savedLines((int) $old->id) : [] as $line) {
-            $units = abs((float) $line->quantity) + abs((float) ($line->bonus_quantity ?? 0));
-            $plan[(int) $line->product_id][] = [$units, $units > 0 ? abs((float) $line->quantity) * (float) $line->unit_cost / $units : (float) $line->unit_cost];
-        }
-        foreach ($lines as $line) {
-            // Bonus units leave with the paid ones, so the line value is spread over all of them.
-            $units = (float) $line['quantity'] + max(0, (float) ($line['bonus'] ?? 0));
-            $plan[(int) $line['id']][] = [-$units, $units > 0 ? (float) $line['quantity'] * (float) $line['price'] / $units : (float) $line['price']];
-        }
-
-        return ['stock' => $averageCost->stockOnHand($this->tenantId(), array_keys($plan)), 'moves' => $plan];
-    }
-
-    /** @param  array{stock: array<int, float>, moves: array<int, list<array{0: float, 1: float}>>}|null  $plan */
-    private function applyCostPlan(?array $plan): void
-    {
-        foreach ($plan['moves'] ?? [] as $productId => $moves) {
-            $product = Product::query()->where('tenant_id', $this->tenantId())->lockForUpdate()->find($productId);
-            if ($product) {
-                app(MovingAverageCost::class)->apply($product, $plan['stock'][$productId] ?? 0.0, $moves);
-            }
-        }
-    }
-
     private function reverseBalance(object $old): void
     {
-        $partyId = $this->kind === 'sale' ? $old->customer_id : $old->supplier_id;
-        $party = Party::query()->where('tenant_id', $this->tenantId())->lockForUpdate()->findOrFail($partyId);
-        $unsettled = abs((float) $old->total) - abs((float) $old->paid_amount);
-        $this->kind === 'sale'
-            ? app(PartyBalance::class)->applySale($party, $unsettled)
-            : app(PartyBalance::class)->applyPurchase($party, $unsettled);
+        $party = Party::query()->where('tenant_id', $this->tenantId())->lockForUpdate()->findOrFail($old->customer_id);
+        app(PartyBalance::class)->applySale($party, abs((float) $old->total) - abs((float) $old->paid_amount));
     }
 
     /**
@@ -1171,7 +1116,7 @@ new class extends Component
 
                     return (int) $order->id;
                 }
-                if (! $old) {
+                if ($this->kind === 'purchase') {
                     $data = [
                         'reference_number' => $this->invoiceNumber, 'date' => $this->invoiceDate, 'party_id' => (int) $party->id,
                         'discount_type' => $this->discountType, 'discount_rate' => (float) $this->discountRate,
@@ -1180,79 +1125,58 @@ new class extends Component
                         'lines' => array_map(fn (array $line): array => ['product_id' => (int) $line['id'], 'quantity' => (float) $line['quantity'],
                             'bonus' => (float) ($line['bonus'] ?? 0), 'price' => (float) $line['price']], array_values($this->lines)),
                     ];
+                    if ($old) {
+                        app(PurchaseReturnWriter::class)->update($old, $branchId, auth()->id(), $data);
+
+                        return (int) $old->id;
+                    }
                     $id = app(PurchaseReturnWriter::class)->create($tenantId, $branchId, auth()->id(), $data);
                     app(DeviceRecords::class)->queuePurchaseReturn($id, $data, auth()->id());
 
                     return $id;
                 }
                 $changes = $this->stockChanges($old, $this->lines, $branchId);
-                $costPlan = $this->purchaseReturnCostPlan($old, $this->lines);
-                if ($old) {
-                    $this->reverseBalance($old);
-                }
-                $common = ['tenant_id' => $tenantId, 'branch_id' => $branchId,
+                $this->reverseBalance($old);
+                $id = (int) $old->id;
+                Order::query()->where('tenant_id', $tenantId)->whereKey($id)->update([
+                    'tenant_id' => $tenantId, 'branch_id' => $branchId,
                     'discount_type' => $this->discountType, 'discount_rate' => (float) $this->discountRate,
-                    'discount' => $totals['discount'], 'paid_amount' => $this->kind === 'sale' ? -$totals['paid'] : $totals['paid'],
-                    'notes' => $this->notes ?: null, 'created_at' => Carbon::parse($this->invoiceDate)->startOfDay(), 'updated_at' => now()];
-                if ($this->kind === 'sale') {
-                    $data = $common + ['customer_id' => $party->id, 'customer_name' => $party->name,
-                        'customer_phone' => $party->phone, 'customer_address' => $party->address,
-                        'invoice_number' => $this->invoiceNumber, 'type' => 'return', 'status' => 'completed',
-                        'subtotal' => -$totals['subtotal'], 'total' => -$totals['total'], 'tax_amount' => -$totals['tax'],
-                        'total_cost' => -$cost, 'total_profit' => -$totals['total'] + $totals['tax'] + $cost, 'delivery_fee' => 0,
-                        'payment_status' => $totals['paid'] >= $totals['total'] ? 'paid' : ($totals['paid'] > 0 ? 'partial' : 'unpaid')];
-                    if ($old) {
-                        Order::query()->where('tenant_id', $tenantId)->whereKey($old->id)->update($data);
-                        $id = (int) $old->id;
-                    } else {
-                        $id = Order::create($data + ['created_by' => auth()->id(), 'source' => 'web'])->id;
-                    }
-                } else {
-                    $data = $common + ['payment_method' => $this->paymentMethod, 'supplier_id' => $party->id, 'reference_number' => $this->invoiceNumber,
-                        'subtotal' => $totals['subtotal'], 'total' => $totals['total'], 'tax_amount' => $totals['tax']];
-                    if ($old) {
-                        DB::table('purchase_returns')->where('tenant_id', $tenantId)->where('id', $old->id)->update($data);
-                        $id = (int) $old->id;
-                    } else {
-                        $id = DB::table('purchase_returns')->insertGetId($data + ['created_by' => auth()->id()]);
-                    }
-                }
-                $table = $this->kind === 'sale' ? 'order_items' : 'purchase_return_items';
-                $foreign = $this->kind === 'sale' ? 'order_id' : 'purchase_return_id';
-                DB::table($table)->where('tenant_id', $tenantId)->where($foreign, $id)->delete();
+                    'discount' => $totals['discount'], 'paid_amount' => -$totals['paid'],
+                    'notes' => $this->notes ?: null, 'created_at' => Carbon::parse($this->invoiceDate)->startOfDay(), 'updated_at' => now(),
+                    'customer_id' => $party->id, 'customer_name' => $party->name,
+                    'customer_phone' => $party->phone, 'customer_address' => $party->address,
+                    'invoice_number' => $this->invoiceNumber, 'type' => 'return', 'status' => 'completed',
+                    'subtotal' => -$totals['subtotal'], 'total' => -$totals['total'], 'tax_amount' => -$totals['tax'],
+                    'total_cost' => -$cost, 'total_profit' => -$totals['total'] + $totals['tax'] + $cost, 'delivery_fee' => 0,
+                    'payment_status' => $totals['paid'] >= $totals['total'] ? 'paid' : ($totals['paid'] > 0 ? 'partial' : 'unpaid'),
+                ]);
+                DB::table('order_items')->where('tenant_id', $tenantId)->where('order_id', $id)->delete();
                 foreach ($this->lines as $line) {
                     $product = Product::query()->where('tenant_id', $tenantId)->findOrFail($line['id']);
-                    $item = ['tenant_id' => $tenantId, $foreign => $id, 'product_id' => $product->id, 'created_at' => now(), 'updated_at' => now()];
                     $quantity = round((float) $line['quantity'], 2);
                     $price = round((float) $line['price'], 2);
                     $bonus = round(max(0, (float) ($line['bonus'] ?? 0)), 2);
-                    $item += $this->kind === 'sale'
-                        ? ['quantity' => -$quantity, 'bonus_quantity' => -$bonus, 'unit_price' => $price, 'total_price' => -round($quantity * $price, 2), 'cost_price' => $product->cost_price, 'total_cost' => -($quantity + $bonus) * (float) $product->cost_price, 'discount' => 0, 'returned_to_stock' => (bool) ($line['returned_to_stock'] ?? true)]
-                        : ['quantity' => $quantity, 'bonus_quantity' => $bonus, 'unit_cost' => $price, 'subtotal' => round($quantity * $price, 2)];
-                    DB::table($table)->insert($item);
+                    DB::table('order_items')->insert(['tenant_id' => $tenantId, 'order_id' => $id, 'product_id' => $product->id, 'created_at' => now(), 'updated_at' => now(),
+                        'quantity' => -$quantity, 'bonus_quantity' => -$bonus, 'unit_price' => $price, 'total_price' => -round($quantity * $price, 2), 'cost_price' => $product->cost_price, 'total_cost' => -($quantity + $bonus) * (float) $product->cost_price, 'discount' => 0, 'returned_to_stock' => (bool) ($line['returned_to_stock'] ?? true)]);
                 }
                 foreach ($changes as $change) {
                     if (abs($change['delta']) > 0.00001) {
-                        StockMovementContext::reference($this->kind === 'sale' ? 'sales_return' : 'purchase_return', $id,
+                        StockMovementContext::reference('sales_return', $id,
                             fn () => $change['stock']->increment('stock_quantity', $change['delta']), $this->invoiceNumber);
                     }
                 }
-                $this->applyCostPlan($costPlan);
-                $unsettled = $totals['total'] - $totals['paid'];
-                $this->kind === 'sale'
-                    ? app(PartyBalance::class)->applySale($party->refresh(), -$unsettled)
-                    : app(PartyBalance::class)->applyPurchase($party->refresh(), -$unsettled);
-                $payments = Payment::query()->where('tenant_id', $tenantId)->where($foreign, $id);
+                app(PartyBalance::class)->applySale($party->refresh(), -($totals['total'] - $totals['paid']));
+                $payments = Payment::query()->where('tenant_id', $tenantId)->where('order_id', $id);
                 $payment = $payments->first();
                 if ($totals['paid'] > 0) {
-                    $paymentData = ['tenant_id' => $tenantId, 'branch_id' => $branchId, 'party_id' => $party->id, $foreign => $id,
-                        'type' => $this->kind === 'sale' ? 'payment' : 'receipt', 'amount' => $totals['paid'],
+                    $paymentData = ['tenant_id' => $tenantId, 'branch_id' => $branchId, 'party_id' => $party->id, 'order_id' => $id,
+                        'type' => 'payment', 'amount' => $totals['paid'],
                         'payment_method' => $this->paymentMethod, 'payment_date' => $this->invoiceDate,
                         'notes' => 'دفعة مردود '.$this->invoiceNumber];
                     if ($payment) {
                         $payment->update($paymentData);
                     } else {
-                        Payment::create($paymentData + ['created_by' => auth()->id(), 'voucher_number' => \App\Services\DocumentNumber::voucher($tenantId, $paymentData['type'])]);
+                        Payment::create($paymentData + ['created_by' => auth()->id(), 'voucher_number' => \App\Services\DocumentNumber::voucher($tenantId, 'payment')]);
                     }
                 } else {
                     $payments->delete();
@@ -1298,25 +1222,19 @@ new class extends Component
                 $old = $this->returnQuery()->where('id', $this->currentReturnId)->lockForUpdate()->first();
                 abort_unless($old, 404);
                 abort_unless($this->mayChangeReturn($old), 403, \App\Services\DataScope::refusal('returns'));
-                $changes = $this->stockChanges($old, [], (int) $old->branch_id, $this->kind === 'sale' ? $approvedShortages : null);
-                $costPlan = $this->purchaseReturnCostPlan($old, []);
+                if ($this->kind === 'purchase') {
+                    app(PurchaseReturnWriter::class)->delete($old, auth()->id());
+
+                    return;
+                }
+                $changes = $this->stockChanges($old, [], (int) $old->branch_id, $approvedShortages);
                 $this->reverseBalance($old);
                 foreach ($changes as $change) {
-                    StockMovementContext::reference($this->kind === 'sale' ? 'sales_return' : 'purchase_return', $old->id,
+                    StockMovementContext::reference('sales_return', $old->id,
                         fn () => $change['stock']->increment('stock_quantity', $change['delta']), $this->invoiceNumber);
                 }
-                $this->applyCostPlan($costPlan);
-                $foreign = $this->kind === 'sale' ? 'order_id' : 'purchase_return_id';
-                Payment::query()->where('tenant_id', $this->tenantId())->where($foreign, $old->id)->delete();
-                if ($this->kind === 'sale') {
-                    Order::query()->where('tenant_id', $this->tenantId())->whereKey($old->id)->delete();
-                } else {
-                    Payment::withTrashed()->where('tenant_id', $this->tenantId())->where($foreign, $old->id)->update([$foreign => null]);
-                    // A purchase return leaves its table, so the bin keeps its lines to restore or copy it later.
-                    app(\App\Services\DeletedInvoiceBin::class)->keepPurchaseReturn($old, $this->savedLines((int) $old->id), auth()->id());
-                    DB::table('purchase_return_items')->where('tenant_id', $this->tenantId())->where($foreign, $old->id)->delete();
-                    $this->returnQuery()->where('id', $old->id)->delete();
-                }
+                Payment::query()->where('tenant_id', $this->tenantId())->where('order_id', $old->id)->delete();
+                Order::query()->where('tenant_id', $this->tenantId())->whereKey($old->id)->delete();
             });
             $this->startNewReturn(false);
             $this->successMessage = 'تم حذف المردود وعكس أثره على المخزون والرصيد.';
