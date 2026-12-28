@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Shift;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -31,60 +32,95 @@ beforeEach(function (): void {
     }
 });
 
-test('items added after choosing a customer use the last price sold to that customer', function (): void {
+test('items added for a customer use the registered price, not the last price sold to them', function (): void {
     $component = Livewire::test('pages::tenant.pos.sales')
         ->call('selectCustomer', $this->customer->id)
         ->call('selectInlineProduct', $this->product->id);
 
     $line = collect($component->get('cart'))->first();
-    expect((float) $line['price'])->toBe(18.0)
-        ->and($line['customer_price'])->toBeTrue()
-        ->and($line['price_manual'])->toBeTrue();
-    $component->assertSee('آخر سعر للزبون');
-});
-
-test('choosing, changing and clearing the customer reprices cart lines', function (): void {
-    $component = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->product->id);
-    expect((float) collect($component->get('cart'))->first()['price'])->toBe(20.0);
-
-    $component->call('selectCustomer', $this->customer->id);
-    expect((float) collect($component->get('cart'))->first()['price'])->toBe(18.0);
-
-    $component->call('selectCustomer', $this->otherCustomer->id);
-    expect((float) collect($component->get('cart'))->first()['price'])->toBe(15.0);
-
-    $component->call('clearCustomer');
-    $line = collect($component->get('cart'))->first();
     expect((float) $line['price'])->toBe(20.0)
         ->and($line['customer_price'])->toBeFalse()
         ->and($line['price_manual'])->toBeFalse();
+    $component->assertDontSee('data-pos-customer-price', false);
 });
 
-test('a price typed by the cashier is not replaced by the customer price', function (): void {
-    $component = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->product->id);
-    $lineKey = array_key_first($component->get('cart'));
-
-    $component->call('updateCartField', $lineKey, 'price', 19.25)
+test('choosing a customer keeps the registered price on lines already in the cart', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->call('selectInlineProduct', $this->product->id)
         ->call('selectCustomer', $this->customer->id);
 
+    expect((float) collect($component->get('cart'))->first()['price'])->toBe(20.0);
+});
+
+test('F8 puts the last price sold to the customer on the line', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->call('selectCustomer', $this->customer->id)
+        ->call('selectInlineProduct', $this->product->id)
+        ->assertSee('x-on:keydown.window.f8=', false)
+        ->assertSee('x-on:keydown.window.f9=', false);
+    $lineKey = (string) array_key_first($component->get('cart'));
+    $component->call('updateCartField', $lineKey, 'quantity', 2)
+        ->call('applyLastCustomerPrice', $lineKey)
+        ->assertReturned(18.0)
+        ->assertSee('data-pos-customer-price', false);
+
+    $line = $component->get('cart')[$lineKey];
+    expect((float) $line['price'])->toBe(18.0)
+        ->and((float) $line['subtotal'])->toBe(36.0)
+        ->and($line['customer_price'])->toBeTrue()
+        ->and($line['price_manual'])->toBeTrue();
+});
+
+test('F8 explains a missing customer or a customer without previous sales and keeps the price', function (): void {
+    $newCustomer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون جديد', 'type' => 'customer', 'is_active' => true]);
+    $component = Livewire::test('pages::tenant.pos.sales')->call('selectInlineProduct', $this->product->id);
+    $lineKey = (string) array_key_first($component->get('cart'));
+
+    $component->call('applyLastCustomerPrice', $lineKey)
+        ->assertSet('errorMessage', 'اختر الزبون أولاً لاستخدام آخر سعر بيع له.')
+        ->call('selectCustomer', $newCustomer->id)
+        ->call('applyLastCustomerPrice', $lineKey)
+        ->assertSet('errorMessage', 'لا يوجد سعر بيع سابق لهذا الصنف عند هذا الزبون.');
+
+    expect((float) $component->get('cart')[$lineKey]['price'])->toBe(20.0);
+});
+
+test('F8 is refused for a cashier who may not change prices', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->call('selectCustomer', $this->customer->id)
+        ->call('selectInlineProduct', $this->product->id);
+    $lineKey = (string) array_key_first($component->get('cart'));
+    Gate::before(fn ($user, string $ability): ?bool => $ability === 'pos.price.edit' ? false : null);
+    $this->user->forceFill(['is_owner' => false])->save();
+
+    $component->call('applyLastCustomerPrice', $lineKey)->assertForbidden();
+});
+
+test('changing or clearing the customer drops the previous customer price but keeps a typed price', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')
+        ->call('selectCustomer', $this->customer->id)
+        ->call('selectInlineProduct', $this->product->id);
+    $lineKey = (string) array_key_first($component->get('cart'));
+
+    $component->call('applyLastCustomerPrice', $lineKey)->call('selectCustomer', $this->customer->id);
+    expect((float) $component->get('cart')[$lineKey]['price'])->toBe(18.0);
+
+    $component->call('selectCustomer', $this->otherCustomer->id);
+    expect((float) $component->get('cart')[$lineKey]['price'])->toBe(20.0)
+        ->and($component->get('cart')[$lineKey]['customer_price'])->toBeFalse();
+
+    $component->call('applyLastCustomerPrice', $lineKey)->call('clearCustomer');
+    expect((float) $component->get('cart')[$lineKey]['price'])->toBe(20.0);
+
+    $component->call('updateCartField', $lineKey, 'price', 19.25)->call('selectCustomer', $this->customer->id);
     expect((float) $component->get('cart')[$lineKey]['price'])->toBe(19.25);
 });
 
-test('customers without previous sales keep the branch price', function (): void {
-    $newCustomer = Party::create(['tenant_id' => $this->tenant->id, 'name' => 'زبون جديد', 'type' => 'customer', 'is_active' => true]);
-
-    $line = collect(Livewire::test('pages::tenant.pos.sales')
-        ->call('selectCustomer', $newCustomer->id)
-        ->call('selectInlineProduct', $this->product->id)
-        ->get('cart'))->first();
-
-    expect((float) $line['price'])->toBe(20.0)->and($line['customer_price'])->toBeFalse();
-});
-
-test('the customer price is kept when the invoice is saved', function (): void {
-    Livewire::test('pages::tenant.pos.sales')
+test('the last customer price is kept when the invoice is saved', function (): void {
+    $component = Livewire::test('pages::tenant.pos.sales')
         ->call('selectCustomer', $this->customer->id)
-        ->call('selectInlineProduct', $this->product->id)
+        ->call('selectInlineProduct', $this->product->id);
+    $component->call('applyLastCustomerPrice', (string) array_key_first($component->get('cart')))
         ->call('checkout')
         ->assertSet('showCustomerPaymentModal', true)
         ->set('customerPaymentAmount', 18)
@@ -101,7 +137,7 @@ test('pos cart lines open the price history with the customer, branch prices and
         ->call('selectCustomer', $this->customer->id)
         ->call('selectInlineProduct', $this->product->id)
         ->assertSee('data-pos-price-history', false)
-        ->assertSee("open-product-price-history', { productId: {$this->product->id}, customerId: {$this->customer->id} }", false);
+        ->assertSee("open-product-price-history', { productId: {$this->product->id}, customerId: {$this->customer->id}, tab: 'customerSales' }", false);
 
     Livewire::test('product-price-history-modal')
         ->dispatch('open-product-price-history', productId: $this->product->id, customerId: $this->customer->id)
@@ -109,10 +145,10 @@ test('pos cart lines open the price history with the customer, branch prices and
         ->assertSee('سعر البيع (مفرق)')
         ->assertSee('20.00')
         ->assertSee('17.00')
-        ->assertSee('أسعار هذا الزبون')
+        ->assertSee('أسعار البيع لهذا الزبون')
         ->assertSee('18.00')
         ->assertSee('16.50')
-        ->assertSee('أسعار كل الزبائن')
+        ->assertSee('أسعار البيع لكل الزبائن')
         ->assertSee('15.00')
         ->assertSee('التكلفة الحالية: 12.00');
 });

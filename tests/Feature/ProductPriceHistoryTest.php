@@ -170,16 +170,17 @@ test('invoice offers price history for the selected product before adding it to 
     expect($button->hasAttribute('disabled'))->toBeFalse();
 })->with(['pages::tenant.sales.invoices', 'pages::tenant.purchases.invoices']);
 
-test('price history presents three linked tabs with the appropriate initial selection', function (bool $withCustomer): void {
+test('price history presents four linked tabs with the appropriate initial selection', function (bool $withCustomer): void {
     $component = Livewire::actingAs($this->user)->test('product-price-history-modal')
         ->dispatch('open-product-price-history', productId: $this->product->id, customerId: $withCustomer ? $this->customer->id : null)
-        ->assertSee('أسعار هذا الزبون')->assertSee('أسعار كل الزبائن');
+        ->assertSee('أسعار البيع لهذا الزبون')->assertSee('أسعار البيع لكل الزبائن')
+        ->assertSee('أسعار الشراء من الموردين')->assertSee('بطاقة الصنف');
     $dom = new DOMDocument;
     $dom->loadHTML('<?xml encoding="UTF-8">'.$component->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@role="tab"]')->length)->toBe(3)
-        ->and($xpath->query('//*[@role="tabpanel"]')->length)->toBe(3);
-    foreach (['costs', 'customerSales', 'sales'] as $tab) {
+    expect($xpath->query('//*[@role="tab"]')->length)->toBe(4)
+        ->and($xpath->query('//*[@role="tabpanel"]')->length)->toBe(4);
+    foreach (['costs', 'customerSales', 'sales', 'branchPrices'] as $tab) {
         $button = $xpath->query('//*[@id="price-tab-'.$tab.'"]')->item(0);
         $panel = $xpath->query('//*[@id="price-panel-'.$tab.'"]')->item(0);
         expect($button->getAttribute('aria-controls'))->toBe($panel->getAttribute('id'))
@@ -189,3 +190,16 @@ test('price history presents three linked tabs with the appropriate initial sele
     $state = $xpath->query('//*[@x-data and @dir="rtl"]')->item(0)->getAttribute('x-data');
     expect($state)->toContain("activePriceTab: '".($withCustomer ? 'customerSales' : 'costs')."'");
 })->with([true, false]);
+
+test('price history lists the bonus and discount of each sale and opens on the requested tab', function (): void {
+    $order = createPriceHistorySale($this->tenant->id, $this->product->id, $this->customer->id, 'WITH-BONUS', 25);
+    $order->items()->update(['bonus_quantity' => 3, 'discount' => 2]);
+
+    Livewire::actingAs($this->user)->test('product-price-history-modal')
+        ->dispatch('open-product-price-history', productId: $this->product->id, customerId: null, tab: 'sales')
+        ->assertSet('priceHistoryTab', 'sales')
+        ->assertSee('بونص')->assertSee('3.00')
+        ->assertSee('الخصم')->assertSee('2.00')
+        ->dispatch('open-product-price-history', productId: $this->product->id, customerId: null, tab: 'unknown')
+        ->assertSet('priceHistoryTab', 'costs');
+});

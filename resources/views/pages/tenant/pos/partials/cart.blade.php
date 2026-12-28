@@ -185,8 +185,10 @@
                     </th>
 
                     {{-- السعر --}}
-                    <th class="px-2 py-2 text-center">
+                    <th data-pos-price-column class="px-2 py-2 text-center" title="في خانة السعر: F8 آخر سعر للزبون، F9 سجل الأسعار">
                         السعر
+                        <kbd aria-hidden="true" class="rounded bg-(--ui-border) px-1 py-0.5 font-mono text-xs font-black text-(--ui-text-secondary)">F8</kbd>
+                        <kbd aria-hidden="true" class="rounded bg-(--ui-border) px-1 py-0.5 font-mono text-xs font-black text-(--ui-text-secondary)">F9</kbd>
                     </th>
 
                     <th class="px-2 py-2 text-center">المتبقي</th>
@@ -268,7 +270,7 @@
                                 @endif
                                 {{ $item['name'] }}
                                 <button type="button" wire:click="$dispatch('show-product-history', { productId: {{ $item['id'] }} })" class="rounded px-2 py-1 text-xs text-(--ui-primary-text)">حركة الصنف</button>
-                                <button type="button" data-pos-price-history wire:click="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }} })" title="آخر سعر للزبون وأسعار كل الزبائن والتكلفة" class="rounded px-2 py-1 text-xs font-bold text-(--ui-success-text) hover:bg-(--ui-success-soft)">الأسعار</button>
+                                <button type="button" data-pos-price-history wire:click="$dispatch('open-product-price-history', { productId: {{ $item['id'] }}, customerId: {{ $selectedCustomerId ?? 'null' }}, tab: '{{ $selectedCustomerId ? 'customerSales' : 'sales' }}' })" title="آخر سعر للزبون وأسعار كل الزبائن والتكلفة (F9)" aria-keyshortcuts="F9" class="rounded px-2 py-1 text-xs font-bold text-(--ui-success-text) hover:bg-(--ui-success-soft)">الأسعار</button>
                                 @if (! empty($item['customer_price']))
                                     <span data-pos-customer-price class="rounded bg-(--ui-success-soft) px-2 py-0.5 text-xs text-(--ui-success-text)">آخر سعر للزبون</span>
                                 @endif
@@ -337,6 +339,7 @@
                                     data-row-index="{{ $loop->index }}"
                                     wire:change="updateCartField('{{ $lineKey }}', 'price', $event.target.value)"
                                     @disabled($invoiceLocked || ! empty($item['is_gift']))
+                                    title="F8 آخر سعر للزبون — F9 سجل الأسعار" aria-keyshortcuts="F8 F9"
                                     class="pos-cart-field w-20 rounded-lg border {{ $belowCost ? 'border-(--ui-danger) bg-(--ui-danger-soft) text-(--ui-danger-text)' : 'border-(--ui-border) bg-(--ui-surface-alt) text-(--ui-text)' }} px-1 py-1 text-center font-mono text-xs font-black focus:border-(--ui-primary) focus:outline-none"
                                     inputmode="decimal" autocomplete="off">
                             @else

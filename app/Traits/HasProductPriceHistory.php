@@ -20,13 +20,20 @@ trait HasProductPriceHistory
 
     public bool $showPriceHistory = false;
 
+    /** The tab shown first when the dialog opens. */
+    #[Locked]
+    public string $priceHistoryTab = 'costs';
+
     #[On('open-product-price-history')]
-    public function openPriceHistory(int $productId, ?int $customerId = null): void
+    public function openPriceHistory(int $productId, ?int $customerId = null, ?string $tab = null): void
     {
         abort_unless(auth()->check() && $this->tenantId(), 403);
         Product::query()->where('tenant_id', $this->tenantId())->findOrFail($productId);
         $this->priceHistoryProductId = $productId;
         $this->priceHistoryCustomerId = $customerId;
+        $this->priceHistoryTab = in_array($tab, ['sales', 'customerSales', 'costs', 'branchPrices'], true)
+            ? $tab
+            : ($customerId ? 'customerSales' : 'costs');
         $this->showPriceHistory = true;
         $this->resetPage('priceSalesPage');
         $this->resetPage('priceCustomerPage');
@@ -57,7 +64,7 @@ trait HasProductPriceHistory
             ->whereNull('orders.deleted_at')
             ->where('orders.status', 'completed')
             ->where('orders.type', '!=', 'return')
-            ->select('items.id', 'items.unit_price as price', 'items.quantity', 'orders.invoice_number as invoice', 'orders.created_at as date')
+            ->select('items.id', 'items.unit_price as price', 'items.quantity', 'items.bonus_quantity as bonus', 'items.discount', 'orders.invoice_number as invoice', 'orders.created_at as date')
             ->selectRaw("COALESCE(customers.name, NULLIF(orders.customer_name, '')) as party")
             ->orderByDesc('orders.created_at')->orderByDesc('items.id');
         $costs = DB::table('purchase_items as items')
@@ -67,7 +74,7 @@ trait HasProductPriceHistory
             })
             ->where('purchases.tenant_id', $tenantId)->where('items.product_id', $product->id)
             ->whereNull('purchases.deleted_at')
-            ->select('items.id', 'items.unit_cost as price', 'items.quantity', 'parties.name as party', 'purchases.reference_number as invoice', 'purchases.created_at as date')
+            ->select('items.id', 'items.unit_cost as price', 'items.quantity', 'items.bonus_quantity as bonus', 'parties.name as party', 'purchases.reference_number as invoice', 'purchases.created_at as date')
             ->orderByDesc('purchases.created_at')->orderByDesc('items.id');
 
         $branchPrices = DB::table('branch_products')

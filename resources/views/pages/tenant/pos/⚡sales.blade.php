@@ -2322,9 +2322,6 @@ new class extends Component {
             }
         } else {
             $lineKey = $this->mergeSimilarProducts ? (string) $productId . ($isGift ? '_gift' : '') : 'line_' . str()->uuid()->toString();
-            $customerPrice = ! $isGift && ! $this->isReturnMode && $this->selectedCustomerId
-                ? ($this->lastCustomerPrices([$productId])[$productId] ?? null)
-                : null;
 
             $this->lastAddedLineKey = $lineKey;
             $this->cart[$lineKey] = [
@@ -2334,13 +2331,12 @@ new class extends Component {
                 'barcode' => $scannedBarcode ?: $product->barcodes->first()?->barcode ?? '',
                 'is_gift' => $isGift,
                 'returned_to_stock' => true,
-                'price' => $isGift ? 0.0 : ($customerPrice ?? (float) $branchProduct->retail_price),
+                'price' => $isGift ? 0.0 : (float) $branchProduct->retail_price,
                 'cost_price' => (float) ($product->cost_price ?? 0),
                 'quantity' => $changeQty,
-                'subtotal' => $this->roundMoney(($customerPrice ?? (float) $branchProduct->retail_price) * $changeQty),
-                // A customer's last price is kept like a manual price so offers and server refreshes don't replace it.
-                'price_manual' => $customerPrice !== null,
-                'customer_price' => $customerPrice !== null,
+                'subtotal' => $this->roundMoney((float) $branchProduct->retail_price * $changeQty),
+                'price_manual' => false,
+                'customer_price' => false,
                 'offer_quantity' => $offerQuantity,
                 'offer_price' => $offerPrice,
             ];
@@ -3379,11 +3375,14 @@ new class extends Component {
             return;
         }
 
+        $customerChanged = $this->selectedCustomerId !== (int) $customer->id;
         $this->selectedCustomerId = (int) $customer->id;
         $this->customerSearch = '';
         $this->showCustomerModal = false;
         $this->errorMessage = null;
-        $this->applyCustomerPricesToCart();
+        if ($customerChanged) {
+            $this->resetCustomerPricesInCart();
+        }
     }
 
     public function clearCustomer(): void
@@ -3396,28 +3395,57 @@ new class extends Component {
         $this->showCustomerModal = false;
         $this->showCustomerPhoneModal = false;
         $this->customerPhoneInput = '';
-        $this->applyCustomerPricesToCart();
+        $this->resetCustomerPricesInCart();
     }
 
-    /**
-     * Last unit price each product was sold at to the selected customer.
-     *
-     * @param  array<int, int>  $productIds
-     * @return array<int, float>
-     */
-    private function lastCustomerPrices(array $productIds): array
+    /** Puts the last price this product was sold at to the selected customer on the cart line (F8). */
+    public function applyLastCustomerPrice(string $lineKey): ?float
     {
-        $tenantId = $this->tenantId();
-        if (! $tenantId || ! $this->selectedCustomerId || $productIds === []) {
-            return [];
+        $this->authorize('pos.price.edit');
+
+        if (! $this->ensureInvoiceEditable()) {
+            return null;
         }
 
-        return DB::table('order_items as items')
+        $lineKey = $this->resolveCartLineKey($lineKey);
+        if ($lineKey === null || ! isset($this->cart[$lineKey]) || ! empty($this->cart[$lineKey]['is_gift'])) {
+            return null;
+        }
+
+        if (! $this->selectedCustomerId) {
+            $this->errorMessage = 'اختر الزبون أولاً لاستخدام آخر سعر بيع له.';
+
+            return null;
+        }
+
+        $price = $this->lastCustomerPrice((int) $this->cart[$lineKey]['id']);
+        if ($price === null) {
+            $this->errorMessage = 'لا يوجد سعر بيع سابق لهذا الصنف عند هذا الزبون.';
+
+            return null;
+        }
+
+        $this->updateUnitPrice($lineKey, $price);
+        $this->cart[$lineKey]['customer_price'] = true;
+        $this->errorMessage = null;
+
+        return $price;
+    }
+
+    /** Last unit price the product was sold at to the selected customer. */
+    private function lastCustomerPrice(int $productId): ?float
+    {
+        $tenantId = $this->tenantId();
+        if (! $tenantId || ! $this->selectedCustomerId) {
+            return null;
+        }
+
+        $price = DB::table('order_items as items')
             ->join('orders', 'orders.id', '=', 'items.order_id')
             ->where('orders.tenant_id', $tenantId)
             ->where('items.tenant_id', $tenantId)
             ->where('orders.customer_id', $this->selectedCustomerId)
-            ->whereIn('items.product_id', $productIds)
+            ->where('items.product_id', $productId)
             ->whereNull('orders.deleted_at')
             ->where('orders.status', 'completed')
             ->where('orders.type', '!=', 'return')
@@ -3426,45 +3454,26 @@ new class extends Component {
             ->when($this->currentInvoiceId, fn ($query) => $query->where('orders.id', '!=', $this->currentInvoiceId))
             ->orderByDesc('orders.created_at')
             ->orderByDesc('items.id')
-            ->get(['items.product_id', 'items.unit_price'])
-            ->unique('product_id')
-            ->mapWithKeys(fn (object $row): array => [(int) $row->product_id => (float) $row->unit_price])
-            ->all();
+            ->value('items.unit_price');
+
+        return $price === null ? null : (float) $price;
     }
 
-    /**
-     * Uses the selected customer's last price on cart lines whose price the cashier did not
-     * type, and returns lines priced for a previous customer to the branch price.
-     */
-    private function applyCustomerPricesToCart(): void
+    /** Returns lines that took the previous customer's last price to the branch price. */
+    private function resetCustomerPricesInCart(): void
     {
-        if ($this->cart === [] || $this->isReturnMode) {
-            return;
-        }
-
-        $lines = collect($this->cart)->filter(fn (array $item): bool => empty($item['is_gift'])
-            && (float) ($item['quantity'] ?? 0) > 0
-            && (empty($item['price_manual']) || ! empty($item['customer_price'])));
+        $lines = collect($this->cart)->filter(fn (array $item): bool => ! empty($item['customer_price']));
         if ($lines->isEmpty()) {
             return;
         }
 
-        $productIds = $lines->pluck('id')->map(fn ($id): int => (int) $id)->unique()->values()->all();
-        $customerPrices = $this->lastCustomerPrices($productIds);
         $branchPrices = BranchProduct::query()->where('tenant_id', $this->tenantId())->where('branch_id', $this->getActiveBranchId())
-            ->whereIn('product_id', $productIds)->pluck('retail_price', 'product_id');
+            ->whereIn('product_id', $lines->pluck('id')->unique()->values())->pluck('retail_price', 'product_id');
 
         foreach ($lines as $lineKey => $item) {
-            $productId = (int) $item['id'];
-            if (array_key_exists($productId, $customerPrices)) {
-                $this->cart[$lineKey]['price'] = $customerPrices[$productId];
-                $this->cart[$lineKey]['price_manual'] = true;
-                $this->cart[$lineKey]['customer_price'] = true;
-            } elseif (! empty($item['customer_price'])) {
-                $this->cart[$lineKey]['price'] = (float) ($branchPrices[$productId] ?? $item['price']);
-                $this->cart[$lineKey]['price_manual'] = false;
-                $this->cart[$lineKey]['customer_price'] = false;
-            }
+            $this->cart[$lineKey]['price'] = (float) ($branchPrices[(int) $item['id']] ?? $item['price']);
+            $this->cart[$lineKey]['price_manual'] = false;
+            $this->cart[$lineKey]['customer_price'] = false;
         }
 
         $this->recalculatePrices();
@@ -5744,6 +5753,20 @@ new class extends Component {
             "
             x-on:keydown.window.f4.prevent="if (!$wire.showNewProductModal && !$wire.showHoldNotesModal && !$wire.showClearInvoiceModal) $wire.clearCart()"
             x-on:keydown.window.f6.prevent="if (!$event.repeat) saveAndPrint()"
+            x-on:keydown.window.f8="
+                const field = $event.target?.closest?.('[data-pos-field=price][data-line-key]');
+                if (field && !field.disabled) {
+                    $event.preventDefault();
+                    if (!$event.repeat) $wire.applyLastCustomerPrice(field.dataset.lineKey).then(price => { if (price !== null && field.isConnected) { field.value = price; if (document.activeElement === field) field.select(); } });
+                }
+            "
+            x-on:keydown.window.f9="
+                const priceHistory = $event.target?.closest?.('[data-pos-cart-line]')?.querySelector('[data-pos-price-history]');
+                if (priceHistory) {
+                    $event.preventDefault();
+                    if (!$event.repeat) priceHistory.click();
+                }
+            "
             x-on:keydown.window.f10.prevent="if (!$wire.showNewProductModal && !$wire.showHoldNotesModal && !$wire.showClearInvoiceModal) { const panel = $el.querySelector('[data-pos-products-panel]'); if (panel) panel.dataset.selectedProductIndex = '0'; $nextTick(() => $el.querySelector('[data-pos-product-panel-search]')?.focus()) }"
             class="pos-layout flex min-w-0 flex-col gap-2">
             @include('pages.tenant.pos.partials.mobile-header')
