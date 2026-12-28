@@ -2157,11 +2157,15 @@ new class extends Component {
 
         $receipt = Payment::query()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
             ->where(function ($q) use ($query) { $q->where('voucher_number', $query)->orWhereLike('voucher_number', "%{$query}%"); })
+            ->orderByRaw('CASE WHEN LOWER(voucher_number) = LOWER(?) THEN 0 ELSE 1 END', [$query])
             ->latest('id')->first();
 
-        if (!$receipt) {
-            $deleted = Payment::onlyTrashed()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
+        // The number of a deleted receipt is reported, not answered with another receipt that contains it.
+        $deleted = strcasecmp((string) $receipt?->voucher_number, $query) === 0 ? null
+            : Payment::onlyTrashed()->where('tenant_id', $tenantId)->where('type', 'receipt')->whereNull('order_id')
                 ->whereRaw('LOWER(voucher_number) = LOWER(?)', [$query])->value('voucher_number');
+
+        if (!$receipt || $deleted !== null) {
             session()->flash('error', $deleted !== null ? "السند {$deleted} محذوف." : "لم يتم العثور على السند: {$query}");
             return;
         }
