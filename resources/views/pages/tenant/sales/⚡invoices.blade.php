@@ -2106,8 +2106,8 @@ new class extends Component {
             ->tap(fn ($query) => $this->visibleInvoices($query))
             ->where(function ($query) use ($search) {
                 $query->whereInvoiceNumber($search, partial: true)
-                    ->orWhere('customer_name', 'like', "%{$search}%")
-                    ->orWhere('customer_phone', 'like', "%{$search}%");
+                    ->orWhereLike('customer_name', "%{$search}%")
+                    ->orWhereLike('customer_phone', "%{$search}%");
 
                 if (is_numeric($search)) {
                     $query->orWhere('id', (int) $search);
@@ -2761,8 +2761,8 @@ new class extends Component {
                 ->where('is_active', true)
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($subQuery) use ($search) {
-                        $subQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        $subQuery->whereLike('name', "%{$search}%")
+                            ->orWhereLike('phone', "%{$search}%");
                     });
                 })
                 ->orderBy('name')
@@ -2801,8 +2801,8 @@ new class extends Component {
                 ->when($search !== '', function ($query) use ($search): void {
                     $query->where(function ($matches) use ($search): void {
                         $matches->whereInvoiceNumber($search, partial: true)
-                            ->orWhere('customer_name', 'like', "%{$search}%")
-                            ->orWhere('customer_phone', 'like', "%{$search}%");
+                            ->orWhereLike('customer_name', "%{$search}%")
+                            ->orWhereLike('customer_phone', "%{$search}%");
 
                         if (is_numeric($search)) {
                             $matches->orWhere('id', (int) $search);

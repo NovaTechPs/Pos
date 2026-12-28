@@ -1614,7 +1614,7 @@ new class extends Component {
 
         return Product::query()->where('tenant_id', $this->tenantId())
             ->whereHas('branchProducts', fn ($query) => $query->where('branch_id', $this->getActiveBranchId()))
-            ->where(fn ($query) => $query->where('name', 'like', '%'.$search.'%')
+            ->where(fn ($query) => $query->whereLike('name', '%'.$search.'%')
                 ->orWhereHas('barcodes', fn ($barcodes) => $barcodes->where('barcode', $search)))
             ->limit(10)->get();
     }
@@ -2784,7 +2784,7 @@ new class extends Component {
                 }
 
                 if ($digitsOnly !== '') {
-                    $q->orWhere('invoice_number', 'like', "%{$digitsOnly}%");
+                    $q->orWhereLike('invoice_number', "%{$digitsOnly}%");
                 }
             })
             ->orderByRaw('CASE WHEN invoice_number = ? THEN 0 ELSE 1 END', [strtoupper(ScannedCode::documentNumber($query))])
@@ -3348,7 +3348,7 @@ new class extends Component {
             ->where('is_active', true)
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($q) use ($search): void {
-                    $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%");
+                    $q->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%");
                 });
             })
             ->orderBy('name')
@@ -3645,8 +3645,8 @@ new class extends Component {
             ->where('is_active', true)
             ->whereIn('type', ['customer', 'supplier', 'both'])
             ->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                $query->whereLike('name', "%{$search}%")
+                    ->orWhereLike('phone', "%{$search}%");
             })
             ->orderBy('name')
             ->limit(30)
@@ -5674,12 +5674,12 @@ new class extends Component {
                         $query->where(function ($nameQuery) use ($searchWords): void {
                             foreach ($searchWords as $word) {
                                 $nameQuery->where(function ($wordQuery) use ($word): void {
-                                    $wordQuery->where('search_name', 'like', '%'.$word.'%')
-                                        ->orWhere('name', 'like', '%'.$word.'%');
+                                    $wordQuery->whereLike('search_name', '%'.$word.'%')
+                                        ->orWhereLike('name', '%'.$word.'%');
                                 });
                             }
-                        })->orWhere('product_number', 'like', '%'.$search.'%')
-                            ->orWhereHas('barcodes', fn ($query) => $query->where('barcode', 'like', '%'.$normalizedSearch.'%'));
+                        })->orWhereLike('product_number', '%'.$search.'%')
+                            ->orWhereHas('barcodes', fn ($query) => $query->whereLike('barcode', '%'.$normalizedSearch.'%'));
                     })
                     ->with(['branchProducts' => fn ($query) => $query->where('tenant_id', $tenantId)->where('branch_id', $this->getActiveBranchId())
                         ->select(['id', 'product_id', 'branch_id', 'retail_price', 'stock_quantity'])])

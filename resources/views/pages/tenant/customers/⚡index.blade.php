@@ -1167,29 +1167,25 @@ new class extends Component {
             $search = trim($this->search);
 
             $query->where(function ($q) use ($search) {
-                $q->where(
+                $q->whereLike(
                     'name',
-                    'like',
                     '%' . $search . '%'
                 )
 
-                ->orWhere(
+                ->orWhereLike(
                     'phone',
-                    'like',
                     '%' . $search . '%'
                 )
 
-                ->orWhere(
+                ->orWhereLike(
                     'address',
-                    'like',
                     '%' . $search . '%'
                 )
 
-                ->orWhere(
+                ->orWhereLike(
                     'tax_number',
-                    'like',
                     '%' . $search . '%'
-                )->orWhere('code', 'like', '%' . $search . '%');
+                )->orWhereLike('code', '%' . $search . '%');
             });
         }
 

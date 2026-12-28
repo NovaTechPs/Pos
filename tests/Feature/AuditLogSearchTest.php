@@ -14,7 +14,7 @@ beforeEach(function (): void {
     $this->actingAs($this->owner)->withSession(['active_tenant_id' => $this->tenant->id]);
 });
 
-test('the system log finds an invoice by its number and a record by its id', function (): void {
+test('the system log finds an invoice by its number and a record by its id', function (string $typed): void {
     $invoice = Order::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'invoice_number' => 'A1-616',
         'type' => 'pos', 'status' => 'completed', 'subtotal' => 100, 'total' => 100, 'total_cost' => 0, 'tax_amount' => 0,
         'discount' => 0, 'delivery_fee' => 0, 'paid_amount' => 0]);
@@ -24,9 +24,9 @@ test('the system log finds an invoice by its number and a record by its id', fun
     $logs = AuditLog::query()->where('tenant_id', $this->tenant->id)->where('subject_id', $invoice->id)->pluck('id');
     expect($logs)->not->toBeEmpty();
 
-    $byNumber = Livewire::test('pages::tenant.system.logs')->set('search', 'A1-616')->instance()->logs;
+    $byNumber = Livewire::test('pages::tenant.system.logs')->set('search', $typed)->instance()->logs;
     expect(collect($byNumber->items())->pluck('subject_id')->unique()->all())->toBe([$invoice->id]);
 
     $byId = Livewire::test('pages::tenant.system.logs')->set('search', (string) $logs->first())->instance()->logs;
     expect(collect($byId->items())->pluck('id')->all())->toContain($logs->first());
-});
+})->with(['A1-616', 'a1-616']);

@@ -7,6 +7,7 @@ use App\Models\CustomerOrder;
 use App\Models\Order;
 use App\Models\Party;
 use App\Models\Product;
+use App\Models\ProductBarcode;
 use App\Models\Shift;
 use App\Models\StoreCustomer;
 use App\Models\Tenant;
@@ -69,6 +70,14 @@ test('a guest browses retail prices and a registered buyer submits an order', fu
         ->assertSee($order->reference)->assertSee('جديد')->assertSee('غلاية كهرباء');
     $this->get(route('shop.track', ['shop' => 'fanous', 'token' => 'wrong-token']))->assertNotFound();
 });
+
+test('the shop search finds an item by its name, number or barcode in either letter case', function (string $search): void {
+    $kettle = ($this->product)('Steel Kettle', 30, 25, 3);
+    $kettle->update(['product_number' => 'KET-7']);
+    ProductBarcode::query()->create(['tenant_id' => $this->tenant->id, 'product_id' => $kettle->id, 'barcode' => 'ABC-6291']);
+
+    expect(app(OnlineShop::class)->catalog($this->branch, 'retail', $search)->pluck('id')->all())->toBe([$kettle->id]);
+})->with(['steel', 'STEEL', 'ket-7', 'KET-7', 'abc-6291', 'ABC-6291']);
 
 test('prices come from the branch, never from the browser, and hidden products cannot be ordered', function (): void {
     expect(fn () => app(OnlineShop::class)->placeOrder($this->branch, [$this->hidden->id => 1], ['name' => 'x', 'phone' => '0599000000']))

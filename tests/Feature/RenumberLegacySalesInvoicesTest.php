@@ -49,6 +49,7 @@ test('old sales invoices join the branch sequence oldest first and stay findable
 
     // Old printed receipts still lead to the invoice.
     expect(Order::query()->whereInvoiceNumber('SAL-20261109094155-805')->value('id'))->toBe($newer->id)
+        ->and(Order::query()->whereInvoiceNumber('sal-20261109094155-805')->value('id'))->toBe($newer->id)
         ->and(Order::query()->whereInvoiceNumber('094155', partial: true)->value('id'))->toBe($newer->id)
         ->and(Order::query()->whereInvoiceNumber('sal-20261109', partial: true)->value('id'))->toBe($newer->id)
         ->and(Order::query()->whereInvoiceNumber("A{$branch->id}-4")->value('id'))->toBe($newer->id);

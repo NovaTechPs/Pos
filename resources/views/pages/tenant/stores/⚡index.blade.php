@@ -1216,9 +1216,8 @@ new class extends Component {
                 ) {
 
                     $query
-                        ->where(
+                        ->whereLike(
                             'name',
-                            'like',
                             "%{$search}%"
                         )
                         ->orWhereHas(
@@ -1229,9 +1228,8 @@ new class extends Component {
                                 $search
                             ) {
 
-                                $barcodeQuery->where(
+                                $barcodeQuery->whereLike(
                                     'barcode',
-                                    'like',
                                     "%{$search}%"
                                 );
                             }

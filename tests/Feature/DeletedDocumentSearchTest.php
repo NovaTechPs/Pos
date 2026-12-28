@@ -56,17 +56,17 @@ test('a deleted purchase invoice leaves the search, browsing and direct opening'
     $this->get(route('tenant.purchase-invoices.pdf', $deleted->id))->assertNotFound();
 });
 
-test('searching the number of a deleted purchase says it was deleted instead of opening a similar one', function (): void {
+test('searching the number of a deleted purchase says it was deleted instead of opening a similar one', function (string $typed): void {
     searchablePurchase($this, 'PX-1')->delete();
     $similar = searchablePurchase($this, 'PX-12');
 
     Livewire::test('pages::tenant.purchases.invoices')
-        ->set('showPurchaseSearch', true)->set('searchPurchaseQuery', 'PX-1')
+        ->set('showPurchaseSearch', true)->set('searchPurchaseQuery', $typed)
         ->assertSeeHtml('data-deleted-number-notice')->assertSee('الفاتورة PX-1 محذوفة.')
         ->call('searchPurchase')
         ->assertSet('currentPurchaseId', null)->assertSet('errorMessage', 'الفاتورة PX-1 محذوفة.')
         ->set('searchPurchaseQuery', 'PX-12')->call('searchPurchase')->assertSet('currentPurchaseId', $similar->id);
-});
+})->with(['PX-1', 'px-1']);
 
 test('a purchase deleted in another window cannot be edited or paid from a page still showing it', function (): void {
     $purchase = searchablePurchase($this, 'PX-1');
@@ -77,21 +77,21 @@ test('a purchase deleted in another window cannot be edited or paid from a page 
     expect(Purchase::withTrashed()->findOrFail($purchase->id)->trashed())->toBeTrue();
 });
 
-test('searching the number of a deleted sales invoice says it was deleted', function (string $type): void {
+test('searching the number of a deleted sales invoice says it was deleted', function (string $type, string $typed): void {
     searchableOrder($this, 'AX-1', $type)->delete();
     $similar = searchableOrder($this, 'AX-12', $type);
 
     Livewire::test('pages::tenant.sales.invoices')
-        ->set('showInvoiceSearch', true)->set('searchInvoiceQuery', 'AX-1')
+        ->set('showInvoiceSearch', true)->set('searchInvoiceQuery', $typed)
         ->assertViewHas('invoiceSearchResults', fn ($results): bool => $results->pluck('id')->all() === [$similar->id])
         ->assertSee('الفاتورة AX-1 محذوفة.')
         ->call('searchInvoice')
         ->assertSet('currentOrderId', null)->assertSet('errorMessage', 'الفاتورة AX-1 محذوفة.')
         ->set('searchInvoiceQuery', 'AX-12')->assertDontSeeHtml('data-deleted-number-notice')
         ->call('searchInvoice')->assertSet('currentOrderId', $similar->id);
-})->with(['wholesale', 'pos']);
+})->with(['wholesale', 'pos'])->with(['AX-1', 'ax-1']);
 
-test('searching the number of a deleted return says it was deleted', function (string $kind): void {
+test('searching the number of a deleted return says it was deleted', function (string $kind, string $typed): void {
     if ($kind === 'sale') {
         searchableOrder($this, 'RX-1', 'return')->delete();
     } else {
@@ -100,11 +100,11 @@ test('searching the number of a deleted return says it was deleted', function (s
     }
 
     Livewire::test('pages::tenant.returns.index')->set('kind', $kind)
-        ->set('showReturnSearch', true)->set('returnSearch', 'RX-1')->assertSee('المردود RX-1 محذوف.')
+        ->set('showReturnSearch', true)->set('returnSearch', $typed)->assertSee('المردود RX-1 محذوف.')
         ->call('searchReturn')->assertSet('currentReturnId', null)->assertSet('errorMessage', 'المردود RX-1 محذوف.');
-})->with(['sale', 'purchase']);
+})->with(['sale', 'purchase'])->with(['RX-1', 'rx-1']);
 
-test('searching the number of a deleted voucher says it was deleted', function (string $page, string $type): void {
+test('searching the number of a deleted voucher says it was deleted', function (string $page, string $type, string $typed): void {
     $voucher = fn (string $number): Payment => Payment::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'created_by' => $this->user->id,
         'party_id' => $type === 'receipt' ? $this->customer->id : $this->supplier->id, 'type' => $type, 'voucher_number' => $number,
         'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20]);
@@ -112,19 +112,19 @@ test('searching the number of a deleted voucher says it was deleted', function (
     $similar = $voucher('VX-12');
 
     Livewire::test('pages::tenant.accounting.'.$page)
-        ->set('voucherArchiveSearch', 'VX-1')->call('searchVoucherArchive')
+        ->set('voucherArchiveSearch', $typed)->call('searchVoucherArchive')
         ->assertSet('paymentId', null)->assertDispatched('toast', type: 'error', message: 'السند VX-1 محذوف.')
         ->set('voucherArchiveSearch', '')->call('searchVoucherArchive')->assertSee('VX-12')->assertDontSeeHtml('data-deleted-number-notice')
-        ->set('tableSearch', 'VX-1')->assertSee('السند VX-1 محذوف.')
+        ->set('tableSearch', $typed)->assertSee('السند VX-1 محذوف.')
         ->set('voucherArchiveSearch', 'VX-12')->call('searchVoucherArchive')->assertSet('paymentId', $similar->id);
-})->with([['receipts', 'receipt'], ['payment', 'payment']]);
+})->with([['receipts', 'receipt'], ['payment', 'payment']])->with(['VX-1', 'vx-1']);
 
-test('the wholesale screen says a searched invoice or receipt was deleted', function (): void {
+test('the wholesale screen says a searched invoice or receipt was deleted', function (string $invoice, string $receipt): void {
     searchableOrder($this, 'AX-1')->delete();
     Payment::create(['tenant_id' => $this->tenant->id, 'branch_id' => $this->branch->id, 'party_id' => $this->customer->id, 'type' => 'receipt',
         'voucher_number' => 'VX-1', 'payment_date' => now(), 'payment_method' => 'cash', 'amount' => 20])->delete();
 
     Livewire::test('pages::tenant.wholesale.sales')
-        ->set('invoiceSearch', 'AX-1')->call('searchOldInvoice')->assertSee('الفاتورة AX-1 محذوفة.')
-        ->set('receiptSearch', 'VX-1')->call('searchOldReceipt')->assertSee('السند VX-1 محذوف.');
-});
+        ->set('invoiceSearch', $invoice)->call('searchOldInvoice')->assertSee('الفاتورة AX-1 محذوفة.')
+        ->set('receiptSearch', $receipt)->call('searchOldReceipt')->assertSee('السند VX-1 محذوف.');
+})->with([['AX-1', 'VX-1'], ['ax-1', 'vx-1']]);

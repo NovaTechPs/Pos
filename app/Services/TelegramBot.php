@@ -104,7 +104,7 @@ class TelegramBot
             return "اكتب اسم الصنف أو الباركود بعد الأمر، مثلاً:\n/stock سكر";
         }
         $products = DB::table('products')->where('tenant_id', $tenantId)->whereNull('deleted_at')
-            ->where(fn ($query) => $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%')->orWhere('product_number', $search)
+            ->where(fn ($query) => $query->whereLike('name', '%'.addcslashes($search, '%_\\').'%')->orWhere('product_number', $search)
                 ->orWhereIn('id', DB::table('product_barcodes')->where('tenant_id', $tenantId)->where('barcode', $search)->select('product_id')))
             ->orderBy('name')->limit(5)->get(['id', 'name']);
         if ($products->isEmpty()) {

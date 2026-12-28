@@ -68,14 +68,15 @@ class PurchaseInvoiceController extends Controller
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
             $query->where(function ($query) use ($search, $like): void {
-                $query->where('p.reference_number', 'like', $like)
-                    ->orWhere('p.reference_number', 'like', '%'.ScannedCode::documentNumber($search).'%')
-                    ->orWhere('s.name', 'like', $like)->orWhere('s.phone', 'like', $like);
+                $query->whereLike('p.reference_number', $like)
+                    ->orWhereLike('p.reference_number', '%'.ScannedCode::documentNumber($search).'%')
+                    ->orWhereLike('s.name', $like)->orWhereLike('s.phone', $like);
                 if (ctype_digit($search)) {
                     $query->orWhere('p.id', (int) $search);
                 }
             });
-            $query->orderByRaw('CASE WHEN p.reference_number = ? THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)]);
+            $query->orderByRaw('CASE WHEN p.reference_number = ? THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)])
+                ->orderByRaw('CASE WHEN LOWER(p.reference_number) = LOWER(?) THEN 0 ELSE 1 END', [ScannedCode::documentNumber($search)]);
         }
 
         return response()->json(['purchases' => $query->orderByDesc('p.id')->limit(100)

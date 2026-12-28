@@ -81,7 +81,7 @@ new class extends Component
         $search = trim($this->customerSearch);
         $customers = $this->repId && mb_strlen($search) >= 2
             ? Party::query()->where('tenant_id', $this->tenantId())->whereIn('type', ['customer', 'both'])->where('is_active', true)
-                ->where(fn ($query) => $query->where('name', 'like', '%'.$search.'%')->orWhere('phone', 'like', '%'.$search.'%')->orWhere('code', 'like', '%'.$search.'%'))
+                ->where(fn ($query) => $query->whereLike('name', '%'.$search.'%')->orWhereLike('phone', '%'.$search.'%')->orWhereLike('code', '%'.$search.'%'))
                 ->whereNotIn('id', $visits->pluck('party_id'))->orderBy('name')->limit(8)->get(['id', 'name', 'phone'])
             : collect();
 

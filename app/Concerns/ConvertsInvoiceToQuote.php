@@ -70,7 +70,7 @@ trait ConvertsInvoiceToQuote
         $search = trim($this->quoteCustomerSearch);
 
         return Party::query()->where('tenant_id', auth()->user()->tenant_id)->whereIn('type', ['customer', 'both'])->where('is_active', true)
-            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%")))
             ->orderBy('name')->limit(8)->get(['id', 'name', 'phone']);
     }
 

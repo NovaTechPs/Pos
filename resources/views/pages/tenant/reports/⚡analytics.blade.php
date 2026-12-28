@@ -255,10 +255,10 @@ new class extends Component {
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('orders.invoice_number', 'like', '%' . $search . '%')
-                    ->orWhere('orders.invoice_number', 'like', '%' . \App\Services\ScannedCode::documentNumber($search) . '%')
-                    ->orWhere('orders.customer_name', 'like', '%' . $search . '%')
-                    ->orWhere('orders.customer_phone', 'like', '%' . $search . '%');
+                $q->whereLike('orders.invoice_number', '%' . $search . '%')
+                    ->orWhereLike('orders.invoice_number', '%' . \App\Services\ScannedCode::documentNumber($search) . '%')
+                    ->orWhereLike('orders.customer_name', '%' . $search . '%')
+                    ->orWhereLike('orders.customer_phone', '%' . $search . '%');
             });
         }
 

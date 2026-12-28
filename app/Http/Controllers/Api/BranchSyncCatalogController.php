@@ -63,7 +63,7 @@ class BranchSyncCatalogController extends Controller
                 });
                 $searchService->applyStockFirstOrdering($query, $search, (int) $device->tenant_id, (int) $device->branch_id);
             } else {
-                $query->where(fn ($query) => $query->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                $query->where(fn ($query) => $query->whereLike('name', "%{$search}%")->orWhereLike('phone', "%{$search}%"));
             }
         }
         $rows = $query->orderBy('name')->orderBy('id')->limit(isset($validated['ids']) ? 100 : 40)->get();

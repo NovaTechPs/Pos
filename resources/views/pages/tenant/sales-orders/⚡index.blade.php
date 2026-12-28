@@ -88,8 +88,8 @@ new class extends Component
         $orders = $this->orders()
             ->when($this->status === 'open', fn ($query) => $query->whereIn('status', CustomerOrder::OPEN))
             ->when(array_key_exists($this->status, CustomerOrder::STATUSES), fn ($query) => $query->where('status', $this->status))
-            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->where('reference', 'like', '%'.$search.'%')
-                ->orWhere('customer_name', 'like', '%'.$search.'%')))
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereLike('reference', '%'.$search.'%')
+                ->orWhereLike('customer_name', '%'.$search.'%')))
             ->with(['order:id,invoice_number', 'creator:id,name'])->withCount('items')
             ->orderByRaw("CASE status WHEN 'ready' THEN 0 WHEN 'waiting' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END")
             ->latest('id')->paginate(25);

@@ -105,8 +105,8 @@ new #[Title('Employee Tasks')] class extends Component
             ->when(array_key_exists($this->statusFilter, EmployeeTask::STATUSES), fn (Builder $query) => $query->where('status', $this->statusFilter))
             ->when($this->canManage && $this->employeeFilter, fn (Builder $query) => $query->where('employee_id', $this->employeeFilter))
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
-                ->where('title', 'like', '%'.trim($this->search).'%')
-                ->orWhere('description', 'like', '%'.trim($this->search).'%')))
+                ->whereLike('title', '%'.trim($this->search).'%')
+                ->orWhereLike('description', '%'.trim($this->search).'%')))
             ->orderByRaw("CASE status WHEN 'in_progress' THEN 0 WHEN 'pending' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END")
             ->orderByRaw('due_date IS NULL')
             ->orderBy('due_date')
@@ -126,7 +126,7 @@ new #[Title('Employee Tasks')] class extends Component
         return EmployeeRecurringTask::query()
             ->with('employee:id,first_name,last_name,employee_code')
             ->when($this->employeeFilter, fn (Builder $query) => $query->where('employee_id', $this->employeeFilter))
-            ->when(trim($this->search) !== '', fn (Builder $query) => $query->where('title', 'like', '%'.trim($this->search).'%'))
+            ->when(trim($this->search) !== '', fn (Builder $query) => $query->whereLike('title', '%'.trim($this->search).'%'))
             ->orderByDesc('is_active')
             ->orderBy('title')
             ->get();

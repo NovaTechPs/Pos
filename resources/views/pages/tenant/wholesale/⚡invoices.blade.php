@@ -476,19 +476,16 @@ new class extends Component {
                     $term = trim($this->search);
 
                     $query->where(function ($q) use ($term) {
-                        $q->where(
+                        $q->whereLike(
                             'invoice_number',
-                            'like',
                             "%{$term}%"
                         )
-                        ->orWhere(
+                        ->orWhereLike(
                             'customer_name',
-                            'like',
                             "%{$term}%"
                         )
-                        ->orWhere(
+                        ->orWhereLike(
                             'customer_phone',
-                            'like',
                             "%{$term}%"
                         );
                     });

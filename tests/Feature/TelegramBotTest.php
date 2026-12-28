@@ -438,6 +438,18 @@ test('the owner asks the bot for today, an item stock and the biggest debts', fu
         ->and($texts[2])->toContain('أبو أحمد: 150.00');
 });
 
+test('the bot finds an item by its name in small letters and does not read a percent sign as a wildcard', function (): void {
+    TelegramLink::query()->create(['tenant_id' => $this->tenant->id, 'user_id' => $this->owner->id, 'chat_id' => '1001', 'linked_at' => now()]);
+    telegramTestProduct($this, 'Green Teapot', 3);
+
+    ($this->webhook)('/stock green', '1001')->assertOk();
+    ($this->webhook)('/stock green%', '1001')->assertOk();
+
+    $texts = ($this->sentTexts)();
+    expect($texts[0])->toContain('Green Teapot')
+        ->and($texts[1])->toContain('لا يوجد صنف يطابق «green%».');
+});
+
 test('a customer cannot use the staff commands and gets their statement on request', function (): void {
     ($this->linkCustomer)();
 

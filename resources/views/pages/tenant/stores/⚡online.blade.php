@@ -349,24 +349,20 @@ new class extends Component {
                         $search
                     ) {
                         $q
-                            ->where(
+                            ->whereLike(
                                 'invoice_number',
-                                'like',
                                 "%{$search}%"
                             )
-                            ->orWhere(
+                            ->orWhereLike(
                                 'customer_name',
-                                'like',
                                 "%{$search}%"
                             )
-                            ->orWhere(
+                            ->orWhereLike(
                                 'customer_phone',
-                                'like',
                                 "%{$search}%"
                             )
-                            ->orWhere(
+                            ->orWhereLike(
                                 'customer_address',
-                                'like',
                                 "%{$search}%"
                             );
                     }
