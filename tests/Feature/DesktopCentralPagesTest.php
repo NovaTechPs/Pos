@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockComingSoonPages;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
@@ -30,6 +31,8 @@ test('desktop sales invoices open centrally with a local list for offline use', 
 });
 
 test('pages whose work can be uploaded later open on the device by themselves without the server', function (string $path): void {
+    // Pages that are coming soon are closed to browsers, and stay covered here until they open.
+    $this->withoutMiddleware(BlockComingSoonPages::class);
     config(['app.desktop' => true, 'branch-sync.mode' => 'edge']);
 
     $this->get($path)->assertOk()->assertSee('data-desktop-central-page', false)

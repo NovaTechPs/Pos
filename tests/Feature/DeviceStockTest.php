@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockComingSoonPages;
 use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\BranchSyncDevice;
@@ -146,6 +147,8 @@ test('the server applies the difference an uploaded count found, keeping what re
 });
 
 test('stock vouchers and counts open on the device when it works offline', function (string $path): void {
+    // Pages that are coming soon are closed to browsers, and stay covered here until they open.
+    $this->withoutMiddleware(BlockComingSoonPages::class);
     stockDevice();
 
     $this->get($path)->assertOk()->assertSee('data-desktop-central-page', false)->assertSee('data-central-local', false);

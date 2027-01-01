@@ -7,6 +7,7 @@ use App\Http\Controllers\TakenBarcodesController;
 use App\Http\Controllers\TenantBackupController;
 use App\Http\Controllers\TenantDashboardController;
 use App\Http\Controllers\TenantInvoicePdfController;
+use App\Http\Middleware\BlockComingSoonPages;
 use App\Http\Middleware\EnsureStoreCustomer;
 use App\Services\OnlineShop;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])
 // --------------------------------------------------------------------------
 // مسارات المستخدم / المتجر (Tenant Routes)
 // --------------------------------------------------------------------------
-Route::middleware(['auth', 'verified'])
+Route::middleware(['auth', 'verified', BlockComingSoonPages::class])
     ->prefix('dashboard')
     ->name('tenant.')
     ->group(function () {

@@ -181,7 +181,7 @@ class HomeDashboard
             ['label' => 'أصناف وصلت حد التنبيه أو نفدت', 'count' => $lowStock, 'url' => $this->user->can('products.view') ? route('tenant.product', ['stock' => 'low']) : null, 'tone' => 'rose'],
             ['label' => 'طلبيات من زيارات اليوم', 'count' => CustomerVisit::query()->where('tenant_id', $tenantId)->whereDate('visit_date', Carbon::today())->where('outcome', 'order')
                 ->when($this->branchId, fn ($query) => $query->where('branch_id', $this->branchId))->count(),
-                'url' => $this->user->can('customer_visits.manage') ? route('tenant.customer-visits') : null, 'tone' => 'amber'],
+                'url' => $this->user->can('customer_visits.manage') && ! TenantNavigation::isComingSoon('tenant.customer-visits') ? route('tenant.customer-visits') : null, 'tone' => 'amber'],
         ];
         if ($this->user->can('employees.advances.view') || $this->user->can('payroll.view')) {
             $alerts[] = ['label' => 'طلبات سلف وإجازات بانتظار الموافقة', 'tone' => 'indigo', 'url' => null,

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockComingSoonPages;
 use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Category;
@@ -45,6 +46,8 @@ beforeEach(function (): void {
 });
 
 test('tenant and settings pages render their responsive layouts with usable table regions', function (string $path, string $key): void {
+    // Pages that are coming soon are closed to browsers, and stay covered here until they open.
+    $this->withoutMiddleware(BlockComingSoonPages::class);
     $response = $this->get($path)->assertSuccessful()->assertSee('app-responsive');
     $dom = new DOMDocument;
     $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);

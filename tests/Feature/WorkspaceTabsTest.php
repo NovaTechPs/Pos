@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockComingSoonPages;
 use App\Models\Branch;
 use App\Models\Permission;
 use App\Models\Role;
@@ -376,4 +377,61 @@ test('the top bar groups sit in the middle and keep their icons where there is r
     $dom = new DOMDocument;
     $dom->loadHTML('<?xml encoding="UTF-8">'.$this->get('/dashboard')->assertSuccessful()->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
     expect((new DOMXPath($dom))->query('//*[@data-tenant-topnav-context]')->item(0)->getAttribute('title'))->toBe('المتجر والفرع: الرئيسي');
+});
+
+test('pages that are coming soon are named in the menus but cannot be opened from them', function (): void {
+    $soon = ['tenant.stock-counts', 'tenant.customer-visits', 'tenant.tenant.stock-transfers', 'tenant.online-orders'];
+    $groups = collect(TenantNavigation::groups(auth()->user()));
+    $group = $groups->last();
+
+    expect($group['label'])->toBe(__('Coming Soon'))
+        ->and(array_column($group['items'], 'route'))->toBe($soon)
+        ->and(array_filter(array_column($group['items'], 'url')))->toBe([])
+        ->and($groups->slice(0, -1)->pluck('items')->flatten(1)->whereNull('url'))->toBeEmpty();
+
+    $html = $this->get('/dashboard')->assertSuccessful()->getContent();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+    foreach ($soon as $route) {
+        expect($xpath->query('//a[@href="'.route($route).'"]')->length)->toBe(0);
+    }
+    foreach (['//nav[@data-tenant-topnav]', '//*[@data-flux-sidebar]'] as $menu) {
+        expect($xpath->query($menu.'//*[@data-coming-soon and @aria-disabled="true"]')->length)->toBe(count($soon));
+    }
+});
+
+test('an employee with one coming soon page sees it in the top bar without a link', function (): void {
+    $tenant = Tenant::query()->first();
+    $role = Role::create(['tenant_id' => $tenant->id, 'name' => 'Store keeper']);
+    foreach (['dashboard.view', 'stock_transfers.view'] as $name) {
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => $name], ['display_name' => $name, 'group' => 'stock'])->id);
+    }
+    $keeper = User::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => Branch::query()->first()->id, 'role_id' => $role->id, 'is_owner' => false, 'type' => 'tenant_user']);
+
+    $html = $this->actingAs($keeper)->get('/dashboard')->assertSuccessful()->getContent();
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+
+    expect($xpath->query('//nav[@data-tenant-topnav]//*[@data-coming-soon]')->length)->toBe(1)
+        ->and($xpath->query('//a[@href="" or @href="'.route('tenant.tenant.stock-transfers').'"]')->length)->toBe(0);
+});
+
+test('pages that are coming soon stay closed by their direct address, even to the owner', function (string $path): void {
+    $this->get($path)->assertForbidden()->assertSee('غير متاحة حالياً')->assertDontSee('wire:snapshot', false);
+    $this->withHeader('Sec-Fetch-Dest', 'iframe')->get($path.'?local=1&_workspace=frame')->assertForbidden();
+
+    auth()->logout();
+    $this->get($path)->assertRedirect(route('login'));
+})->with(['/dashboard/stock-counts', '/dashboard/customer-visits', '/dashboard/stock-transfers', '/dashboard/online-orders']);
+
+test('closing the coming soon pages leaves the phone app and the other pages open', function (): void {
+    $this->getJson('/api/customer-visits')->assertOk();
+    $this->get('/dashboard/stock-vouchers')->assertOk();
+
+    $guarded = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn ($route): bool => in_array(BlockComingSoonPages::class, $route->gatherMiddleware(), true));
+    expect($guarded)->not->toBeEmpty()
+        ->and($guarded->filter(fn ($route): bool => str_starts_with($route->uri(), 'api/')))->toBeEmpty();
 });

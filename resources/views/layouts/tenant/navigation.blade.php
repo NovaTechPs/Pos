@@ -19,6 +19,13 @@
 
             <div class="grid gap-0.5 px-1 pb-2 pt-1">
                 @foreach ($group['items'] as $item)
+                    @if ($item['url'] === null)
+                        <div data-coming-soon aria-disabled="true" class="flex cursor-not-allowed select-none items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-(--ui-text-muted) opacity-60">
+                            <flux:icon :name="$item['icon']" class="size-4 shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ $item['label'] }}</span>
+                        </div>
+                        @continue
+                    @endif
                     <flux:sidebar.item class="rounded-md" :icon="$item['icon']" :href="$item['url']" :current="request()->routeIs($item['route'])" wire:navigate>
                         {{ $item['label'] }}
                     </flux:sidebar.item>

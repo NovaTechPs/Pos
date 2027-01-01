@@ -224,6 +224,9 @@
     .tenant-topnav-card:hover, .tenant-topnav-card:focus-visible { background: var(--color-wp-primary-soft); }
     .tenant-topnav-card[data-current] { background: var(--ui-primary-soft); box-shadow: inset 0 0 0 2px var(--ui-primary); }
     .tenant-topnav-card[data-current] .tenant-topnav-card-title { color: var(--ui-primary-text); }
+    /* A page that is not offered yet: its name only, and it does not react to the pointer. */
+    .tenant-topnav-card[data-coming-soon], .dark .tenant-topnav-card[data-coming-soon] { background: none; cursor: not-allowed; user-select: none; }
+    .tenant-topnav-card[data-coming-soon] > * { opacity: .6; }
     .tenant-topnav-tile { grid-row: span 2; display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: var(--wp-radius); }
     .tenant-topnav-tile svg { width: 1.25rem; height: 1.25rem; }
     .tenant-topnav-card-title { align-self: end; font-size: .8125rem; font-weight: 700; line-height: 1.35; }
@@ -261,6 +264,7 @@
     /* Near 1280px a long branch name would push the groups out of the bar; it is cut shorter (the full name shows on hover). */
     @media (max-width: 1365.98px) {
         .tenant-topnav-context .tenant-topnav-label { max-width: 5rem; }
+        .tenant-topnav-groups .tenant-topnav-button { padding-inline: .375rem; }
     }
 
     /* Dark mode reads the same Wasla UI tokens (html.dark switches them): the bar stays navy, panels use the dark surface. */

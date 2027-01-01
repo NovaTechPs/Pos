@@ -98,7 +98,7 @@
 
     <div class="tenant-topnav-groups">
         @foreach ($topnavGroups as $group)
-            @if (count($group['items']) === 1)
+            @if (count($group['items']) === 1 && $group['items'][0]['url'] !== null)
                 @php($item = $group['items'][0])
                 <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item data-tenant-topnav-link
                     class="tenant-topnav-button" title="{{ $item['label'] }}"
@@ -132,6 +132,14 @@
                         {{-- Pages are rows (icon, title, description), so three columns keep a panel inside the screen. --}}
                         @php($panelColumns = min(3, count($group['items'])))
                         @foreach ($group['items'] as $item)
+                            @if ($item['url'] === null)
+                                <div data-coming-soon aria-disabled="true" class="tenant-topnav-card" @if ($loop->index % $panelColumns === 0) data-row-start @endif>
+                                    <span class="tenant-topnav-tile {{ $topnavTiles[$item['tone']] ?? $topnavTiles['blue'] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
+                                    <span class="tenant-topnav-card-title">{{ $item['label'] }}</span>
+                                    <span class="tenant-topnav-card-text">{{ $item['description'] }}</span>
+                                </div>
+                                @continue
+                            @endif
                             <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-item
                                 class="tenant-topnav-card" @if ($loop->index % $panelColumns === 0) data-row-start @endif @if (request()->routeIs($item['route'])) data-current aria-current="page" @endif>
                                 <span class="tenant-topnav-tile {{ $topnavTiles[$item['tone']] ?? $topnavTiles['blue'] }}" aria-hidden="true"><flux:icon :name="$item['icon']" class="size-6" /></span>
@@ -168,6 +176,7 @@
                     x-on:keydown.home.prevent="focusItem(0)" x-on:keydown.end.prevent="focusItem(-1)">
                     @foreach ($topnavGroups as $group)
                         @foreach ($group['items'] as $item)
+                            @continue($item['url'] === null)
                             <a href="{{ $item['url'] }}" wire:navigate data-workspace-title="{{ $item['label'] }}" data-topnav-search-item
                                 data-search="{{ $item['label'] }} {{ $item['description'] }} {{ $group['label'] }}" x-show="matches($el.dataset.search)"
                                 class="tenant-topnav-search-item">
